@@ -1,21 +1,27 @@
-// The checked language shares the lexer with compatibility modules. Every
-// identifier in the generated C is chosen by the compiler. No source text
-// is copied into an expression, declaration, or statement.
+// Every generated identifier is assigned by the compiler.
 #include <inttypes.h>
 #include <stddef.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <limits.h>
+#include <math.h>
 #include "affine.h"
 
-enum { TY_VOID, TY_INT, TY_U32, TY_BOOL, TY_STR, TY_FIXED };
+enum { TY_VOID, TY_INT, TY_U32, TY_BOOL, TY_F64, TY_STR,
+#define GB_TYPE(id,name,c) id,
+#define GB_BIND(...)
+#include "interfaces.h"
+#undef GB_BIND
+#undef GB_TYPE
+    TY_FIXED
+};
 enum { GB_ARGS=64, GB_DECLS=1024, GB_LOCALS=4096, GB_TYPES=2048, GB_DEPTH=128 };
 typedef struct { const char *s, *path; int line, col; } Word;
 typedef struct { Word *data; int count; } Module;
 typedef struct { Word name; int type, id; } Field;
 typedef struct {
     Word name;
-    int kind, type, nargs, id, analyzed, allocates;
+    int kind, type, nargs, id, allocates, replay;
     Field *fields;
     Word *body;
 } Decl;
@@ -26,6 +32,7 @@ typedef struct {
     int depth, writable;
     uint32_t max;
     int constant;
+    struct Effect *born;
 } Local;
 typedef struct {
     int type;
@@ -33,12 +40,18 @@ typedef struct {
     uint32_t max;
     int constant;
     Affine form;
+    struct Effect *born;
 } Expr;
 typedef struct { char *s; size_t n, capacity; } Code;
 
 static Type ty[GB_TYPES] = {
     {"void","void",0,0,NULL}, {"int","int64_t",0,0,NULL}, {"u32","U",0,0,NULL},
-    {"bool","bool",0,0,NULL}, {"str","GbStr",0,0,NULL}
+    {"bool","bool",0,0,NULL}, {"f64","double",0,0,NULL}, {"str","GbStr",0,0,NULL},
+#define GB_TYPE(id,name,c) {#name,#c,0,0,NULL},
+#define GB_BIND(...)
+#include "interfaces.h"
+#undef GB_BIND
+#undef GB_TYPE
 };
 static int ntypes=TY_FIXED, nmodule, ndecl, nlocal, level, loop_level, in_rank, nesting, serial;
 static Module modules[GB_DECLS];
@@ -78,27 +91,74 @@ static _Noreturn void problem(Word w, const char *fmt, ...) {
     va_list a; va_start(a,fmt); vfprintf(stderr,fmt,a); va_end(a);
     fputc('\n',stderr); exit(1);
 }
+// The emitter uses a handful of short formats thousands of times per file.
+// Return -1 for uncommon formats or a full buffer. The caller retries with
+// the original argument list via vsnprintf, including diagnostics and floats.
+static int quick(char *dst,size_t room,const char *fmt,va_list ap) {
+    if (!room) return -1;
+    char *q=dst, *end=dst+room-1;
+    while (*fmt) {
+        if (q==end) return -1;
+        if (*fmt!='%') { *q++=*fmt++; continue; }
+        switch (*++fmt) {
+        case 's': {
+            const char *s=va_arg(ap,const char *);
+            size_t n=strlen(s);
+            if (n>(size_t)(end-q)) return -1;
+            memcpy(q,s,n); q+=n;
+            break;
+        }
+        case 'd': {
+            int x=va_arg(ap,int);
+            if (x<0 || end-q<10) return -1;
+            char *first=q;
+            do { *q++=(char)('0'+x%10); x/=10; } while (x);
+            for (char *last=q-1;last>first;--last,++first) {
+                char c=*last; *last=*first; *first=c;
+            }
+            break;
+        }
+        case 'c': *q++=(char)va_arg(ap,int); break;
+        default: return -1;
+        }
+        ++fmt;
+    }
+    *q=0;
+    return (int)(q-dst);
+}
+
+// Size and write small expressions in one pass. Retry only the long tail.
 static const char *fmtstr(const char *fmt, ...) {
-    va_list a,b; va_start(a,fmt); va_copy(b,a);
-    int n=vsnprintf(NULL,0,fmt,a); va_end(a);
+    char small[192];
+    va_list a; va_start(a,fmt);
+    int n=quick(small,sizeof small,fmt,a); va_end(a);
+    if (n<0) { va_start(a,fmt); n=vsnprintf(small,sizeof small,fmt,a); va_end(a); }
     if (n<0) exit(1);
-    char *v=take((size_t)n+1); vsnprintf(v,(size_t)n+1,fmt,b); va_end(b);
+    size_t size=(size_t)n+1;
+    char *v=take(size);
+    if (size<=sizeof small) memcpy(v,small,size);
+    else {
+        va_start(a,fmt); vsnprintf(v,size,fmt,a); va_end(a);
+    }
     return v;
 }
 static void gen(const char *fmt, ...) {
-    va_list a,b; va_start(a,fmt); va_copy(b,a);
-    int n=vsnprintf(NULL,0,fmt,a); va_end(a);
+    size_t room=sink->capacity-sink->n;
+    va_list a; va_start(a,fmt);
+    char *dst=room?sink->s+sink->n:NULL;
+    int n=quick(dst,room,fmt,a); va_end(a);
+    if (n<0) { va_start(a,fmt); n=vsnprintf(dst,room,fmt,a); va_end(a); }
     if (n<0 || (size_t)n+sink->n > (64u<<20)) problem(*at,"generated code too large");
-    size_t need=sink->n+(size_t)n+1;
-    if (need>sink->capacity) {
-        sink->capacity=need*2+4096;
+    if ((size_t)n>=room) {
+        sink->capacity=(sink->n+(size_t)n+1)*2+4096;
         char *p=realloc(sink->s,sink->capacity);
         if (!p) { perror("goodboy"); exit(1); }
         sink->s=p;
+        va_start(a,fmt); vsnprintf(p+sink->n,(size_t)n+1,fmt,a); va_end(a);
     }
-    vsnprintf(sink->s+sink->n,(size_t)n+1,fmt,b); va_end(b); sink->n+=(size_t)n;
+    sink->n+=(size_t)n;
 }
-static int equal(const char *a,const char *b) { return strcmp(a,b)==0; }
+static int equal(const char *a,const char *b) { return *a==*b && !strcmp(a,b); }
 static int on(const char *s) { return equal(at->s,s); }
 static int eat(const char *s) { if (!on(s)) return 0; ++at; return 1; }
 static Word get(void) {
@@ -110,7 +170,7 @@ static int word_id(const char *s) { return isalpha((unsigned char)*s) || *s=='_'
 static int reserved(const char *s) {
     static const char *const keywords[]={"fn","struct","job","let","var","if","else","while","each",
         "in","new","return","true","false","break","continue","rank","reverse","by","yield","fold","from","times",
-        "int","u32","bool","str","void",NULL};
+        "int","u32","bool","str","f64","void",NULL};
     for (int i=0;keywords[i];++i) if (equal(s,keywords[i])) return 1;
     return 0;
 }
@@ -119,35 +179,29 @@ static Word identifier(void) {
     if (!word_id(w.s) || strlen(w.s)>=96 || reserved(w.s)) problem(w,"expected identifier, found '%s'",w.s);
     return w;
 }
-static int typed_source(void) {
-    // The colon in a job signature opts in. Old jobs have only bare names.
-    // A standalone struct with named fields is unambiguous as well.
-    if (is(0,"fn") || (is(0,"job") && (is(4,":") || is(3,")")))) return 1;
-    if (is(0,"struct") && is(2,"{")) {
-        // Compatibility structs are terminated by a C semicolon.
-        return is(4,":") || !is(tokens[2].match+1,";");
-    }
-    return 0;
-}
 static void collect_module(void) {
     if (nmodule==GB_DECLS) error(0,"too many source files");
     Module *m=&modules[nmodule++];
-    m->data=take(sizeof(Word)*(2*nt+2));
+    m->data=take(sizeof(Word)*(nt+1));
+    // One terminator per original token plus the EOF sentinel.
+    char *pool=take((size_t)tokens[nt].pos+nt+1);
     int pos=0, start=0;
     for (int i=0;i<=nt;++i) {
         Token t=tokens[i];
         while (pos<t.pos) { if (source[pos]=='\n') start=pos+1; ++pos; }
-        if (is(i,"--")) {
-            for (int j=0;j<2;++j)
-                m->data[m->count++]=(Word){"-",file,t.line,t.pos-start+1+j};
-            continue;
-        }
         int n=t.size;
+        // A field or method following a number is still a separate token.
+        if (isdigit((unsigned char)source[t.pos]) && i+2<nt &&
+            is(i+1,".") && tokens[i+1].pos==t.pos+n && tokens[i+2].pos==t.pos+n+1 &&
+            isdigit((unsigned char)source[t.pos+n+1])) {
+            n+=1+tokens[i+2].size;
+            i+=2;
+        }
         if (n==1 && i+1<nt && tokens[i+1].size==1 && tokens[i+1].pos==t.pos+1) {
             char c=source[t.pos], d=source[t.pos+1];
             if ((d=='=' && strchr("!=<>",c)) || (d==c && strchr("<>&|",c))) { ++n; ++i; }
         }
-        char *str=take(n+1);
+        char *str=pool; pool+=n+1;
         memcpy(str,source+t.pos,n); str[n]=0;
         m->data[m->count++]=(Word){str,file,t.line,t.pos-start+1};
     }
@@ -183,6 +237,8 @@ static void register_decls(void) {
             else if (eat("job")) kind=D_JOB;
             else problem(*at,"expected 'fn', 'job' or 'struct'");
             Word w=identifier();
+            for (int t=TY_STR+1;t<TY_FIXED;++t)
+                if (equal(ty[t].name,w.s)) problem(w,"reserved library type '%s'",w.s);
             if (find_decl(w.s)) problem(w,"duplicate declaration '%s'",w.s);
             if (ndecl>=GB_DECLS) problem(w,"too many declarations");
             Decl *f=&declarations[ndecl++];
@@ -266,12 +322,31 @@ static void bind_local(Field f,int writable,uint32_t max) {
     if (nlocal==GB_LOCALS) problem(f.name,"too many locals");
     for (int i=nlocal-1;i>=0 && locals[i].depth==level;--i)
         if (equal(locals[i].field.name.s,f.name.s)) problem(f.name,"duplicate binding '%s'",f.name.s);
-    locals[nlocal++]=(Local){f,level,writable,max,0};
+    locals[nlocal++]=(Local){f,level,writable,max,0,NULL};
 }
 static Local *lookup(Word w) {
     for (int i=nlocal-1;i>=0;--i) if (equal(locals[i].field.name.s,w.s)) return &locals[i];
     problem(w,"unknown variable '%s'",w.s);
 }
+#ifdef GOODBOY_NATIVE
+// The development backend can separate integer literal data from code.
+// Range proofs still see the exact value. Any folded or specialized code
+// containing a derived constant is part of the object identity.
+int gb_collect_numbers;
+int gb_number_count;
+uint64_t *gb_numbers;
+static inline const char *gb_add_number(uint64_t value,int u) {
+    static int capacity;
+    if (gb_number_count==capacity) {
+        capacity=capacity?2*capacity:256;
+        gb_numbers=realloc(gb_numbers,sizeof(*gb_numbers)*(size_t)capacity);
+        if (!gb_numbers) { perror("literal pool"); exit(1); }
+    }
+    int id=gb_number_count++;
+    gb_numbers[id]=value;
+    return fmtstr("((%s)gb_literals[%d])",u?"U":"int64_t",id);
+}
+#endif
 #include "loops.h"
 #include "expressions.h"
 #include "statements.h"

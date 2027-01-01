@@ -40,7 +40,24 @@ void *rc_vector(size_t n, size_t width) {
     return alloc(n * width);
 }
 
+// Finalizers run in reverse registration order while their storage is live.
+// Only the runtime registers them. A finalizer must not allocate or reenter.
+typedef struct Cleanup { struct Cleanup *prev; void (*fn)(void *); void *value; } Cleanup;
+static Cleanup *pending;
+void rc_on_release(void (*cleanup)(void *),void *value) {
+    Cleanup *c=alloc(sizeof *c);
+    *c=(Cleanup){pending,cleanup,value};
+    pending=c;
+}
+static void release_to(void *stop) {
+    while (pending!=stop) {
+        Cleanup *c=pending;
+        pending=c->prev;
+        c->fn(c->value);
+    }
+}
 void rc_reset(void) {
+    release_to(NULL);
     for (Block *b = pool; b; b = b->next) {
         memset(b->data, 0, b->used);
         b->used = 0;
@@ -51,9 +68,10 @@ void rc_reset(void) {
 // Restore a compiler-owned region. Older values must stay alive, while
 // subsequent zero-initialized allocations must never see the previous lap.
 RcMark rc_mark(void) {
-    return (RcMark){current,current ? current->used : 0};
+    return (RcMark){current,current ? current->used : 0,pending};
 }
 void rc_rewind(RcMark mark) {
+    release_to(mark.cleanup);
     Block *first=mark.block ? mark.block : pool;
     if (!first) return;
     for (Block *b=first; b; b=b->next) {

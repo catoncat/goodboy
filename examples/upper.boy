@@ -1,0 +1,16 @@
+// Only map lowercase ASCII. Preserve every other byte, including UTF-8.
+fn upper(text: str) -> str {
+    bytes result by i in len(text) {
+        var c = text[i];
+        if c >= 97u && c <= 122u { c = c - 32u; }
+        yield c;
+    }
+    return result;
+}
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        print(line.upper());
+    }
+}

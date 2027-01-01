@@ -1,0 +1,27 @@
+GB_TYPE(TY_SHORT_COUNTS, ShortCounts, GbShortCounts)
+GB_TYPE(TY_WINDOW_QUEUE, WindowQueue, GbWindowQueue)
+GB_TYPE(TY_LRU_CACHE, LruCache, GbLru)
+
+GB_BIND(short_counts, gb_short_counts, TY_SHORT_COUNTS, GB_ALLOC, 1, TY_U32)
+GB_BIND(count_add, gb_count_add, TY_VOID, GB_ALLOC | GB_KEEP, 2, TY_SHORT_COUNTS, TY_STR)
+GB_BIND(count_size, gb_count_size, TY_U32, 0, 1, TY_SHORT_COUNTS)
+GB_BIND(count_at, gb_count_at, TY_U32, 0, 2, TY_SHORT_COUNTS, TY_U32)
+GB_BIND(count_hash, gb_count_hash, TY_U32, 0, 2, TY_SHORT_COUNTS, TY_U32)
+GB_BIND(count_key, gb_count_key, TY_STR, 0, 2, TY_SHORT_COUNTS, TY_U32)
+GB_BIND(count_lexical, gb_count_lexical, GB_ARRAY(TY_U32), GB_ALLOC, 1, TY_SHORT_COUNTS)
+
+GB_BIND(window_queue, gb_window_queue, TY_WINDOW_QUEUE, GB_ALLOC, 2, TY_U32, TY_U32)
+GB_BIND(queue_push, gb_queue_push, TY_VOID, GB_ALLOC | GB_KEEP, 3, TY_WINDOW_QUEUE, TY_U32, TY_U32)
+GB_BIND(queue_take, gb_queue_take, TY_U32, 0, 1, TY_WINDOW_QUEUE)
+GB_BIND(queue_priority, gb_queue_priority, TY_U32, 0, 1, TY_WINDOW_QUEUE)
+GB_BIND(queue_size, gb_queue_size, TY_U32, 0, 1, TY_WINDOW_QUEUE)
+
+GB_BIND(lru_cache, gb_lru, TY_LRU_CACHE, GB_ALLOC, 3, TY_U32, TY_U32, TY_U32)
+GB_BIND(lru_fill, gb_lru_fill, TY_U32, 0, 5, TY_LRU_CACHE, TY_U32, TY_U32, TY_U32, TY_U32)
+GB_BIND(lru_put, gb_lru_put, TY_VOID, 0, 4, TY_LRU_CACHE, TY_U32, TY_U32, TY_U32)
+GB_BIND(lru_get, gb_lru_get, TY_U32, 0, 4, TY_LRU_CACHE, TY_U32, TY_U32, TY_U32)
+
+GB_TYPE(TY_SHORT_KEY, ShortKey, GbShortKey)
+GB_BIND(short_key, gb_short_key, TY_SHORT_KEY, 0, 0, 0)
+GB_BIND(key_append, gb_key_append, TY_SHORT_KEY, 0, 2, TY_SHORT_KEY, TY_U32)
+GB_BIND(count_insert, gb_count_insert, TY_VOID, GB_ALLOC | GB_KEEP, 2, TY_SHORT_COUNTS, TY_SHORT_KEY)

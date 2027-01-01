@@ -39,30 +39,75 @@ B *lcg_bytes(U *state, size_t n, U multiplier, U increment) {
     return out;
 }
 
-// Little-endian base 10^8 limbs. Accumulate columns in batches of at most
-// 1024 products. Even the largest column, plus its carry, fits in a uint64.
+// Little-endian base 10^8 limbs. Add four source rows at a time. The
+// first and last three columns are triangular, the interior reads and
+// writes each destination once for four products.
 #define BASE 100000000u
+static void add_rows(Z *restrict col, const U *a, U n, const U *b, U m) {
+    U i=0;
+    for (; n-i>=4; i+=4) {
+        for (U r=0; r<4; ++r) {
+            Z factor=a[i+r];
+            for (U j=0; j<3-r; ++j) col[i+r+j]+=factor*b[j];
+            for (U j=m-r; j<m; ++j) col[i+r+j]+=factor*b[j];
+        }
+        for (U j=3; j<m; ++j) {
+            col[i+j] += (Z)a[i]   * b[j]   + (Z)a[i+1] * b[j-1]
+                      + (Z)a[i+2] * b[j-2] + (Z)a[i+3] * b[j-3];
+        }
+    }
+    for (; i<n; ++i)
+        for (U j=0; j<m; ++j) col[i+j]+=(Z)a[i]*b[j];
+}
+
+// Multiply balanced blocks by Karatsuba before propagating carries.
+// The larger argument has at most 1024 limbs. Rounding half up to four
+// limbs permits at most five splits, so every operand of add_rows fits
+// in a U, even after all the sums (32 * (BASE-1) < 2^32).
+static void convolution(Z *restrict col, const U *a, U n, const U *b, U m) {
+    if (n>m) { const U *p=a; a=b; b=p; U t=n; n=m; m=t; }
+    U k=((m+7)/8)*4;
+    if (n<48 || n<=m*2/3 || n+m<3*k) {
+        memset(col,0,(n+m)*sizeof *col);
+        add_rows(col,a,n,b,m);
+        return;
+    }
+    // Both halves are nonempty. The shifted cross product needs 3*k
+    // slots in col. Subproducts may wrap modulo 2^64, which preserves
+    // the final columns since their exact bound is 1024 * (BASE-1)^2.
+    U x[k], y[k];
+    Z cross[2*k];
+    U na=n-k, nb=m-k;
+    for (U i=0; i<na; ++i) x[i]=a[i]+a[i+k];
+    for (U i=na; i<k; ++i) x[i]=a[i];
+    for (U i=0; i<nb; ++i) y[i]=b[i]+b[i+k];
+    for (U i=nb; i<k; ++i) y[i]=b[i];
+    convolution(col,a,k,b,k);
+    convolution(col+2*k,a+k,na,b+k,nb);
+    convolution(cross,x,k,y,k);
+    for (U i=0; i<na+nb; ++i) cross[i]-=col[i+2*k];
+    for (U i=0; i<2*k; ++i) cross[i]-=col[i];
+    for (U i=0; i<2*k; ++i) col[i+k]+=cross[i];
+}
 
 static U mul_into(U *dest, const U *a, U n, const U *b, U m, Z *col) {
     if (n > m) return mul_into(dest,b,m,a,n,col);
-    U count = n + m;
-    memset(col,0,sizeof *col * count);
-    for (U start = 0; start < n;) {
-        U stop = n - start > 1024 ? start + 1024 : n;
-        for (U i = start; i < stop; ++i) {
-            Z factor = a[i];
-            for (U j = 0; j < m; ++j) col[i+j] += factor * b[j];
-        }
+    U count = n+m;
+    if (m>1024) memset(col,0,sizeof *col * count);
+    for (U start=0; start<n;) {
+        U stop = n-start>1024 ? start+1024 : n;
+        if (m<=1024) convolution(col,a,n,b,m);
+        else add_rows(col+start,a+start,stop-start,b,m);
         Z carry = 0;
-        for (U i = 0; i < count; ++i) {
+        for (U i=0; i<count; ++i) {
             Z v = col[i] + carry;
-            carry = v / BASE;
-            if (stop == n) dest[i] = (U)(v % BASE);
-            else col[i] = v % BASE;
+            carry = v/BASE;
+            if (stop==n) dest[i]=(U)(v%BASE);
+            else col[i]=v%BASE;
         }
-        start = stop;
+        start=stop;
     }
-    while (count > 1 && !dest[count-1]) --count;
+    while (count>1 && !dest[count-1]) --count;
     return count;
 }
 
@@ -128,20 +173,24 @@ Big big_mul(Big a, Big b) {
 }
 
 char *big_decimal(Big a) {
+    // Split each limb into two independent four-digit groups.
+    static const char pairs[] =
+        "0001020304050607080910111213141516171819"
+        "2021222324252627282930313233343536373839"
+        "4041424344454647484950515253545556575859"
+        "6061626364656667686970717273747576777879"
+        "8081828384858687888990919293949596979899";
     char *out = alloc((size_t)a.n*8+1), *p = out;
     for (U i = a.n; i--;) {
-        U d = a.d[i];
-        char block[8];
-        for (int j = 7; j >= 0; --j) {
-            block[j] = (char)('0'+d%10);
-            d /= 10;
-        }
-        int from = 0;
-        if (i == a.n-1) while (from < 7 && block[from] == '0') ++from;
-        memcpy(p,block+from,8-from);
-        p += 8-from;
+        U d=a.d[i], hi=d/10000, lo=d%10000;
+        memcpy(p,pairs+2*(hi/100),2);
+        memcpy(p+2,pairs+2*(hi%100),2);
+        memcpy(p+4,pairs+2*(lo/100),2);
+        memcpy(p+6,pairs+2*(lo%100),2);
+        p+=8;
     }
-    *p = 0;
+    *p=0;
+    while (out+1<p && *out=='0') ++out;
     return out;
 }
 

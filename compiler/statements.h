@@ -14,7 +14,8 @@ static int branch(int depth) {
     if (depth>GB_DEPTH) problem(*at,"conditional nesting limit");
     Word start=*at;
     Expr c=expression(1); require(start,c.type,TY_BOOL);
-    gen("if (%s)",c.value);
+    // Keep Clang from treating an inlined (x == y) as an assignment typo.
+    gen("if (!!%s)",c.value);
     int a=block(), b=0;
     if (eat("else")) {
         gen("else {\n");
@@ -43,15 +44,19 @@ static void loop(Word w,int each) {
     effect=scope.outer; sink=outer;
     int cleanup=scope.allocates && !scope.escapes, mark=++serial;
     if (cleanup) gen("RcMark m%d=rc_mark();\n",mark);
-    if (each) gen("for (U v%d=0;v%d<%s;++v%d){\n",index.id,index.id,n.value,index.id);
+    // Snapshot the bound before the first iteration, even for a bare var.
+    if (each) gen("for (U v%d=0,b%d=%s;v%d<b%d;++v%d){\n",
+                  index.id,index.id,n.value,index.id,index.id,index.id);
     else gen("for (;;) {\n");
     if (cleanup) gen("rc_rewind(m%d);\n",mark);
     gen("%s}\n",body.s);
     if (cleanup) gen("rc_rewind(m%d);\n",mark);
     free(body.s);
 }
-static void ranking(Word w,int fold) {
-    if (in_rank) problem(w,"nested rank or fold producers are not supported");
+enum { MAKE_ORDER, MAKE_SUM, MAKE_BYTES };
+static void producer_statement(Word w,int kind) {
+    int fold=kind==MAKE_SUM, bytes=kind==MAKE_BYTES;
+    if (in_rank) problem(w,"nested rank, fold or bytes producers are not supported");
     Word key=identifier(), order={0}; int reverse=0;
     const char *initial="0u", *factor=NULL;
     if (fold) {
@@ -59,7 +64,8 @@ static void ranking(Word w,int fold) {
             Expr seed=expression(1); require(w,seed.type,TY_U32); initial=seed.value;
         }
     } else {
-        expect(","); order=identifier(); reverse=eat("reverse"); temporary_storage();
+        if (!bytes) { expect(","); order=identifier(); reverse=eat("reverse"); }
+        temporary_storage();
     }
     expect("by"); Word index=identifier(); expect("in");
     Expr len=expression(1); require(w,len.type,TY_U32);
@@ -70,6 +76,10 @@ static void ranking(Word w,int fold) {
     expect("{");
     int k=++serial, p=++serial, i=++serial;
     if (fold) gen("U v%d;\n",k);
+    else if (bytes) {
+        // Allocate the final immutable string once, before any scratch marks.
+        gen("U n%d=%s; char *b%d=rc_vector(n%d,1);\n",k,len.value,k,k);
+    }
     else {
         gen("GbArray v%d={rc_vector(%s,sizeof(U)),%s};\n",k,len.value,len.value);
         gen("GbArray v%d={rc_vector(%s,sizeof(U)),%s};\n",p,len.value,len.value);
@@ -91,6 +101,15 @@ static void ranking(Word w,int fold) {
     if (cleanup) gen("rc_rewind(m%d);\n",i);
     sink=outer; --level; nlocal=saved; loop_level=loops; in_rank=0;
     if (cleanup) gen("RcMark m%d=rc_mark();\n",i);
+    if (bytes) {
+        gen("for(U v%d=0;v%d<n%d;++v%d){U gb_result;\n",i,i,k,i);
+        gen("%s",producer.s);
+        gen("if(gb_result>255u)fail(\"invalid byte\");\n");
+        gen("b%d[v%d]=(char)gb_result;}\nGbStr v%d={b%d,n%d};\n",k,i,k,k,k);
+        free(producer.s);
+        bind_local((Field){key,TY_STR,k},0,UINT32_MAX);
+        return;
+    }
     uint64_t width=(uint64_t)e.max+1;
     if (fold) {
         gen("RC_FOLD_WITH(v%d,%s,%s,%s,v%d,gb_result,\n",k,initial,len.value,factor,i);
@@ -124,6 +143,7 @@ static int statement(void) {
         gen("%s v%d=%s;\n",ty[e.type].c,f.id,e.value);
         bind_local(f,mut,mut?UINT32_MAX:e.max);
         locals[nlocal-1].constant=!mut && e.constant;
+        if (!mut) locals[nlocal-1].born=e.born;
     } else if (eat("return")) {
         if (in_rank) problem(w,"cannot return from a producer");
         if (eat(";")) { require(w,TY_VOID,active->type); gen("return;\n"); }
@@ -135,8 +155,11 @@ static int statement(void) {
     } else if (eat("if")) return branch(0);
     else if (eat("while")) loop(w,0);
     else if (eat("each")) loop(w,1);
-    else if (eat("rank")) ranking(w,0);
-    else if (eat("fold")) ranking(w,1);
+    else if (eat("rank")) producer_statement(w,MAKE_ORDER);
+    else if (eat("fold")) producer_statement(w,MAKE_SUM);
+    else if (on("bytes") && word_id(at[1].s) && equal(at[2].s,"by")) {
+        get(); producer_statement(w,MAKE_BYTES);
+    }
     else if (eat("continue") || eat("break")) {
         if (!loop_level) problem(w,"'%s' outside a loop",w.s);
         expect(";"); gen("%s;\n",w.s);
@@ -158,6 +181,20 @@ static int statement(void) {
     }
     return 0;
 }
+static void emit_body(Decl *f,Code *body) {
+    sink=body; sink->n=0;
+    at=f->body; active=f; nlocal=0; level=1;
+    for (int j=0;j<f->nargs;++j) bind_local(f->fields[j],1,UINT32_MAX);
+    signature(f); level=0;
+    Effect summary={0}; effect=&summary;
+    if (!block() && f->type!=TY_VOID) problem(f->name,"missing return from '%s'",f->name.s);
+    f->allocates=summary.allocates; effect=NULL;
+    if (f->kind==D_JOB) {
+        gen("static U __ra_job_%s(U a,U b,U c){return gb_fn%d(%s);}\n",f->name.s,f->id,
+            f->nargs==1?"a":f->nargs==2?"a,b":"a,b,c");
+    }
+}
+
 static void checked_module(void) {
     if (!nmodule) return;
     register_decls();
@@ -167,24 +204,22 @@ static void checked_module(void) {
     for (int i=0;i<ndecl;++i) if (declarations[i].kind!=D_STRUCT) {
         signature(&declarations[i]); gen(";\n");
     }
+    Code bodies[GB_DECLS]={0};
+    for (int i=0;i<ndecl;++i)
+        if (declarations[i].kind!=D_STRUCT) emit_body(&declarations[i],&bodies[i]);
+    resolve_effects();
+    fputs(program.s,out);
+    program.n=0; program.s[0]=0;
     for (int i=0;i<ndecl;++i) {
-        Decl *f=&declarations[i];
-        if (f->kind==D_STRUCT) continue;
-        at=f->body; active=f; nlocal=0; level=1;
-        for (int j=0;j<f->nargs;++j) bind_local(f->fields[j],1,UINT32_MAX);
-        signature(f); level=0;
-        Effect summary={0}; effect=&summary;
-        if (!block() && f->type!=TY_VOID) problem(f->name,"missing return from '%s'",f->name.s);
-        f->allocates=summary.allocates; f->analyzed=1; effect=NULL;
-        if (f->kind==D_JOB) {
-            gen("static U __ra_job_%s(U a,U b,U c){return gb_fn%d(%s);}\n",f->name.s,f->id,
-                f->nargs==1?"a":f->nargs==2?"a,b":"a,b,c");
-        }
+        Code *body=&bodies[i];
+        if (declarations[i].replay) emit_body(&declarations[i],body);
+        if (body->s) { fputs(body->s,out); free(body->s); }
     }
+    sink=&program;
     if (entry) {
         gen("int main(int argc,char **argv){gb_args(argc,argv);");
-        if (entry->type==TY_VOID) gen("gb_fn%d();return 0;}\n",entry->id);
-        else gen("return (int)gb_fn%d();}\n",entry->id);
+        if (entry->type==TY_VOID) gen("gb_fn%d();rc_reset();return 0;}\n",entry->id);
+        else gen("int code=(int)gb_fn%d();rc_reset();return code;}\n",entry->id);
     }
     fputs(program.s,out);
 }

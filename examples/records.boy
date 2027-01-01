@@ -1,16 +1,16 @@
-// Count the times a new record is set in a short walk on the integers.
-// Each request starts a separate walk. A tie never breaks a record.
-job records(start, steps, period) {
-    if (!period) fail("expected a positive period");
-    vec U heights(steps+1ull);
-    heights[0] = start;
-    U best = start, count = 0;
+// Count new highs in a walk. A tie never breaks a record.
+job records(start: u32, steps: u32, period: u32) -> u32 {
+    if period == 0u { panic("expected a positive period"); }
+    var height = start;
+    var best = start;
+    var count = 0u;
     each i in steps {
-        U h = heights[i];
-        if ((i+1) % period) ++h;
-        else if (h) --h;
-        heights[i+1] = h;
-        if (h > best) { ++count; best = h; }
+        if (i + 1u) % period != 0u { height = height + 1u; }
+        else if height > 0u { height = height - 1u; }
+        if height > best {
+            count = count + 1u;
+            best = height;
+        }
     }
     return count;
 }

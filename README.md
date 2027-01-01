@@ -4,7 +4,7 @@
 
 Goodboy is a small, statically checked programming language with a native toolchain. Write a command-line program with `fn main()`, or define jobs for a long-lived request process. A single command compiles all the source files into one executable.
 
-This is the **0.3.0 release**. The checked language has a parser, type checker and optimizer in the compiler. It lowers to C11. Existing 0.2 jobs keep their original syntax and C type rules. The [Chinese language reference](LANGUAGE.md) covers both modes.
+This **0.4.1** kit uses one parser, type checker and optimizer for all programs. The compiler lowers checked operations to C11. See the [Chinese language reference](LANGUAGE.md) for details.
 
 ## First program
 
@@ -15,12 +15,15 @@ make -j2
 export PATH="$PWD/build:$PATH"
 printf '2 + 3 * (9 - 4)\n1 / 0\n2 + 2\n' | goodboy run examples/calc.boy
 goodboy check examples/ledger.boy examples/ledger_lib.boy
+goodboy run examples/summary.boy -- 2 4 4 4 5 5 7 9
 goodboy release build/ledger examples/ledger.boy examples/ledger_lib.boy
 build/ledger 'green tea' 125 3 cake 405 2
 make -j2 test
 ```
 
 The [calculator](examples/calc.boy) implements a recursive expression parser. It prints `17`, reports an error at byte 2, and continues with `4`. The [ledger](examples/ledger.boy) reads name, cents and quantity triples. This order totals 11.85. Try [counting words](examples/tally.boy), [ranking scores with stable ties](examples/standings.boy), or [converting digits from another base](examples/numeral.boy).
+
+The [statistics example](examples/summary.boy) prints `mean 5, stddev 2`. It computes both values in one pass. Try changing one input or adding another. A method call like `s.observe(x)` passes `s` as the first argument to `observe`. An append-only `Buffer` exposes immutable byte strings via `contents()`. A later append preserves earlier snapshots.
 
 ## Checked programs
 
@@ -34,14 +37,14 @@ fn main() {
 }
 ```
 
-`goodboy check` resolves declarations across files, then checks the body of every function, even dead branches. Checked files need no C compiler for this step. `build` and `release` run the same checks before producing a native executable. Functions and records may appear in any order. A `main` program takes its arguments from `argc()` and `arg(i)`. Pass arguments to the build-and-run command after `--`.
+`goodboy check` resolves declarations across files, then checks the body of every function, even dead branches. This step needs no C compiler. `build` and `release` run the same checks before producing a native executable. Functions and records may appear in any order. A `main` program takes its arguments from `argc()` and `arg(i)`. Pass arguments to the build-and-run command after `--`.
 
 ```sh
 goodboy run examples/standings.boy -- Moe 9 Rae 17 Cal 9
 goodboy run examples/numeral.boy -- 2 110101
 ```
 
-`let` fixes a binding and `var` allows reassignment. The types are `int` (signed 64 bits), `u32`, `bool`, `str`, named records and `[T]` arrays. Use `1u` for an unsigned literal. Numeric conversions are explicit. Integer arithmetic wraps. Expressions evaluate left to right, with short-circuit logic. Strings are immutable byte sequences. All indexed accesses are checked, including accesses through copied array handles, record fields and function arguments. Records copy by value. Arrays share mutable storage, including through a `let` binding.
+`let` fixes a binding and `var` allows reassignment. Types include `int` (signed 64 bits), `u32`, `f64`, `bool`, `str`, named records, library handles and `[T]` arrays. Use `1u` for an unsigned literal. Numeric conversions are explicit. Integer arithmetic wraps. Expressions evaluate left to right, with short-circuit logic. Strings are immutable byte sequences. All indexed accesses are checked, including accesses through copied array handles, record fields and function arguments. Records copy by value. Arrays share mutable storage, including through a `let` binding.
 
 A checked job takes one to three u32 arguments and returns a u32. The two operations below are also available in regular functions.
 
@@ -62,61 +65,32 @@ job sample(x: u32, n: u32) -> u32 {
 
 Allocations live in regions. Checked loops can reuse scratch space when temporary values cannot escape an iteration. The compiler retains storage conservatively in other cases. Long-running programs that retain data should plan their memory usage. There is no tracing garbage collector. Programs run on a single thread.
 
-## C-compatible jobs
+## Constructing byte strings
 
-Save this as `triangles.boy`.
+When the length is known, `bytes` takes a snapshot of the length and allocates the final string once. Each iteration yields a checked byte from 0 to 255. The result is immutable. This example reverses bytes in order, including embedded zeroes.
 
-```c
-job triangles(start, n) {
-    vec U sums(n + 1ull);
-    sums[0] = start;
-    each i in n {
-        sums[i + 1] = sums[i] + i + 1;
-    }
-    return sums[n];
+```text
+fn reverse(s: str) -> str {
+    bytes output by i in len(s) { yield s[len(s) - 1u - i]; }
+    return output;
 }
 ```
+
+Run `printf 'Hello!\n' | goodboy run examples/upper.boy` for a complete [ASCII filter](examples/upper.boy).
+
+## Running jobs
+
+The [median example](examples/median.boy) selects the middle of three readings using stable ranking. Try it alongside the [record counter](examples/records.boy).
 
 ```sh
-goodboy emit triangles.boy
-goodboy build build/demo triangles.boy
-printf 'triangles 0 4\ntriangles 7 0\n' | build/demo
-goodboy release build/records examples/records.boy
-build/records --test examples/records.test
+goodboy build build/demo examples/median.boy examples/records.boy
+printf 'median 19 200 21\nrecords 0 10 3\n' | build/demo
+build/demo --test examples/median.test examples/records.test
 ```
 
-The demo prints `0000000a` and `00000007`. Each input line contains a job name and one to three unsigned decimal arguments. A job returns a single unsigned 32-bit number. The runtime prints eight lowercase hex digits and flushes after every answer. End the stream with EOF. Keep each line within 511 bytes including the newline.
+The demo prints `00000015` and `00000004` on separate lines. Each request is a job name and one to three unsigned decimal arguments. The runtime prints eight lowercase hex digits and flushes after every answer. End the stream with EOF. Keep each line within 511 bytes including the newline.
 
 In a [test file](examples/records.test), append the expected result in decimal or `0x` hexadecimal. The executable accepts multiple files after `--test` and exits with a nonzero status on the first failure. Each file must contain at least one case.
-
-## Stable ranking
-
-A `rank` statement produces two checked vectors. The first contains the generated keys in input order. The second holds the indices that would sort them. This example returns the index of the upper median, breaking ties by input order.
-
-```c
-job middle(seed, n) {
-    rank key, order by i in (n) using ((U)(seed + 7*i) & 15);
-    return n ? order[n/2] : 0;
-}
-```
-
-For `middle 2 5`, the keys are 2, 9, 0, 7 and 14. The sorted indices are 2, 0, 3, 1 and 4, so the answer is `00000003`. The length is evaluated once. The key expression is evaluated once per index, in ascending order. Both length and keys are converted to `U`. Write `rank key, order reverse by i in (n) using (expression);` to reverse only the order of equal keys.
-
-For bounded unsigned keys the compiler can build a histogram while generating them. The [runtime](runtime/stream_rank.h) checks the inferred range and falls back to ordinary stable ordering for unsuitable inputs. The [tests](tests/rank.boy) exercise a stateful generator, reversed ties and a sparse range.
-
-## Language and safety
-
-- `job` declares an entry point. Arguments and results have type `U`. Multiple source files form one C translation unit in command-line order. Give global declarations unique names and declare helper functions before calling them.
-- `each i in expression { … }` evaluates its bound once, converts it to `U` and visits indices from zero up to the exclusive bound. Braces are required.
-- `vec T v(count);` creates a zeroed vector for the current request. Use a single type name for `T`. Direct `v[index]` access evaluates the index once and terminates the process on a bounds error. Avoid shadowing vector names.
-- `U`, `I`, `Z`, `B` and `F` mean `uint32_t`, `int32_t`, `uint64_t`, `uint8_t` and `double`. Expressions, conversions, structs, ordinary functions and pointers follow C11 rules. Unsigned 32-bit arithmetic wraps. Signed overflow and invalid shifts remain undefined.
-- C comments are accepted. Preprocessor directives, digraphs, trigraphs and line splices are rejected. Use direct `v[i]` syntax if a parenthesized subscript is ambiguous. The frontend reserves `job`, `each`, `vec`, `rank` and the prefix `__ra_`. A source file can contain up to 1 MiB and 256 levels of nesting.
-
-**Compile and run trusted code only.** The [frontend](compiler/frontend.c) recognizes direct vector subscripts lexically. Raw arrays, pointer aliases, casts, pointer arithmetic and pointers passed to helpers do not get automatic bounds checks. The C backend checks types, and diagnostics can differ between backends. Programs have ordinary native process privileges.
-
-The runtime serves requests serially. `alloc(bytes)` returns zeroed, 16-byte-aligned storage. The runtime clears and reuses storage after each answer and may retain large blocks. Never free these allocations yourself or keep pointers to them across requests.
-
-For compatibility jobs, the [runtime header](stdlib/goodboy.h) brings the [standard library](stdlib/api.h) and [stable index ordering](runtime/order.h) into scope. The library includes buffers, matrices, binary grids, big integers, text codecs and calendar functions.
 
 ## Build modes
 
@@ -133,4 +107,4 @@ build/arm-kit/goodboy release build/static examples/records.boy
 build/static --test examples/records.test
 ```
 
-The [native driver](compiler/native.c) passes the full generated module to TinyCC through libtcc in memory. Every development build checks and links the program again. The driver needs /proc and an installation path without commas, colons, double quotes, backslashes or line breaks. Development executables depend on the kit's musl loader and shared library at their installed paths. Release builds use GCC's C backend, GNU assembler and linker, and static musl. By default, each release build unpacks the XZ-compressed optimizer archive into a temporary directory beside the output and cleans it up on exit. Set `GOODBOY_PACK=0` when creating the kit to keep these tools unpacked.
+The [native driver](compiler/native.c) type-checks the full source on each development build and separates integer data from generated code. It stores a relocatable object next to the output in `OUTPUT.gbo`. If the emitted code and toolchain identity match, libtcc reuses the object and links the current values. Delete the object at any time to force a fresh build. Release builds compile the full program independently. The driver needs /proc and an installation path without commas, colons, double quotes, backslashes or line breaks. Development executables depend on the kit's musl loader and shared library at their installed paths. Release builds use GCC's C backend, GNU assembler and linker, and static musl. By default, each release build unpacks the XZ-compressed optimizer archive into a temporary directory beside the output and cleans it up on exit. Set `GOODBOY_PACK=0` when creating the kit to keep these tools unpacked.

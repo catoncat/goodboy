@@ -2,6 +2,11 @@
 #define GOODBOY_CHECKED_RUNTIME_H
 #include "plain.h"
 typedef struct { void *data; U size; } GbArray;
+#include "typed.h"
+#include "bind_numbers.h"
+#include "bind_data.h"
+#include "bind_library.h"
+#include "bind_text.h"
 
 static inline int64_t gb_idiv(int64_t a, int64_t b, bool rem) {
     if (!b) fail("division by zero");

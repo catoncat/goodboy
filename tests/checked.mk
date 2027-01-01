@@ -14,6 +14,15 @@ checked-test: kit build/test-plain build/test-proven build/test-rc-fold build/te
 	$(PYTHON) -B tests/typed_rank.py
 	$(PYTHON) -B tests/recurrences.py
 	$(PYTHON) -B tests/regions.py
+	$(PYTHON) -B tests/emit4.py
+	$(PYTHON) -B tests/emit41.py build/goodboy
+	$(PYTHON) -B tests/incremental41.py build/goodboy
+	$(PYTHON) -B tests/big41.py
+	$(PYTHON) -B tests/v4_language.py
+	$(PYTHON) -B tests/api_numbers.py
+	$(PYTHON) -B tests/api_data.py
+	$(PYTHON) -B tests/api_text.py
+	$(PYTHON) -B tests/api_library.py
 
 build/test-plain: tests/plain.c build/lib/core.o build/lib/plain.o | build
 	$(CC) $(CFLAGS) -Istdlib -Iruntime $^ -o $@

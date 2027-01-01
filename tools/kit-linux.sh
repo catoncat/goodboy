@@ -8,7 +8,12 @@ opt="$dst/opt"
 mkdir -p "$dst/bin" "$dst/dev" "$opt/bin" "$opt/deps" "$dst/crt" "$dst/sys" "$dst/include" "$dst/lib"
 cp compiler/goodboy "$dst/goodboy-tools"
 chmod +x "$dst/goodboy-tools"
-cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE \
+# The installed headers, driver, compiler and object producer form one ABI.
+sdk=$({
+    cat compiler/*.c compiler/*.h stdlib/*.h runtime/*.h "$(cc -print-file-name=libtcc.a)"
+    find /usr/include/aarch64-linux-musl -type f -print0 | LC_ALL=C sort -z | xargs -0 cat
+} | sha256sum | cut -c1-64)
+cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE -DGOODBOY_SDK_ID="\"$sdk\"" \
     compiler/frontend.c compiler/native.c -ltcc -ldl -lm -o "$dst/goodboy"
 cp stdlib/*.h runtime/*.h "$dst/include/"
 for src in stdlib/*.c runtime/order.c; do

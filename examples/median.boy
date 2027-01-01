@@ -1,9 +1,9 @@
 // Reject a single outlier by taking the median of three readings.
-job median(a, b, c) {
-    vec U reading(3);
-    reading[0] = a;
-    reading[1] = b;
-    reading[2] = c;
-    rank value, order by i in (3) using (reading[i]);
-    return value[order[1]];
+job median(a: u32, b: u32, c: u32) -> u32 {
+    let readings = new u32[3u];
+    readings[0u] = a;
+    readings[1u] = b;
+    readings[2u] = c;
+    rank value, order by i in len(readings) { yield readings[i]; }
+    return value[order[1u]];
 }

@@ -1,0 +1,19 @@
+// Running mean and population standard deviation of integer arguments.
+struct Sample { count: u32, mean: f64, m2: f64 }
+fn observe(s: Sample, value: f64) -> Sample {
+    let n = s.count + 1u;
+    let d = value - s.mean;
+    let next = s.mean + d / f64(n);
+    return Sample(n, next, s.m2 + d * (value - next));
+}
+fn main() {
+    if argc() == 0u { panic("provide one or more integers"); }
+    var s = Sample(0u, 0.0, 0.0);
+    each i in argc() { s = s.observe(f64(parse(arg(i)))); }
+    let report = buffer(48u);
+    report.append_text("mean ");
+    report.append_text(show(s.mean));
+    report.append_text(", stddev ");
+    report.append_text(show(sqrt(s.m2 / f64(s.count))));
+    print(report.contents());
+}
