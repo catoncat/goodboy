@@ -5,7 +5,7 @@ case "$0" in
     *) dir=$(dirname "$(command -v "$0")") ;;
 esac
 case "${1:-}" in
-    --version) echo "Goodboy 0.1.0"; exit 0 ;;
+    --version) echo "Goodboy 0.2.0"; exit 0 ;;
     emit) shift; exec "$dir/goodboy-cc" "$@" ;;
     run)
         shift
@@ -28,32 +28,24 @@ case "$out" in */*) parent=${out%/*}; parent=${parent:-/} ;; *) parent=. ;; esac
 work=$(mktemp -d "$parent/.goodboy.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
-"$dir/goodboy-cc" "$@" > "$work/module.c"
-if [ -x "$dir/bin/tcc" ]; then
-    case "$dir" in /*) ;; *) dir=$(cd "$dir" && pwd -P) ;; esac
-    if [ "$mode" = build ]; then
-        # A single compiler/linker process. Dev binaries depend on the installed kit.
-        LD_SO="$dir/dev/libc.so" "$dir/bin/tcc" -Werror -Wimplicit-function-declaration \
-            -nostdinc -I"$dir/sys" -I"$dir/include" -nostdlib -rdynamic -Wl,-rpath,"$dir/dev" \
-            "$dir"/crt/crt1.o "$dir"/crt/crti.o "$work/module.c" "$dir"/dev/libc.so \
-            "$dir"/dev/libgoodboy.so "$dir"/dev/libtcc1.a "$dir"/crt/crtn.o -o "$work/app"
-    else
-        opt="$dir/opt"
-        if [ -f "$dir/opt.tar.gz" ]; then
-            tar -xzf "$dir/opt.tar.gz" -C "$work"
-            opt="$work/opt"
-        fi
-        export LD_LIBRARY_PATH="$opt/deps"
-        "$opt/bin/cc1" -quiet -Werror -std=c11 -O3 -nostdinc -I"$dir/sys" -I"$dir/include" \
-            -march=armv8-a+crypto -mtune=neoverse-n2 -ffp-contract=off -fno-math-errno \
-            -ffunction-sections -fdata-sections "$work/module.c" -o "$work/module.s"
-        "$opt/bin/as" "$work/module.s" -o "$work/module.o"
-        "$opt/bin/ld" -static -s --gc-sections -z noexecstack -z max-page-size=4096 \
-            "$dir"/crt/crt1.o "$dir"/crt/crti.o "$work/module.o" "$dir"/lib/*.o \
-            --start-group "$opt/libc.a" "$opt/libgcc.a" --end-group \
-            "$dir"/crt/crtn.o -o "$work/app"
+if [ -f "$dir/dev/libgoodboy.so" ]; then
+    "$dir/goodboy" emit "$@" > "$work/module.c"
+    opt="$dir/opt"
+    if [ -f "$dir/opt.tar.xz" ]; then
+        "$dir/bin/xzdec" "$dir/opt.tar.xz" | tar -xf - -C "$work"
+        opt="$work/opt"
     fi
+    export LD_LIBRARY_PATH="$opt/deps"
+    "$opt/bin/cc1" -quiet -Werror -std=c11 -O3 -nostdinc -I"$dir/sys" -I"$dir/include" \
+        -march=armv8-a+crypto -mtune=neoverse-n2 -ffp-contract=off -fno-math-errno \
+        -ffunction-sections -fdata-sections "$work/module.c" -o "$work/module.s"
+    "$opt/bin/as" "$work/module.s" -o "$work/module.o"
+    "$opt/bin/ld" -static -s --gc-sections -z noexecstack -z max-page-size=4096 \
+        "$dir"/crt/crt1.o "$dir"/crt/crti.o "$work/module.o" "$dir"/lib/*.o \
+        --start-group "$opt/libc.a" "$opt/libgcc.a" --end-group \
+        "$dir"/crt/crtn.o -o "$work/app"
 else
+    "$dir/goodboy-cc" "$@" > "$work/module.c"
     if [ "$mode" = release ]; then opt=-O3; else opt=-O0; fi
     "${CC:-cc}" -std=c11 -Werror -ffp-contract=off "$opt" -I"$dir/include" \
         "$work/module.c" "$dir"/lib/*.o -lm -o "$work/app"

@@ -2,7 +2,7 @@ CFLAGS ?= -std=c11 -O3 -Wall -Wextra -Werror
 LIBFLAGS ?= -ffp-contract=off
 PYTHON ?= python3
 
-HEADERS := $(wildcard stdlib/*.h) runtime/order.h
+HEADERS := $(wildcard stdlib/*.h runtime/*.h)
 OBJECTS := $(patsubst stdlib/%.c,build/lib/%.o,$(wildcard stdlib/*.c)) build/lib/order.o
 KIT := build/goodboy build/goodboy-cc build/include/.ready $(OBJECTS)
 
@@ -12,7 +12,7 @@ kit: $(KIT)
 example: build/records
 	./build/records --test examples/records.test
 
-test: example build/test-order build/test-stencil
+test: example rank-study test-codec build/test-order build/test-stencil
 	./build/test-order
 	./build/test-stencil
 	$(PYTHON) tests/frontend.py ./build/goodboy
@@ -24,7 +24,7 @@ build/goodboy: compiler/goodboy | build
 	cp $< $@
 	chmod +x $@
 
-build/goodboy-cc: compiler/frontend.c | build
+build/goodboy-cc: compiler/frontend.c compiler/rank.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< -o $@
 
 build/include/.ready: $(HEADERS) | build/include
@@ -45,3 +45,19 @@ build/test-order: tests/order.c build/lib/order.o | build
 
 build/test-stencil: tests/stencil.c build/lib/stencil.o build/lib/core.o | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Istdlib -Iruntime $^ -o $@
+
+.PHONY: rank-study
+rank-study: kit
+	build/goodboy build build/rank tests/rank.boy
+	$(PYTHON) tests/rank_test.py build/rank
+	$(CC) $(CFLAGS) -Iruntime tests/stream_rank.c runtime/order.c -o build/stream-test
+	build/stream-test
+
+.PHONY: test-codec
+test-codec: build/test-squeeze
+	./build/test-squeeze
+	@for n in small large; do for err in truncate extend capacity; do \
+	    ./build/test-squeeze $$n-$$err 2>/dev/null; test $$? -eq 2 || exit 1; \
+	done; done
+build/test-squeeze: tests/squeeze.c build/lib/core.o build/lib/text.o | build
+	$(CC) $(CFLAGS) -Istdlib -Iruntime $^ -o $@

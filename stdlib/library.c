@@ -9,9 +9,10 @@ Buf buf_capacity(size_t cap) {
     return (Buf){alloc(cap),0,(U)cap};
 }
 
-B *lcg_bytes(U *state, U n, U multiplier, U increment) {
+B *lcg_bytes(U *state, size_t n, U multiplier, U increment) {
     B *out = alloc(n);
-    U i = 0, x = *state;
+    size_t i = 0;
+    U x = *state;
     if (n >= 8) {
         // Eight adjacent lanes. Apply eight generator transitions at once
         // to each lane while writing their high bytes in sequence order.

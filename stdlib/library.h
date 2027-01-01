@@ -4,7 +4,7 @@
 // Allocate a buffer with an initial byte capacity, including the terminator.
 Buf buf_capacity(size_t cap);
 // Generate high bytes of the LCG x = x * multiplier + increment, modulo 2^32.
-B *lcg_bytes(U *state, U n, U multiplier, U increment);
+B *lcg_bytes(U *state, size_t n, U multiplier, U increment);
 
 // Unsigned arbitrary-precision decimal arithmetic. The returned digits have
 // request lifetime, as do the source and result limbs.

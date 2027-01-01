@@ -6,17 +6,17 @@ dst=${1:-/opt/goodboy}
 if [ -e "$dst" ]; then echo "use a fresh destination: $dst" >&2; exit 2; fi
 opt="$dst/opt"
 mkdir -p "$dst/bin" "$dst/dev" "$opt/bin" "$opt/deps" "$dst/crt" "$dst/sys" "$dst/include" "$dst/lib"
-cp compiler/goodboy "$dst/"
-chmod +x "$dst/goodboy"
-cc -std=c11 -O2 -Wall -Wextra -Werror -s compiler/frontend.c -o "$dst/goodboy-cc"
-cp stdlib/*.h runtime/order.h "$dst/include/"
+cp compiler/goodboy "$dst/goodboy-tools"
+chmod +x "$dst/goodboy-tools"
+cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE \
+    compiler/frontend.c compiler/native.c -ltcc -ldl -lm -o "$dst/goodboy"
+cp stdlib/*.h runtime/*.h "$dst/include/"
 for src in stdlib/*.c runtime/order.c; do
     musl-gcc -std=c11 -O3 -Wall -Wextra -Werror -ffp-contract=off -fno-math-errno \
         -march=armv8-a+crypto -mtune=neoverse-n2 -ffunction-sections -fdata-sections \
         -fPIC -Istdlib -Iruntime -c "$src" -o "$dst/lib/$(basename "$src" .c).o"
 done
 musl-gcc -shared -s -Wl,-soname,libgoodboy.so -Wl,-Bsymbolic-functions "$dst"/lib/*.o -o "$dst/dev/libgoodboy.so"
-cp -L "$(command -v tcc)" "$dst/bin/tcc"
 cp -L /usr/lib/aarch64-linux-musl/libc.so /usr/lib/aarch64-linux-gnu/tcc/libtcc1.a "$dst/dev/"
 cp -R /usr/include/aarch64-linux-musl/. "$dst/sys/"
 cp /usr/lib/aarch64-linux-musl/crt[1in].o "$dst/crt/"
@@ -28,6 +28,8 @@ for file in "$opt"/bin/*; do
 done
 cp /usr/lib/aarch64-linux-musl/libc.a "$(gcc -print-libgcc-file-name)" "$opt/"
 if [ "${GOODBOY_PACK:-1}" = 1 ]; then
-    tar --sort=name --mtime=@0 --owner=0 --group=0 -czf "$dst/opt.tar.gz" -C "$dst" opt
+    cp -L "$(command -v xzdec)" "$dst/bin/xzdec"
+    tar --sort=name --mtime=@0 --owner=0 --group=0 -cf "$dst/opt.tar" -C "$dst" opt
+    xz -T1 --arm64 --lzma2=preset=6 "$dst/opt.tar"
     rm -r "$opt"
 fi

@@ -1,0 +1,17 @@
+// An independent consumer with a different generator and checksum.
+job names(seed, n) {
+    rank word, pos by i in (n) using ((U)((seed += 73939) * (i+7)) & 255);
+    U value = seed;
+    each j in n { value = value * 137 + (j+5) * word[pos[j]] + pos[j]; }
+    return value;
+}
+job buckets(seed, n) {
+    rank k, order reverse by item in (n) using ((U)(seed += 1859910241) >> 22);
+    U result = 0;
+    each i in n { result = result * 33 + k[order[i]] + order[i]; }
+    return result;
+}
+job sparse(seed, n) {
+    rank k, p by i in (n) using (seed ^ (i * 65537));
+    return n ? k[p[0]] : 0;
+}

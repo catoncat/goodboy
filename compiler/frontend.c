@@ -11,6 +11,7 @@ typedef struct { char name[96]; int n; } Symbol;
 static Token tokens[MAX_TOKENS + 8];
 static char source[MAX_SOURCE + 2];
 static const char *file;
+static FILE *out;
 static int nt, nvec, njobs;
 static Symbol vecs[MAX_NAMES], jobs[MAX_NAMES];
 
@@ -54,6 +55,12 @@ static void tokenize(void) {
             continue;
         }
         if (c == '#') error(nt,"preprocessor directives are not part of Goodboy");
+        // Reject C alternate delimiters before the native compiler can
+        // interpret syntax that our token stream did not see.
+        if ((c == '<' && (source[p] == ':' || source[p] == '%')) ||
+            ((c == ':' || c == '%') && source[p] == '>') ||
+            (c == '%' && source[p] == ':'))
+            error(nt,"C digraphs are not part of Goodboy");
         if (c == '"' || c == 39) {
             while (source[p] && source[p] != c) {
                 if (source[p] == '\\' && source[p+1]) ++p;
@@ -88,11 +95,21 @@ static int grouping(int i, int start) {
     if (i == start || is(i-1,"return") || is(i-1,"else") || is(i-1,"do")) return 1;
     if (is(i-1,")")) {
         int head = tokens[i-1].match - 1;
-        return is(head,"if") || is(head,"while") || is(head,"for") || is(head,"switch");
+        if (is(head,"if") || is(head,"while") || is(head,"for") || is(head,"switch")) return 1;
+        // A cast followed by a parenthesized vector must retain its check.
+        // Treat a possibly indirect call conservatively when it is ambiguous.
+        int begin = head+2;
+        if (begin == i-2 && (is(begin,"U") || is(begin,"I") || is(begin,"Z") ||
+            is(begin,"F") || is(begin,"B") || is(begin,"int") || is(begin,"unsigned") ||
+            is(begin,"size_t") || is(begin,"double") || is(begin,"char"))) return 1;
+        return -1;
     }
     unsigned char c = source[tokens[i-1].pos];
     return !isalnum(c) && c != '_' && c != ']';
 }
+
+static void emit(int start, int end, int depth);
+#include "rank.h"
 
 static void emit(int start, int end, int depth) {
     int saved = nvec;
@@ -100,8 +117,9 @@ static void emit(int start, int end, int depth) {
         Token t = tokens[i];
         if (i > start) {
             int gap = tokens[i-1].pos + tokens[i-1].size;
-            fwrite(source + gap, 1, t.pos - gap, stdout);
+            fwrite(source + gap, 1, t.pos - gap, out);
         }
+        if (is(i,"rank")) { i=lower_rank(i,depth); continue; }
         if (is(i, "job")) {
             if (depth || njobs >= MAX_NAMES) error(i,"invalid job declaration");
             Symbol *job = &jobs[njobs++];
@@ -109,16 +127,16 @@ static void emit(int start, int end, int depth) {
             need(i+2,"(");
             int limit = tokens[i+2].match;
             need(limit+1,"{");
-            printf("static U __ra_job_%s(", job->name);
+            fprintf(out,"static U __ra_job_%s(", job->name);
             for (int j = i+3; j < limit; j += 2) {
                 if (job->n == 3) error(j,"at most three arguments");
                 char id[96]; name(j,id);
                 if (j+1 != limit) need(j+1,",");
-                printf("%sU %s",job->n++ ? "," : "",id);
+                fprintf(out,"%sU %s",job->n++ ? "," : "",id);
             }
             if (!job->n || is(limit-1,",")) error(i,"invalid job argument list");
-            for (int j = job->n; j < 3; ++j) printf(",U __ra_unused%d",j);
-            printf(")");
+            for (int j = job->n; j < 3; ++j) fprintf(out,",U __ra_unused%d",j);
+            fprintf(out,")");
             i = limit+1;
         } else if (is(i,"each")) {
             char id[96]; name(i+1,id);
@@ -126,9 +144,9 @@ static void emit(int start, int end, int depth) {
             int j = i+3;
             while (j < end && !is(j,"{")) j = tokens[j].match > j ? tokens[j].match+1 : j+1;
             if (j == end || j == i+3) error(i,"expected loop bound and block");
-            printf("for (U __ra_end_%s = (",id);
+            fprintf(out,"for (U __ra_end_%s = (",id);
             emit(i+3,j,depth+1);
-            printf("), %s = 0; %s < __ra_end_%s; ++%s)",id,id,id,id);
+            fprintf(out,"), %s = 0; %s < __ra_end_%s; ++%s)",id,id,id,id);
             i = j;
         } else if (is(i,"vec")) {
             if (nvec >= MAX_NAMES || !depth) error(i,"invalid vector declaration");
@@ -136,16 +154,17 @@ static void emit(int start, int end, int depth) {
             need(i+3,"(");
             int limit = tokens[i+3].match;
             need(limit+1,";");
-            printf("const size_t __ra_n_%s = (",id);
+            fprintf(out,"const size_t __ra_n_%s = (",id);
             emit(i+4,limit,depth+1);
-            printf("); %s *const %s = rc_vector(__ra_n_%s,sizeof(%s))",type,id,id,type);
+            fprintf(out,"); %s *const %s = rc_vector(__ra_n_%s,sizeof(%s))",type,id,id,type);
             strcpy(vecs[nvec++].name,id);
             i = limit+1;
         } else {
             int index = -1, id_at = i, after = i+1;
             // Parentheses around a single name preserve its checked subscript.
             // Do not treat a function call with a vector argument as that vector.
-            if (is(i,"(") && grouping(i,start)) {
+            int group = is(i,"(") ? grouping(i,start) : 0;
+            if (group) {
                 after = t.match+1;
                 int close = after-1;
                 while (is(id_at,"(") && tokens[id_at].match == close) { id_at++; close--; }
@@ -155,19 +174,21 @@ static void emit(int start, int end, int depth) {
                 for (int k=nvec-1; k>=0; --k) if (is(id_at,vecs[k].name)) { index=k; break; }
             }
             if (index >= 0) {
+                if (group < 0)
+                    error(i,"ambiguous vector subscript, use v[index] without parentheses");
                 int limit = tokens[after].match;
                 const char *id = vecs[index].name;
-                printf("%s[rc_index((",id);
+                fprintf(out,"%s[rc_index((",id);
                 emit(after+1,limit,depth+1);
-                printf("),__ra_n_%s)]",id);
+                fprintf(out,"),__ra_n_%s)]",id);
                 i = limit+1;
             } else if (t.match > i) {
-                putchar(source[t.pos]);
+                fputc(source[t.pos],out);
                 emit(i+1,t.match,depth+1);
-                putchar(source[tokens[t.match].pos]);
+                fputc(source[tokens[t.match].pos],out);
                 i = t.match+1;
             } else {
-                fwrite(source + t.pos, 1, t.size, stdout);
+                fwrite(source + t.pos, 1, t.size, out);
                 i++;
             }
         }
@@ -175,8 +196,10 @@ static void emit(int start, int end, int depth) {
     nvec = saved;
 }
 
-int main(int argc, char **argv) {
-    puts("#include \"goodboy.h\"");
+int goodboy_translate(int argc, char **argv, FILE *destination) {
+    out = destination;
+    fputs("#include \"goodboy.h\"" "\n",out);
+    fputs("#include \"stream_rank.h\"" "\n",out);
     for (int i = 1; i < argc; ++i) {
         file = argv[i];
         FILE *f = fopen(file,"rb");
@@ -188,16 +211,32 @@ int main(int argc, char **argv) {
         }
         fclose(f);
         source[n] = 0;
+        // C translation phases run before comments and strings. Disallow
+        // spelling changes that could disagree with the lexical checks.
+        for (size_t j = 0; j+1 < n; ++j) {
+            if ((source[j] == '\\' && (source[j+1] == '\n' || source[j+1] == '\r')) ||
+                (source[j] == '?' && source[j+1] == '?' && j+2 < n &&
+                 strchr("=/\'()!<>-",source[j+2]))) {
+                fprintf(stderr,"%s: line splices and trigraphs are not supported\n",file);
+                return 1;
+            }
+        }
         tokenize();
         if (strpbrk(file,"\"\\\n\r")) error(0,"unsupported file name");
-        printf("#line %d \"%s\"\n",tokens[0].line,file);
+        fprintf(out,"#line %d \"%s\"\n",tokens[0].line,file);
         emit(0,nt,0);
-        putchar('\n');
+        fputc('\n',out);
     }
     if (!njobs) { fputs("goodboy: no jobs\n",stderr); return 1; }
-    puts("const RcEntry rc_entries[] = {");
+    fputs("const RcEntry rc_entries[] = {" "\n",out);
     for (int i = 0; i < njobs; ++i)
-        printf("{\"%s\",%d,__ra_job_%s},\n",jobs[i].name,jobs[i].n,jobs[i].name);
-    puts("{0,0,0}};");
-    return ferror(stdout) ? 1 : 0;
+        fprintf(out,"{\"%s\",%d,__ra_job_%s},\n",jobs[i].name,jobs[i].n,jobs[i].name);
+    fputs("{0,0,0}};" "\n",out);
+    return ferror(out) ? 1 : 0;
 }
+
+#ifndef GOODBOY_NATIVE
+int main(int argc, char **argv) {
+    return goodboy_translate(argc, argv, stdout);
+}
+#endif
