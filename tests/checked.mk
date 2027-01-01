@@ -10,6 +10,7 @@ checked-test: kit build/test-plain build/test-proven build/test-rc-fold build/te
 	./build/test-mm
 	./build/test-cache
 	@./build/test-cache invalid 2>/dev/null; test $$? -eq 2
+	sh tests/native43/discovery.sh
 	$(PYTHON) -B tests/programs.py
 	$(PYTHON) -B tests/calculator.py
 	$(PYTHON) -B tests/semantics.py

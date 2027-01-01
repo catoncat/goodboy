@@ -96,7 +96,7 @@ static Expr binary(Word op,Expr a,Expr b) {
     }
     if (t==TY_INT)
         return temporary(t,fmtstr("(int64_t)((uint64_t)%s%s(uint64_t)%s)",l,s,r));
-    Expr e=pure_value(t,fmtstr("(%s %s %s)",l,s,r));
+    Expr e=pure_value(t,*s=='^'?fmtstr("((U)(%s) ^ (%s))",l,r):fmtstr("(%s %s %s)",l,s,r));
     e.form=combine_form(*s,a.form,b.form);
     if (e.form.base==-1) { e.max=e.form.b; e.constant=1; return e; }
     // These intervals are mathematical upper bounds, never profile hints.
@@ -260,21 +260,29 @@ static Expr primary(void) {
     const char *s=w.s;
     Expr e;
     if (equal(s,"(")) { e=expression(1); expect(")"); }
-    else if (equal(s,"true") || equal(s,"false")) e=direct_value(TY_BOOL,s);
-    else if (*s=='"') e=literal(w);
-    else if (isdigit((unsigned char)*s)) e=number_value(w);
+    else if (equal(s,"true") || equal(s,"false")) {
+        e=direct_value(TY_BOOL,s); ds_put(DS_CONST,*s=='t');
+    }
+    else if (*s=='"') { ds_forbid(w); e=literal(w); }
+    else if (isdigit((unsigned char)*s)) {
+        e=number_value(w);
+        if (e.type==TY_U32) ds_put(DS_CONST,e.max); else ds_forbid(w);
+    }
     else if (equal(s,"new")) {
+        ds_forbid(w);
         int t=parse_type();
         expect("["); Expr n=expression(1); expect("]"); require(w,n.type,TY_U32);
         temporary_storage();
         e=temporary(array_type(t),fmtstr("(GbArray){rc_vector(%s,sizeof(%s)),%s}",n.value,ty[t].c,n.value));
     } else if (equal(s,"!") || equal(s,"-") || equal(s,"~")) {
         if (equal(s,"-") && on("9223372036854775808")) {
+            ds_forbid(w);
             get(); e=temporary(TY_INT,"INT64_MIN");
         } else {
             Expr a=expression(11);
-            if (*s=='!') { require(w,a.type,TY_BOOL); e=temporary(TY_BOOL,fmtstr("!%s",a.value)); }
+            if (*s=='!') { require(w,a.type,TY_BOOL); ds_put(DS_NOT,0); e=temporary(TY_BOOL,fmtstr("!%s",a.value)); }
             else {
+                ds_put(*s=='-'?DS_NEG:DS_INV,0);
                 if (a.type==TY_F64 && *s=='-') return temporary(TY_F64,fmtstr("-%s",a.value));
                 if (!numeric(a.type)) problem(w,"expected integer operand");
                 e=temporary(a.type,fmtstr("(%s)(%s(%s)%s)",ty[a.type].c,s,
@@ -282,9 +290,10 @@ static Expr primary(void) {
             }
         }
     } else if (!word_id(s)) problem(w,"expected expression, found '%s'",s);
-    else if (eat("(")) e=call(w,NULL);
+    else if (eat("(")) { ds_forbid(w); e=call(w,NULL); }
     else {
         Local *v=lookup(w);
+        ds_put(DS_READ,(uint32_t)(v-locals));
         const char *name=v->name;
         e=direct_value(v->field.type,name);
         e.place=v->writable?name:NULL;
@@ -294,6 +303,7 @@ static Expr primary(void) {
         if (e.type==TY_U32) e.form=v->constant?literal_form(v->max):variable_form(v->field.id);
     }
     while (on("[") || on(".")) {
+        ds_forbid(w);
         if (eat("[")) {
             Expr k=expression(1); expect("]"); require(w,k.type,TY_U32);
             if (e.type==TY_STR) {
@@ -344,12 +354,15 @@ static Expr expression(int min) {
             require(op,e.type,TY_BOOL);
             Expr v=temporary(TY_BOOL,e.value);
             gen("if (%s%s) {\n",p==1?"!":"",v.value);
+            int skip=ds_put(p==1?DS_OR:DS_AND,0);
             Expr right=expression(p+1); require(op,right.type,TY_BOOL);
+            ds_patch(skip);
             gen("%s=%s;\n}\n",v.value,right.value);
             e=v;
         } else {
             Expr b=expression(p+1);
             e=binary(op,e,b);
+            if (ds_live) ds_binary(op.s);
         }
     }
     --nesting; return e;

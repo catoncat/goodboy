@@ -1,0 +1,65 @@
+// Three different functions of the next event share a single prefix log.
+// The product is used by both an invertible and a snapshot-based slot.
+fn mixed(xs: [u32]) -> u32 {
+    return (sum a in xs {
+        (maximum b in before a { a | (b ^ 23u) }) +
+        (product b in before a { (a - b) | 1u })
+    }) ^ (parity a in xs {
+        parity b in before a { (a + b) * (a ^ b) }
+    }) ^ (maximum a in xs {
+        product b in before a { (a - b) | 1u }
+    });
+}
+
+// Independent nested loops, including each reduction's empty value.
+fn direct(xs: [u32]) -> u32 {
+    var total = 0u;
+    var bits = 0u;
+    var peak = 0u;
+    each i in len(xs) {
+        let a = xs[i];
+        var high = 0u;
+        var weight = 1u;
+        each j in i {
+            let b = xs[j];
+            let value = a | (b ^ 23u);
+            if value > high { high = value; }
+            weight = weight * ((a - b) | 1u);
+            bits = bits ^ ((a + b) * (a ^ b));
+        }
+        total = total + high + weight;
+        if weight > peak { peak = weight; }
+    }
+    return total ^ bits ^ peak;
+}
+
+fn main() {
+    watch live = mixed with undo;
+    watch forward = mixed;
+    let buffer = new u32[18u];
+    var n = 0u;
+    undo live;
+    if live != 0u { panic("empty"); }
+    each step in 60u {
+        // Grow past two reallocations, undo eleven events, replace the
+        // suffix, then go past the beginning. Include repeated u32 extremes.
+        if step < 18u || (step >= 29u && step < 40u) {
+            let x = 4294967295u - (step % 7u) * 2147483647u;
+            buffer[n] = x;
+            n = n + 1u;
+            append live, x;
+            if step < 18u {
+                append forward, x;
+                if forward != live { panic("append-only log"); }
+            }
+        } else {
+            undo live;
+            if n > 0u { n = n - 1u; }
+        }
+        let prefix = new u32[n];
+        each k in n { prefix[k] = buffer[k]; }
+        let expected = direct(prefix);
+        if live != expected || mixed(prefix) != expected { panic("prefix mismatch"); }
+    }
+    print("ok");
+}

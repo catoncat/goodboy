@@ -4,11 +4,41 @@
 
 Goodboy is a small, statically checked programming language with a native toolchain. Write a command-line program with `fn main()`, or define jobs for a long-lived request process. A single command compiles all the source files into one executable.
 
-This **0.4.2** kit uses one parser, type checker and optimizer for all programs. The compiler lowers checked operations to C11. See the [Chinese language reference](LANGUAGE.md) for details.
+**0.4.3-dev** is a prerelease. The compiler can infer an implementation from a bounded specification and turn supported batch computations into incremental updates. It checks the program and lowers it to C11. Building and running an application requires a POSIX shell, Make and a C11 compiler with 128-bit integer support. It works offline without Python or a model. See the [Chinese language reference](LANGUAGE.md) for semantics and limits.
+
+## Discover an implementation
+
+How many boxes does an order need? In [cartons.boy](examples/cartons.boy), the author gives the capacity and asks for the smallest feasible count.
+
+```text
+discover fn cartons(units: u32) -> u32 over (257u) {
+    first boxes in 23u { boxes * 12u >= units }
+}
+```
+
+The compiler first guesses one box per unit. Two units disprove that guess. It infers `(units + 11u) / 12u` and checks every input from 0 through 256. Calls outside that range use the original specification. The [settlement example](examples/settlement.boy) changes the search order after a failed split. The [event example](examples/event_charges.boy) derives incremental updates from nested loops.
+
+```sh
+make -s -j1 kit
+build/goodboy run --explain examples/cartons.boy
+build/goodboy run --explain examples/settlement.boy -- 10 2
+printf '023-13\n' | build/goodboy run --explain examples/event_charges.boy
+sh tests/native43/discovery.sh
+```
+
+Use `--discovery=source` to compare against sequential evaluation. A verified plan can still be slower on your input distribution. See [the language reference](LANGUAGE.md) for the supported pure fragment and resource limits.
+
+## Change the town rules
+
+The [bakery simulation](examples/town.boy) keeps a journal for three households. Run `sh tools/town.sh` after building the kit. Choose `old`, `grace`, `scale` or a trusted local Goodboy policy path at closing. After the new law takes effect, choose `+` to donate a loaf to the shelter or `-` to decline. The shell restarts the program and replays the journal at each boundary. These decisions can come from a person or an external controller. No model is bundled.
+
+```sh
+printf 'grace\n+\n' | sh tools/town.sh
+```
 
 ## First program
 
-A POSIX shell, Make and a C11 compiler such as Clang or GCC are enough to build the host kit. Tests also use Python 3.11 or later. From the unpacked directory, run
+The full test suite also uses Python 3.11 or later. From the unpacked directory, run
 
 ```sh
 make -j2
@@ -92,6 +122,17 @@ The demo prints `00000015` and `00000004` on separate lines. Each request is a j
 
 In a [test file](examples/records.test), append the expected result in decimal without leading zeros or in `0x` hexadecimal. A leading zero selects octal. The executable accepts multiple files after `--test` and exits with a nonzero status on the first failure. Each file must contain at least one case.
 
+## Derive a function from a running program
+
+Use a trusted program with a deterministic integer observation. This example infers the fourth observation of a bike dispatch application, compiles a new Goodboy file and checks all 3,249 input pairs in the square from −28 to 28. The last command prints 8 and 10. Inputs outside the checked square raise an error. See [the language reference](LANGUAGE.md) for the sampling and full-grid search limits.
+
+```sh
+make -s kit
+D=$(mktemp -d)
+build/goodboy derive "$D/legs.boy" 28 4 tests/native43/apps/first.boy
+printf '%s\n' -5 3 6 -2 | build/goodboy run "$D/legs.boy"
+```
+
 ## Build modes
 
 `make` builds the host kit in `build/`. Keep its files together. The [driver](compiler/goodboy) uses the host C compiler selected by `CC` (default `cc`). `build` compiles the generated module at `-O0` and `release` uses `-O3`. Both link the precompiled standard library. `run` builds a temporary development executable and removes it on exit. `emit` prints the generated C before backend type checking.
@@ -110,3 +151,23 @@ build/static --test examples/records.test
 The [native driver](compiler/native.c) type-checks the full source on each development build and separates integer data from generated code. The driver saves a linked layout in `OUTPUT.gbo` and omits the integer pool contents. Programs without integer literals can also reuse a layout. When the generated code, pool size, installation path and toolchain identity match, the driver writes a complete executable with the current pool. Keep the installation fixed and use a trusted project directory. Reserve `OUTPUT.gbo` for the compiler. Use separate output names for concurrent builds. If you change a toolchain in place or suspect a damaged layout, remove the sidecar to force a fresh link. Release builds compile the full program independently.
 
 The driver needs /proc and an installation path without commas, colons, double quotes, backslashes or line breaks. Development executables depend on the kit's musl loader and shared library at their installed paths. Release builds use GCC's C backend, GNU assembler and linker, and static musl. By default, each release build unpacks the XZ-compressed optimizer archive into a temporary directory beside the output and cleans it up on exit. Set `GOODBOY_PACK=0` when creating the kit to keep these tools unpacked.
+
+The optional `study`, `reflect`, `questions` and `infer` commands work offline. They explore two-input integer programs in a small finite domain. Predictions fit the supplied observations and still require independent checking. See the last section of [LANGUAGE.md](LANGUAGE.md) for the input format and limits. The offline source-kit test exercises these commands from a clean build.
+
+## A program that selects its own measurements
+
+The [instrument example](examples/instrument.boy) chooses up to 24 settings for eight binary switches. A deterministic device returns one digit from 0 to 3 at a time. Provided at most four switches matter, the program can certify that a single function agrees with all the measurements. It can also report ambiguity (`= ?`) or a contradiction (`= !`). An unobserved fifth dependency can invalidate a conditional certificate.
+
+```sh
+make -s -j1 kit
+build/goodboy release build/instrument examples/instrument.boy
+printf '%s\n' '?' 2 2 1 2 1 1 2 1 3 0 3 3 0 0 3 0 0 2 3 1 1 0 2 3 | build/instrument
+```
+
+This transcript ends with setting 164 followed by `= 165 2233001100112233`. For a new device send `?` on its own line, then answer each setting as it appears. The sixteen digits give the output on ascending submasks of the reported mask.
+
+## Learning without a limit on relevant switches
+
+[The second example](examples/inquire.boy) allows any deterministic response on the same eight switches. Compile it with `build/goodboy release build/inquire examples/inquire.boy`. Run `build/inquire`, send `?` and reply to each numeric setting with one digit as above. At 24, 48 and 96 readings it reports a provisional table. The flag after `=` indicates whether the program would use the table (1) or reserve judgment (0). Both can be wrong. The table is indexed by settings 0 through 255.
+
+`min` is the fewest switches any explanation consistent with the readings could use. `hide=m/p` gives an untested condition `(x & m) == p`. The program logs the first contradiction of the previous public table in `break`. Run `build/inquire verify` to check all remaining settings before accepting a result. Reports require no reply. A single dot ends the session for that device. See [LANGUAGE.md](LANGUAGE.md) for details.

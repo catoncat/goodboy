@@ -1,0 +1,32 @@
+// Event type is the low two bits of a packed event. Charge matching
+// open/confirm/refund triples, with separate retail and wholesale rates.
+fn charge(open: u32, confirm: u32, refund: u32) -> u32 {
+    if refund != 3u || confirm != 2u { return 0u; }
+    if open == 0u { return 7u; }
+    if open == 1u { return 11u; }
+    return 0u;
+}
+fn bill(xs: [u32]) -> u32 {
+    var fee = 0u;
+    each i in len(xs) {
+        each j in i {
+            each k in j {
+                fee = fee + charge(xs[k] % 4u, xs[j] % 4u, xs[i] % 4u);
+            }
+        }
+    }
+    return fee;
+}
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        watch due = bill with undo;
+        print(show(due));
+        each i in len(line) {
+            if line[i] == 45u { undo due; }
+            else { append due, line[i] - 48u; }
+            print(show(due));
+        }
+    }
+}

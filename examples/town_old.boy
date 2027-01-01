@@ -1,0 +1,3 @@
+discover fn charge(b:u32,d:u32,p:u32,r:u32) -> u32 over (11u,32u,2u,2u) {
+    return 0u;
+}

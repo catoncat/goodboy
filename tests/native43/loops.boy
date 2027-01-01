@@ -1,0 +1,27 @@
+// The ordinary batch function is also the oracle for its live result.
+fn charge(xs: [u32]) -> u32 {
+    var total = 0u;
+    each j in len(xs) {
+        each i in j {
+            total = total + xs[i] * (xs[j] + 1u);
+        }
+    }
+    return total;
+}
+
+fn main() {
+    let xs = new u32[3u];
+    xs[0u] = 1u;
+    xs[1u] = 3u;
+    xs[2u] = 2u;
+    watch live = charge with undo;
+    each i in len(xs) { append live, xs[i]; }
+    if live != charge(xs) { panic("batch mismatch"); }
+    print(show(live));
+    undo live;
+    print(show(live));
+    xs[2u] = 1u;
+    append live, xs[2u];
+    if live != charge(xs) { panic("replacement mismatch"); }
+    print(show(live));
+}

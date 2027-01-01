@@ -1,0 +1,26 @@
+// A pure batch function. A later item costs its weight plus one per
+// unit of weight received earlier. Arithmetic wraps modulo 2^32.
+fn fees(items: [u32]) -> u32 {
+    return sum b in items {
+        (sum a in before b { a }) * (b + 1u)
+    };
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        watch bill = fees with undo;
+        each i in len(line) {
+            let c = line[i];
+            if c == 63u { print(show(bill)); }
+            else if c == 45u { undo bill; }
+            else {
+                let weight = c - 48u;
+                if weight > 9u { panic("bad weight"); }
+                append bill, weight;
+            }
+        }
+        print(show(bill));
+    }
+}

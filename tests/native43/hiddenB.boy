@@ -1,0 +1,22 @@
+fn score(xs: [u32]) -> u32 {
+    return maximum x in xs {
+        sum y in before x {
+            (x - y) * (x - y) * (1u + maximum z in before y { (y - z) * (y - z) })
+        }
+    };
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        watch answer = score with undo;
+        each i in len(line) {
+            let c = line[i];
+            if c == 45u { undo answer; }
+            else if c == 63u { print(show(answer)); }
+            else { append answer, c - 48u; }
+        }
+        print(show(answer));
+    }
+}

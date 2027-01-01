@@ -13,6 +13,14 @@ static int njobs;
 static Symbol jobs[MAX_NAMES];
 
 #include "checked.h"
+#include "observer.h"
+#include "concept.h"
+#include "concept_emit.h"
+#include "concept_dream.h"
+#include "concept_search.h"
+#include <errno.h>
+#include "transfer.h"
+#include "lessons.h"
 
 static _Noreturn void lex_error(int line,const char *why) {
     fprintf(stderr, "%s:%d: %s\n", file, line, why);
@@ -101,9 +109,34 @@ static void tokenize(void) {
 }
 
 int goodboy_translate(int argc, char **argv, FILE *destination) {
+    if(argc>1 && (!strcmp(argv[1],"--study") || !strcmp(argv[1],"--infer") ||
+       !strcmp(argv[1],"--questions") || !strcmp(argv[1],"--reflect")))return es_cli(argc,argv);
+    if(argc==3 && !strcmp(argv[1],"--band-grid"))return xt_band(xt_radius(argv[2]));
+    if(argc==3 && !strcmp(argv[1],"--input-grid"))return xt_grid(xt_radius(argv[2]));
+    if(argc==5 && !strcmp(argv[1],"--sample-grid"))return xt_train(xt_radius(argv[2]),argv[3],argv[4]);
+    if(argc==4 && !strcmp(argv[1],"--render-grid"))return xt_render(argv[3],xt_radius(argv[2]));
+    if(argc==2 && !strcmp(argv[1],"--dream"))return kd_dream();
+    if(argc>1 && (!strcmp(argv[1],"--induce") || !strcmp(argv[1],"--absorb") || !strcmp(argv[1],"--vocabulary")))return k_cmd(argc,argv);
+    if(argc==4 && !strcmp(argv[1],"--discover"))return odiscover(argv[2],argv[3]);
+    if(argc==4 && !strcmp(argv[1],"--calibrate")) {
+        char *tail;long n=strtol(argv[3],&tail,10);
+        if(*tail || n<1 || n>10000)ob_fail("expected 1..10000 initializations");
+        return ocalibrate(argv[2],(int)n);
+    }
     out = destination;
-    int check=argc>1 && !strcmp(argv[1],"--check");
-    for (int i = 1+check; i < argc; ++i) {
+    int check=0, first=1;
+    for(;first<argc;first++) {
+        if(!strcmp(argv[first],"--check"))check=1;
+        else if(!strcmp(argv[first],"--explain"))hexplain=1;
+        else if(!strcmp(argv[first],"--discovery=source"))gd_mode=GD_SOURCE;
+        else if(!strcmp(argv[first],"--discovery=once"))gd_mode=GD_ONCE;
+        else if(!strcmp(argv[first],"--discovery=basic"))gd_mode=GD_BASIC;
+        else if(!strcmp(argv[first],"--discovery=passive"))gd_mode=GD_PASSIVE;
+        else if(!strcmp(argv[first],"--history=batch"))hmode=H_BATCH;
+        else if(!strcmp(argv[first],"--history=source"))hmode=H_SOURCE_ONLY;
+        else break;
+    }
+    for (int i = first; i < argc; ++i) {
         file = argv[i];
         FILE *f = fopen(file,"rb");
         if (!f) { perror(file); return 1; }

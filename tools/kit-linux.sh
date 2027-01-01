@@ -16,6 +16,14 @@ sdk=$({
 } | sha256sum | cut -c1-64)
 cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE -DGOODBOY_SDK_ID="\"$sdk\"" \
     compiler/frontend.c compiler/native.c -ltcc -ldl -lm -o "$dst/goodboy"
+# The native executable embeds the frontend. Give derive the same command
+# interface as the host build without installing another copy of the parser.
+cat > "$dst/goodboy-cc" <<'FRONTEND'
+#!/bin/sh
+exec "${0%/*}/goodboy" emit "$@"
+FRONTEND
+chmod +x "$dst/goodboy-cc"
+cc -std=c11 -O3 -s compiler/search.c -o "$dst/goodboy-search"
 cp stdlib/*.h runtime/*.h "$dst/include/"
 for src in stdlib/*.c runtime/order.c; do
     musl-gcc -std=c11 -O3 -Wall -Wextra -Werror -ffp-contract=off -fno-math-errno \

@@ -16,12 +16,15 @@ static int branch(int depth) {
     Expr c=expression(1); require(start,c.type,TY_BOOL);
     // Keep Clang from treating an inlined (x == y) as an assignment typo.
     gen("if (!!%s)",c.value);
+    int skip=ds_put(DS_FALSE,0);
     int a=block(), b=0;
     if (eat("else")) {
+        int end=ds_put(DS_JUMP,0); ds_patch(skip); skip=end;
         gen("else {\n");
         b=eat("if")?branch(depth+1):block();
         gen("}\n");
     }
+    ds_patch(skip);
     return a && b;
 }
 static void loop(Word w,int each) {
@@ -134,7 +137,10 @@ static void producer_statement(Word w,int kind) {
 static int statement(void) {
     if (in_rank) ++step.statements;
     Word w=*at;
-    if (eat("let") || eat("var")) {
+    if (ds_live && !on("if") && !on("return") && !on("let")) ds_forbid(w);
+    if (on("watch") && word_id(at[1].s)) {get();history_declare(w);}
+    else if ((on("append") || on("undo")) && word_id(at[1].s)) {get();history_change(w,equal(w.s,"undo"));}
+    else if (eat("let") || eat("var")) {
         Word id=identifier();
         int mut=equal(w.s,"var"), specified=eat(":")?parse_type():TY_VOID;
         expect("="); Expr e=expression(1); not_void(id,e); expect(";");
@@ -142,6 +148,7 @@ static int statement(void) {
         Field f={id,e.type,++serial};
         gen("%s v%d=%s;\n",ty[e.type].c,f.id,e.value);
         bind_local(f,mut,mut?UINT32_MAX:e.max);
+        ds_put(DS_BIND,(uint32_t)(nlocal-1));
         locals[nlocal-1].constant=!mut && e.constant;
         if (!mut) locals[nlocal-1].born=e.born;
     } else if (eat("return")) {
@@ -149,6 +156,7 @@ static int statement(void) {
         if (eat(";")) { require(w,TY_VOID,active->type); gen("return;\n"); }
         else {
             Expr e=expression(1); not_void(w,e); require(w,e.type,active->type);
+            ds_put(DS_RET,0);
             expect(";"); gen("return %s;\n",e.value);
         }
         return 1;
@@ -186,8 +194,18 @@ static void emit_body(Decl *f,Code *body) {
     at=f->body; active=f; nlocal=0; level=1;
     for (int j=0;j<f->nargs;++j) bind_local(f->fields[j],1,UINT32_MAX);
     signature(f); level=0;
+    size_t sig=body->n;
+    ds_live=gd_dims[f->id][0] || ws_kernel[f->id];
+    if(ds_live) { ds_prog.arity=f->nargs;ds_prog.limit=0;ds_prog.n=0; }
     Effect summary={0}; effect=&summary;
-    if (!block() && f->type!=TY_VOID) problem(f->name,"missing return from '%s'",f->name.s);
+    if(gd_dims[f->id][0] && equal(at[1].s,"first") && word_id(at[2].s))gd_first(f);
+    else if(hsource[f->id-1])hbatch_body(f,hsource[f->id-1]);
+    else if (!block() && f->type!=TY_VOID) problem(f->name,"missing return from '%s'",f->name.s);
+    if (ds_live) {
+        ds_live=0;
+        if(ws_kernel[f->id])ws_save(f);
+        if(gd_dims[f->id][0])gd_specialize(f,body,sig);
+    }
     f->allocates=summary.allocates; effect=NULL;
     if (f->kind==D_JOB) {
         gen("static U __ra_job_%s(U a,U b,U c){return gb_fn%d(%s);}\n",f->name.s,f->id,
@@ -198,15 +216,19 @@ static void emit_body(Decl *f,Code *body) {
 static void checked_module(void) {
     if (!nmodule) return;
     register_decls();
+    hcollect();
+    ws_collect();
     if (entry && njobs) problem(entry->name,"main and job entry points cannot be mixed");
-    gen("#include \"checked_runtime.h\"\n#include \"proven_rank.h\"\n#include \"rc_fold.h\"\n");
+    gen("#include \"checked_runtime.h\"\n#include \"proven_rank.h\"\n#include \"rc_fold.h\"\n#include \"history_log.h\"\n");
     for (int t=TY_FIXED;t<ntypes;++t) record_type(t);
     for (int i=0;i<ndecl;++i) if (declarations[i].kind!=D_STRUCT) {
         signature(&declarations[i]); gen(";\n");
     }
     Code bodies[GB_DECLS]={0};
-    for (int i=0;i<ndecl;++i)
-        if (declarations[i].kind!=D_STRUCT) emit_body(&declarations[i],&bodies[i]);
+    for (int pass=1;pass>=0;--pass)
+        for (int i=0;i<ndecl;++i)
+            if (declarations[i].kind!=D_STRUCT && ws_kernel[declarations[i].id]==pass)
+                emit_body(&declarations[i],&bodies[i]);
     resolve_effects();
     fputs(program.s,out);
     program.n=0; program.s[0]=0;

@@ -1,0 +1,11 @@
+// Minimum side length of a square grid with a blank margin on each edge.
+discover fn side_length(labels: u32, margin: u32) -> u32 over (241u, 4u) {
+    first side in 23u {
+        side >= 2u * margin && (side - 2u * margin) * (side - 2u * margin) >= labels
+    }
+}
+fn main() {
+    print(show(side_length(0u, 1u)));
+    print(show(side_length(101u, 2u)));
+    print(show(side_length(240u, 3u)));
+}

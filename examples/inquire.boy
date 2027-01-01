@@ -1,0 +1,402 @@
+// Open-ended identification. Send ? then answer each setting with one digit.
+// A 1 at a checkpoint means provisional adoption only. Pass "verify" to
+// also measure the rest and receive an unconditional, complete result.
+// A conjecture consists of simultaneous input changes and induced output changes.
+// A generator constrains its whole coset. Each new reading tests the closure.
+struct Model { shifts: [u32], change: [u32], width: u32, generators: str }
+fn build(delta: [u32], count: [u32]) -> Model {
+    let ds = new u32[256u];
+    let e = new u32[256u];
+    each i in 256u { e[i] = 4u; }
+    e[0u] = 0u;
+    var n = 1u;
+    var desc = "";
+    while n < 256u {
+        var leader = 0u;
+        var best = 0u;
+        each d in 256u {
+            if e[d] < 4u || delta[d] >= 4u { continue; }
+            var merit = 0u;
+            var ok = true;
+            each i in n {
+                let m = ds[i];
+                let v = d ^ m;
+                if delta[v] == 4u { continue; }
+                if delta[v] != (delta[d] ^ e[m]) { ok = false; break; }
+                merit = merit + count[v];
+            }
+            if !ok { continue; }
+            merit = 4u * merit;
+            if (d & (d - 1u)) == 0u { merit = merit + 3u; }
+            if delta[d] == 0u { merit = merit + 1u; }
+            if merit > best { best = merit; leader = d; }
+        }
+        if best == 0u { break; }
+        desc = desc + show(leader) + "/" + show(delta[leader]) + ",";
+        each i in n {
+            let d = ds[i];
+            ds[n+i] = d ^ leader;
+            e[d^leader] = e[d] ^ delta[leader];
+        }
+        n = n * 2u;
+    }
+    return Model(ds,e,n,desc);
+}
+fn fill(model: Model, ys: [u32], xs: [u32], n: u32, f: [u32]) -> u32 {
+    each x in 256u { f[x] = 4u; }
+    var gaps = 256u;
+    each i in n {
+        let x = xs[i];
+        if f[x] < 4u {
+            if f[x] != ys[x] { panic("inconsistent orbit"); }
+            continue;
+        }
+        each j in model.width {
+            let d = model.shifts[j];
+            f[x^d] = ys[x] ^ model.change[d];
+        }
+        gaps = gaps - model.width;
+    }
+    return gaps;
+}
+fn choose(ys: [u32], xs: [u32], f: [u32], count: [u32], n: u32) -> u32 {
+    var best = 0u;
+    var pick = 256u;
+    each z in 256u {
+        var x = z ^ (z>>3u);
+        x = (x*173u+81u) & 255u;
+        x = x ^ ((x<<5u)&255u);
+        if ys[x]<4u { continue; }
+        var score = 1u;
+        if f[x] == 4u { score = score + 100000u; }
+        each j in n {
+            let u = x ^ xs[j];
+            if count[u] == 0u { score = score + 64u; }
+            else { score = score + 16u/(1u+count[u]); }
+        }
+        if score > best { best = score; pick = x; }
+    }
+    return pick;
+}
+fn forecast(f: [u32], xs: [u32], n: u32) -> str {
+    let votes = new u32[4u];
+    bytes table by x in 256u {
+        var a = f[x];
+        if a == 4u {
+            var best = 0u;
+            each i in 4u { votes[i] = 0u; }
+            each i in n {
+                let y = xs[i];
+                let u = f[y];
+                var r = x ^ y;
+                var v = 65536u;
+                while r != 0u { r = r & (r-1u); v = v>>2u; }
+                votes[u] = votes[u] + v;
+            }
+            each j in 4u {
+                if votes[j] > best { a = j; best = votes[j]; }
+            }
+        }
+        yield 48u+a;
+    }
+    return table;
+}
+// A rule replaces one partial setting by another, leaving all remaining
+// switches unspecified. Closure is speculative. Reject a whole rule if any
+// of the proposed merges would identify two different observations.
+struct Classes { owner: [u32], color: [u32], size: [u32] }
+fn root(p: Classes, v: u32) -> u32 {
+    while p.owner[v] != v { v = p.owner[v]; }
+    return v;
+}
+fn join(p: Classes, a: u32, b: u32) -> bool {
+    var left = root(p,a);
+    var right = root(p,b);
+    if left == right { return true; }
+    if p.size[right] > p.size[left] {
+        let tmp = left;
+        left = right;
+        right = tmp;
+    }
+    if p.color[left] < 4u && p.color[right] < 4u && p.color[left] != p.color[right] { return false; }
+    if p.color[left] == 4u { p.color[left] = p.color[right]; }
+    p.owner[right] = left;
+    p.size[left] = p.size[left] + p.size[right];
+    return true;
+}
+fn replicate(p: Classes, q: Classes) {
+    each i in 256u {
+        q.owner[i] = p.owner[i];
+        q.color[i] = p.color[i];
+        q.size[i] = p.size[i];
+    }
+}
+fn quotient(ys: [u32], history: [u32], credit: [u32], nr: u32, g: [u32]) -> str {
+    let p = Classes(new u32[256u],new u32[256u], new u32[256u]);
+    let q = Classes(new u32[256u],new u32[256u], new u32[256u]);
+    each x in 256u { p.owner[x]=x; p.color[x]=ys[x]; p.size[x]=1u; }
+    let head = new u32[257u];
+    let link = new u32[nr];
+    each i in nr {
+        let u = nr-1u-i;
+        let k = history[u];
+        let d = k >> 8u;
+        if credit[k]<2u || credit[k]>128u { continue; }
+        var bits = 0u;
+        var r = d;
+        while r!=0u { bits=bits+1u; r=r & (r-1u); }
+        var score = credit[k]*8u+8u-bits;
+        if score>256u { score=256u; }
+        link[u] = head[score]; head[score]=u+1u;
+    }
+    var text = "";
+    var accepted = 0u;
+    each index in 257u {
+        var i = head[256u-index];
+        while i>0u {
+            let k = history[i-1u];
+            i = link[i-1u];
+            let dif = k >> 8u;
+            let val = k & 255u;
+            var ok = true;
+            var changed = false;
+            var rem = 255u ^ dif;
+            while true {
+                let x = rem | val;
+                let y = x ^ dif;
+                if root(p,x) != root(p,y) {
+                    if !changed { replicate(p,q); changed = true; }
+                    if !join(q,x,y) { ok=false; break; }
+                }
+                if rem==0u { break; }
+                rem = (rem-1u) & (255u^dif);
+            }
+            if ok && changed {
+                replicate(q,p);
+                if accepted<5u { text = text+show(val)+"~"+show(val^dif)+","; }
+                accepted = accepted+1u;
+            }
+        }
+    }
+    var classes = 0u;
+    each x in 256u {
+        let a = root(p,x);
+        if a==x { classes=classes+1u; }
+        g[x] = p.color[a];
+    }
+    return "edit="+text+" rules="+show(accepted)+" free="+show(classes);
+}
+// Which functions have not yet been refuted? Projecting onto a set of bits
+// is legal exactly when no observation pair disagrees inside one bin.
+struct Sketch { size: [u32], blocked: [u32], seen: [u32], left: [u32] }
+fn sketch() -> Sketch {
+    let s=Sketch(new u32[256u],new u32[256u],new u32[65536u],new u32[256u]);
+    each m in 256u {
+        var k=m;
+        while k!=0u { k=k&(k-1u); s.size[m]=s.size[m]+1u; }
+        s.left[m]=1u<<s.size[m];
+    }
+    return s;
+}
+fn observe(s: Sketch, x: u32, y: u32) {
+    each m in 256u {
+        let p=(m<<8u)+(x&m);
+        if s.seen[p]==0u {
+            s.seen[p]=y+1u;
+            s.left[m]=s.left[m]-1u;
+        } else if s.seen[p]!=y+1u { s.blocked[m]=1u; }
+    }
+}
+fn simplest(s: Sketch) -> u32 {
+    var a=255u;
+    each m in 256u {
+        if s.blocked[m]==0u && (s.size[m]<s.size[a] || (s.size[m]==s.size[a] && s.left[m]<s.left[a])) {
+            a=m;
+        }
+    }
+    return a;
+}
+// What is the cheapest as-yet invisible exception to the current rule?
+fn gaps(s: Sketch) -> u32 {
+    var b=9u;
+    each m in 256u {
+        if s.left[m]!=0u && s.size[m]<b { b=s.size[m]; }
+    }
+    return b;
+}
+fn pick(s: Sketch, ys: [u32], x0: u32, f: [u32], g: [u32], useG: bool, t: u32) -> u32 {
+    let a=simplest(s);
+    let owes=s.left[a];
+    let extra=96u-t;
+    let bill=owes>0u && owes<=extra;
+    let cost=gaps(s);
+    let masks=new u32[256u];
+    var n=0u;
+    each m in 256u {
+        if s.left[m]!=0u && s.size[m]==cost { masks[n]=m; n=n+1u; }
+    }
+    var choice=x0;
+    var best=0u;
+    each j in 256u {
+        let x=(j*193u+31u)&255u;
+        if ys[x]<4u { continue; }
+        var merit=0u;
+        if x==x0 { merit=1u; }
+        each i in n {
+            let m=masks[i];
+            if s.seen[(m<<8u)+(x&m)]==0u { merit=merit+2u; }
+        }
+        if (useG && g[x]==4u) || (!useG && f[x]==4u) { merit=merit+256u; }
+        if f[x]<4u && g[x]<4u && f[x]!=g[x] { merit=merit+1024u; }
+        if bill && s.seen[(a<<8u)+(x&a)]==0u {
+            merit=merit+4096u;
+        }
+        if merit>best { best=merit; choice=x; }
+    }
+    return choice;
+}
+// A second function can disagree everywhere in this unmeasured
+// cylinder and agree everywhere else. No simpler discrepancy can hide.
+fn blind(s: Sketch) -> u32 {
+    let width=gaps(s);
+    each m in 256u {
+        if s.size[m]!=width || s.left[m]==0u { continue; }
+        each x in 256u {
+            if x==(x&m) && s.seen[(m<<8u)+x]==0u { return (m<<8u)+x; }
+        }
+    }
+    panic("no outstanding cells");
+    return 0u;
+}
+fn measure(x: u32) -> u32 {
+    print(show(x));
+    let r=read_line();
+    if len(r)!=1u || r[0u]<48u || r[0u]>51u { panic("expected a digit 0..3"); }
+    return r[0u]-48u;
+}
+fn contradict(table: str, n: u32, x: u32, y: u32, previous: str) -> str {
+    if previous!="-" || len(table)==0u || table[x]==48u+y { return previous; }
+    return show(n)+"/"+show(x)+"/"+show(table[x]-48u)+"/"+show(y);
+}
+fn verify(s: Sketch, ys: [u32], table: str) {
+    var n=96u;
+    var first="-";
+    let origin=blind(s)&255u;
+    each j in 256u {
+        let x=origin^j;
+        if ys[x]!=4u { continue; }
+        let y=measure(x);
+        n=n+1u;
+        ys[x]=y;
+        observe(s,x,y);
+        first=contradict(table,n,x,y,first);
+    }
+    if n!=256u { panic("incomplete verification"); }
+    bytes full by i in 256u { yield ys[i]+48u; }
+    print("= verified "+full+" min="+show(s.size[simplest(s)])+" break="+first);
+}
+fn main() {
+    while true {
+        let mode = read_line();
+        if eof() { return; }
+        if mode!="?" { panic("send ? to begin"); }
+        var checkpoint="";
+        var first="-";
+        let state = sketch();
+        let xs = new u32[256u];
+        let ys = new u32[256u];
+        let count = new u32[256u];
+        let delta = new u32[256u];
+        let f = new u32[256u];
+        let g = new u32[256u];
+        let credit = new u32[65536u];
+        let history = new u32[4560u];
+        var nr = 0u;
+        each x in 256u { ys[x] = 4u; delta[x] = 4u; f[x] = 4u; g[x]=4u; }
+        var revoked = 0u;
+        var last = "";
+        var edit = "";
+        var scoreF = 0;
+        var scoreG = 0;
+        var useG = false;
+        var stable = 0u;
+        let prior = new u32[256u];
+        each t in 96u {
+            var x=choose(ys,xs,f,count,t);
+            if t>=16u { x=pick(state,ys,x,f,g,useG,t); }
+            let y=measure(x);
+            first=contradict(checkpoint,t+1u,x,y,first);
+            var guess = f[x];
+            if useG { guess=g[x]; }
+            if guess<4u && guess!=y {
+                revoked = revoked+1u;
+                last = show(x)+"="+show(guess)+">"+show(y);
+                stable=0u;
+            }
+            if f[x]<4u {
+                if f[x]==y { scoreF=scoreF+1; } else { scoreF=scoreF-4; }
+            }
+            if g[x]<4u {
+                if g[x]==y { scoreG=scoreG+1; } else { scoreG=scoreG-4; }
+            }
+            each i in t {
+                let v = xs[i];
+                let d = v ^ x;
+                let e = ys[v] ^ y;
+                count[d] = count[d]+1u;
+                if delta[d] == 4u { delta[d] = e; }
+                else if delta[d] != e { delta[d] = 5u; }
+                var lo = x;
+                if v<x { lo=v; }
+                let k = (d<<8u) | (lo & d);
+                if credit[k]==0u { history[nr]=k; nr=nr+1u; }
+                if e!=0u { credit[k]=256u; }
+                else { credit[k]=credit[k]+1u; }
+            }
+            xs[t] = x; ys[x] = y;
+            observe(state,x,y);
+            let m = build(delta,count);
+            let n = t+1u;
+            let missing = fill(m,ys,xs,n,f);
+            if n % 4u == 0u {
+                edit=quotient(ys,history,credit,nr,g);
+                var holes = 0u;
+                each u in 256u { if g[u]==4u { holes=holes+1u; } }
+                useG = (holes==0u && missing>0u) || ((holes==0u)==(missing==0u) && scoreG>scoreF);
+                let small=simplest(state);
+                let tableReady=state.left[small]==0u;
+                if tableReady {
+                    each u in 256u { f[u]=state.seen[(small<<8u)+(u&small)]-1u; }
+                    useG=false;
+                }
+                var v=f;
+                var free=missing;
+                if tableReady { free=0u; }
+                if useG { v=g; free=holes; }
+                var changed=false;
+                each u in 256u {
+                    if ys[u]<4u && v[u]!=ys[u] { panic("inconsistent edits"); }
+                    if v[u]!=prior[u] { changed=true; }
+                    prior[u]=v[u];
+                }
+                if changed || free>0u { stable=0u; } else { stable=stable+4u; }
+                if n==24u || n==48u || n==96u {
+                    var use = "0";
+                    if stable>=12u && free==0u && (tableReady || stable>=24u) { use="1"; }
+                    var note = "xor="+m.generators+" free="+show(256u/m.width);
+                    if useG { note=edit; }
+                    if tableReady { note="project="+show(small); }
+                    note=note+" min="+show(state.size[small])+" gap="+show(gaps(state));
+                    let hidden=blind(state);
+                    note=note+" hide="+show(hidden>>8u)+"/"+show(hidden&255u);
+                    note=note+" holes="+show(free)+" age="+show(stable)+" drop="+show(revoked)+" last="+last;
+                    checkpoint=forecast(v,xs,n);
+                    print("= "+use+" "+checkpoint+" "+note+" break="+first);
+                    first="-";
+                }
+            }
+        }
+        if argc()==1u && arg(0u)=="verify" { verify(state,ys,checkpoint); }
+        print(".");
+    }
+}

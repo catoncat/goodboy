@@ -1,0 +1,24 @@
+fn score(xs: [u32]) -> u32 {
+    return maximum cash in xs {
+        (cash & 8u) * (1u + (cash & 1u)) * (maximum offer in before cash {
+            (offer & 4u) * (1u + (offer & 3u)) * (sum day in before offer {
+                1u + (day & 3u)
+            })
+        })
+    };
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        watch answer = score with undo;
+        each i in len(line) {
+            let c = line[i];
+            if c == 45u { undo answer; }
+            else if c == 63u { print(show(answer)); }
+            else { append answer, c - 48u; }
+        }
+        print(show(answer));
+    }
+}

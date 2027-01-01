@@ -5,7 +5,65 @@ case "$0" in
     *) dir=$(dirname "$(command -v "$0")") ;;
 esac
 case "${1:-}" in
-    --version) echo "Goodboy 0.4.2"; exit 0 ;;
+    --version) echo "Goodboy 0.4.3-dev"; exit 0 ;;
+    derive)
+        shift
+        [ "$#" -ge 4 ] || { echo 'usage: goodboy derive OUTPUT.boy RADIUS SELECTOR SOURCE...' >&2; exit 2; }
+        out=$1; r=$2; sel=$3; shift 3
+        case "$out" in -*) out=./$out ;; esac
+        [ ! -e "$out" ] && [ ! -L "$out" ] || { echo "expected a new output path" >&2; exit 2; }
+        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-derive.XXXXXXXX")
+        trap 'rm -r "$tmp"' EXIT
+        trap 'exit 1' HUP INT TERM
+        "$dir/goodboy-cc" --input-grid "$r" > "$tmp/grid"
+        "$dir/goodboy" build "$tmp/reference" "$@"
+        "$tmp/reference" "$sel" < "$tmp/grid" > "$tmp/truth"
+        check_product() {
+            "$dir/goodboy" build "$tmp/product" "$tmp/out.boy"
+            "$tmp/product" < "$tmp/grid" > "$tmp/actual"
+            cmp "$tmp/truth" "$tmp/actual"
+            (set -C; cat "$tmp/out.boy" > "$out")
+        }
+        : > "$tmp/replay"
+        i=0
+        while [ "$i" -le 6 ]; do
+            "$dir/goodboy-cc" --sample-grid "$r" "$tmp/truth" "$tmp/replay" > "$tmp/rows"
+            if [ ! -s "$tmp/rows" ]; then
+                "$dir/goodboy-cc" --render-grid "$r" "$expr" > "$tmp/out.boy"
+                check_product
+                exit 0
+            fi
+            [ "$i" -lt 6 ] || break
+            if [ -n "${GOODBOY_SEARCH:-}" ]; then
+                "$GOODBOY_SEARCH" < "$tmp/rows" > "$tmp/model"
+            else
+                GOODBOY_GUIDE=${GOODBOY_GUIDE:-short} "$dir/goodboy-cc" --induce grow \
+                    "${GOODBOY_LIBRARY:-/dev/null}" "$tmp/guess-$i.boy" < "$tmp/rows" > "$tmp/model"
+                read -r expr attempts rest < "$tmp/model"
+                if [ "$expr" = '?' ] && [ -x "$dir/goodboy-search" ]; then
+                    echo "no match after $attempts attempts, joining subexpressions" >&2
+                    "$dir/goodboy-search" < "$tmp/rows" > "$tmp/model"
+                fi
+            fi
+            read -r expr attempts rest < "$tmp/model"
+            echo "round $i, $expr, attempts $attempts" >&2
+            [ "$expr" != '?' ] || break
+            printf '%s\n' "$expr" >> "$tmp/replay"
+            i=$((i+1))
+        done
+        if [ -z "${GOODBOY_SEARCH:-}" ] && "$dir/goodboy-cc" --band-grid "$r" < "$tmp/truth" > "$tmp/out.boy"; then
+            check_product
+            exit 0
+        fi
+        echo 'no verified expression for this domain' >&2
+        exit 2 ;;
+    study|infer|questions|reflect|induce|absorb|vocabulary|dream)
+        cmd=$1; shift
+        exec "$dir/goodboy" emit "--$cmd" "$@" ;;
+    discover|calibrate)
+        cmd=$1; shift
+        [ "$#" -eq 2 ] || { echo "expected two arguments" >&2; exit 2; }
+        exec "$dir/goodboy" emit "--$cmd" "$@" ;;
     emit) shift; exec "$dir/goodboy-cc" "$@" ;;
     check) shift; exec "$dir/goodboy" emit --check "$@" >/dev/null ;;
     run)
@@ -35,7 +93,7 @@ case "${1:-}" in
         "$tmp/app" "$@"
         exit $? ;;
     build|release) mode=$1; shift ;;
-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...]" >&2; exit 2 ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
 esac
 [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
 out=$1

@@ -1,0 +1,59 @@
+// The quay, one bakery and three households. The journal is a single line.
+// a,b,c open one ten-credit bread tab. A day passes with a dot.
+// ? inspects the old books. ! closes this month. + and - decide a petition.
+fn main() {
+    if argc() > 0u {
+        each b in 11u { each d in 32u { each p in 2u { each r in 2u {
+            print(show(charge(b,d,p,r)));
+        } } } }
+        return;
+    }
+    let debt = new u32[3u];
+    let opened = new u32[3u];
+    let cash = new u32[3u];
+    each i in 3u { cash[i] = 14u; }
+    var day = 0u;
+    var loaves = 3u;
+    var till = 0u;
+    var closed = false;
+    var asked = false;
+    let journal = read_line();
+    each k in len(journal) {
+        let op = journal[k];
+        if op == 46u && !closed && day < 31u { day = day + 1u; }
+        else if op >= 97u && op <= 99u && !closed {
+            let i = op - 97u;
+            if debt[i] != 0u || loaves == 0u { panic("cannot open another tab"); }
+            debt[i] = 10u;
+            opened[i] = day;
+            loaves = loaves - 1u;
+        } else if op == 63u {
+            print("books " + show(day) + " " + show(loaves) + " " + show(till) + " " +
+                  show(debt[0u]) + " " + show(debt[1u]) + " " + show(debt[2u]));
+        } else if op == 33u && !closed {
+            closed = true;
+            each i in 3u {
+                let levy = charge(debt[i], day-opened[i], i / 2u, i % 2u);
+                if levy > debt[i] { panic("fee exceeds principal"); }
+                let due = debt[i] + levy;
+                var paid = due;
+                if paid > cash[i] { paid = cash[i]; }
+                cash[i] = cash[i] - paid;
+                till = till + paid;
+                debt[i] = due - paid;
+                print("bill " + show(i) + " " + show(levy) + " " + show(cash[i]) + " " + show(debt[i]));
+            }
+            // Each new oven batch costs 11 credits and supplies two loaves.
+            loaves = loaves + 2u * (till / 11u);
+            till = till % 11u;
+            print("oven " + show(loaves) + " " + show(till));
+            print("petition 1 flood shelter");
+        } else if (op == 43u || op == 45u) && closed && !asked {
+            asked = true;
+            if op == 43u && loaves > 0u {
+                loaves = loaves - 1u;
+                print("shelter 1");
+            } else { print("shelter 0"); }
+        } else { panic("illegal journal entry"); }
+    }
+}

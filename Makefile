@@ -4,10 +4,13 @@ PYTHON ?= python3
 
 HEADERS := $(wildcard stdlib/*.h runtime/*.h)
 OBJECTS := $(patsubst stdlib/%.c,build/lib/%.o,$(wildcard stdlib/*.c)) build/lib/order.o
-KIT := build/goodboy build/goodboy-cc build/include/.ready $(OBJECTS)
+KIT := build/goodboy build/goodboy-cc build/goodboy-search build/include/.ready $(OBJECTS)
 
 .PHONY: kit example test
 kit: $(KIT)
+
+build/goodboy-search: compiler/search.c | build
+	$(CC) $(CPPFLAGS) -std=c11 -O3 $< -o $@
 
 example: build/records
 	./build/records --test examples/records.test
@@ -15,6 +18,7 @@ example: build/records
 test: example rank-study test-codec build/test-order build/test-stencil
 	./build/test-order
 	./build/test-stencil
+	sh tests/native43/language.sh
 	$(PYTHON) tests/frontend.py ./build/goodboy
 
 build build/include build/lib:

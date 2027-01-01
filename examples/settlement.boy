@@ -1,0 +1,18 @@
+// The first valid settlement day after a notice period.
+// Two sessions per fortnight, on days 3 and 11. Dates are zero-based.
+discover fn settle(filed: u32, notice: u32) -> u32 over (93u, 8u) {
+    first day in 108u {
+        day >= filed + notice && (day % 14u == 3u || day % 14u == 11u)
+    }
+}
+fn main() {
+    if argc() == 0u {
+        print(show(settle(3u, 1u)));
+        print(show(settle(10u, 2u)));
+        print(show(settle(92u, 7u)));
+        print(show(settle(93u, 1u)));
+        return;
+    }
+    if argc() != 2u { panic("expected filing day and notice period"); }
+    print(show(settle(u32(parse(arg(0u))), u32(parse(arg(1u))))));
+}

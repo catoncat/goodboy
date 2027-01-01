@@ -1,0 +1,141 @@
+// One depot, one truck, two stations per round trip. A positive gap
+// is a pickup, a negative gap is a delivery. The truck empties at base.
+fn magnitude(n: int) -> int {
+    if n < 0 { return -n; }
+    return n;
+}
+
+// Signed flow in the listed direction when pickups precede deliveries.
+fn transfer(a: int, b: int) -> int {
+    if a < 0 && b > 0 { return -transfer(b, a); }
+    if a <= 0 || b >= 0 { return 0; }
+    if a < -b { return a; }
+    return -b;
+}
+
+// Cover the worst shortage along the ordered route.
+fn dispatch(a: int, b: int) -> int {
+    var load = 0;
+    if a < 0 { load = -a; }
+    if load + a + b < 0 { load = -a - b; }
+    return load;
+}
+
+fn racks(a: int, b: int) -> int {
+    let start = dispatch(a, b);
+    var peak = start;
+    if start + a > peak { peak = start + a; }
+    if start + a + b > peak { peak = start + a + b; }
+    return peak;
+}
+
+// Each carried bike counts once on each of the three legs it rides.
+fn bike_legs(a: int, b: int) -> int {
+    let start = dispatch(a, b);
+    return start + (start + a) + (start + a + b);
+}
+
+fn dock_moves(a: int, b: int) -> int {
+    return magnitude(a) + magnitude(b);
+}
+
+fn stock_change(a: int, b: int) -> int {
+    return a + b;
+}
+
+fn measure(id: int, a: int, b: int) -> int {
+    if id == 1 { return transfer(a, b); }
+    if id == 2 { return dispatch(a, b); }
+    if id == 3 { return racks(a, b); }
+    if id == 4 { return bike_legs(a, b); }
+    if id == 5 { return dock_moves(a, b); }
+    return stock_change(a, b);
+}
+
+fn probe(id: int) -> int {
+    if id < 1 || id > 6 { return 2; }
+    while true {
+        let x = read_line();
+        if eof() { return 0; }
+        let y = read_line();
+        if eof() { return 2; }
+        print(show(measure(id, parse(x), parse(y))));
+    }
+    return 0;
+}
+
+fn fields(line: str, n: u32) -> [str] {
+    let parts = new str[n];
+    var i = 0u;
+    var k = 0u;
+    while i < len(line) {
+        if line[i] == 32u || line[i] == 9u { i = i + 1u; continue; }
+        if k == n { return new str[0u]; }
+        let start = i;
+        while i < len(line) && line[i] != 32u && line[i] != 9u { i = i + 1u; }
+        parts[k] = slice(line, start, i);
+        k = k + 1u;
+    }
+    if k != n { return new str[0u]; }
+    return parts;
+}
+
+// Prefer fewer bikes drawn from the depot, then less loaded travel.
+// Reversing the visits preserves the range of the three truck loads.
+fn swap_stops(a: int, b: int) -> bool {
+    let ab = dispatch(a, b);
+    let ba = dispatch(b, a);
+    if ab != ba { return ba < ab; }
+    return bike_legs(b, a) < bike_legs(a, b);
+}
+
+fn main() -> int {
+    if argc() == 1u { return probe(parse(arg(0u))); }
+    if argc() != 0u { return 2; }
+    let header = fields(read_line(), 2u);
+    if len(header) != 2u { return 2; }
+    let capacity = parse(header[0u]);
+    var stock = parse(header[1u]);
+    if capacity < 0 || stock < 0 { return 2; }
+    var runs = 0;
+    var held = 0;
+    var work = 0;
+    var travel = 0;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if len(line) == 0u { continue; }
+        let row = fields(line, 4u);
+        if len(row) != 4u || row[0u] == row[1u] { return 2; }
+        let a = parse(row[2u]);
+        let b = parse(row[3u]);
+        let pair = row[0u] + "/" + row[1u];
+        if a == 0 && b == 0 { print("OK " + pair); continue; }
+        var route = row[0u] + ">" + row[1u];
+        var first = a;
+        var last = b;
+        if swap_stops(a, b) {
+            route = row[1u] + ">" + row[0u];
+            first = b;
+            last = a;
+        }
+        let needed = racks(first, last);
+        let load = dispatch(first, last);
+        if needed > capacity || load > stock {
+            print("HOLD " + pair + " racks=" + show(needed) + " draw=" + show(load));
+            held = held + 1;
+            continue;
+        }
+        let change = stock_change(a, b);
+        stock = stock + change;
+        runs = runs + 1;
+        work = work + dock_moves(a, b);
+        travel = travel + bike_legs(first, last);
+        print("RUN " + route + " loads=" + show(load) + "," + show(load + first)
+            + "," + show(load + change) + " cross=" + show(transfer(a, b))
+            + " stock=" + show(stock));
+    }
+    print("TOTAL runs=" + show(runs) + " held=" + show(held) + " moves=" + show(work)
+        + " bike_legs=" + show(travel) + " stock=" + show(stock));
+    return 0;
+}

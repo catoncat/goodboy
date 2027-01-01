@@ -1,0 +1,1 @@
+discover fn charge(b:u32,d:u32,p:u32,r:u32) -> u32 over (11u,32u,2u,2u) { first n in 11u { n == b || d <= 5u + 7u * p + 5u * n * (1u + r) } }

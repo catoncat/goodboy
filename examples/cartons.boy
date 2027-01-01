@@ -1,0 +1,9 @@
+discover fn cartons(units: u32) -> u32 over (257u) {
+    first boxes in 23u { boxes * 12u >= units }
+}
+fn main() {
+    print(show(cartons(0u)));
+    print(show(cartons(13u)));
+    print(show(cartons(256u)));
+    print(show(cartons(263u)));
+}

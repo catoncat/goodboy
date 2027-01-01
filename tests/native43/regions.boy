@@ -1,0 +1,11 @@
+fn amount(xs: [u32]) -> u32 { return sum x in xs { x }; }
+fn main() {
+    watch h = amount with undo;
+    each i in 8192u {
+        let a = new u32[4096u];
+        a[0u] = i;
+        append h, a[0u];
+        undo h;
+    }
+    print(show(h));
+}

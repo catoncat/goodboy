@@ -1,0 +1,124 @@
+// Stream signed 16-bit stereo frames. Export reversible mid/side samples
+// or locate loud transients and phase cancellation in 4096-frame blocks.
+fn magnitude(n: int) -> int {
+    if n < 0 { return -n; }
+    return n;
+}
+
+// Arithmetic right shift of the sum, including negative odd sums.
+fn mid(l: int, r: int) -> int {
+    let total = l + r;
+    if total < 0 { return (total - 1) / 2; }
+    return total / 2;
+}
+
+fn side(l: int, r: int) -> int {
+    return l - r;
+}
+
+fn peak(l: int, r: int) -> int {
+    let a = magnitude(l);
+    let b = magnitude(r);
+    if a > b { return a; }
+    return b;
+}
+
+fn energy(l: int, r: int) -> int {
+    return l * l + r * r;
+}
+
+fn cross_power(l: int, r: int) -> int {
+    return l * r;
+}
+
+// How much amplitude is lost by summing before rectifying, per channel.
+fn cancelled(l: int, r: int) -> int {
+    return (magnitude(l) + magnitude(r) - magnitude(l + r)) / 2;
+}
+
+fn measure(id: int, l: int, r: int) -> int {
+    if id == 1 { return mid(l, r); }
+    if id == 2 { return side(l, r); }
+    if id == 3 { return peak(l, r); }
+    if id == 4 { return energy(l, r); }
+    if id == 5 { return cross_power(l, r); }
+    return cancelled(l, r);
+}
+
+fn probe(id: int) -> int {
+    if id < 1 || id > 6 { return 2; }
+    while true {
+        let x = read_line();
+        if eof() { return 0; }
+        let y = read_line();
+        if eof() { return 2; }
+        print(show(measure(id, parse(x), parse(y))));
+    }
+    return 0;
+}
+
+struct Block {
+    count: int, high: int, at: int, mid_peak: int, side_peak: int,
+    squares: int, products: int, loss: int
+}
+
+fn empty_block() -> Block {
+    return Block(0, 0, 0, 0, 0, 0, 0, 0);
+}
+
+fn observe(b: Block, left: int, right: int) -> Block {
+    let p = peak(left, right);
+    if p > b.high {
+        b.high = p;
+        b.at = b.count;
+    }
+    let m = magnitude(mid(left, right));
+    let s = magnitude(side(left, right));
+    if m > b.mid_peak { b.mid_peak = m; }
+    if s > b.side_peak { b.side_peak = s; }
+    b.squares = b.squares + energy(left, right);
+    b.products = b.products + cross_power(left, right);
+    b.loss = b.loss + cancelled(left, right);
+    b.count = b.count + 1;
+    return b;
+}
+
+fn report(b: Block, start: int) {
+    var similarity = "silent";
+    if b.squares != 0 { similarity = show(2000 * b.products / b.squares); }
+    print("start=" + show(start) + " frames=" + show(b.count) + " peak=" + show(b.high)
+        + " at=" + show(start + b.at) + " mid=" + show(b.mid_peak)
+        + " side=" + show(b.side_peak) + " loss=" + show(b.loss)
+        + " similarity=" + similarity);
+}
+
+fn main() -> int {
+    if argc() > 1u { return 2; }
+    let export_ms = argc() == 1u && arg(0u) == "--ms";
+    if argc() == 1u && !export_ms { return probe(parse(arg(0u))); }
+    var block = empty_block();
+    var start = 0;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if len(line) == 0u { continue; }
+        var comma = 0u;
+        while comma < len(line) && line[comma] != 44u { comma = comma + 1u; }
+        if comma == 0u || comma + 1u >= len(line) { return 2; }
+        let l = parse(slice(line, 0u, comma));
+        let r = parse(slice(line, comma + 1u, len(line)));
+        if l < -32768 || l > 32767 || r < -32768 || r > 32767 { return 2; }
+        if export_ms {
+            print(show(mid(l, r)) + "," + show(side(l, r)));
+            continue;
+        }
+        block = observe(block, l, r);
+        if block.count == 4096 {
+            report(block, start);
+            start = start + block.count;
+            block = empty_block();
+        }
+    }
+    if block.count > 0 { report(block, start); }
+    return 0;
+}

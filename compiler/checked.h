@@ -34,6 +34,7 @@ typedef struct {
     int constant;
     struct Effect *born;
     const char *name;
+    struct HWatch *history;
 } Local;
 typedef struct {
     int type;
@@ -57,6 +58,8 @@ static Type ty[GB_TYPES] = {
 static int ntypes=TY_FIXED, nmodule, ndecl, nlocal, level, loop_level, in_rank, nesting, serial;
 static Module modules[GB_DECLS];
 static Decl declarations[GB_DECLS], *active, *entry;
+// Indexed by the one-based declaration id. An all-zero row means no hint.
+static uint32_t gd_dims[GB_DECLS+1][4];
 static Local locals[GB_LOCALS];
 static Word *at;
 static Code program;
@@ -206,11 +209,40 @@ static int parse_type(void) {
 static void require(Word w,int actual,int expected) {
     if (actual!=expected) problem(w,"expected %s, got %s",ty[expected].name,ty[actual].name);
 }
+static uint32_t gd_extent(Word w,uint32_t limit) {
+    size_t n=strspn(w.s,"0123456789");
+    if (!n || !equal(w.s+n,"u")) problem(w,"expected a u32 extent");
+    uint32_t x=0;
+    for (size_t j=0;j<n;++j) {
+        x=x*10u+(uint32_t)(w.s[j]-'0');
+        if (x>limit) problem(w,"discover domain product exceeds 4096");
+    }
+    if (!x) problem(w,"discover extents must be nonzero");
+    return x;
+}
+static void gd_domain(Decl *f) {
+    expect("over"); expect("(");
+    uint32_t dims[4]={1,1,1,1}, total=1;
+    for (int i=0;i<f->nargs;++i) {
+        if (i && !on(")")) expect(",");
+        if (on(")")) problem(*at,"too few extents in 'over' for %d arguments",f->nargs);
+        Word w=get();
+        uint32_t x=gd_extent(w,4096u/total);
+        dims[i]=x;
+        total*=x;
+    }
+    if (eat(",")) problem(*at,"unexpected extra extent or trailing comma in 'over'");
+    expect(")");
+    memcpy(gd_dims[f->id],dims,sizeof dims);
+}
 static void register_decls(void) {
+    unsigned char discover[GB_DECLS+1]={0};
     for (int i=0;i<nmodule;++i) {
         at=modules[i].data;
         while (*at->s) {
             int kind;
+            int marked=eat("discover");
+            if (marked && !on("fn")) problem(*at,"expected 'fn' after 'discover'");
             if (eat("struct")) kind=D_STRUCT;
             else if (eat("fn")) kind=D_FN;
             else if (eat("job")) kind=D_JOB;
@@ -222,6 +254,7 @@ static void register_decls(void) {
             if (ndecl>=GB_DECLS) problem(w,"too many declarations");
             Decl *f=&declarations[ndecl++];
             f->name=w; f->kind=kind; f->id=ndecl; f->body=at;
+            discover[f->id]=marked;
             if (kind==D_STRUCT) {
                 if (ntypes==GB_TYPES) problem(w,"too many types");
                 f->type=ntypes;
@@ -240,19 +273,25 @@ static void register_decls(void) {
     }
     for (int i=0;i<ndecl;++i) {
         Decl *f=&declarations[i]; at=f->body;
+        int marked=discover[f->id];
         int record=f->kind==D_STRUCT;
         const char *end=record?"}":")";
         expect(record?"{":"(");
         Field fields[GB_ARGS];
         while (!on(end)) {
+            if (marked && f->nargs==4) problem(*at,"discover fn takes 1..4 arguments");
             Word w=identifier();
             for (int j=0;j<f->nargs;++j)
                 if (equal(fields[j].name.s,w.s)) problem(w,"duplicate name '%s'",w.s);
             if (f->nargs==GB_ARGS) problem(w,"too many fields or parameters");
             expect(":");
-            fields[f->nargs++]=(Field){w,parse_type(),++serial};
+            Word param_type=*at;
+            int type=parse_type();
+            if (marked) require(param_type,type,TY_U32);
+            fields[f->nargs++]=(Field){w,type,++serial};
             if (!eat(",")) break;
         }
+        if (marked && !f->nargs) problem(*at,"discover fn takes 1..4 arguments");
         expect(end);
         if (f->nargs) {
             size_t n=sizeof(Field)*f->nargs;
@@ -262,7 +301,14 @@ static void register_decls(void) {
             if (!f->nargs) problem(f->name,"empty record");
             continue;
         }
-        if (eat("->")) f->type=parse_type();
+        if (marked && !on("->")) problem(*at,"discover fn requires '-> u32'");
+        if (eat("->")) {
+            Word result_type=*at;
+            f->type=parse_type();
+            if (marked) require(result_type,f->type,TY_U32);
+        }
+        if (marked) gd_domain(f);
+        else if (on("over")) problem(*at,"'over' requires 'discover fn'");
         if (!on("{")) problem(*at,"expected function body");
         f->body=at;
         if (f->kind==D_JOB) {
@@ -303,7 +349,7 @@ static void bind_local(Field f,int writable,uint32_t max) {
     if (nlocal==GB_LOCALS) problem(f.name,"too many locals");
     for (int i=nlocal-1;i>=0 && locals[i].depth==level;--i)
         if (equal(locals[i].field.name.s,f.name.s)) problem(f.name,"duplicate binding '%s'",f.name.s);
-    locals[nlocal++]=(Local){f,level,writable,max,0,NULL,fmtstr("v%d",f.id)};
+    locals[nlocal++]=(Local){f,level,writable,max,0,NULL,fmtstr("v%d",f.id),NULL};
 }
 static Local *lookup(Word w) {
     for (int i=nlocal-1;i>=0;--i) if (equal(locals[i].field.name.s,w.s)) return &locals[i];
@@ -329,5 +375,7 @@ static inline const char *gb_add_number(uint64_t value,int u) {
 }
 #endif
 #include "loops.h"
+#include "gd_capture.h"
 #include "expressions.h"
+#include "history.h"
 #include "statements.h"

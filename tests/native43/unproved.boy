@@ -1,0 +1,8 @@
+fn score(xs: [u32]) -> u32 {
+    return sum b in xs { sum a in before b { product k in before a { k + b } } };
+}
+fn main() {
+    watch live = score;
+    append live, 4u;
+    print(show(live));
+}

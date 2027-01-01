@@ -1,0 +1,10 @@
+fn fees(items: [u32]) -> u32 {
+    return sum b in items { sum a in before b { a * (b + 1u) } };
+}
+fn main() {
+    watch total = fees;
+    append total, 1u;
+    append total, 3u;
+    append total, 2u;
+    print(show(total));
+}

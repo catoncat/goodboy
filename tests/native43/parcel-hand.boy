@@ -1,0 +1,33 @@
+// An incoming weight w costs (w + 1) times all earlier weights.
+// On removal, recover the earlier mass before subtracting that charge.
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let stack = new u32[len(line)];
+        var depth = 0u;
+        var mass = 0u;
+        var total = 0u;
+        each i in len(line) {
+            let code = line[i];
+            if code == 63u {
+                print(show(total));
+            } else if code == 45u {
+                if depth > 0u {
+                    depth = depth - 1u;
+                    let weight = stack[depth];
+                    mass = mass - weight;
+                    total = total - mass * (weight + 1u);
+                }
+            } else {
+                let weight = code - 48u;
+                if weight > 9u { panic("bad weight"); }
+                stack[depth] = weight;
+                depth = depth + 1u;
+                total = total + mass * (weight + 1u);
+                mass = mass + weight;
+            }
+        }
+        print(show(total));
+    }
+}
