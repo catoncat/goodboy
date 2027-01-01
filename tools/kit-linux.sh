@@ -11,6 +11,7 @@ chmod +x "$dst/goodboy-tools"
 # The installed headers, driver, compiler and object producer form one ABI.
 sdk=$({
     cat compiler/*.c compiler/*.h stdlib/*.h runtime/*.h "$(cc -print-file-name=libtcc.a)"
+    cat /usr/lib/aarch64-linux-musl/crt[1in].o /usr/lib/aarch64-linux-gnu/tcc/libtcc1.a
     find /usr/include/aarch64-linux-musl -type f -print0 | LC_ALL=C sort -z | xargs -0 cat
 } | sha256sum | cut -c1-64)
 cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE -DGOODBOY_SDK_ID="\"$sdk\"" \

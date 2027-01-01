@@ -4,7 +4,7 @@
 
 Goodboy is a small, statically checked programming language with a native toolchain. Write a command-line program with `fn main()`, or define jobs for a long-lived request process. A single command compiles all the source files into one executable.
 
-This **0.4.1** kit uses one parser, type checker and optimizer for all programs. The compiler lowers checked operations to C11. See the [Chinese language reference](LANGUAGE.md) for details.
+This **0.4.2** kit uses one parser, type checker and optimizer for all programs. The compiler lowers checked operations to C11. See the [Chinese language reference](LANGUAGE.md) for details.
 
 ## First program
 
@@ -70,7 +70,7 @@ Allocations live in regions. Checked loops can reuse scratch space when temporar
 When the length is known, `bytes` takes a snapshot of the length and allocates the final string once. Each iteration yields a checked byte from 0 to 255. The result is immutable. This example reverses bytes in order, including embedded zeroes.
 
 ```text
-fn reverse(s: str) -> str {
+fn reverse_bytes(s: str) -> str {
     bytes output by i in len(s) { yield s[len(s) - 1u - i]; }
     return output;
 }
@@ -90,7 +90,7 @@ build/demo --test examples/median.test examples/records.test
 
 The demo prints `00000015` and `00000004` on separate lines. Each request is a job name and one to three unsigned decimal arguments. The runtime prints eight lowercase hex digits and flushes after every answer. End the stream with EOF. Keep each line within 511 bytes including the newline.
 
-In a [test file](examples/records.test), append the expected result in decimal or `0x` hexadecimal. The executable accepts multiple files after `--test` and exits with a nonzero status on the first failure. Each file must contain at least one case.
+In a [test file](examples/records.test), append the expected result in decimal without leading zeros or in `0x` hexadecimal. A leading zero selects octal. The executable accepts multiple files after `--test` and exits with a nonzero status on the first failure. Each file must contain at least one case.
 
 ## Build modes
 
@@ -107,4 +107,6 @@ build/arm-kit/goodboy release build/static examples/records.boy
 build/static --test examples/records.test
 ```
 
-The [native driver](compiler/native.c) type-checks the full source on each development build and separates integer data from generated code. It stores a relocatable object next to the output in `OUTPUT.gbo`. If the emitted code and toolchain identity match, libtcc reuses the object and links the current values. Delete the object at any time to force a fresh build. Release builds compile the full program independently. The driver needs /proc and an installation path without commas, colons, double quotes, backslashes or line breaks. Development executables depend on the kit's musl loader and shared library at their installed paths. Release builds use GCC's C backend, GNU assembler and linker, and static musl. By default, each release build unpacks the XZ-compressed optimizer archive into a temporary directory beside the output and cleans it up on exit. Set `GOODBOY_PACK=0` when creating the kit to keep these tools unpacked.
+The [native driver](compiler/native.c) type-checks the full source on each development build and separates integer data from generated code. The driver saves a linked layout in `OUTPUT.gbo` and omits the integer pool contents. Programs without integer literals can also reuse a layout. When the generated code, pool size, installation path and toolchain identity match, the driver writes a complete executable with the current pool. Keep the installation fixed and use a trusted project directory. Reserve `OUTPUT.gbo` for the compiler. Use separate output names for concurrent builds. If you change a toolchain in place or suspect a damaged layout, remove the sidecar to force a fresh link. Release builds compile the full program independently.
+
+The driver needs /proc and an installation path without commas, colons, double quotes, backslashes or line breaks. Development executables depend on the kit's musl loader and shared library at their installed paths. Release builds use GCC's C backend, GNU assembler and linker, and static musl. By default, each release build unpacks the XZ-compressed optimizer archive into a temporary directory beside the output and cleans it up on exit. Set `GOODBOY_PACK=0` when creating the kit to keep these tools unpacked.

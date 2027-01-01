@@ -2,12 +2,8 @@
 
 GbJson gb_json_reader(GbStr text) {
     GbJson reader = alloc(sizeof *reader);
-    reader->p = gb_as_cstr(text);
-    return reader;
-}
-
-static Json *reader_checked(GbJson reader) {
-    if (!reader) fail("empty JSON reader");
+    reader->cursor.p = gb_as_cstr(text);
+    reader->end = reader->cursor.p + text.len;
     return reader;
 }
 
@@ -17,11 +13,12 @@ void gb_json_quote(GbBuffer out, GbStr value) {
     // allocation for a temporary C string at each call.
     static const char hex[] = "0123456789abcdef";
     U n = gb_length(value), start = 0;
-    put(out, '"');
     for (U i = 0; i < n; ++i) {
         B c = (B)value.data[i];
         if (c >= 32 && c != '\\' && c != '"') continue;
-        if (i > start) append(out, value.data + start, i - start);
+        // Delay the opening quote until the first escape is known.
+        if (!start) gb_append_byte(out, '"');
+        if (i > start) gb_append_text(out, (GbStr){value.data + start, i - start});
         if (c < 32) {
             add(out, "\\u00");
             put(out, hex[c >> 4]);
@@ -32,27 +29,23 @@ void gb_json_quote(GbBuffer out, GbStr value) {
         }
         start = i + 1;
     }
-    if (start < n) append(out, value.data + start, n - start);
-    put(out, '"');
+    if (!start) {
+        // Unescaped text fits in one write with both quotes and the terminator.
+        U room = out->cap - out->n;
+        if (room > n && room - n > 2) {
+            char *p = out->s + out->n;
+            *p++ = '"';
+            if (n) memcpy(p, value.data, n);
+            p[n] = '"';
+            p[n + 1] = 0;
+            out->n += n + 2;
+            return;
+        }
+        gb_append_byte(out, '"');
+    }
+    if (start < n) gb_append_text(out, (GbStr){value.data + start, n - start});
+    gb_append_byte(out, '"');
 }
-
-void gb_json_expect(GbJson reader, GbStr token) {
-    // The reader owns a NUL-terminated copy. Bounded strncmp stops at
-    // the terminator even when a required token is longer than the tail.
-    const char *p = reader_checked(reader)->p;
-    while (*p == ' ' || *p == '\n' || *p == '\r' || *p == '\t') ++p;
-    if (token.len && (memchr(token.data, 0, token.len) || strncmp(p, token.data, token.len)))
-        fail("unexpected JSON token");
-    reader->p = p + token.len;
-}
-
-bool gb_json_take(GbJson reader, U punctuation) {
-    if (!punctuation || punctuation > 127) fail("non-ASCII JSON punctuation");
-    return jtake(reader_checked(reader), (char)punctuation);
-}
-U gb_json_uint(GbJson reader) { return juint(reader_checked(reader)); }
-bool gb_json_bool(GbJson reader) { return jbool(reader_checked(reader)); }
-U gb_json_string_len(GbJson reader) { return jstring_len(reader_checked(reader)); }
 
 GbRegex gb_pattern(GbStr expression) { return re_compile(gb_as_cstr(expression)); }
 U gb_match_end(GbRegex regex, GbStr text, U start) {

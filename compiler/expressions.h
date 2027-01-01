@@ -159,7 +159,7 @@ static Expr literal(Word w) {
         }
     }
     bytes[used]=0;
-    return temporary(TY_STR,fmtstr("(GbStr){\"%s\",%zu}",bytes,len));
+    return temporary(TY_STR,fmtstr("(GbStr){\"%s\",%d}",bytes,(int)len));
 }
 enum { GB_ALLOC=1, GB_KEEP=2, GB_FRESH=4 };
 typedef struct { const char *name, *symbol; int result, effects, argc, args[8]; } Builtin;
@@ -244,11 +244,13 @@ static Expr call(Word w,const Expr *self) {
     }
     size_t bytes=1;
     for (int i=0;i<n;++i) bytes+=strlen(args[i].value)+1;
-    char *params=take(bytes);
+    char *params=take(bytes), *next=params;
     for (int i=0;i<n;++i) {
-        if (i) strcat(params,",");
-        strcat(params,args[i].value);
+        if (i) *next++=',';
+        size_t len=strlen(args[i].value);
+        memcpy(next,args[i].value,len); next+=len;
     }
+    *next=0;
     Expr value=temporary(result,fmtstr("%s%c%s%c",callee,record?'{':'(',params,record?'}':')'));
     if (fresh) value.born=effect;
     return value;
@@ -283,7 +285,7 @@ static Expr primary(void) {
     else if (eat("(")) e=call(w,NULL);
     else {
         Local *v=lookup(w);
-        const char *name=fmtstr("v%d",v->field.id);
+        const char *name=v->name;
         e=direct_value(v->field.type,name);
         e.place=v->writable?name:NULL;
         e.max=v->max;

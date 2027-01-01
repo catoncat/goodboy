@@ -5,73 +5,100 @@
 #include <ctype.h>
 
 enum { MAX_SOURCE = 1<<20, MAX_TOKENS = 1<<18, MAX_NAMES = 1024 };
-typedef struct { int pos, size, line; } Token;
 typedef struct { char name[96]; int n; } Symbol;
-static Token tokens[MAX_TOKENS + 8];
 static char source[MAX_SOURCE + 2];
 static const char *file;
 static FILE *out;
-static int nt, njobs;
+static int njobs;
 static Symbol jobs[MAX_NAMES];
 
-static void error(int i, const char *why) {
-    fprintf(stderr, "%s:%d: %s\n", file, tokens[i].line, why);
+#include "checked.h"
+
+static _Noreturn void lex_error(int line,const char *why) {
+    fprintf(stderr, "%s:%d: %s\n", file, line, why);
     exit(1);
 }
 
-static int is(int i, const char *s) {
-    return i >= 0 && i < nt && (int)strlen(s) == tokens[i].size &&
-        !memcmp(source + tokens[i].pos, s, tokens[i].size);
+// Byte offsets, token boundaries and delimiter diagnostics all come from
+// one pass. The scratch handles are recycled after each source module.
+static int word_byte(unsigned char c) {
+    return (unsigned)(c-'0')<10 || (unsigned)((c|32)-'a')<26 || c=='_';
 }
 static void tokenize(void) {
-    int stack[256], depth = 0, line = 1;
-    nt = 0;
-    for (int p = 0; source[p];) {
-        unsigned char c = source[p];
-        if (isspace(c)) { line += c == '\n'; p++; continue; }
-        if (nt == MAX_TOKENS) error(nt-1, "too many tokens");
-        int start = p++;
-        tokens[nt] = (Token){start,1,line};
-        if (c == '/' && source[p] == '/') {
-            while (source[p] && source[p] != '\n') ++p;
+    typedef struct { int pos, size, line, col; } Token;
+    static Token words[MAX_TOKENS];
+    int depth=0, stack[256], line=1, row=0, n=0, raw=0;
+    int used=0;
+    int p=0;
+    while (source[p]) {
+        unsigned char c=source[p++];
+        if (c==' ' || (unsigned)(c-'\t')<5) {
+            if (c=='\n') { ++line; row=p; }
             continue;
         }
-        if (c == '/' && source[p] == '*') {
+        if (raw==MAX_TOKENS) lex_error(line,"too many tokens");
+        int start=p-1;
+        if (c=='/' && source[p]=='/') {
+            while (source[p] && source[p]!='\n') ++p;
+            continue;
+        }
+        if (c=='/' && source[p]=='*') {
+            int first=line;
             ++p;
-            while (source[p] && !(source[p] == '*' && source[p+1] == '/'))
-                line += source[p++] == '\n';
-            if (!source[p]) error(nt, "unterminated comment");
-            p += 2;
+            while (source[p] && !(source[p]=='*' && source[p+1]=='/'))
+                if (source[p++]=='\n') { ++line; row=p; }
+            if (!source[p]) lex_error(first,"unterminated comment");
+            p+=2;
             continue;
         }
-        if (c == '#') error(nt,"preprocessor directives are not part of Goodboy");
-        if (c == '"') {
-            while (source[p] && source[p] != c) {
-                if (source[p] == '\\' && source[p+1]) ++p;
-                if (source[p++] == '\n') error(nt,"newline in literal");
+        if (c=='#') lex_error(line,"preprocessor directives are not part of Goodboy");
+        if (c=='"') {
+            while (source[p] && source[p]!='"') {
+                if (source[p]=='\\' && source[p+1]) ++p;
+                if (source[p++]=='\n') lex_error(line,"newline in literal");
             }
-            if (!source[p]) error(nt,"unterminated literal");
+            if (!source[p]) lex_error(line,"unterminated literal");
             ++p;
-        } else if (isalnum(c) || c == '_') {
-            while (isalnum((unsigned char)source[p]) || source[p] == '_') ++p;
-        } else if (c == '-' && source[p] == '>') {
-            ++p;
-        } else if (strchr("({[", c)) {
-            if (depth == 256) error(nt, "nesting limit");
-            stack[depth++] = nt;
-        } else if (strchr(")}]", c)) {
-            if (!depth) error(nt, "unmatched closing delimiter");
-            int open = stack[--depth];
-            char a = source[tokens[open].pos];
-            if ((a == '(' ? ')' : a == '[' ? ']' : '}') != c) error(nt,"mismatched delimiter");
+        } else if (word_byte(c)) {
+            while (word_byte((unsigned char)source[p])) ++p;
+            if ((unsigned)(c-'0')<10 && source[p]=='.' &&
+                (unsigned)(source[p+1]-'0')<10) {
+                raw+=2;
+                ++p;
+                while (word_byte((unsigned char)source[p])) ++p;
+            }
+        } else if (c=='-' && source[p]=='>') ++p;
+        else if ((source[p]=='=' && (c=='!' || c=='=' || c=='<' || c=='>')) ||
+                 (source[p]==c && (c=='<' || c=='>' || c=='&' || c=='|'))) {
+            ++raw; ++p;
+        } else if (c=='(' || c=='[' || c=='{') {
+            if (depth==256) lex_error(line,"nesting limit");
+            stack[depth++]=n;
+        } else if (c==')' || c==']' || c=='}') {
+            if (!depth) lex_error(line,"unmatched closing delimiter");
+            char a=source[words[stack[--depth]].pos];
+            if ((a=='(' ? ')' : a=='[' ? ']' : '}')!=c) lex_error(line,"mismatched delimiter");
         }
-        tokens[nt++].size = p - start;
+        if (++raw>MAX_TOKENS) lex_error(line,"too many tokens");
+        words[n++]=(Token){start,p-start,line,start-row+1};
+        used+=p-start+1;
     }
-    if (depth) error(stack[depth-1],"unclosed delimiter");
-    tokens[nt] = (Token){(int)strlen(source),0,line};
+    if (depth) lex_error(words[stack[depth-1]].line,"unclosed delimiter");
+    if (!n) return;
+    if (nmodule==GB_DECLS) lex_error(words[0].line,"too many source files");
+    Module *m=&modules[nmodule++];
+    m->count=n+1;
+    m->data=take(sizeof(Word)*(n+1));
+    char *pool=take(used);
+    for (int i=0;i<n;++i) {
+        Token t=words[i];
+        memcpy(pool,source+t.pos,t.size);
+        pool[t.size]=0;
+        m->data[i]=(Word){pool,file,t.line,t.col};
+        pool+=t.size+1;
+    }
+    m->data[n]=(Word){"",file,line,p-row+1};
 }
-
-#include "checked.h"
 
 int goodboy_translate(int argc, char **argv, FILE *destination) {
     out = destination;
@@ -89,7 +116,6 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
         }
         source[n] = 0;
         tokenize();
-        if (nt) collect_module();
     }
     if (!nmodule) { fputs("goodboy: no source declarations\n",stderr); return 1; }
     checked_module();

@@ -5,7 +5,7 @@ case "$0" in
     *) dir=$(dirname "$(command -v "$0")") ;;
 esac
 case "${1:-}" in
-    --version) echo "Goodboy 0.4.1"; exit 0 ;;
+    --version) echo "Goodboy 0.4.2"; exit 0 ;;
     emit) shift; exec "$dir/goodboy-cc" "$@" ;;
     check) shift; exec "$dir/goodboy" emit --check "$@" >/dev/null ;;
     run)

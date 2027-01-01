@@ -68,9 +68,16 @@ static inline GbShortKey gb_key_append(GbShortKey key, U ch) {
 }
 static inline void gb_count_insert(GbShortCounts t, GbShortKey key) {
     if (!t) fail("uninitialized ShortCounts");
-    char bytes[8];
-    for (U i=0; i<7; ++i) bytes[i] = (char)(B)(key >> (8*i));
-    bytes[7] = 0;
-    rc_increment(t, bytes);
+    U used = (U)(key >> 56);
+    Z bits = key & 0x00ffffffffffffffULL;
+    U hash = 2166136261u;
+    for (U i = 0; i < 56; i += 8) {
+        U step = (hash ^ (B)(bits >> i)) * 16777619u;
+        if (i < used) hash = step;
+    }
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    bits = __builtin_bswap64(bits);
+#endif
+    rc_count_packed(t, bits, hash);
 }
 #endif

@@ -42,6 +42,10 @@ void rc_increment(RcCounter *c, const char *key) {
         ((B *)&bits)[i] = (B)key[i];
         hash = (hash ^ (B)key[i]) * 16777619u;
     }
+    rc_count_packed(c, bits, hash);
+}
+
+void rc_count_packed(RcCounter *c, Z bits, U hash) {
     RcFrequency *e = counter_slot(c, hash, bits);
     if (!e) {
         RcCounter grown = rc_counter(c->cap * 2);

@@ -17,7 +17,7 @@ typedef double F;
 typedef uint8_t B;
 typedef struct { char *s; U n, cap; } Buf;
 
-void fail(const char *msg);
+_Noreturn void fail(const char *msg);
 void *alloc(size_t bytes);
 void *rc_vector(size_t count, size_t width);
 void rc_reset(void);

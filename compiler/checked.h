@@ -33,6 +33,7 @@ typedef struct {
     uint32_t max;
     int constant;
     struct Effect *born;
+    const char *name;
 } Local;
 typedef struct {
     int type;
@@ -127,17 +128,18 @@ static int quick(char *dst,size_t room,const char *fmt,va_list ap) {
     return (int)(q-dst);
 }
 
-// Size and write small expressions in one pass. Retry only the long tail.
+// Format in the arena's unused tail, then commit just the bytes written.
+// If the value does not fit, take() switches to a fresh chunk and we retry.
 static const char *fmtstr(const char *fmt, ...) {
-    char small[192];
+    size_t room=chunk ? chunk->free : 0;
+    char *dst=room ? (char *)chunk->bytes+chunk->used : NULL;
     va_list a; va_start(a,fmt);
-    int n=quick(small,sizeof small,fmt,a); va_end(a);
-    if (n<0) { va_start(a,fmt); n=vsnprintf(small,sizeof small,fmt,a); va_end(a); }
+    int n=quick(dst,room,fmt,a); va_end(a);
+    if (n<0) { va_start(a,fmt); n=vsnprintf(dst,room,fmt,a); va_end(a); }
     if (n<0) exit(1);
     size_t size=(size_t)n+1;
     char *v=take(size);
-    if (size<=sizeof small) memcpy(v,small,size);
-    else {
+    if (v!=dst) {
         va_start(a,fmt); vsnprintf(v,size,fmt,a); va_end(a);
     }
     return v;
@@ -158,7 +160,11 @@ static void gen(const char *fmt, ...) {
     }
     sink->n+=(size_t)n;
 }
-static int equal(const char *a,const char *b) { return *a==*b && !strcmp(a,b); }
+static int equal(const char *a,const char *b) {
+    if (*a!=*b) return 0;
+    if (!*a || !a[1]) return !*a || !b[1];
+    return strcmp(a+1,b+1)==0;
+}
 static int on(const char *s) { return equal(at->s,s); }
 static int eat(const char *s) { if (!on(s)) return 0; ++at; return 1; }
 static Word get(void) {
@@ -178,33 +184,6 @@ static Word identifier(void) {
     Word w=get();
     if (!word_id(w.s) || strlen(w.s)>=96 || reserved(w.s)) problem(w,"expected identifier, found '%s'",w.s);
     return w;
-}
-static void collect_module(void) {
-    if (nmodule==GB_DECLS) error(0,"too many source files");
-    Module *m=&modules[nmodule++];
-    m->data=take(sizeof(Word)*(nt+1));
-    // One terminator per original token plus the EOF sentinel.
-    char *pool=take((size_t)tokens[nt].pos+nt+1);
-    int pos=0, start=0;
-    for (int i=0;i<=nt;++i) {
-        Token t=tokens[i];
-        while (pos<t.pos) { if (source[pos]=='\n') start=pos+1; ++pos; }
-        int n=t.size;
-        // A field or method following a number is still a separate token.
-        if (isdigit((unsigned char)source[t.pos]) && i+2<nt &&
-            is(i+1,".") && tokens[i+1].pos==t.pos+n && tokens[i+2].pos==t.pos+n+1 &&
-            isdigit((unsigned char)source[t.pos+n+1])) {
-            n+=1+tokens[i+2].size;
-            i+=2;
-        }
-        if (n==1 && i+1<nt && tokens[i+1].size==1 && tokens[i+1].pos==t.pos+1) {
-            char c=source[t.pos], d=source[t.pos+1];
-            if ((d=='=' && strchr("!=<>",c)) || (d==c && strchr("<>&|",c))) { ++n; ++i; }
-        }
-        char *str=pool; pool+=n+1;
-        memcpy(str,source+t.pos,n); str[n]=0;
-        m->data[m->count++]=(Word){str,file,t.line,t.pos-start+1};
-    }
 }
 static Decl *find_decl(const char *s) {
     for (int i=0;i<ndecl;++i) if (equal(declarations[i].name.s,s)) return &declarations[i];
@@ -248,13 +227,15 @@ static void register_decls(void) {
                 f->type=ntypes;
                 ty[ntypes++]=(Type){w.s,fmtstr("gb_record%d",f->id),0,0,f};
             }
-            while (!on("{")) get();
-            int depth=0;
-            do {
-                if (on("{")) ++depth;
-                if (on("}")) --depth;
-                get();
-            } while (depth);
+            // Braces are always single-byte tokens. The lexer already
+            // checked nesting and matched every closing delimiter.
+            while (*at->s!='{') get();
+            int depth=1;
+            ++at;
+            while (depth) {
+                depth+=(*at->s=='{')-(*at->s=='}');
+                ++at;
+            }
         }
     }
     for (int i=0;i<ndecl;++i) {
@@ -322,7 +303,7 @@ static void bind_local(Field f,int writable,uint32_t max) {
     if (nlocal==GB_LOCALS) problem(f.name,"too many locals");
     for (int i=nlocal-1;i>=0 && locals[i].depth==level;--i)
         if (equal(locals[i].field.name.s,f.name.s)) problem(f.name,"duplicate binding '%s'",f.name.s);
-    locals[nlocal++]=(Local){f,level,writable,max,0,NULL};
+    locals[nlocal++]=(Local){f,level,writable,max,0,NULL,fmtstr("v%d",f.id)};
 }
 static Local *lookup(Word w) {
     for (int i=nlocal-1;i>=0;--i) if (equal(locals[i].field.name.s,w.s)) return &locals[i];

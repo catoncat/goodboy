@@ -10,7 +10,7 @@ typedef struct Block {
 } Block;
 static Block *pool, *current;
 
-void fail(const char *message) {
+_Noreturn void fail(const char *message) {
     fprintf(stderr, "goodboy: %s\n", message);
     exit(2);
 }

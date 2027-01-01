@@ -9,6 +9,7 @@ void rc_mm(F *out, const F *left, const F *right, U rows, U inner, U cols);
 typedef struct { union { char key[8]; Z bits; }; U hash, count; } RcFrequency;
 typedef struct { RcFrequency *entries; U cap, len; void *slots; U buckets; } RcCounter;
 RcCounter rc_counter(U reserve);
+void rc_count_packed(RcCounter *c, Z bits, U hash);
 void rc_increment(RcCounter *c, const char *key);
 
 /* Monotone integer priority queue. At insertion, the priority must be in

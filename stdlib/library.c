@@ -306,7 +306,11 @@ typedef struct {
     Z mask[256], follow[64];
 } ReParser;
 typedef struct { Z first, last; bool nullable; } RePart;
-struct RegExp { B step[255][256]; };
+struct RegExp {
+    B step[255][256];
+    B letters[256];
+    B (*pair)[256];
+};
 
 static void connect(ReParser *r, Z from, Z to) {
     while (from) {
@@ -416,12 +420,41 @@ RegExp *re_compile(const char *expression) {
             dfa->step[s][c] = (B)dest;
         }
     }
+    // Bytes with the same position masks always have the same transitions.
+    // When their classes fit in a nibble, combine two DFA steps per lookup.
+    // Keep 255 and 254 for accepting at the first and second byte respectively.
+    if (count < 255) {
+        unsigned reps[16], n = 0;
+        for (unsigned c = 0; c < 256; ++c) {
+            unsigned a = 0;
+            while (a < n && r.mask[reps[a]] != r.mask[c]) ++a;
+            if (a == 16) return dfa;
+            if (a == n) reps[n++] = c;
+            dfa->letters[c] = (B)a;
+        }
+        dfa->pair = alloc(count * sizeof *dfa->pair);
+        for (unsigned s = 0; s < count; ++s)
+            for (unsigned a = 0; a < n; ++a) {
+                B t = dfa->step[s][reps[a]];
+                for (unsigned b = 0; b < n; ++b) {
+                    B u = t == 255 ? 255 : dfa->step[t][reps[b]];
+                    dfa->pair[s][a*16 + b] = t == 255 ? 255 : u == 255 ? 254 : u;
+                }
+            }
+    }
     return dfa;
 }
 
 U re_find_end(const RegExp *pattern, const char *str, U n, U start) {
-    U state = 0;
-    for (U i = start; i < n; ++i) {
+    U state = 0, i = start;
+    if (pattern->pair && i < n) {
+        for (; n-i >= 2; i += 2) {
+            U a = pattern->letters[(B)str[i]], b = pattern->letters[(B)str[i+1]];
+            state = pattern->pair[state][a*16+b];
+            if (state >= 254) return i+(256-state);
+        }
+    }
+    for (; i < n; ++i) {
         state = pattern->step[state][(B)str[i]];
         if (state == 255) return i+1;
     }

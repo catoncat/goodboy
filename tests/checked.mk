@@ -1,7 +1,9 @@
 # The portable distribution and the research checkout run the same language tests.
 .PHONY: checked-test
 test: checked-test
-checked-test: kit build/test-plain build/test-proven build/test-rc-fold build/test-mm build/test-cache
+checked-test: kit build/test-plain build/test-proven build/test-rc-fold build/test-mm build/test-cache build/test-lru42 build/test-regex42
+	./build/test-regex42
+	./build/test-lru42
 	./build/test-plain
 	./build/test-proven
 	./build/test-rc-fold
@@ -23,6 +25,8 @@ checked-test: kit build/test-plain build/test-proven build/test-rc-fold build/te
 	$(PYTHON) -B tests/api_data.py
 	$(PYTHON) -B tests/api_text.py
 	$(PYTHON) -B tests/api_library.py
+	$(PYTHON) -B tests/lang42.py build/goodboy
+	$(PYTHON) -B tests/text42.py build/goodboy
 
 build/test-plain: tests/plain.c build/lib/core.o build/lib/plain.o | build
 	$(CC) $(CFLAGS) -Istdlib -Iruntime $^ -o $@
@@ -34,3 +38,7 @@ build/test-mm: tests/matrix3.c build/lib/mm.o | build
 	$(CC) $(CFLAGS) $(LIBFLAGS) -Istdlib -Iruntime $^ -lm -o $@
 build/test-cache: tests/cache3.c build/lib/core.o build/lib/objects.o | build
 	$(CC) $(CFLAGS) -Istdlib -Iruntime $^ -o $@
+build/test-lru42: tests/lru42.c stdlib/core.c stdlib/objects.c $(HEADERS) | build
+	$(CC) $(CFLAGS) -Istdlib -Iruntime $< stdlib/core.c -o $@
+build/test-regex42: tests/regex42.c stdlib/core.c stdlib/library.c $(HEADERS) | build
+	$(CC) $(CFLAGS) -Istdlib -Iruntime $< stdlib/core.c -lm -o $@
