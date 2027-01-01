@@ -111,7 +111,8 @@ static void es_joins(KSearch *e,int end){
         KTerm want;
         for(int r=0;r<12;r++){
             int64_t u=e->terms[i].v[r],z=e->goal.v[r];
-            if(u<z)lt|=1<<r;if(u>z)gt|=1<<r;
+            if(u<z)lt|=1<<r;
+            if(u>z)gt|=1<<r;
             if(!u){if(z)div=0;zero=1;}
             else if((z==INT64_MIN&&u==-1)||z%u)div=0;else want.v[r]=z/u;
         }
