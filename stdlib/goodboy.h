@@ -21,6 +21,9 @@ void fail(const char *msg);
 void *alloc(size_t bytes);
 void *rc_vector(size_t count, size_t width);
 void rc_reset(void);
+typedef struct { void *block; size_t used; } RcMark;
+RcMark rc_mark(void);
+void rc_rewind(RcMark mark);
 U fnv(const void *data, size_t n);
 void append(Buf *b, const void *data, U n);
 void add(Buf *b, const char *text);
@@ -37,6 +40,7 @@ typedef struct {
     U (*function)(U, U, U);
 } RcEntry;
 extern const RcEntry rc_entries[];
+int rc_run_jobs(int argc, char **argv);
 #include "order.h"
 #include "api.h"
 #endif

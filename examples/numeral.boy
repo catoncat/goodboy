@@ -1,0 +1,18 @@
+// Evaluate a string of digits in the given base, modulo 2^32.
+fn main() -> int {
+    if argc() != 2u {
+        print("Usage: numeral BASE DIGITS");
+        return 1;
+    }
+    let base = parse(arg(0u));
+    let digits = arg(1u);
+    if base < 2 || base > 10 || len(digits) == 0u { return 1; }
+    each i in len(digits) {
+        if digits[i] < 48u || digits[i] >= 48u + u32(base) { return 1; }
+    }
+    fold value by i in len(digits) times u32(base) {
+        yield digits[i] - 48u;
+    }
+    print(show(value));
+    return 0;
+}

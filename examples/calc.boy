@@ -1,0 +1,69 @@
+// One expression per input line. A parse result carries the next byte offset.
+struct Result { value: int, next: u32, ok: bool }
+
+fn skip(s: str, p: u32) -> u32 {
+    while p < len(s) && (s[p] == 32u || s[p] == 9u) { p = p + 1u; }
+    return p;
+}
+
+fn precedence(c: u32) -> int {
+    if c == 43u || c == 45u { return 1; }
+    if c == 42u || c == 47u || c == 37u { return 2; }
+    return 0;
+}
+
+fn atom(s: str, start: u32, depth: int) -> Result {
+    let p = skip(s, start);
+    if p == len(s) || depth > 128 { return Result(0, p, false); }
+    if s[p] == 40u {
+        let r = expr(s, p + 1u, 1, depth + 1);
+        let end = skip(s, r.next);
+        if !r.ok || end == len(s) || s[end] != 41u { return Result(0, end, false); }
+        return Result(r.value, end + 1u, true);
+    }
+    if s[p] == 45u || s[p] == 43u {
+        var r = atom(s, p + 1u, depth + 1);
+        if s[p] == 45u { r.value = -r.value; }
+        return r;
+    }
+    var q = p;
+    var value = 0;
+    while q < len(s) && s[q] >= 48u && s[q] <= 57u {
+        value = value * 10 + int(s[q] - 48u);
+        q = q + 1u;
+    }
+    return Result(value, q, q != p);
+}
+
+fn expr(s: str, start: u32, floor: int, depth: int) -> Result {
+    var left = atom(s, start, depth);
+    while left.ok {
+        let p = skip(s, left.next);
+        if p == len(s) { break; }
+        let op = s[p];
+        let prec = precedence(op);
+        if prec < floor { break; }
+        let right = expr(s, p + 1u, prec + 1, depth + 1);
+        if !right.ok { return right; }
+        let b = right.value;
+        if op == 43u { left.value = left.value + b; }
+        else if op == 45u { left.value = left.value - b; }
+        else if op == 42u { left.value = left.value * b; }
+        else if b == 0 { return Result(0, p, false); }
+        else if op == 47u { left.value = left.value / b; }
+        else { left.value = left.value % b; }
+        left.next = right.next;
+    }
+    return left;
+}
+
+fn main() {
+    while true {
+        let s = read_line();
+        if eof() { break; }
+        let r = expr(s, 0u, 1, 0);
+        let end = skip(s, r.next);
+        if r.ok && end == len(s) { print(show(r.value)); }
+        else { print("error at byte " + show(end)); }
+    }
+}

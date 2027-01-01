@@ -52,3 +52,22 @@ void lru_put(Lru *cache, U key, U value, U tick) {
     slot->written = tick;
     lru_append(cache, key + 1);
 }
+
+U lru_read_or_fill(Lru *cache, U key, U value, U tick, U on_miss) {
+    LruSlot *slot = lru_slot(cache, key);
+    U present = slot->newer != 0;
+    U hit = present & ((!cache->ttl) | (tick - slot->written < cache->ttl));
+    U prior = slot->value;
+    if (slot->newer != cache->root) {
+        U victim = cache->size == cache->capacity ? cache->slots[cache->root].newer : 0;
+        victim = present ? key + 1 : victim;
+        // The unused zero slot links to itself. Removing it touches no
+        // entry and the extra increment offsets lru_remove's decrement.
+        cache->size += !victim;
+        lru_remove(cache, &cache->slots[victim]);
+        lru_append(cache, key + 1);
+    }
+    slot->value = hit ? prior : value;
+    slot->written = hit ? slot->written : tick;
+    return hit ? prior : on_miss;
+}

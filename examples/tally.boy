@@ -1,0 +1,27 @@
+// Count lines, whitespace-separated words and payload bytes on standard input.
+// The byte count excludes LF and CRLF line endings.
+fn space(b: u32) -> bool {
+    return b == 32u || (b >= 9u && b <= 13u);
+}
+
+fn main() {
+    var lines = 0;
+    var words = 0;
+    var bytes = 0;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        lines = lines + 1;
+        bytes = bytes + int(len(line));
+        var inside = false;
+        each i in len(line) {
+            if space(line[i]) {
+                inside = false;
+            } else {
+                if !inside { words = words + 1; }
+                inside = true;
+            }
+        }
+    }
+    print(show(lines) + " lines, " + show(words) + " words, " + show(bytes) + " content bytes");
+}

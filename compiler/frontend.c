@@ -1,5 +1,5 @@
-// Goodboy front end. Token-level lowering preserves host expressions, including
-// their operator spelling. The native backend type-checks the combined module.
+// Checked programs and C-compatible jobs share one lexer and dispatcher.
+// Only compatibility code delegates its type rules to the C backend.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -196,11 +196,14 @@ static void emit(int start, int end, int depth) {
     nvec = saved;
 }
 
+#include "checked.h"
+
 int goodboy_translate(int argc, char **argv, FILE *destination) {
     out = destination;
+    int check=argc>1 && !strcmp(argv[1],"--check"), compatibility=0;
     fputs("#include \"goodboy.h\"" "\n",out);
     fputs("#include \"stream_rank.h\"" "\n",out);
-    for (int i = 1; i < argc; ++i) {
+    for (int i = 1+check; i < argc; ++i) {
         file = argv[i];
         FILE *f = fopen(file,"rb");
         if (!f) { perror(file); return 1; }
@@ -211,6 +214,8 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
         }
         fclose(f);
         source[n] = 0;
+        tokenize();
+        if (nt && typed_source()) { collect_module(); continue; }
         // C translation phases run before comments and strings. Disallow
         // spelling changes that could disagree with the lexical checks.
         for (size_t j = 0; j+1 < n; ++j) {
@@ -221,13 +226,20 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
                 return 1;
             }
         }
-        tokenize();
+        if (!nt) continue;
+        compatibility=1;
         if (strpbrk(file,"\"\\\n\r")) error(0,"unsupported file name");
         fprintf(out,"#line %d \"%s\"\n",tokens[0].line,file);
         emit(0,nt,0);
         fputc('\n',out);
     }
-    if (!njobs) { fputs("goodboy: no jobs\n",stderr); return 1; }
+    checked_module();
+    if (check) {
+        if (compatibility) return 3;
+        if (nmodule) return 0;
+    }
+    if (!njobs && !entry) { fputs("goodboy: no main or jobs\n",stderr); return 1; }
+    if (!entry) fputs("int main(int argc,char **argv){return rc_run_jobs(argc,argv);}\n",out);
     fputs("const RcEntry rc_entries[] = {" "\n",out);
     for (int i = 0; i < njobs; ++i)
         fprintf(out,"{\"%s\",%d,__ra_job_%s},\n",jobs[i].name,jobs[i].n,jobs[i].name);

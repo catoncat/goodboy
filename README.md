@@ -2,21 +2,67 @@
 
 # Goodboy
 
-Goodboy is a small C-family language for native programs that answer a stream of requests. A `.boy` file declares jobs. The compiler builds their dispatch table, and the runtime handles line input, output, test cases and storage reuse between requests.
+Goodboy is a small, statically checked programming language with a native toolchain. Write a command-line program with `fn main()`, or define jobs for a long-lived request process. A single command compiles all the source files into one executable.
 
-## Try it
+This is the **0.3.0 release**. The checked language has a parser, type checker and optimizer in the compiler. It lowers to C11. Existing 0.2 jobs keep their original syntax and C type rules. The [Chinese language reference](LANGUAGE.md) covers both modes.
 
-Use a POSIX shell, GNU Make and a C11 compiler such as Clang or GCC. The tests also need Python 3.11 or later. From the repository root, run
+## First program
+
+A POSIX shell, Make and a C11 compiler such as Clang or GCC are enough to build the host kit. Tests also use Python 3.11 or later. From the unpacked directory, run
 
 ```sh
-make
+make -j2
 export PATH="$PWD/build:$PATH"
-printf 'records 0 10 3\nrecords 0 9 4\n' | goodboy run examples/records.boy
+printf '2 + 3 * (9 - 4)\n1 / 0\n2 + 2\n' | goodboy run examples/calc.boy
+goodboy check examples/ledger.boy examples/ledger_lib.boy
+goodboy release build/ledger examples/ledger.boy examples/ledger_lib.boy
+build/ledger 'green tea' 125 3 cake 405 2
+make -j2 test
 ```
 
-The [example](examples/records.boy) counts how often a walk reaches a new high. These requests print `00000004` and `00000005` on separate lines. Run `make test` to check the example, the frontend, stable ordering, Huffman codecs and grid updates.
+The [calculator](examples/calc.boy) implements a recursive expression parser. It prints `17`, reports an error at byte 2, and continues with `4`. The [ledger](examples/ledger.boy) reads name, cents and quantity triples. This order totals 11.85. Try [counting words](examples/tally.boy), [ranking scores with stable ties](examples/standings.boy), or [converting digits from another base](examples/numeral.boy).
 
-## Write a job
+## Checked programs
+
+```text
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        print(show(len(line)) + " bytes");
+    }
+}
+```
+
+`goodboy check` resolves declarations across files, then checks the body of every function, even dead branches. Checked files need no C compiler for this step. `build` and `release` run the same checks before producing a native executable. Functions and records may appear in any order. A `main` program takes its arguments from `argc()` and `arg(i)`. Pass arguments to the build-and-run command after `--`.
+
+```sh
+goodboy run examples/standings.boy -- Moe 9 Rae 17 Cal 9
+goodboy run examples/numeral.boy -- 2 110101
+```
+
+`let` fixes a binding and `var` allows reassignment. The types are `int` (signed 64 bits), `u32`, `bool`, `str`, named records and `[T]` arrays. Use `1u` for an unsigned literal. Numeric conversions are explicit. Integer arithmetic wraps. Expressions evaluate left to right, with short-circuit logic. Strings are immutable byte sequences. All indexed accesses are checked, including accesses through copied array handles, record fields and function arguments. Records copy by value. Arrays share mutable storage, including through a `let` binding.
+
+A checked job takes one to three u32 arguments and returns a u32. The two operations below are also available in regular functions.
+
+```text
+job sample(x: u32, n: u32) -> u32 {
+    rank keys, ids by i in n {
+        x = (x + 7u) * 15u - x - 2u;
+        yield x >> 21u;
+    }
+    fold value from 11u by j in n times 37u {
+        yield keys[ids[j]] + j;
+    }
+    return value;
+}
+```
+
+`rank` produces every key and the full stable permutation. The compiler can recognize a pure affine state update through parentheses, constant arithmetic and reordered operands. It computes four consecutive states with independent recurrences. Extra effects force the general path. `fold` has the semantics of updating a hidden accumulator with `acc * factor + term` modulo 2^32. Each producer runs once per index in order, even when the arithmetic is split across four lanes. See [the optimizer](compiler/affine.h), [the runtime](runtime/proven_rank.h) and [end-to-end tests](tests/recurrences.py).
+
+Allocations live in regions. Checked loops can reuse scratch space when temporary values cannot escape an iteration. The compiler retains storage conservatively in other cases. Long-running programs that retain data should plan their memory usage. There is no tracing garbage collector. Programs run on a single thread.
+
+## C-compatible jobs
 
 Save this as `triangles.boy`.
 
@@ -70,7 +116,7 @@ For bounded unsigned keys the compiler can build a histogram while generating th
 
 The runtime serves requests serially. `alloc(bytes)` returns zeroed, 16-byte-aligned storage. The runtime clears and reuses storage after each answer and may retain large blocks. Never free these allocations yourself or keep pointers to them across requests.
 
-The [runtime header](stdlib/goodboy.h) brings the [standard library](stdlib/api.h) and [stable index ordering](runtime/order.h) into scope. The library includes buffers, matrices, binary grids, big integers, text codecs and calendar functions.
+For compatibility jobs, the [runtime header](stdlib/goodboy.h) brings the [standard library](stdlib/api.h) and [stable index ordering](runtime/order.h) into scope. The library includes buffers, matrices, binary grids, big integers, text codecs and calendar functions.
 
 ## Build modes
 

@@ -5,18 +5,44 @@ case "$0" in
     *) dir=$(dirname "$(command -v "$0")") ;;
 esac
 case "${1:-}" in
-    --version) echo "Goodboy 0.2.0"; exit 0 ;;
+    --version) echo "Goodboy 0.3.0"; exit 0 ;;
     emit) shift; exec "$dir/goodboy-cc" "$@" ;;
-    run)
+    run|check)
+        action=$1
         shift
+        if [ "$action" = check ]; then
+            # Pure typed programs finish here, even without a C compiler.
+            status=0
+            "$dir/goodboy" emit --check "$@" >/dev/null || status=$?
+            if [ "$status" != 3 ]; then exit "$status"; fi
+        fi
         tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-run.XXXXXXXX")
         trap 'rm -rf "$tmp"' EXIT
         trap 'exit 1' HUP INT TERM
-        "$dir/goodboy" build "$tmp/app" "$@"
-        "$tmp/app"
+        # Rotate the original arguments inside the function so names with
+        # spaces or glob characters survive without eval or string splitting.
+        build_sources() {
+            remaining=$#
+            for arg do
+                [ "$arg" != -- ] || break
+                set -- "$@" "$1"
+                shift
+                remaining=$((remaining-1))
+            done
+            shift "$remaining"
+            "$dir/goodboy" build "$tmp/app" "$@"
+        }
+        build_sources "$@"
+        [ "$action" != check ] || exit 0
+        while [ "$#" -gt 0 ]; do
+            arg=$1
+            shift
+            [ "$arg" != -- ] || break
+        done
+        "$tmp/app" "$@"
         exit $? ;;
     build|release) mode=$1; shift ;;
-    *) echo "usage: goodboy build|release OUTPUT SOURCE.boy ... | run|emit SOURCE.boy ..." >&2; exit 2 ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check|emit SOURCE... | run SOURCE... [-- ARG...]" >&2; exit 2 ;;
 esac
 [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
 out=$1

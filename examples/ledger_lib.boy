@@ -1,0 +1,25 @@
+struct Row { name: str, price: int, quantity: int }
+
+fn cost(row: Row) -> int {
+    return row.price * row.quantity;
+}
+
+fn total(rows: [Row]) -> int {
+    var amount = 0;
+    each i in len(rows) {
+        amount = amount + cost(rows[i]);
+    }
+    return amount;
+}
+
+// Work in integer cents. Keep the sign even for a refund smaller than one unit.
+fn money(cents: int) -> str {
+    var whole = show(cents / 100);
+    var fraction = cents % 100;
+    if cents < 0 {
+        if cents > -100 { whole = "-0"; }
+        fraction = -fraction;
+    }
+    if fraction < 10 { return whole + ".0" + show(fraction); }
+    return whole + "." + show(fraction);
+}

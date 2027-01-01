@@ -24,7 +24,7 @@ build/goodboy: compiler/goodboy | build
 	cp $< $@
 	chmod +x $@
 
-build/goodboy-cc: compiler/frontend.c compiler/rank.h | build
+build/goodboy-cc: compiler/frontend.c $(wildcard compiler/*.h) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< -o $@
 
 build/include/.ready: $(HEADERS) | build/include
@@ -61,3 +61,5 @@ test-codec: build/test-squeeze
 	done; done
 build/test-squeeze: tests/squeeze.c build/lib/core.o build/lib/text.o | build
 	$(CC) $(CFLAGS) -Istdlib -Iruntime $^ -o $@
+
+include tests/checked.mk

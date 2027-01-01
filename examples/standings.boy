@@ -1,0 +1,25 @@
+// Read name / score pairs. Equal scores keep their input order.
+struct Entry { name: str, score: u32 }
+
+fn main() -> int {
+    if argc() == 0u || argc() % 2u != 0u {
+        print("Usage: standings NAME SCORE [NAME SCORE ...]");
+        return 1;
+    }
+    let n = argc() / 2u;
+    let entries = new Entry[n];
+    each i in n {
+        let points = parse(arg(2u*i + 1u));
+        if points < 0 || points > 4294967295 {
+            print("Score outside 0..4294967295");
+            return 1;
+        }
+        entries[i] = Entry(arg(2u*i), u32(points));
+    }
+    rank keys, places by i in n { yield 4294967295u - entries[i].score; }
+    each i in n {
+        let row = entries[places[i]];
+        print(show(i+1u) + ". " + row.name + "  " + show(row.score));
+    }
+    return 0;
+}

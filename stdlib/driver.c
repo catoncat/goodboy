@@ -40,7 +40,7 @@ static void read_lines(FILE *in, bool test) {
     if (ferror(in) || (test && !n)) fail("invalid input");
 }
 
-int main(int argc, char **argv) {
+int rc_run_jobs(int argc, char **argv) {
     if (argc == 1) read_lines(stdin, false);
     else {
         if (argc < 3 || strcmp(argv[1], "--test")) fail("usage: app [--test files...]");

@@ -48,6 +48,32 @@ void rc_reset(void) {
     current = pool;
 }
 
+// Restore a compiler-owned region. Older values must stay alive, while
+// subsequent zero-initialized allocations must never see the previous lap.
+RcMark rc_mark(void) {
+    return (RcMark){current,current ? current->used : 0};
+}
+void rc_rewind(RcMark mark) {
+    Block *first=mark.block ? mark.block : pool;
+    if (!first) return;
+    for (Block *b=first; b; b=b->next) {
+        size_t keep=b==first ? mark.used : 0;
+        if (keep>b->used) fail("invalid region");
+        memset(b->data+keep,0,b->used-keep);
+        b->used=keep;
+        if (b==current) break;
+        // A larger allocation can pass over several now-empty blocks.
+        // Keep the blocks this lap actually needed, not every past size.
+        // Only the first block can hold a surviving outer checkpoint here.
+        while (b->next && b->next!=current && !b->next->used) {
+            Block *skip=b->next;
+            b->next=skip->next;
+            free(skip);
+        }
+    }
+    current=first;
+}
+
 U fnv(const void *data, size_t n) {
     const B *p = data;
     U h = 2166136261u;

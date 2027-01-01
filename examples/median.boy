@@ -1,0 +1,9 @@
+// Reject a single outlier by taking the median of three readings.
+job median(a, b, c) {
+    vec U reading(3);
+    reading[0] = a;
+    reading[1] = b;
+    reading[2] = c;
+    rank value, order by i in (3) using (reading[i]);
+    return value[order[1]];
+}

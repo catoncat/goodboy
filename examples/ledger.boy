@@ -1,0 +1,18 @@
+// Give one or more triples of item name, unit price in cents and quantity.
+// A negative quantity records a return. Compile together with ledger_lib.boy.
+fn main() {
+    if argc() == 0u || argc() % 3u != 0u {
+        print("Usage: ledger NAME CENTS QUANTITY [NAME CENTS QUANTITY ...]");
+    } else {
+        var rows = new Row[argc() / 3u];
+        each i in len(rows) {
+            let k = i * 3u;
+            rows[i] = Row(arg(k), parse(arg(k + 1u)), parse(arg(k + 2u)));
+        }
+        each i in len(rows) {
+            let row = rows[i];
+            print(row.name + " x " + show(row.quantity) + " = " + money(cost(row)));
+        }
+        print("Total = " + money(total(rows)));
+    }
+}
