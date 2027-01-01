@@ -1,0 +1,86 @@
+#include "goodboy.h"
+
+// One lifetime per request. Blocks are kept for later requests, but previously
+// used bytes are zeroed before reuse. No per-object allocator metadata.
+typedef struct Block {
+    struct Block *next;
+    size_t cap, used;
+    size_t reserved;
+    B data[];
+} Block;
+static Block *pool, *current;
+
+void fail(const char *message) {
+    fprintf(stderr, "goodboy: %s\n", message);
+    exit(2);
+}
+
+void *alloc(size_t bytes) {
+    if (bytes > SIZE_MAX - 64) fail("allocation overflow");
+    size_t n = bytes ? (bytes + 15) & ~(size_t)15 : 16;
+    Block *b = current;
+    if (!b || n > b->cap - b->used) {
+        Block **slot = b ? &b->next : &pool;
+        while (*slot && (*slot)->cap < n) slot = &(*slot)->next;
+        if (!*slot) {
+            size_t capacity = n > 65536 ? n : 65536;
+            *slot = calloc(1, sizeof(Block) + capacity);
+            if (!*slot) fail("allocation failed");
+            (*slot)->cap = capacity;
+        }
+        current = b = *slot;
+    }
+    B *start = b->data + b->used;
+    b->used += n;
+    return start;
+}
+
+void *rc_vector(size_t n, size_t width) {
+    if (n > SIZE_MAX / width) fail("vector length overflow");
+    return alloc(n * width);
+}
+
+void rc_reset(void) {
+    for (Block *b = pool; b; b = b->next) {
+        memset(b->data, 0, b->used);
+        b->used = 0;
+    }
+    current = pool;
+}
+
+U fnv(const void *data, size_t n) {
+    const B *p = data;
+    U h = 2166136261u;
+    for (size_t i = 0; i < n; ++i) h = (h ^ p[i]) * 16777619u;
+    return h;
+}
+
+static void reserve(Buf *b, U n) {
+    if (n >= UINT32_MAX - b->n) fail("buffer overflow");
+    U need = b->n + n + 1;
+    if (need <= b->cap) return;
+    U capacity = b->cap ? b->cap : 64;
+    while (capacity < need) capacity = capacity > UINT32_MAX/2 ? need : capacity * 2;
+    char *p = alloc(capacity);
+    if (b->n) memcpy(p, b->s, b->n);
+    b->s = p;
+    b->cap = capacity;
+}
+void append(Buf *b, const void *data, U n) {
+    reserve(b, n);
+    if (n) memmove(b->s + b->n, data, n);
+    b->n += n;
+    b->s[b->n] = 0;
+}
+void add(Buf *b, const char *text) { append(b, text, (U)strlen(text)); }
+void put(Buf *b, char c) {
+    reserve(b, 1);
+    b->s[b->n++] = c;
+    b->s[b->n] = 0;
+}
+void number(Buf *b, U value) {
+    char digits[10];
+    U n = 10;
+    do { digits[--n] = '0' + value % 10; } while ((value /= 10));
+    append(b, digits + n, 10 - n);
+}

@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+case "$0" in
+    */*) dir=${0%/*} ;;
+    *) dir=$(dirname "$(command -v "$0")") ;;
+esac
+case "${1:-}" in
+    --version) echo "Goodboy 0.1.0"; exit 0 ;;
+    emit) shift; exec "$dir/goodboy-cc" "$@" ;;
+    run)
+        shift
+        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-run.XXXXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        trap 'exit 1' HUP INT TERM
+        "$dir/goodboy" build "$tmp/app" "$@"
+        "$tmp/app"
+        exit $? ;;
+    build|release) mode=$1; shift ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE.boy ... | run|emit SOURCE.boy ..." >&2; exit 2 ;;
+esac
+[ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
+out=$1
+shift
+case "$out" in -*) out=./$out ;; esac
+case "$out" in */*) parent=${out%/*}; parent=${parent:-/} ;; *) parent=. ;; esac
+[ -d "$parent" ] || mkdir -p "$parent"
+[ ! -d "$out" ] || { echo 'output is a directory' >&2; exit 2; }
+work=$(mktemp -d "$parent/.goodboy.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+"$dir/goodboy-cc" "$@" > "$work/module.c"
+if [ -x "$dir/bin/tcc" ]; then
+    case "$dir" in /*) ;; *) dir=$(cd "$dir" && pwd -P) ;; esac
+    if [ "$mode" = build ]; then
+        # A single compiler/linker process. Dev binaries depend on the installed kit.
+        LD_SO="$dir/dev/libc.so" "$dir/bin/tcc" -Werror -Wimplicit-function-declaration \
+            -nostdinc -I"$dir/sys" -I"$dir/include" -nostdlib -rdynamic -Wl,-rpath,"$dir/dev" \
+            "$dir"/crt/crt1.o "$dir"/crt/crti.o "$work/module.c" "$dir"/dev/libc.so \
+            "$dir"/dev/libgoodboy.so "$dir"/dev/libtcc1.a "$dir"/crt/crtn.o -o "$work/app"
+    else
+        opt="$dir/opt"
+        if [ -f "$dir/opt.tar.gz" ]; then
+            tar -xzf "$dir/opt.tar.gz" -C "$work"
+            opt="$work/opt"
+        fi
+        export LD_LIBRARY_PATH="$opt/deps"
+        "$opt/bin/cc1" -quiet -Werror -std=c11 -O3 -nostdinc -I"$dir/sys" -I"$dir/include" \
+            -march=armv8-a+crypto -mtune=neoverse-n2 -ffp-contract=off -fno-math-errno \
+            -ffunction-sections -fdata-sections "$work/module.c" -o "$work/module.s"
+        "$opt/bin/as" "$work/module.s" -o "$work/module.o"
+        "$opt/bin/ld" -static -s --gc-sections -z noexecstack -z max-page-size=4096 \
+            "$dir"/crt/crt1.o "$dir"/crt/crti.o "$work/module.o" "$dir"/lib/*.o \
+            --start-group "$opt/libc.a" "$opt/libgcc.a" --end-group \
+            "$dir"/crt/crtn.o -o "$work/app"
+    fi
+else
+    if [ "$mode" = release ]; then opt=-O3; else opt=-O0; fi
+    "${CC:-cc}" -std=c11 -Werror -ffp-contract=off "$opt" -I"$dir/include" \
+        "$work/module.c" "$dir"/lib/*.o -lm -o "$work/app"
+fi
+mv -f "$work/app" "$out"

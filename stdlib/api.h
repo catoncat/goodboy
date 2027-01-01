@@ -1,0 +1,6 @@
+#include "chores.h"
+#include "data.h"
+#include "library.h"
+#include "objects.h"
+#include "text.h"
+#include "stencil.h"
