@@ -1,0 +1,10 @@
+// The public method needs only the frozen equations and the grouping sensor.
+// At a cutoff, return the cheapest certificate so far, or all singleton rows.
+fn propose(r:Relation) -> [u32] {
+    let m=machine(r);
+    var cap=200000u;
+    if r.rows<=12u { cap=12000000u; }
+    let result=evolve(m,model(),cap);
+    if result.status!=5u && result.status!=7u { panic("invalid frozen transition"); }
+    return m.view.answer;
+}

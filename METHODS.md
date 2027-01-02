@@ -263,6 +263,31 @@ sh tests/discovery/invention/registers/check.sh
 sh tests/discovery/invention/registers/check.sh full
 ```
 
+## Learning the actions and the meaning of a cell
+
+The seven-instruction controller could move before writing. What if each action can only write the **old** cell? The [machine](tests/discovery/equations/field.boy) has no movement instructions. Each observation selects simultaneous changes to the cursor `h` and the current value `x`. Each change has the form `a + b*h + c*x` with coefficients from −1 through 1. The same grammar can change how a previous cell is read. The current cell is read literally.
+
+The experiment supplies the five observations, compatibility check, checked output port, stop on a stationary unpublished step, 96 training steps per trial and a budget of seven nonzero coefficients or publish flags. There are 27 possible readouts and 1,458 updates per observation. The [learner](tests/discovery/equations/learn.boy) receives no optimal costs, demonstration paths or previous controller. Each of 2,800 small inputs starts with the singleton cost. A cheaper checked result lowers the target for all orderings of those rows.
+
+The first controller needs two groups for `4 6 3 1` and three for `6 3 4 1`. Sharing the cost forces it to reconsider its own decisions. Five failures lead to [these equations](tests/discovery/equations/frozen.boy).
+
+| Observation | New position | Write at old position | Publish |
+| --- | --- | --- | --- |
+| Boundary | h | x | No |
+| Fits, more rows | h + 1 | x + 1 | No |
+| Conflict | h | x + 1 | No |
+| Out of range | h − 1 | 0 | No |
+| Fits, last row | h | x | Yes |
+
+The learned readout subtracts one behind the cursor. Advancing stores the next choice in the cell. Looking back still reveals the chosen label. Returning to that cell makes the next choice immediately available. Clearing the abandoned child prepares it for its next visit. This gives the same search order as the original controller with different writes.
+
+On [Ash and Fern](tests/discovery/equations/expected.csv), isolated costs reach 127 optima in 200 problems. Shared costs reach 200, with the same 42,169 dispatches as the previous controller. Discovery examined 5,034,252 partial tables and executed 62,001,446 steps before a separate census. Fixing the readout or changing only one coordinate per step exhausts this grammar and budget. The [judge](tests/discovery/equations/judge.boy) compares completed and interrupted runs, recomputes every group and checks the minimum independently. Equal dispatch counts do not imply equal time.
+
+```sh
+sh tests/discovery/equations/check.sh
+sh tests/discovery/equations/run.sh tests/discovery/inquiry/ash.boy
+```
+
 ## Carry a conjecture into another program
 
 ```sh

@@ -1,0 +1,64 @@
+// A rule is a simultaneous affine change to two coordinates. The only
+// writable cell is the one sampled before the change, even on a jump.
+struct Form { bias:int, position:int, value:int }
+struct Rule { dh:Form, dx:Form, publish:bool }
+struct Model { lens:Form, rules:[Rule] }
+struct Machine { view:Tape, raw:[int] }
+struct Result { status:u32, cost:u32, steps:u32 }
+
+fn machine(r:Relation) -> Machine {
+    return Machine(make_tape(r),new int[r.rows+1u]);
+}
+
+// Keep the original observation and certificate ports, with cuts disabled.
+fn covered(r:Relation,t:Tape,h:u32,g:u32) -> bool { return false; }
+
+fn delta(f:Form,h:int,x:int) -> int {
+    return f.bias + f.position*h + f.value*x;
+}
+
+// Status 0..4 asks for a missing equation. A fixed point is 5, an invalid
+// transition is 6, and exhausting the budget is 7. Only 5 earns credit.
+fn run_until(m:Machine,p:Model,fuel:u32,known:u32) -> Result {
+    let t=m.view;
+    let n=t.input.rows;
+    each i in n+1u { m.raw[i]=0; }
+    each i in n { t.answer[i]=i; }
+    var best=n+1u;
+    var h=1u;
+    each tick in fuel {
+        // Rows behind the cursor have a learned interpretation. The
+        // current coordinate is the reference frame for label numbers.
+        var i=1u;
+        while i<h {
+            let v=m.raw[i]+delta(p.lens,int(i),m.raw[i]);
+            if v<0 || v>1023 { return Result(6u,best,tick); }
+            t.cell[i]=u32(v);
+            i=i+1u;
+        }
+        let x=m.raw[h];
+        t.cell[h]=u32(x);
+        let s=sense(t,h,best);
+        let rule=p.rules[s];
+        if (known & (1u << s))==0u { return Result(s,best,tick); }
+        let next=int(h)+delta(rule.dh,int(h),x);
+        let y=x+delta(rule.dx,int(h),x);
+        if next<0 || next>int(n) || y<0 || y>1023 { return Result(6u,best,tick+1u); }
+        if rule.publish {
+            if h!=n { return Result(6u,best,tick+1u); }
+            let k=checked_width(t,best);
+            if k==0u { return Result(6u,best,tick+1u); }
+            best=k;
+            each j in n { t.answer[j]=t.cell[j+1u]; }
+        } else if next==int(h) && y==x {
+            return Result(5u,best,tick+1u);
+        }
+        m.raw[h]=y;
+        h=u32(next);
+    }
+    return Result(7u,best,fuel);
+}
+
+fn evolve(m:Machine,p:Model,fuel:u32) -> Result {
+    return run_until(m,p,fuel,31u);
+}

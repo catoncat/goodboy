@@ -1,0 +1,198 @@
+// All ternary affine residuals on (1,h,x), ordered by number of nonzeros.
+fn weight(f:Form) -> u32 {
+    return u32(f.bias!=0)+u32(f.position!=0)+u32(f.value!=0);
+}
+fn digit(d:u32) -> int {
+    if d%3u==2u { return -1; }
+    return int(d%3u);
+}
+fn forms() -> [Form] {
+    let a=new Form[27u];
+    var j=0u;
+    each cost in 4u {
+        each i in 27u {
+            let f=Form(digit(i),digit(i/3u),digit(i/9u));
+            if weight(f)==cost { a[j]=f; j=j+1u; }
+        }
+    }
+    return a;
+}
+
+struct Choice { rule:Rule, cost:u32 }
+fn catalog(a:[Form],single:bool) -> [Choice] {
+    var size=len(a)*len(a);
+    if single { size=2u*len(a)-1u; }
+    let bank=new Choice[2u*size];
+    var n=0u;
+    each cost in 8u {
+        each i in len(a) {
+            each j in len(a) {
+                if single && i!=0u && j!=0u { continue; }
+                each port in 2u {
+                    if weight(a[i])+weight(a[j])+port==cost {
+                        bank[n]=Choice(Rule(a[i],a[j],port==1u),cost);
+                        n=n+1u;
+                    }
+                }
+            }
+        }
+    }
+    return bank;
+}
+
+struct Case { m:Machine, key:u32 }
+struct Lab {
+    examples:[Case], size:u32, records:[u32], bank:[Choice], stats:[int],
+    census:bool
+}
+
+// Re-run only to a missing equation or a terminal outcome. No trace is
+// retained. A completed failure rules out all completions of this table.
+fn fit(lab:Lab,p:Model,budget:u32,known:u32) -> bool {
+    lab.stats[0u]=lab.stats[0u]+1;
+    if lab.stats[0u]>24000000 { panic("search bound"); }
+    each i in lab.size {
+        let e=lab.examples[i];
+        let r=run_until(e.m,p,96u,known);
+        lab.stats[1u]=lab.stats[1u]+int(r.steps);
+        if r.status<5u {
+            let old=p.rules[r.status];
+            each j in len(lab.bank) {
+                let option=lab.bank[j];
+                if option.cost>budget { break; }
+                p.rules[r.status]=option.rule;
+                if fit(lab,p,budget-option.cost,known | (1u << r.status)) { return true; }
+            }
+            p.rules[r.status]=old;
+            return false;
+        }
+        if r.status!=5u || r.cost>lab.records[e.key] { return false; }
+    }
+    if lab.census {
+        // At the minimum budget any missing row must be the identity.
+        if budget!=0u { panic("shorter consistent table"); }
+        lab.stats[2u]=lab.stats[2u]+1;
+        return false;
+    }
+    return true;
+}
+
+// Count all minimum-weight fits to the final counterexamples. This is
+// diagnostic only. Neither a longer run nor a test family breaks ties.
+fn census(lab:Lab,lenses:[Form],winner:Model) {
+    var size=weight(winner.lens);
+    each j in len(winner.rules) {
+        let r=winner.rules[j];
+        size=size+weight(r.dh)+weight(r.dx)+u32(r.publish);
+    }
+    lab.census=true;
+    lab.stats=new int[3u];
+    var distinct=0u;
+    each i in len(lenses) {
+        if weight(lenses[i])>size { continue; }
+        let before=lab.stats[2u];
+        let p=Model(lenses[i],new Rule[5u]);
+        let stop=fit(lab,p,size-weight(lenses[i]),0u);
+        if lab.stats[2u]!=before { distinct=distinct+1u; }
+    }
+    print("// All fits through weight "+show(size)+": "+show(lab.stats[2u])+", distinct readouts "+show(distinct)+", tables "+show(lab.stats[0u]));
+}
+
+fn search(lab:Lab,lenses:[Form],fixed:bool) -> Model {
+    let rules=new Rule[5u];
+    each size in 8u {
+        each i in len(lenses) {
+            let d=weight(lenses[i]);
+            if size<d || fixed && i!=0u { continue; }
+            let p=Model(lenses[i],rules);
+            if fit(lab,p,size-d,0u) {
+                return p;
+            }
+        }
+    }
+    return Model(lenses[0u],new Rule[0u]);
+}
+
+// Equal multisets of rows have the same optimum. Keep only the cheapest
+// checked cost achieved so far for each multiset, never its partition.
+fn tiny(n:u32,z:u32) -> Case {
+    let a=new int[n];
+    let counts=new u32[7u];
+    each i in n {
+        let j=z%7u;
+        z=z/7u;
+        a[i]=int(j)+1;
+        counts[j]=counts[j]+1u;
+    }
+    var key=0u;
+    each j in 7u { key=key*5u+counts[j]; }
+    return Case(machine(Relation(n,1u,3u,a)),key);
+}
+
+fn source(f:Form) -> str {
+    return "Form("+show(f.bias)+","+show(f.position)+","+show(f.value)+")";
+}
+fn emit(p:Model,name:str) {
+    print("fn "+name+"() -> Model {");
+    print("    let a=new Rule[5u];");
+    each i in 5u {
+        let r=p.rules[i];
+        var out="false";
+        if r.publish { out="true"; }
+        print("    a["+show(i)+"u]=Rule("+source(r.dh)+","+source(r.dx)+","+out+");");
+    }
+    print("    return Model("+source(p.lens)+",a);\n}");
+}
+
+fn main() -> int {
+    let a=forms();
+    let fixed=argc()>0u && arg(0u)=="fixed";
+    let single=argc()>0u && arg(0u)=="single";
+    var lab=Lab(new Case[32u],0u,new u32[78125u],catalog(a,single),new int[3u],false);
+    let rules=new Rule[5u];
+    let isolated=argc()>0u && arg(0u)=="isolated";
+    if argc()>1u || argc()==1u && !fixed && !single && !isolated { panic("unknown control"); }
+    var p=Model(a[0u],rules);
+    var count=1u;
+    each length in 4u {
+        let n=length+1u;
+        count=count*7u;
+        var done=false;
+        each pass in 32u {
+            var changed=false;
+            each z in count {
+                var e=tiny(n,z);
+                if isolated { e.key=n*3000u+z; }
+                let r=evolve(e.m,p,96u);
+                if lab.records[e.key]==0u { lab.records[e.key]=n; }
+                if r.status==5u && r.cost<=lab.records[e.key] {
+                    if r.cost<lab.records[e.key] {
+                        lab.records[e.key]=r.cost;
+                        changed=true;
+                    }
+                    continue;
+                }
+                write("// miss");
+                each j in n { write(" "+show(e.m.view.input.mask[j])); }
+                print(" ceiling "+show(lab.records[e.key]));
+                lab.examples[lab.size]=e;
+                lab.size=lab.size+1u;
+                p=search(lab,a,fixed);
+                changed=true;
+                if len(p.rules)==0u {
+                    print("// No fit through weight 7. Tables "+show(lab.stats[0u])+", steps "+show(lab.stats[1u]));
+                    return 1;
+                }
+            }
+            if !changed { done=true; break; }
+        }
+        if !done { panic("unstable records"); }
+        if n==3u && argc()==0u { emit(p,"short_model"); }
+    }
+    print("// Revisions "+show(lab.size)+", tables "+show(lab.stats[0u])+", steps "+show(lab.stats[1u]));
+    if isolated { emit(p,"isolated_model"); } else {
+        emit(p,"model");
+        if argc()==0u { census(lab,a,p); }
+    }
+    return 0;
+}

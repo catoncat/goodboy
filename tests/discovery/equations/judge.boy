@@ -1,0 +1,108 @@
+// Only the judge links the historical controller and the exact subset DP.
+// Check each group directly, without the search sensor or its memo.
+fn count_groups(r:Relation,y:[u32]) -> u32 {
+    if len(y)!=r.rows { panic("wrong number of labels"); }
+    let seen=new bool[r.rows];
+    let common=new int[len(r.mask)];
+    each i in len(common) { common[i]=-1; }
+    var n=0u;
+    each i in r.rows {
+        let g=y[i];
+        if g>=r.rows { panic("bad label"); }
+        if !seen[g] { seen[g]=true; n=n+1u; }
+        each c in r.cols {
+            let k=g*r.cols+c;
+            common[k]=common[k] & r.mask[i*r.cols+c];
+            if common[k]==0 { panic("incompatible rows"); }
+        }
+    }
+    return n;
+}
+
+fn checked(r:Relation,p:Model) -> Result {
+    let m=machine(r);
+    let run=evolve(m,p,12000000u);
+    if run.status!=5u || count_groups(r,m.view.answer)!=run.cost { panic("invalid result"); }
+    return run;
+}
+
+fn compare(r:Relation,totals:[int],expected:[u32],offset:u32) {
+    if r.rows>12u { panic("judge supports 1..12 rows"); }
+    let small=checked(r,short_model());
+    let alone=checked(r,isolated_model());
+    let m=machine(r);
+    let a=evolve(m,model(),12000000u);
+    let t=make_tape(r);
+    let b=execute(t,policy(),12000000u);
+    if a.status!=5u || b.status!=5u { panic("unfinished run"); }
+    if count_groups(r,m.view.answer)!=a.cost || count_groups(r,t.answer)!=b.best {
+        panic("incorrect reported cost");
+    }
+    let opt=minimum(r);
+    if a.cost!=opt || b.best!=opt || small.cost<opt || alone.cost<opt {
+        panic("disagreement with subset DP");
+    }
+    if a.steps!=b.ticks { panic("different dispatch count"); }
+    each i in r.rows {
+        if m.view.answer[i]!=t.answer[i] { panic("different full witness"); }
+        if len(expected)>0u { expected[offset+i]=t.answer[i]; }
+    }
+    totals[0u]=totals[0u]+1;
+    if small.cost==opt { totals[1u]=totals[1u]+1; }
+    if alone.cost==opt { totals[2u]=totals[2u]+1; }
+    if b.best==opt { totals[3u]=totals[3u]+1; }
+    if a.cost==opt { totals[4u]=totals[4u]+1; }
+    totals[5u]=totals[5u]+int(a.steps);
+    totals[6u]=totals[6u]+int(b.ticks);
+    // Replay under equal dispatch budgets, including the no-save fallback.
+    each k in 3u {
+        let cap=32u << k;
+        let x=evolve(m,model(),cap);
+        let y=execute(t,policy(),cap);
+        if x.status!=y.status || x.steps!=y.ticks || x.cost!=y.best { panic("different interrupted result"); }
+        let cost=count_groups(r,m.view.answer);
+        if y.saves==0u {
+            if cost!=r.rows { panic("missing fallback"); }
+        } else if cost!=count_groups(r,t.answer) || cost!=x.cost { panic("bad incumbent"); }
+        if cost==opt { totals[7u+k]=totals[7u+k]+1; }
+    }
+}
+
+fn main() {
+    let totals=new int[10u];
+    var name="tiny";
+    if argc()==0u {
+        let empty=new u32[0u];
+        var count=1u;
+        each length in 4u {
+            count=count*7u;
+            each z in count {
+                let masks=new int[length+1u];
+                var code=z;
+                each i in len(masks) { masks[i]=int(code%7u)+1; code=code/7u; }
+                compare(Relation(len(masks),1u,3u,masks),totals,empty,0u);
+            }
+        }
+        if totals[0u]!=2800 { panic("incomplete replay"); }
+    } else {
+        name=arg(0u);
+        let expected=new u32[1200u];
+        var size=0u;
+        each i in 100u {
+            let r=read_relation();
+            if r.rows==0u { panic("short family"); }
+            compare(r,totals,expected,size);
+            size=size+r.rows;
+        }
+        // After the 100 input tables, read the separately built solver's
+        // entire output. This checks the public entry point and framing.
+        each i in size {
+            if read_line()!=show(expected[i]) { panic("stream label mismatch"); }
+        }
+        let extra=read_line();
+        if !eof() { panic("trailing labels"); }
+    }
+    write(name);
+    each i in len(totals) { write(","+show(totals[i])); }
+    print("");
+}

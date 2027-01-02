@@ -1,0 +1,9 @@
+// For each serialized Relation, output one label per row, in input order.
+fn main() {
+    while true {
+        let r=read_relation();
+        if r.rows==0u { break; }
+        let labels=propose(r);
+        each i in r.rows { print(show(labels[i])); }
+    }
+}

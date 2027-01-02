@@ -1,0 +1,25 @@
+// miss 1 ceiling 1
+// miss 1 1 ceiling 2
+// miss 2 1 ceiling 2
+fn short_model() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Form(0,0,0),Form(0,0,0),false);
+    a[1u]=Rule(Form(1,0,0),Form(0,0,0),false);
+    a[2u]=Rule(Form(0,0,0),Form(1,0,0),false);
+    a[3u]=Rule(Form(0,0,0),Form(0,0,0),false);
+    a[4u]=Rule(Form(0,0,0),Form(0,0,0),true);
+    return Model(Form(0,0,0),a);
+}
+// miss 6 3 4 1 ceiling 2
+// miss 1 4 4 1 ceiling 2
+// Revisions 5, tables 5034252, steps 62001446
+fn model() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Form(0,0,0),Form(0,0,0),false);
+    a[1u]=Rule(Form(1,0,0),Form(1,0,0),false);
+    a[2u]=Rule(Form(0,0,0),Form(1,0,0),false);
+    a[3u]=Rule(Form(-1,0,0),Form(0,0,-1),false);
+    a[4u]=Rule(Form(0,0,0),Form(0,0,0),true);
+    return Model(Form(-1,0,0),a);
+}
+// All fits through weight 7: 1, distinct readouts 1, tables 7146649

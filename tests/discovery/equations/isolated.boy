@@ -1,0 +1,13 @@
+// miss 1 ceiling 1
+// miss 1 1 ceiling 2
+// miss 2 1 ceiling 2
+// Revisions 3, tables 481, steps 2287
+fn isolated_model() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Form(0,0,0),Form(0,0,0),false);
+    a[1u]=Rule(Form(1,0,0),Form(0,0,0),false);
+    a[2u]=Rule(Form(0,0,0),Form(1,0,0),false);
+    a[3u]=Rule(Form(0,0,0),Form(0,0,0),false);
+    a[4u]=Rule(Form(0,0,0),Form(0,0,0),true);
+    return Model(Form(0,0,0),a);
+}
