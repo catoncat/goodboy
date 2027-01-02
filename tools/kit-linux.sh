@@ -6,24 +6,19 @@ dst=${1:-/opt/goodboy}
 if [ -e "$dst" ]; then echo "use a fresh destination: $dst" >&2; exit 2; fi
 opt="$dst/opt"
 mkdir -p "$dst/bin" "$dst/dev" "$opt/bin" "$opt/deps" "$dst/crt" "$dst/sys" "$dst/include" "$dst/lib"
-cp compiler/goodboy "$dst/goodboy-tools"
+cp compiler/goodboy "$dst/goodboy"
 cp compiler/action.boy compiler/experience.boy compiler/remember.boy "$dst/"
-chmod +x "$dst/goodboy-tools"
+chmod +x "$dst/goodboy"
 # The installed headers, driver, compiler and object producer form one ABI.
 sdk=$({
-    cat compiler/*.c compiler/*.h stdlib/*.h runtime/*.h "$(cc -print-file-name=libtcc.a)"
+    cat compiler/*.c compiler/*.h compiler/relations/*.[ch] stdlib/*.h runtime/*.h "$(cc -print-file-name=libtcc.a)"
     cat /usr/lib/aarch64-linux-musl/crt[1in].o /usr/lib/aarch64-linux-gnu/tcc/libtcc1.a
     find /usr/include/aarch64-linux-musl -type f -print0 | LC_ALL=C sort -z | xargs -0 cat
 } | sha256sum | cut -c1-64)
 cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE -DGOODBOY_SDK_ID="\"$sdk\"" \
-    compiler/frontend.c compiler/native.c -ltcc -ldl -lm -o "$dst/goodboy"
-# The native executable embeds the frontend. Give derive the same command
-# interface as the host build without installing another copy of the parser.
-cat > "$dst/goodboy-cc" <<'FRONTEND'
-#!/bin/sh
-exec "${0%/*}/goodboy" emit "$@"
-FRONTEND
-chmod +x "$dst/goodboy-cc"
+    compiler/frontend.c compiler/native.c -ltcc -ldl -lm -o "$dst/goodboy-cc"
+cc -std=c11 -O3 -Wall -Wextra -Werror -s compiler/relations/*.c -o "$dst/goodboy-relations"
+cp compiler/series.py compiler/emitter.py stdlib/methods/count.boy "$dst/"
 cc -std=c11 -O3 -s compiler/search.c -o "$dst/goodboy-search"
 cp stdlib/*.h runtime/*.h "$dst/include/"
 for src in stdlib/*.c runtime/order.c; do

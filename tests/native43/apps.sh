@@ -25,7 +25,7 @@ for src in "$@";do
     i=1
     while [ "$i" -le "$count" ];do
         log=$out/$label-$i.log
-        if "$gb" derive "$out/$label-$i.boy" 28 "$i" "$app" 2>"$log";then
+        if "$gb" fit "$out/$label-$i.boy" 28 "$i" "$app" 2>"$log";then
             status=pass
             grep -q 'checked 3249 points' "$log"
         else

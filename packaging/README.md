@@ -2,14 +2,14 @@
 
 # Goodboy source kit
 
-Goodboy is an experimental, statically typed language with a native toolchain. The compiler lowers programs to C11 and can derive implementations for bounded searches and incremental computations.
+Goodboy is an experimental, statically typed language with a native toolchain. Write a typed program or define the results it must produce. [Discovery methods](../METHODS.md) control how the compiler proposes and tests implementations. The compiler lowers the result to C11.
 
 ## Build and run
 
 From the unpacked directory, use a POSIX shell, Make and a C11 compiler with 128-bit integer support.
 
 ```sh
-make kit
+make
 printf '2 + 3 * 4\n' | build/goodboy run examples/calc.boy
 build/goodboy release build/calc examples/calc.boy
 printf '7 * 6\n' | build/calc
@@ -23,4 +23,4 @@ Start with the [programming guide](../GUIDE.md). Use the [language reference](..
 
 ## Tests
 
-Run `make docs-test` to check the examples and `make test` for the core suite. Python-based tests require Python 3.11 or later. The [development repository](https://github.com/catoncat/goodboy) also contains the full research archive and benchmark harness.
+Run `make docs-test` to check the examples and `make test` for the core suite. The symbolic front end for branching histories and the tests require Python 3.11 or later. The [development repository](https://github.com/catoncat/goodboy) also contains the full research archive and benchmark harness.

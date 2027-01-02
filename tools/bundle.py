@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'goodboy-0.4.3-dev'
+NAME = 'goodboy-main'
 TESTS = ('checked.mk documentation.py frontend.py order.c plain.c matrix3.c cache3.c calculator.py '
          'programs.py proven_rank.c rank.boy rank_test.py rc_fold.c recurrences.py '
          'regions.py semantics.py squeeze.c stencil.c stream_rank.c typed_rank.py '
@@ -18,8 +18,9 @@ TESTS = ('checked.mk documentation.py frontend.py order.c plain.c matrix3.c cach
 
 
 def source_files():
-    for name in ('README.md', 'Makefile'):
-        yield name, ROOT/'packaging'/name
+    yield 'README.md', ROOT/'packaging/README.md'
+    yield 'Makefile', ROOT/'Makefile'
+    yield 'METHODS.md', ROOT/'METHODS.md'
     yield 'logo.svg', ROOT/'design/goodboy.svg'
     yield 'LANGUAGE.md', ROOT/'LANGUAGE.md'
     yield 'GUIDE.md', ROOT/'GUIDE.md'
@@ -47,9 +48,13 @@ def source_files():
         for src in sorted((ROOT/directory).rglob('*')):
             if src.suffix in ('.sh','.boy','.py','.md','.tsv','.txt','.sha256','.json','.html','.png'):
                 yield src.relative_to(ROOT).as_posix(), src
+    for folder in ('compiler/relations', 'stdlib/methods', 'tests/discovery'):
+        for src in sorted((ROOT/folder).rglob('*')):
+            if src.suffix in ('.boy', '.py', '.h', '.c', '.csv'):
+                yield src.relative_to(ROOT).as_posix(), src
     for folder in ('compiler','runtime','stdlib','examples'):
         for src in sorted((ROOT/folder).iterdir()):
-            if src.suffix in ('.boy','.test','.h','.c') or src.name=='goodboy':
+            if src.suffix in ('.boy','.test','.h','.c','.py') or src.name=='goodboy':
                 yield f'{folder}/{src.name}', src
     for name in TESTS:
         yield f'tests/{name}', ROOT/'tests'/name

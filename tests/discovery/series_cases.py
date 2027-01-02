@@ -11,8 +11,8 @@ from compass.judge import oracle as compass
 from jig.judge import oracle as jig
 
 HERE = Path(__file__).resolve().parent
-EXAMPLES = HERE.parent / "examples"
-METHODS = HERE.parent / "methods"
+EXAMPLES = HERE.parents[1] / "examples"
+METHODS = HERE.parents[1] / "stdlib/methods"
 DRIVER = Path(sys.argv[1]).resolve()
 
 

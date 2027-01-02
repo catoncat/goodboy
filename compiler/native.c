@@ -268,11 +268,6 @@ int main(int argc, char **argv) {
         fputs("goodboy: unsupported toolchain directory name\n", stderr);
         return 1;
     }
-    if (argc > 1 && !strcmp(argv[1], "emit")) return goodboy_translate(argc-1, argv+1, stdout);
-    if (argc >= 4 && !strcmp(argv[1], "build")) return build(argc, argv);
-    char script[PATH_MAX];
-    path(script, home, "goodboy-tools");
-    argv[0] = script;
-    execv(script, argv);
-    fatal(script);
+    if (argc >= 4 && !strcmp(argv[1], "--native-build")) return build(argc, argv);
+    return goodboy_translate(argc, argv, stdout);
 }

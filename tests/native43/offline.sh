@@ -91,7 +91,7 @@ reject --history=source examples/parcels.boy
 reject tests/native43/unproved.boy
 sh tests/native43/language.sh ./build/goodboy
 unset GOODBOY_SEARCH GOODBOY_LIBRARY GOODBOY_POLICY GOODBOY_GUIDE GOODBOY_BUDGET GOODBOY_OMIT
-build/goodboy derive "$tmp/routes.boy" 28 4 tests/native43/apps/first.boy 2>"$tmp/derive.log"
+build/goodboy fit "$tmp/routes.boy" 28 4 tests/native43/apps/first.boy 2>"$tmp/derive.log"
 grep -q 'checked 3249 points' "$tmp/derive.log"
 printf '%s\n' -5 3 6 -2 | build/goodboy run "$tmp/routes.boy" > "$tmp/actual"
 printf '8\n10\n' > "$tmp/expected"
@@ -102,7 +102,7 @@ if printf '29\n0\n' | build/goodboy run "$tmp/routes.boy" >"$tmp/out" 2>"$tmp/er
 fi
 grep -q 'outside checked domain' "$tmp/err"
 echo 'ok  inferred route charge, exhaustive grid and domain guard'
-build/goodboy derive "$tmp/mid.boy" 28 1 tests/native43/apps/second.boy 2>"$tmp/mid.log"
+build/goodboy fit "$tmp/mid.boy" 28 1 tests/native43/apps/second.boy 2>"$tmp/mid.log"
 grep -q 'band 1 1 0 2, checked 3249 points' "$tmp/mid.log"
 printf '%s\n' -2 1 -3 -2 2 3 | build/goodboy run "$tmp/mid.boy" > "$tmp/mid.out"
 printf '%s\n' -1 -3 2 > "$tmp/mid.expected"

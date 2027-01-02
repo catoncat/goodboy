@@ -2,10 +2,46 @@
 set -eu
 case "$0" in
     */*) dir=${0%/*} ;;
-    *) dir=$(dirname "$(command -v "$0")") ;;
+    *) dir=. ;;
 esac
+# Source kind is determined by the first declaration, before any code runs.
+# Only explicit run arguments follow --. Internal compiler flags have no source.
+source_kind() {
+    kind=program
+    for src do
+        case "$src" in
+            --) break ;;
+            --*) continue ;;
+        esac
+        [ -f "$src" ] || break
+        while read -r first rest || [ -n "$first" ]; do
+            case "$first" in
+                ''|'#'*) continue ;;
+                early) kind=relation ;;
+                start) kind=series ;;
+            esac
+            break
+        done < "$src"
+        break
+    done
+}
+
+translate() {
+    verb=$1; shift
+    case "$kind" in
+        relation) "$dir/goodboy-relations" "$verb" "$@" ;;
+        series) "${PYTHON:-python3}" -B "$dir/series.py" "$verb" "$@" ;;
+        program)
+            case "$verb" in
+                check) "$dir/goodboy-cc" --check "$@" >/dev/null ;;
+                emit) "$dir/goodboy-cc" "$@" ;;
+                *) echo 'derive expects an early or start declaration' >&2; return 2 ;;
+            esac ;;
+    esac
+}
+
 case "${1:-}" in
-    --version) echo "Goodboy 0.4.3-dev"; exit 0 ;;
+    --version) echo "Goodboy main"; exit 0 ;;
     remember)
         shift
         [ "$#" = 0 ] || { echo 'usage: goodboy remember < LESSONS > MEMORY' >&2; exit 2; }
@@ -86,13 +122,13 @@ case "${1:-}" in
         "$dir/goodboy" check "$tmp/out.boy"
         (set -C; cat "$tmp/out.boy" > "$out")
         exit 0 ;;
-    derive)
+    fit)
         shift
-        [ "$#" -ge 4 ] || { echo 'usage: goodboy derive OUTPUT.boy RADIUS SELECTOR SOURCE...' >&2; exit 2; }
+        [ "$#" -ge 4 ] || { echo 'usage: goodboy fit OUTPUT.boy RADIUS SELECTOR SOURCE...' >&2; exit 2; }
         out=$1; r=$2; sel=$3; shift 3
         case "$out" in -*) out=./$out ;; esac
         [ ! -e "$out" ] && [ ! -L "$out" ] || { echo "expected a new output path" >&2; exit 2; }
-        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-derive.XXXXXXXX")
+        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-fit.XXXXXXXX")
         trap 'rm -r "$tmp"' EXIT
         trap 'exit 1' HUP INT TERM
         "$dir/goodboy-cc" --input-grid "$r" > "$tmp/grid"
@@ -144,8 +180,11 @@ case "${1:-}" in
         cmd=$1; shift
         [ "$#" -eq 2 ] || { echo "expected two arguments" >&2; exit 2; }
         exec "$dir/goodboy" emit "--$cmd" "$@" ;;
-    emit) shift; exec "$dir/goodboy-cc" "$@" ;;
-    check) shift; exec "$dir/goodboy" emit --check "$@" >/dev/null ;;
+    emit|check|derive)
+        command_name=$1; shift
+        source_kind "$@"
+        translate "$command_name" "$@"
+        exit ;;
     run)
         shift
         tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-run.XXXXXXXX")
@@ -173,7 +212,7 @@ case "${1:-}" in
         "$tmp/app" "$@"
         exit $? ;;
     build|release) mode=$1; shift ;;
-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | derive [OPTIONS] FILE | fit OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
 esac
 [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
 out=$1
@@ -185,8 +224,14 @@ case "$out" in */*) parent=${out%/*}; parent=${parent:-/} ;; *) parent=. ;; esac
 work=$(mktemp -d "$parent/.goodboy.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
+source_kind "$@"
+if [ -f "$dir/dev/libgoodboy.so" ] && [ "$kind" = program ] && [ "$mode" = build ]; then
+    # The Linux toolchain can lower a typed module directly in memory.
+    "$dir/goodboy-cc" --native-build "$out" "$@"
+    exit
+fi
+translate emit "$@" > "$work/module.c"
 if [ -f "$dir/dev/libgoodboy.so" ]; then
-    "$dir/goodboy" emit "$@" > "$work/module.c"
     opt="$dir/opt"
     if [ -f "$dir/opt.tar.xz" ]; then
         "$dir/bin/xzdec" "$dir/opt.tar.xz" | tar -xf - -C "$work"
@@ -202,9 +247,12 @@ if [ -f "$dir/dev/libgoodboy.so" ]; then
         --start-group "$opt/libc.a" "$opt/libgcc.a" --end-group \
         "$dir"/crt/crtn.o -o "$work/app"
 else
-    "$dir/goodboy-cc" "$@" > "$work/module.c"
     if [ "$mode" = release ]; then opt=-O3; else opt=-O0; fi
-    "${CC:-cc}" -std=c11 -Werror -ffp-contract=off "$opt" -I"$dir/include" \
-        "$work/module.c" "$dir"/lib/*.o -lm -o "$work/app"
+    if [ "$kind" = program ]; then
+        set -- -I"$dir/include" "$dir"/lib/*.o -lm
+    else
+        set -- -Wall -Wextra
+    fi
+    "${CC:-cc}" -std=c11 -Werror -ffp-contract=off "$opt" "$work/module.c" "$@" -o "$work/app"
 fi
 mv -f "$work/app" "$out"

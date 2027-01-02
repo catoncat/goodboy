@@ -4,13 +4,24 @@ This guide builds a command-line program, splits it across files and shows three
 
 ## Build the toolchain
 
-Use a POSIX shell, Make and a C11 compiler with 128-bit integer support. Set `CC` to select the compiler, for example `make kit CC=clang`. The Python-based test suites also need Python 3.11 or later.
+Use a POSIX shell, Make and a C11 compiler with 128-bit integer support. Set `CC` to select the compiler, for example `make CC=clang`. The symbolic front end and the test suite also use Python 3.11 or later.
 
 ```sh
-make kit
+make
 ```
 
 Keep the contents of `build/` together. The driver uses the compiler, support programs, headers and libraries next to it. Executables produced by the standard host toolchain can run separately.
+
+## Specify a result
+
+In [rotations](examples/rotations.boy) one person knows the previous shift and another learns an offset. They need to make a legal assignment. The compiler searches for a short message between the two people.
+
+```sh
+build/goodboy check --explain examples/rotations.boy
+printf '0 0\n2 1\n' | build/goodboy run examples/rotations.boy
+```
+
+The check covers all 36 combinations. Each output line contains the message and a legal assignment. [Programming discovery methods](METHODS.md) shows how to change the search and build each half independently.
 
 ## Write your first program
 

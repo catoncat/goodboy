@@ -494,4 +494,3 @@ fn ap_train(report:bool,course:u32) -> int {
     }
     return 0;
 }
-fn ap_practice(report:bool) -> int { return ap_train(report,91u); }

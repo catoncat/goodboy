@@ -18,7 +18,7 @@ The last command should print `14`.
 - `runtime/` and `stdlib/` provide runtime support and the standard library.
 - `examples/` contains standalone Goodboy programs. See [LANGUAGE.md](LANGUAGE.md) for their semantics.
 - `tests/` contains regression tests and reference implementations. Experiment results live in `evidence/`.
-- `packaging/` supplies the source distribution's README and Makefile. The distribution file list is in `tools/bundle.py`.
+- `packaging/` supplies the source distribution's README. The repository and source kit use the same Makefile. The distribution file list is in `tools/bundle.py`.
 
 ## Making changes
 

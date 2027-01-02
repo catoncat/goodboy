@@ -7,7 +7,7 @@ trap 'rm -r "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir "$tmp/kit"
 cp -R compiler runtime stdlib tests examples "$tmp/kit/"
-cp packaging/Makefile "$tmp/kit/"
+cp Makefile "$tmp/kit/"
 cd "$tmp/kit"
 cat > cc-with-checks <<'CC'
 #!/bin/sh

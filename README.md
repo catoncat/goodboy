@@ -4,9 +4,7 @@
 
 Goodboy is an experimental programming language for describing results and discovering algorithms that produce them. It compiles to native programs through C11.
 
-The [new language design](next/) lets you program the discovery process itself. Specify the result, write a separate method for proposing and testing hypotheses, and have the compiler check the resulting program. Try it with `make next`.
-
-The guide and commands below cover the **0.4 series**, which includes typed functions, records, collections and explicit control flow.
+Write programs with typed functions, records and arrays. When several implementations could satisfy a requirement, describe the allowed results and give the compiler a [method for discovering an implementation](METHODS.md). The compiler can reject a proposal with a concrete counterexample.
 
 [Get started](GUIDE.md) · [Language reference](LANGUAGE.md) · [Commands](COMMANDS.md) · [Examples](examples/) · [Research](DISCOVERY.md) · [Contributing](CONTRIBUTING.md)
 
@@ -24,12 +22,12 @@ The first guess, one box per item, fails at two items. The compiler tries `(unit
 
 ## Build and run
 
-The current development version is **0.4.3-dev**. You need a POSIX shell, Make and a C11 compiler with 128-bit integer support. Compilation and execution work offline.
+You need a POSIX shell, Make and a C11 compiler with 128-bit integer support. The symbolic compiler for branching histories also uses Python 3.11 or later. Compilation and execution work offline.
 
 ```sh
 git clone https://github.com/catoncat/goodboy.git
 cd goodboy
-make kit
+make
 build/goodboy run --explain examples/cartons.boy
 ```
 
@@ -37,6 +35,7 @@ The [complete example](examples/cartons.boy) prints `0`, `2`, `22` and `22`, one
 
 ## What else can you write?
 
+- [A split decision](METHODS.md#a-decision-split-across-two-places) finds what a sender has to communicate before a receiver learns the rest of the input.
 - [A command-line ledger](GUIDE.md#work-with-records-and-arrays) uses ordinary functions, records, arrays and integer arithmetic across two files.
 - [A running total](GUIDE.md#maintain-a-result-as-data-changes) starts as a batch calculation. The compiler derives the state needed to handle appends and undo.
 - [A telescope controller](GUIDE.md#choose-a-question-under-a-budget) specifies which facts justify an action and how much each measurement costs. The compiler determines what to ask next.

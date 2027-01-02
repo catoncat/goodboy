@@ -1,15 +1,15 @@
-# Goodboy language experiment
+# Programming discovery methods
 
 What must a program remember to answer a question it has yet to hear? Write the requirements once. Try different hypotheses about useful information, get counterexamples and compile the verified result. A hypothesis can fail without changing which answers are acceptable.
 
-This is an independent compiler with a new source language. Build from the repository root with a POSIX shell, Make and Clang or GCC. The symbolic front end and tests use Python 3.11 or later.
+Run these examples from the project root. The finite examples use the native compiler. The symbolic front end for branching histories and the test suite require Python 3.11 or later. The resulting executables run independently.
 
 ```sh
-make next
-gb=build/next/goodboy
-$gb check --explain next/examples/rotations.boy
-printf '0 0\n2 1\n' | $gb run next/examples/rotations.boy
-make next-test
+make
+gb=build/goodboy
+$gb check --explain examples/rotations.boy
+printf '0 0\n2 1\n' | $gb run examples/rotations.boy
+make discovery-test
 ```
 
 ## A decision split across two places
@@ -26,13 +26,13 @@ accept day != (last_shift + offset) % 3
 The first program sees only `last_shift`. It sends **one of two symbols**. The second sees the symbol and `offset`. It cannot recover the exact rest day, yet it can always choose a working day. At offset zero, shifts 0, 1 and 2 allow {1,2}, {0,2} and {0,1}. Any pair can share a message. All three together cannot. This is why the compiler tests the intersection of *all* acceptable sets within each group.
 
 ```sh
-$gb build build/next/send --sender next/examples/rotations.boy
-$gb build build/next/receive --receiver next/examples/rotations.boy
-code=$(echo 2 | build/next/send)
-echo "$code 1" | build/next/receive
+$gb build build/send --sender examples/rotations.boy
+$gb build build/receive --receiver examples/rotations.boy
+code=$(echo 2 | build/send)
+echo "$code 1" | build/receive
 ```
 
-Use fresh output paths. Both halves must be built from the same source and options. The combined program reads one whitespace-separated early and late tuple per line and prints the symbol and answer. `emit` writes standalone C11. Compiled programs contain only the tables they need. The compiler replays every legal pair against the original rules before emission.
+Both halves must be built from the same source and options. The combined program reads one whitespace-separated early and late tuple per line and prints the symbol and answer. `emit` writes standalone C11. Compiled programs contain only the tables they need. The compiler replays every legal pair against the original rules before emission.
 
 ### Source rules
 
@@ -48,9 +48,9 @@ The search minimizes symbol count. `--budget=N` limits attempted assignments to 
 ## Carry a conjecture into another program
 
 ```sh
-$gb derive --explain next/examples/fare.boy > build/next/idea.boy
-cat build/next/idea.boy
-$gb check --explain --ideas=build/next/idea.boy --using=learned next/tests/fresh/loading_bay.boy
+$gb derive --explain examples/fare.boy > build/idea.boy
+cat build/idea.boy
+$gb check --explain --ideas=build/idea.boy --using=learned tests/discovery/fresh/loading_bay.boy
 ```
 
 The compiler generates `guess learned(k in 2..12) = (@0 / k)`. The positional input `@0` lets a rule about ticket zones compete on a loading dock. The new program needs three symbols, using divisor two instead of three. An idea file can propose guesses or refinement rules. It has no authority to change the specification. The expression search accepts guesses only.
@@ -59,15 +59,15 @@ The compiler generates `guess learned(k in 2..12) = (@0 / k)`. The positional in
 
 ### What transferred?
 
-The [first four](tests/authored/transfer.csv) and [next eight](tests/fresh/transfer.csv) programs came from separate authoring sessions given the language contract. These are internal tests. Their judges check the executables on all 703 legal pairs. The first judge also computes the optimum by covering inputs with receiver functions. The partition tests compare 10,000 small random relations with subset enumeration.
+The [first four](tests/discovery/authored/transfer.csv) and [next eight](tests/discovery/fresh/transfer.csv) programs came from separate authoring sessions given the language contract. These are internal tests. Their judges check the executables on all 703 legal pairs. The first judge also computes the optimum by covering inputs with receiver functions. The partition tests compare 10,000 small random relations with subset enumeration.
 
-The trial compares empty memory with the two declarations derived from rotations and fare. Each imported setting costs one proposal. At 64 proposals both versions find a compact expression for 3 of 12 tasks. At 14,000 both find 6. On the loading dock, proposals fall from 34 to 12 but full checks rise from 4 to 12. On charging, proposals rise from 14 to 36. The extra hypotheses do not increase coverage. All twelve table implementations still work. Run `make next-test` to rebuild, check the binaries, reparse successful guesses and reproduce both CSV files in memory.
+The trial compares empty memory with the two declarations derived from rotations and fare. Each imported setting costs one proposal. At 64 proposals both versions find a compact expression for 3 of 12 tasks. At 14,000 both find 6. On the loading dock, proposals fall from 34 to 12 but full checks rise from 4 to 12. On charging, proposals rise from 14 to 36. The extra hypotheses do not increase coverage. All twelve table implementations still work. Run `make discovery-test` to rebuild, check the binaries, reparse successful guesses and reproduce both CSV files in memory.
 
-A [further six cases](tests/harbor/transfer.csv) add 949 legal pairs with independently computed minima. Both variants find zero expressions at 64 proposals and three at 14,000. All six table implementations meet the independent minima.
+A [further six cases](tests/discovery/harbor/transfer.csv) add 949 legal pairs with independently computed minima. Both variants find zero expressions at 64 proposals and three at 14,000. All six table implementations meet the independent minima.
 
 ### Change the question a conflict triggers
 
-A conflict can be the input to another program. [split.boy](methods/split.boy) defines three questions and competes three ways of using them. Try a new question here without editing the C compiler.
+A conflict can be the input to another program. [split.boy](stdlib/methods/split.boy) defines three questions and competes three ways of using them. Try a new question here without editing the C compiler.
 
 ```text
 refine point(t in clash, a in answer) = can(t, a)
@@ -81,7 +81,7 @@ try absent, uniform, point
 A trial starts with one group. Its `clash` lists hypothetical future inputs for which no reply suits the whole group. For each early input, `can(t,a)` tests whether reply `a` is acceptable at that hypothetical input, counting excluded pairs as unconstrained. No actual future input is visible. Try questions in order with ascending parameters. The first question whose answers differ splits the group. Repeat on each side. Every complete plan is independently checked.
 
 ```sh
-build/next/goodboy check --explain --refine --ideas=next/methods/split.boy next/examples/relays.boy
+build/goodboy check --explain --refine --ideas=stdlib/methods/split.boy examples/relays.boy
 ```
 
 | Program | Point first | Uniform first | Absent first | Proven minimum |
@@ -89,13 +89,13 @@ build/next/goodboy check --explain --refine --ideas=next/methods/split.boy next/
 | [Rooms](examples/rooms.boy) | 7 | 2 | 2 | 2 |
 | [Labs](examples/labs.boy) | 2 | 3 | 3 | 2 |
 | [Relays](examples/relays.boy) | 44 | 23 | 8 | 8 |
-| [Ferry](tests/harbor/LanternFerry.boy) | 7 | 7 | 7 | 3 |
+| [Ferry](tests/discovery/harbor/LanternFerry.boy) | 7 | 7 | 7 | 3 |
 
 The outcome depends on the questions. `--refine` isolates these trials and keeps the smallest verified result. Its work counter counts questions across trials. Each trial permits two million expression visits. Without this flag the ordinary search also competes and can prove minimality. The ferry exposes the cost of an irreversible early split.
 
 ## Program the experiment
 
-The second question is how to discover a state update when the specification describes exponentially many possibilities. Here is the complete problem in [compass](tests/compass/compass.boy).
+The second question is how to discover a state update when the specification describes exponentially many possibilities. Here is the complete problem in [compass](tests/discovery/compass/compass.boy).
 
 ```text
 start x=1, y=0
@@ -107,7 +107,7 @@ read (x*x+y*y)*(x*x+y*y)
 
 Start in one world. Each letter replaces every world by all of its alternatives, counting duplicates. Comma-separated updates are simultaneous, in declaration order. Sum the final readout over all worlds. Inputs are words. A rule uses a single ASCII letter. Expressions are integer polynomials in the starting variables using addition, subtraction and multiplication.
 
-The compiler can discover a fixed set of registers, their initial values, a simultaneous linear update per letter and a readout. Each register sums a polynomial over the worlds. A second Goodboy source file controls how to invent these polynomials. For example, [reconsider](methods/reconsider.boy) tests which old questions deserve a second life.
+The compiler can discover a fixed set of registers, their initial values, a simultaneous linear update per letter and a readout. Each register sums a polynomial over the worlds. A second Goodboy source file controls how to invent these polynomials. For example, [reconsider](stdlib/methods/reconsider.boy) tests which old questions deserve a second life.
 
 ```text
 vary memory = prior
@@ -127,14 +127,14 @@ grow = offers | cheap | first
 ### Changing the rules
 
 ```sh
-gb=build/next/goodboy
-dir=next/tests/compass
-$gb derive "$dir/compass.boy" > build/next/old.boy
-$gb check --ideas=build/next/old.boy "$dir/longsouth.boy"  # expect exit 3
-$gb run --explain --prior=build/next/old.boy --ideas=next/methods/reconsider.boy "$dir/longsouth.boy" -- HS QS
+gb=build/goodboy
+dir=tests/discovery/compass
+$gb derive "$dir/compass.boy" > build/old.boy
+$gb check --ideas=build/old.boy "$dir/longsouth.boy"  # expect exit 3
+$gb run --explain --prior=build/old.boy --ideas=stdlib/methods/reconsider.boy "$dir/longsouth.boy" -- HS QS
 ```
 
-The [changed rule](tests/compass/longsouth.boy) doubles the length of the south step. Previously, H and Q agreed on all three registers. After S, they now score **90 and 114**. Reusing the old registers as a complete solution fails. Using them as a starting point lets the method keep just `x*x + y*y` from the old list. The new solution needs six registers. Deleting that one suggestion raises the number of divided rows from zero to four. The new method uses 31 nonzero coefficients in place of 30. Reversing the change, keeping every suggestion wastes three registers. The same method drops them all.
+The [changed rule](tests/discovery/compass/longsouth.boy) doubles the length of the south step. Previously, H and Q agreed on all three registers. After S, they now score **90 and 114**. Reusing the old registers as a complete solution fails. Using them as a starting point lets the method keep just `x*x + y*y` from the old list. The new solution needs six registers. Deleting that one suggestion raises the number of divided rows from zero to four. The new method uses 31 nonzero coefficients in place of 30. Reversing the change, keeping every suggestion wastes three registers. The same method drops them all.
 
 The compiler checks that the readout and every one-step update are identities in the proposed registers. Initialization plus induction then covers every input word. If closure fails, a concrete reachable collision is a refutation (exit 3). Failure to prove an identity alone is inconclusive (exit 4). For example, a variable initialized to zero and only doubled stays zero, even if the general polynomial calculation treats it as unknown.
 
@@ -142,29 +142,29 @@ The symbolic front end uses only the Python standard library at compile time. Bo
 
 ### Checking the result
 
-[Tests](tests/series_cases.py) use independent computations on 511 words each for drift and garland, 3,280 each for the compass variants and 5,554 each for the jig variants. For each problem the tests also find an invertible matrix of answers on prefix and suffix pairs. A linear machine with fewer registers could not produce that matrix. The bounds below apply only to rational linear updates and readout, counting a constant coordinate if one is needed.
+[Tests](tests/discovery/series_cases.py) use independent computations on 511 words each for drift and garland, 3,280 each for the compass variants and 5,554 each for the jig variants. For each problem the tests also find an invertible matrix of answers on prefix and suffix pairs. A linear machine with fewer registers could not produce that matrix. The bounds below apply only to rational linear updates and readout, counting a constant coordinate if one is needed.
 
 | Problem | Separate monomials | Default method | Linear lower bound |
 | --- | ---: | ---: | ---: |
 | [Drift](examples/drift.boy) | 11 | 4 | 4 |
 | [Garland](examples/garland.boy) | 3 | 3 | 3 |
-| [Compass](tests/compass/compass.boy) | 6 | 3 | 3 |
-| [Long south step](tests/compass/longsouth.boy) | 9 | 6 | 6 |
-| [Positioning jig](tests/jig/jig.boy) | 3 | 3 | 3 |
-| [Retrofitted jig](tests/jig/retrofit.boy) | 5 | 5 | 5 |
+| [Compass](tests/discovery/compass/compass.boy) | 6 | 3 | 3 |
+| [Long south step](tests/discovery/compass/longsouth.boy) | 9 | 6 | 6 |
+| [Positioning jig](tests/discovery/jig/jig.boy) | 3 | 3 | 3 |
+| [Retrofitted jig](tests/discovery/jig/retrofit.boy) | 5 | 5 | 5 |
 
-These are development examples. The method for comparing subsets was designed after seeing the reverse transfer failure. Search, compilation and execution have distinct costs. Run `python3 -B next/tests/cost.py build/next/goodboy` to measure both directions locally. It includes process startup, uses one build per variant and reports six-run medians for checking and executing four 1,536-letter words. The structural preference is a heuristic for cost, with no runtime guarantee.
+These are development examples. The method for comparing subsets was designed after seeing the reverse transfer failure. Search, compilation and execution have distinct costs. Run `python3 -B tests/discovery/cost.py build/goodboy` to measure both directions locally. It includes process startup, uses one build per variant and reports six-run medians for checking and executing four 1,536-letter words. The structural preference is a heuristic for cost, with no runtime guarantee.
 
 ## A transfer test on a different problem
 
-A separate author supplied a [two-merchant ledger](tests/ledger/judge.py) and an independent judge after the comparison method was fixed. This is one internal transfer test. The [old rule](tests/ledger/before.boy) pools posted balances. The [new rule](tests/ledger/after.boy) evaluates the two balances separately. Swapping posted balances before settlement used to be invisible. The old summary gives 17 for both `S` and `XS`. The new answers are 99 and 33.
+A separate author supplied a [two-merchant ledger](tests/discovery/ledger/judge.py) and an independent judge after the comparison method was fixed. This is one internal transfer test. The [old rule](tests/discovery/ledger/before.boy) pools posted balances. The [new rule](tests/discovery/ledger/after.boy) evaluates the two balances separately. Swapping posted balances before settlement used to be invisible. The old summary gives 17 for both `S` and `XS`. The new answers are 99 and 33.
 
 ```sh
-gb=build/next/goodboy
-$gb derive next/tests/ledger/before.boy > build/next/ledger.boy
-$gb derive --explain --prior=build/next/ledger.boy --ideas=next/methods/reconsider.boy next/tests/ledger/after.boy > build/next/revised.boy
-$gb run --ideas=build/next/revised.boy next/tests/ledger/after.boy -- S XS
-python3 -B next/tests/ledger/compare.py "$gb"
+gb=build/goodboy
+$gb derive tests/discovery/ledger/before.boy > build/ledger.boy
+$gb derive --explain --prior=build/ledger.boy --ideas=stdlib/methods/reconsider.boy tests/discovery/ledger/after.boy > build/revised.boy
+$gb run --ideas=build/revised.boy tests/discovery/ledger/after.boy -- S XS
+python3 -B tests/discovery/ledger/compare.py "$gb"
 ```
 
 | Starting questions | Registers | Divided rows | Nonzero coefficients |

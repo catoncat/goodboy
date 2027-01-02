@@ -6,9 +6,9 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 import sys
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 driver = Path(sys.argv[1]).resolve()
-suite = root / "tests/compass"
+suite = root / "tests/discovery/compass"
 sources = [suite / f"{s}.boy" for s in ("compass", "longsouth")]
 words = ["HQS" * 512, "SQ" * 768, "S" * 1536, "QHS" * 512]
 
@@ -26,7 +26,7 @@ with TemporaryDirectory() as work:
         memory = folder / "previous.boy"
         memory.write_bytes(text)
         prior = f"--prior={memory}"
-        options = [(), (prior,), (prior, f"--ideas={root / 'methods/reconsider.boy'}")]
+        options = [(), (prior,), (prior, f"--ideas={root / 'stdlib/methods/reconsider.boy'}")]
         times = [[[], [], []] for _ in options]
         binaries = [folder / str(i) for i in range(len(options))]
         for i, opts in enumerate(options):

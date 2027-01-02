@@ -1,6 +1,6 @@
 # Goodboy command reference
 
-Run `make kit` from the source directory. The examples use `build/goodboy`. In the command tables, `goodboy` refers to that driver. Use `build/goodboy --version` to identify the installed toolchain.
+Run `make` from the source directory. The examples use `build/goodboy`. In the command tables, `goodboy` refers to that driver. Use `build/goodboy --version` to identify the installed toolchain.
 
 [Compile and run](#compile-and-run) · [Planning](#generating-plans) · [Derivation](#deriving-bounded-functions-from-program-behavior) · [Learning](#learning-from-examples) · [Search memory](#reusing-experience-in-search)
 
@@ -13,11 +13,12 @@ build/goodboy release build/calc examples/calc.boy
 printf '7 * 6\n' | build/calc
 ```
 
-A successful check is silent. Both runs print `42`. For a multi-file program, list all source files in the same invocation. Pass arguments to the program after `--` when using `run`.
+For ordinary programs a successful check is silent. Both runs print `42`. For a multi-file program, list all source files in the same invocation. Pass arguments to the program after `--` when using `run`.
 
 | Command | Behavior |
 |---|---|
-| `goodboy check FILE.boy …` | Check names, types and scopes across all source files without invoking the C backend. |
+| `goodboy check FILE.boy …` | Type-check a program or verify a specification without building an executable. |
+| `goodboy derive [OPTIONS] FILE.boy` | Write reusable hypotheses for an `early` or `start` specification to standard output. See [discovery methods](METHODS.md) for search, verification and transfer options. |
 | `goodboy run FILE.boy … [-- ARGS …]` | Make a development build in a temporary directory, run it with standard input and clean up on exit. |
 | `goodboy emit FILE.boy …` | Print generated C for inspection of bounds checks and type diagnostics. |
 | `goodboy build OUTPUT FILE.boy …` | Create a development build and replace OUTPUT atomically on success. |
@@ -53,12 +54,12 @@ A plan must work for all scenarios consistent with the observations. Run the [fe
 
 ## Deriving bounded functions from program behavior
 
-The experimental `derive` command takes a deterministic program that reports an integer for each pair of integer inputs. The program receives an entry number as a command-line argument. It reads `x` and `y` on successive lines of standard input and writes one decimal integer per pair. Use only trusted sources because this command compiles and runs the input program. The following example derives a standalone program from the fourth observation of a scheduling application.
+The `fit` command takes a deterministic program that reports an integer for each pair of integer inputs. The program receives an entry number as a command-line argument. It reads `x` and `y` on successive lines of standard input and writes one decimal integer per pair. Use only trusted sources because this command compiles and runs the input program. The following example derives a standalone program from the fourth observation of a scheduling application.
 
 ```sh
 make -s kit
 D=$(mktemp -d)
-build/goodboy derive "$D/legs.boy" 28 4 tests/native43/apps/first.boy
+build/goodboy fit "$D/legs.boy" 28 4 tests/native43/apps/first.boy
 printf '%s\n' -5 3 6 -2 | build/goodboy run "$D/legs.boy"
 ```
 
@@ -84,7 +85,7 @@ The default search starts with a short ranking heuristic. If it finds no candida
 
 ## Reusing experience in search
 
-These 0.4.3-dev experiments apply the prefix expressions above to integer problems with two inputs and a finite domain. Learning and search run locally without Python or a model service. Each input line contains three space-separated decimal integers `x y z`. Input coordinates must lie between −28 and 28 and readings between −1,000,000,000 and 1,000,000,000. Use trusted local data files. Stored state depends on the current searcher. Rebuild it from the lessons after upgrading the experimental version.
+These experiments apply the prefix expressions above to integer problems with two inputs and a finite domain. Learning and search run locally without Python or a model service. Each input line contains three space-separated decimal integers `x y z`. Input coordinates must lie between −28 and 28 and readings between −1,000,000,000 and 1,000,000,000. Use trusted local data files. Stored state depends on the current searcher. Rebuild it from the lessons after upgrading the experimental version.
 
 ```sh
 build/goodboy study rank - prior.db < lessons.txt
@@ -105,5 +106,5 @@ build/goodboy infer shorter.db answer.boy < sample.txt
 In an unpacked source kit, `sh tests/native43/language.sh` runs the [language regression tests](tests/native43/language.sh) using the built toolchain. If the original source archive is next to the unpacked directory, run the [independent test](tests/native43/offline.sh) below. It extracts a fresh copy, builds with the system C11 compiler, Make and shell tools under a `PATH` containing neither `python` nor `python3`, compiles and runs the `.boy` examples and language tests, and removes the temporary directory.
 
 ```sh
-sh tests/native43/offline.sh ../goodboy-0.4.3-dev.tar.gz
+sh tests/native43/offline.sh ../goodboy-main.tar.gz
 ```

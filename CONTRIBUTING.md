@@ -1,11 +1,11 @@
 # Contributing to Goodboy
 
-Goodboy builds with a POSIX shell, Make and a C11 compiler with 128-bit integer support. The test suite also requires Python 3.11 or later.
+Goodboy builds with a POSIX shell, Make and a C11 compiler with 128-bit integer support. The symbolic front end and the test suite also require Python 3.11 or later.
 
 ## Development build
 
 ```sh
-make kit
+make
 build/goodboy check examples/ledger.boy examples/ledger_lib.boy
 build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- 'green tea' 125 3 cake 405 2
 ```
@@ -18,9 +18,10 @@ Run the targets that cover your change from the repository root.
 
 | Command | Coverage |
 | --- | --- |
-| `make next-test` | [New language](next/) compiler, independent oracles and hypothesis transfer |
+| `make discovery-test` | [Discovery methods](METHODS.md), independent oracles and hypothesis transfer |
 | `make docs-test` | Local links and runnable examples in the guide and reference |
-| `make test` | Compiler, runtime, standard library and benchmark regressions |
+| `make test` | Compiler, runtime, standard library and discovery regressions |
+| `make bench-test` | Benchmark regressions in the development repository |
 | `make decide-test` | Action selection and questions under partial information |
 | `make dual-test` | Editable histories and conditional plans |
 | `make practice-test` | Learning from prior planning problems |

@@ -6,9 +6,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DRIVER = Path(sys.argv[1]).resolve()
-IDEAS = ROOT / "methods/split.boy"
+IDEAS = ROOT / "stdlib/methods/split.boy"
 
 
 def run(*args, status=0, data=""):
@@ -42,7 +42,7 @@ def plans(tmp):
         assert result in away and (t not in fixed or result == away[t])
     assert len(set(sent.values())) == 8
     # A local split can be needlessly expensive. Preserve this negative test.
-    ferry = ROOT / "tests/harbor/LanternFerry.boy"
+    ferry = ROOT / "tests/discovery/harbor/LanternFerry.boy"
     local = run(DRIVER, "check", "--explain", "--refine", f"--ideas={IDEAS}", ferry)
     assert "symbols 7; minimal unknown" in local.stderr
     exact = run(DRIVER, "check", "--explain", f"--ideas={IDEAS}", ferry)

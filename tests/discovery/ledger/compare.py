@@ -8,7 +8,7 @@ from time import perf_counter
 
 ROOT = Path(__file__).resolve().parent
 DRIVER = Path(sys.argv[1]).resolve()
-CHOOSE = f"--ideas={ROOT.parents[1] / 'methods/reconsider.boy'}"
+CHOOSE = f"--ideas={ROOT.parents[2] / 'stdlib/methods/reconsider.boy'}"
 OLD, NEW = ROOT / "before.boy", ROOT / "after.boy"
 
 

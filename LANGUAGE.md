@@ -1,6 +1,8 @@
-# Goodboy 0.4.3-dev language reference
+# Goodboy language reference
 
-Goodboy compiles command-line programs and long-running executables that handle a stream of requests. Its compiler parses typed source files, resolves names, checks types and evaluation order, and translates checked operations to C11. Ordinary programs and jobs share the same syntax.
+The first declaration determines how a source file defines its result. An ordinary program defines functions, records and an entry point. A specification beginning with `early` defines the legal answers for two pieces of input received at different times. A specification beginning with `start` defines a quantity over branching histories. The latter two forms accept separately written [discovery methods](METHODS.md). Each specification is a complete compilation unit.
+
+The compiler resolves names, checks types and evaluation order in ordinary programs, and lowers all three forms to C11.
 
 [Programs](#write-a-program) · [Types](#types-and-control-flow) · [Operators](#operators-and-evaluation-order) · [Input and output](#input-output-and-data-processing) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Jobs](#job-programs) · [Command reference](COMMANDS.md)
 
@@ -136,7 +138,7 @@ The [statistics example](examples/summary.boy) combines these features. Run `bui
 | `print(s)`, `write(s)` | Write a string. `print` appends a newline and flushes. |
 | `len(x)`, `slice(s, a, b)` | Byte count of a string or length of an array. A slice covers the half-open interval `[a, b)`. |
 | `parse(s)`, `show(n)` | Strictly parse a signed 64-bit decimal integer, or format an integer or double. Floating-point output uses up to 17 significant digits. |
-| `byte(s, i)`, `chr(n)` | Read a byte, or construct a one-byte string from a value in 0 through 255. Zero is valid. |
+| `s[i]`, `chr(n)` | Read a byte, or construct a one-byte string from a value in 0 through 255. Zero is valid. |
 | `buffer(n)`, `contents(b)` | Reserve initial capacity in a growable buffer, or take an immutable snapshot of the current prefix. |
 | `trailing_zeros(x: u32) -> u32` | Count consecutive zero bits starting at the least significant bit. `trailing_zeros(0u)` returns 32. |
 | `append_byte`, `append_text`, `append_number` | Append a byte, string or decimal `u32` to the first argument, a `Buffer`. |

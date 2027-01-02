@@ -106,7 +106,7 @@ def main():
         for op,why in [('0.01u','invalid decimal'), ('1.2e4','invalid decimal'),
                        ('9'*400+'.0','out of range'), ('0.'+'0'*400+'1','out of range'),
                        ('1.5 + 2','expected f64'), ('1.5 % 0.1','invalid f64'),
-                       ('"a".byte(0)','expected u32'),('buffer(1u).append_byte("1")','expected u32')]:
+                       ('"a".byte(0u)','unknown function'),('"a"[0]','expected u32'),('buffer(1u).append_byte("1")','expected u32')]:
             src.write_text('fn main() { let a = '+op+'; }')
             check(src,bad=why)
         for stmt,why in [('bytes b by i in 3 { yield i; }','expected u32'),

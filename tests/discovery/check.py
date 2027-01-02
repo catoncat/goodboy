@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import transfer
 
 HERE = Path(__file__).resolve().parent
-EXAMPLES = HERE.parent / "examples"
+EXAMPLES = HERE.parents[1] / "examples"
 DRIVER = Path(sys.argv[1]).resolve()
 
 
@@ -53,7 +53,7 @@ def finite(tmp):
     run(DRIVER, "build", left, "--sender", shifts)
     run(DRIVER, "build", right, "--receiver", shifts)
     before = left.read_bytes()
-    run(DRIVER, "build", left, fare, status=2)
+    run(DRIVER, "build", left, "--limit=1", fare, status=3)
     assert left.read_bytes() == before
     codes = list(map(int, run(left, data="".join(f"{i}\n" for i in range(12))).stdout.split()))
     assert len(codes) == 12 and set(codes) == {0, 1}
