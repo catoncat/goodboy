@@ -1,0 +1,12 @@
+# Same shipment as loose_trays, but both samples of each pair must now
+# stay on one tray. Send the fewest trays that hold the shipment.
+early singles in 0..4
+early pairs in 0..3
+late slots in 3..6
+answer trays in 0..4
+
+let samples = singles + 2 * pairs
+let pair_places = slots / 2
+accept trays * slots >= samples
+accept trays * pair_places >= pairs
+accept trays == 0 || (trays - 1) * slots < samples || (trays - 1) * pair_places < pairs

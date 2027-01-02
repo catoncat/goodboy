@@ -1,0 +1,10 @@
+# Seven exhibits form a clockwise loop. The guide's badge transmits first.
+# A visitor within one step then scans their own exhibit for directions.
+# 0 = stay, 1 = clockwise, 2 = counterclockwise.
+early guide in 1..7
+late visitor in 1..7
+answer move in 0..2
+
+let distance = (guide + 7 - visitor) % 7
+given distance <= 1 || distance == 6
+accept move == (distance == 1) + 2 * (distance == 6)

@@ -1,0 +1,11 @@
+# A depot has two banks of three charging bays. One bay per bank is faulty.
+# Fault reports use local numbers. The work order and van use site numbers
+# 1..3 for the east bank and 4..6 for the west bank.
+early east in 1..3
+early west in 1..3
+late service in 1..6
+answer bay in 1..6
+
+# The maintenance crew may be working on a faulty bay or a healthy one.
+accept bay != east && bay != west + 3
+accept bay != service

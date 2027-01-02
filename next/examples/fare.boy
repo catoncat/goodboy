@@ -1,0 +1,7 @@
+# An entry gate sends a ticket. At exit, charge the number of zones crossed.
+early entry in 0..11
+late exit in 0..11
+answer zones in 0..3
+given exit >= entry
+accept zones == exit / 3 - entry / 3
+guess parity = entry % 2

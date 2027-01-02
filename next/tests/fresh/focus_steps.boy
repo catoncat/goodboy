@@ -1,0 +1,9 @@
+# Move a lens toward its target by as many whole steps as possible
+# without crossing it. Code 2 means hold, 1 and 0 move back one and
+# two steps, and 3 and 4 move forward one and two steps.
+early position in 0..5
+early target in 1..4
+late pitch in 2..4
+answer command in 0..4
+
+accept command == 2 + (target - position) / pitch

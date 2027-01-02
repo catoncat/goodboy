@@ -1,0 +1,11 @@
+# Bays run from 0 to 6 along a wall. A cart can reach two bays either
+# side of its door, or one bay with a heavy load. One bay is closed.
+early door in 1..5
+early heavy in 0..1
+late closed in 0..6
+answer bay in 0..6
+
+let offset = bay - door
+let reach = 2 - heavy
+accept offset * offset <= reach * reach
+accept bay != closed

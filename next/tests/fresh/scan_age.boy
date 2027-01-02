@@ -1,0 +1,9 @@
+# A scanner clock cycles through eight ticks. A reading reaches the
+# receiver within two ticks. Recover its age, including across a wrap.
+early stamp in 0..7
+late now in 0..7
+answer age in 0..2
+
+let elapsed = now - stamp + 8 * (now < stamp)
+given elapsed <= 2
+accept age == elapsed

@@ -178,3 +178,9 @@ quay: kit
 	build/goodboy release build/quay examples/counter.boy examples/route.boy examples/quay.boy
 quay-test: kit
 	sh tests/quay43/recheck.sh
+
+.PHONY: next next-test
+next:
+	$(MAKE) -C next all
+next-test:
+	$(MAKE) -C next test

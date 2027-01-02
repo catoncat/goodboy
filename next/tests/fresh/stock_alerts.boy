@@ -1,0 +1,10 @@
+# Two depots fulfill their own orders. Flag each shortfall independently.
+# East contributes 1 to the alert code and west contributes 2.
+early east in 0..3
+early west in 0..3
+late east_order in 0..2
+late west_order in 0..2
+answer alerts in 0..3
+
+accept alerts % 2 == (east_order > east)
+accept alerts / 2 == (west_order > west)

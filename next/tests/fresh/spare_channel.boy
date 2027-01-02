@@ -1,0 +1,9 @@
+# The two occupied radio channels are reported in increasing order.
+# Pick any free channel for a backup link.
+early lower in 1..3
+early upper in 2..4
+answer backup in 1..4
+
+given lower < upper
+accept backup != lower
+accept backup != upper

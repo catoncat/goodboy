@@ -1,0 +1,10 @@
+# A sample takes one slot. Samples arriving in pairs may be separated.
+# Send the fewest identical trays that hold the entire shipment.
+early singles in 0..4
+early pairs in 0..3
+late slots in 3..6
+answer trays in 0..4
+
+let samples = singles + 2 * pairs
+accept trays * slots >= samples
+accept trays == 0 || (trays - 1) * slots < samples

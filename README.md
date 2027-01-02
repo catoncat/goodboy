@@ -2,7 +2,11 @@
 
 # Goodboy
 
-Goodboy is an experimental, statically typed language that compiles to native executables through C11. It explores how much of an algorithm a compiler can derive from a description of the result.
+Goodboy is an experimental programming language for describing results and discovering algorithms that produce them. It compiles to native programs through C11.
+
+The [new language design](next/) makes hypotheses part of the program. Write down what an answer must satisfy, specify who can see which inputs, and let the compiler find out how little information needs to pass between them. Try it with `make next`.
+
+The guide and commands below cover the **0.4 series**, which includes typed functions, records, collections and explicit control flow.
 
 [Get started](GUIDE.md) · [Language reference](LANGUAGE.md) · [Commands](COMMANDS.md) · [Examples](examples/) · [Research](DISCOVERY.md) · [Contributing](CONTRIBUTING.md)
 

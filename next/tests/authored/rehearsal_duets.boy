@@ -1,0 +1,10 @@
+# Up to six rooms can host small ensembles. One ensemble per room.
+# Reservations close before the door staff count the walk-ins.
+early booked in 6..15
+late walkins in 0..3
+answer rooms in 2..6
+
+# Every musician plays. Each ensemble has two to four musicians.
+let players = booked + walkins
+accept rooms >= (players + 3) / 4
+accept rooms <= players / 2

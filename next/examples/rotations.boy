@@ -1,0 +1,9 @@
+# A worker must rest on one of three days. The new rota starts
+# after an offset announced tomorrow. Assign any working day.
+early last_shift in 0..11
+late offset in 0..2
+answer day in 0..2
+accept day != (last_shift + offset) % 3
+
+guess odd = last_shift % 2
+guess cycle(period in 2..5) = last_shift % period
