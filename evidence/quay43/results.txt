@@ -1,0 +1,15 @@
+empty: correct=0 wrong=0 abstain=28
+first: correct=15 wrong=6 abstain=7
+four: correct=7 wrong=6 abstain=15
+twelve: correct=13 wrong=5 abstain=10
+local: correct=9 wrong=3 abstain=16
+advisor: 16 notes / 1 batch / 14943 ms / 1 simulated minutes
+claim=1 local: breakfasts=0/28 broken=0 calls_to_places=11
+claim=1 monitor: breakfasts=0/28 broken=0 calls_to_places=11
+claim=1 assist: breakfasts=0/28 broken=0 calls_to_places=21
+  vs monitor saved 0 lost 0
+claim=2 local: breakfasts=8/28 broken=0 calls_to_places=11
+claim=2 monitor: breakfasts=8/28 broken=0 calls_to_places=11
+claim=2 assist: breakfasts=18/28 broken=0 calls_to_places=21
+  vs monitor saved 10 lost 0
+combined route correct 25 of 28

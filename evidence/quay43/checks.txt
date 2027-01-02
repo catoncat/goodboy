@@ -1,0 +1,4 @@
+paired prefixes: 5280
+advice triples: 144
+request isolation, EOF, malformed delays, duplicate and cross-order replies: OK
+complete two-day runs: 3321

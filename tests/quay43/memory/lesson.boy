@@ -1,0 +1,46 @@
+// A correction is verified. A substring of it is only a candidate cue.
+// Try cues on the original failure alone, first by length, then from the left.
+fn mr_shard(notes:[str], hits:[u32], n:u32, line:str, actual:u32) -> str {
+    if n>=128u || actual>3u {panic("invalid correction");}
+    let span=new u32[len(line)+1u];
+    var size=0u;
+    each i in len(line) {
+        if (line[i]&192u)!=128u {
+            span[size]=i;
+            size=size+1u;
+        }
+    }
+    if size==0u || size>32u {panic("expected 1..32 characters");}
+    span[size]=len(line);
+    hits[n]=actual;
+    each d in size {
+        each a in size-d {
+            notes[n]=slice(line,span[a],span[a+d+1u]);
+            if route(notes,hits,n+1u,line)==actual {return notes[n];}
+        }
+    }
+    panic("correction could not be reproduced");
+    return "";
+}
+
+fn main() {
+    let notes=new str[128u];
+    let hits=new u32[128u];
+    let n=u32(parse(read_line()));
+    if n>128u {panic("too many notes");}
+    each i in n {
+        hits[i]=u32(parse(read_line()));
+        notes[i]=read_line();
+    }
+    if argc()>0u {
+        if argc()!=1u || arg(0u)!="shard" {panic("expected shard");}
+        let actual=u32(parse(read_line()));
+        print(mr_shard(notes,hits,n,read_line(),actual));
+        return;
+    }
+    while true {
+        let msg=read_line();
+        if eof() {break;}
+        print(show(route(notes,hits,n,msg)));
+    }
+}

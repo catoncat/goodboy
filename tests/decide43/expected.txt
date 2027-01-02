@@ -1,0 +1,17 @@
+observatory: 4616 next decisions, 20736 complete trajectories
+0 0 0 0 2 -> ? coverage=0/16 cost=0
+0 0 0 0 3 -> ?clear coverage=12/16 cost=48
+0 0 0 0 6 -> ?clear coverage=16/16 cost=60
+0 0 0 3 2 -> ? coverage=0/16 cost=0
+0 0 0 3 3 -> ?locked coverage=4/16 cost=32
+0 0 0 3 6 -> ?clear coverage=8/16 cost=52
+generated: 35 declarations, 87032 next decisions
+invalid: 10 rejected with diagnostics
+PASS
+lamp 3 budget 3 compiled 4 32 best fixed 4 32 order locked clear transient lamp
+lamp 3 budget 6 compiled 8 52 best fixed 8 52 order clear locked transient lamp
+lamp 3 budget 3 6 compiled 12 84 best fixed 12 92 order clear locked transient lamp
+lamp 0 budget 3 compiled 12 48 best fixed 12 48 order clear locked transient lamp
+lamp 0 budget 6 compiled 16 60 best fixed 16 60 order clear locked transient lamp
+lamp 0 budget 3 6 compiled 28 108 best fixed 28 108 order clear locked transient lamp
+OK 55 contracts, 364672 states and budgets

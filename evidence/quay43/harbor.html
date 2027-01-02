@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf3df">
+<title>潮汐面包房 · Goodboy 小镇</title>
+<style>
+:root{color-scheme:light;--ink:#183f40;--pine:#115455;--muted:#536e69;--sand:#e6dac2;--ivory:#fffdf5;--tangerine:#b54624;--shadow:0 3px 0 #ded1b9,0 9px 26px #42321708}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#f8f2e4;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+button,select,summary,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,select{border:0;background:transparent;font-weight:600}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.45em;white-space:nowrap;padding:0;transition:background .14s,color .14s,transform .14s}
+button:disabled{cursor:default;opacity:.36}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e68f39;outline-offset:3px}
+svg.ic{width:20px;height:20px;display:inline-block;vertical-align:middle;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}
+h1{font:900 clamp(23px,2.2vw,33px)/1.2 "Songti SC","STSong","STSongti-SC-Bold","Noto Serif SC",serif;letter-spacing:.06em}
+header,main,footer{width:min(93%,1336px);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:100px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:13px}
+.brand>svg{width:62px;height:62px}
+.sub{font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--muted);margin:5px 0 0 1px}
+.view{display:flex;align-items:center;gap:16px;color:var(--muted);font-weight:600;font-size:14px}
+.group{display:flex;align-items:stretch;gap:3px;border:1px solid #d5ceba;background:#eee8d8;padding:4px;border-radius:13px;color:var(--ink)}
+.group button{font-size:14px;min-height:38px;padding:6px 13px;border-radius:9px}
+.group button:hover{background:#fff8e9}
+.group button[aria-pressed=true]{color:white;background:var(--pine);box-shadow:0 1px 2px #123b3333}
+.portrait{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;overflow:hidden;flex-shrink:0;color:var(--ink);background:#ffdaa2}
+.portrait.M{background:#afe1d3}
+.portrait.L{background:#ffcebf}
+.portrait.N{background:#c6e9e5}
+.portrait>svg{width:100%;height:100%}
+.portrait>svg.ic{width:59%;height:59%}
+main{display:grid;grid-template-columns:minmax(0,2.37fr) minmax(320px,1fr);gap:22px;align-items:start}
+.board,.panel{overflow:hidden;border-radius:23px;border:1px solid #d9cdb4;background:var(--ivory);box-shadow:var(--shadow)}
+.scene{position:relative;overflow:hidden;border-bottom:1px solid #dfc590;background:#9ccfcc;isolation:isolate}
+#harbor{display:block;width:100%;aspect-ratio:1100/520;font-family:"Songti SC","STSong",serif}
+.stamp{position:absolute;left:18px;top:18px;display:flex;align-items:center;padding:8px 14px;gap:10px;background:#163f40ef;color:#fff7de;border-radius:12px;font-weight:700;font-size:14px;line-height:1.3;box-shadow:0 2px 2px #163f401a}
+.stamp .ic{color:#ffd87d}
+.stamp time{padding-left:10px;border-left:1px solid #ffffff5b;letter-spacing:.05em;font-size:16px;font-variant-numeric:tabular-nums}
+#bob{animation:float 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#tideSpark{animation:blink 2.7s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes blink{0%,100%{opacity:.42}45%{opacity:1}}
+#residentL,#residentM,#residentT,#goods{transition:opacity .16s}
+#residentL,#residentM{opacity:0}
+footer{display:flex;align-items:center;justify-content:space-between;padding:21px 0 26px;font-size:12px;gap:18px;color:var(--muted)}
+footer span{display:flex;align-items:center;gap:7px}
+footer span .ic{width:16px;height:16px}
+footer strong{font-weight:750;letter-spacing:.035em}
+.readout{padding:20px 26px 21px}
+.speech{display:flex;gap:17px;align-items:flex-start}
+.speech .portrait{width:61px;height:61px;border:2px solid #f4d7ab}
+.speech .portrait.M{border-color:#96cac0}
+.speech .portrait.L{border-color:#edae95}
+.speech .portrait.N{border-color:#acd6d1}
+.sceneText{flex:1;min-height:94px}
+.sceneHead{display:flex;flex-wrap:wrap;align-items:center;gap:9px;line-height:1.56}
+#name{font-size:17px;font-weight:800}
+#place{font-size:12px;color:var(--tangerine);background:#fee9d7;padding:2px 9px;border-radius:6px;font-weight:600}
+#seen{font-size:12px;color:var(--muted);margin-left:auto}
+#story{font-size:clamp(17px,1.3vw,21px);font-weight:500;line-height:1.67;margin-top:6px;letter-spacing:.025em;overflow-wrap:anywhere}
+#summary{font-size:15px;line-height:1.75;margin:6px 0 15px;border-left:4px solid #e8a34b;padding:10px 13px;background:#fff1d4;border-radius:0 9px 9px 0;overflow-wrap:anywhere}
+.transport{display:flex;align-items:center;gap:12px;margin-top:10px}
+.round,.outline,.solid{height:44px;border:1px solid #c5cec1;border-radius:12px}
+.round{width:44px;flex-shrink:0}
+.outline{padding:0 13px}
+.round:hover:not(:disabled),.outline:hover:not(:disabled){background:#e8f2eb}
+.solid{min-width:113px;background:var(--pine);color:white;border-color:var(--pine);padding:0 17px}
+.solid:hover{background:#196868}
+#play .ic{width:17px}
+.track{position:relative;flex:1;display:flex;align-items:center}
+#progress{width:100%;appearance:none;-webkit-appearance:none;height:27px;margin:0;border-radius:10px;background:transparent;--percent:0%}
+#progress::-webkit-slider-runnable-track{background:linear-gradient(to right,#318074 var(--percent),#dedfce var(--percent));height:6px;border-radius:9px}
+#progress::-moz-range-track{height:6px;border-radius:9px;background:linear-gradient(to right,#318074 var(--percent),#dedfce var(--percent))}
+#progress::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;border:3px solid #fffdf5;background:#176862;box-shadow:0 0 0 1px #176862}
+#progress::-moz-range-thumb{width:12px;height:12px;border-radius:50%;border:3px solid #fffdf5;background:#176862;box-shadow:0 0 0 1px #176862}
+#progress:disabled{opacity:.6;cursor:default}
+#count{font-size:13px;letter-spacing:.02em;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);min-width:43px;text-align:center}
+.panel{padding:21px 22px}
+.block+.block{margin-top:18px;padding-top:18px;border-top:1px dashed #d7cab2}
+.block h2,.block label{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:.03em;font-weight:750;margin-bottom:10px}
+.block h2>.ic,.block label>.ic{color:#b7542b}
+.selectbox{position:relative}
+.selectbox .ic{position:absolute;right:13px;top:13px;pointer-events:none}
+select{width:100%;height:47px;background:#fff7e6;border:1px solid #dbcdb2;appearance:none;-webkit-appearance:none;border-radius:10px;font-size:16px;padding:0 37px 0 14px;text-overflow:ellipsis}
+.desc{font-size:14px;line-height:1.66;margin-top:9px;color:var(--muted);overflow-wrap:anywhere}
+#policies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:transparent;border:0;padding:0;gap:7px}
+#policies button{border:1px solid #d9d5c6;color:#415f5a;background:#fcf9ef;font-size:14px;padding:7px 5px;white-space:normal;line-height:1.35}
+#policies button:hover{background:#f8edce}
+#policies button[aria-pressed=true]{color:#135553;background:#e2f1e8;border-color:#247369;box-shadow:inset 0 0 0 .6px #247369}
+#policies button[aria-pressed=true]::before{content:"";width:7px;height:7px;border-radius:50%;background:#247369;flex-shrink:0}
+#ledgerTitle{justify-content:space-between;gap:5px}
+#ledgerTitle b{display:flex;gap:7px;align-items:center;font-weight:750}
+#ledgerTitle b .ic{color:#a75630}
+#ledgerNote{font-size:12px;color:var(--muted);font-weight:500}
+#stocks{display:grid;grid-template-columns:1fr 1fr 1fr;border-radius:10px;padding:12px 0 10px;background:#f7eedc;text-align:center;align-items:center}
+#stocks div+div{border-left:1px solid #ded5bf}
+#stocks span{display:block;font-size:12px;color:var(--muted)}
+#stocks b{font-weight:800;font-size:23px;line-height:1.4;font-variant-numeric:tabular-nums}
+#stocks small{font-weight:500;font-size:13px;padding-left:3px}
+.who{display:flex;gap:8px;margin-top:13px;align-items:center;font-weight:600;font-size:14px}
+.who b{margin-left:auto;font-weight:550;font-size:14px}
+.who b.empty{font-weight:400;color:var(--muted)}
+#narrow{display:none}
+#diary{grid-column:1/-1;background:#fffcf2;border:1px solid #ded5c1;border-radius:15px;overflow:hidden}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+#diary summary{display:flex;align-items:center;font-size:15px;font-weight:700;padding:15px 19px;gap:10px}
+#diary summary span{margin-left:auto;color:#57716a;font-size:13px;font-weight:500}
+#diary[open] summary .ic:last-child{transform:rotate(180deg)}
+#list{margin:0 19px 18px;padding:0;max-height:340px;overflow:auto;list-style:none}
+#list li{display:grid;grid-template-columns:110px 60px 1fr;border-top:1px dotted #d1c5ac;gap:10px;padding:11px 4px;font-size:14px}
+#list li span{font-variant-numeric:tabular-nums;color:var(--muted)}
+#list p{overflow-wrap:anywhere}
+#limited{padding:11px 13px;border-radius:9px;background:#e7f1e8;line-height:1.75;color:#305b54;font-size:14px}
+#limited b{display:block;margin-bottom:4px}
+@media(max-width:1130px){header,main,footer{width:95%}main{gap:16px;grid-template-columns:minmax(0,2fr) minmax(295px,1fr)}.readout{padding:18px 19px}.panel{padding:18px}.view{gap:10px}.group button{padding:6px 10px}.speech{gap:12px}.speech .portrait{width:51px;height:51px}.block+.block{margin-top:14px;padding-top:14px}.desc{font-size:13px}.transport{gap:10px}.sceneText{min-height:112px}}
+@media(max-width:900px){header,main,footer{width:min(94%,750px)}main{grid-template-columns:minmax(0,1fr);gap:16px}header{min-height:0;gap:10px;padding:15px 0}.brand>svg{width:48px;height:48px}.view>span{display:none}.view button{padding:4px 7px;font-size:13px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel .block{margin:0;padding:0;border:0}.block:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.block:last-child>*:first-child{grid-column:1/-1}.who{margin-top:7px}.sceneText{min-height:94px}#limited{grid-column:1/-1}footer{font-size:11px}.board,.panel{border-radius:18px}}
+@media(max-width:690px){header{flex-wrap:wrap;gap:13px;padding:13px 0 11px}.brand>svg{width:43px;height:43px}.brand{gap:9px}.brand .sub{font-size:10px;margin-top:1px}.view{width:100%}.view .group{width:100%;display:grid;grid-template-columns:1.25fr repeat(3,1fr);gap:1px}.view .group button{padding:5px 2px;font-size:13px;gap:4px;min-height:34px}.view .portrait{width:23px;height:23px}.view .ic{width:17px;height:17px}#narrow{display:flex;margin-left:auto;height:35px;padding:0 9px;font-size:13px;border-radius:9px}#narrow .ic{width:16px}.scene{display:flex;justify-content:center}#harbor{width:125%;flex-shrink:0;transform:translateX(-1%)}.stamp{left:9px;top:9px;padding:6px 9px;gap:6px;font-size:11px;border-radius:8px}.stamp .ic{width:15px;height:15px}.stamp time{font-size:13px;padding-left:6px}.readout{padding:14px 13px 15px}.speech .portrait{width:40px;height:40px;border-width:1px}.speech{gap:9px}.sceneHead{gap:7px}.sceneHead #seen{width:100%;order:3;margin:1px 0;font-size:11px}.sceneText{min-height:117px}#name{font-size:15px}#place{font-size:11px}#story{font-size:16px;line-height:1.6;margin-top:3px}.transport{gap:7px}.round,.outline,.solid{height:40px;border-radius:10px}.round{width:36px}.solid,.outline{min-width:0;padding:0 10px;font-size:14px}.outline{padding:0 8px}.solid>.ic,.outline>.ic{width:16px}#count{font-size:12px;min-width:33px}.board,.panel{border-radius:15px}.panel{display:block;padding:16px}.panel .block+.block{border-top:1px dashed #d7cab2;margin-top:14px;padding-top:14px}.panel .block:last-child{display:block}.block h2,.block label{font-size:15px;margin-bottom:7px}.block .desc{font-size:14px;margin-top:6px}#policies button{min-height:41px}.who{margin-top:11px}#list li{grid-template-columns:90px 1fr;font-size:13px;gap:5px}#list li p{grid-column:1/-1}#diary summary{font-size:14px;padding:12px}#diary summary span{font-size:12px}footer{display:block}footer span{margin-bottom:4px}#summary{font-size:14px;margin-top:9px}}
+@media(max-width:370px){.solid,.outline{padding:0 8px;gap:2px}.outline .ic{display:none}.speech{gap:6px}.speech .portrait{width:33px;height:33px}.view .group button{font-size:12px}.view .portrait{width:19px;height:19px}.transport{gap:6px}.readout{padding:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+#comparison{grid-column:1/-1;padding:16px 20px;border:1px solid #adc8bb;background:#f2f9ef;border-radius:15px}
+#comparison h2{font-size:16px;display:flex;gap:9px;align-items:center}
+#contrast{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+#contrast section{background:#fffdf7;padding:13px;border:1px solid #d5d9c7;border-radius:11px;min-width:0}
+#contrast section p{overflow-wrap:anywhere;font-size:14px;margin:7px 0}
+#contrast section p:last-child{color:#47655b;border-top:1px dashed #ded5c1;padding-top:7px;margin-bottom:0}
+#contrast h3{font-size:15px}
+#contrast small{font-weight:500;color:var(--muted);display:block;margin-top:4px}
+#matches{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+#matches button{font-size:13px;padding:3px 10px;border-radius:20px;border:1px solid #aec7b7}
+#matches button[aria-pressed=true]{background:var(--pine);color:white}
+#contrast:empty,#matches:empty{display:none}
+@media(max-width:690px){#contrast{grid-template-columns:1fr}#comparison{padding:14px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>
+<g id="i-people"><circle cx="12" cy="7" r="3"/><path d="M5 20v-2a7 6 0 0 1 14 0v2zM18 5q5 3 0 6m2 2q3 1 3 5M6 5q-5 3 0 6m-2 2q-3 1-3 5"/></g>
+<g id="i-sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+<g id="i-start"><path d="M19 6v12M4 5l11 7-11 7z"/></g>
+<g id="i-back"><path d="M15 5l-7 7 7 7"/></g>
+<g id="i-next"><path d="M5 12h14m-7-7 7 7-7 7"/></g>
+<g id="i-play"><path fill="currentColor" d="M6 4v16l13-8z"/></g>
+<g id="i-pause"><path stroke-width="4.2" d="M7 5v14M17 5v14"/></g>
+<g id="i-again"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.4 7"/></g>
+<g id="i-swap"><path d="M2 7h19l-4-4M22 17H3l4 4"/></g>
+<g id="i-down"><path d="M5 9l7 7 7-7"/></g>
+<g id="i-bag"><path d="M5 7h14l2 14H3L5 7Zm4 2V6a3 3 0 0 1 6 0v3"/></g>
+<g id="i-map"><path d="M2.5 5 9 3l6 2 6-2v16l-6 2-6-2-6.5 2zM9 3v16m6-14v16"/></g>
+<g id="i-book"><path d="M12 21q-3-3-10-3V3q6 0 10 3q4-3 10-3v15q-5 0-10 3M12 6v15"/></g>
+<g id="i-branch"><path d="M12 21v-8l7-7M4 5l6 6m4-6h6v6M4 11V5h6"/></g>
+<g id="i-chip"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 5V2m6 3V2m4 7h3m-3 6h3M9 19v3m6-3v3M5 9H2m3 6H2M10 10h4v4h-4z"/></g>
+</defs></svg>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 72 72" role="img" aria-label="海港小狗" stroke-linecap="round" stroke-linejoin="round">
+   <circle cx="36" cy="36" r="34" fill="#125958"/>
+   <g stroke="#243f3d" stroke-width="2.6">
+    <path d="M14 34Q6 32 13 21Q23 13 31 26L50 25Q62 16 65 32Q63 43 56 41" fill="#a85f35"/>
+    <path d="M15 33q3-14 15-13q18-7 25 9l1 7q10 3 3 11Q54 54 36 52Q11 53 12 42Z" fill="#fff1cf"/>
+    <path d="M24 28Q10 19 18 13Q18 6 27 7Q40 1 45 9Q56 7 56 17Q56 24 47 25Z" fill="#f1a843"/>
+    <path d="M21 24l27-5 2 7-27 5z" fill="#ffda7d"/>
+    <path d="M27 35v3m17-5v3M34 42l5-1-2 3Zm-3 5q5 1 6-4q3 5 7 2" fill="#243f3d"/>
+   </g>
+   <path d="M14 53q5-4 11 0q5 4 11 0q6-4 11 0q6 4 11 0m-37 7q5-4 10 0q5 3 10 0q5-3 10 0" fill="none" stroke="#86cdc1" stroke-width="3.3"/>
+  </svg>
+  <div><h1>潮汐面包房</h1><p class="sub">GOODBOY &nbsp; / &nbsp; 海港小镇</p></div>
+ </div>
+ <button id="narrow" class="outline"><svg class="ic"><use href="#i-swap"/></svg>换个开局</button>
+ <div class="view"><span>跟谁看</span><div id="views" class="group" role="group" aria-label="选择观看视角"></div></div>
+</header>
+<main>
+ <section class="board" id="stage" aria-label="海港实录">
+  <div class="scene">
+   <svg id="harbor" viewBox="0 0 1100 520" xmlns="http://www.w3.org/2000/svg" aria-label="清晨的码头，一家系着条纹篷布的面包房，海面上有一艘小渡轮。" role="img">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ed0d4"/><stop offset=".54" stop-color="#fbe7b1"/><stop offset="1" stop-color="#ffcf92"/></linearGradient>
+  <linearGradient id="water" x2=".1" y2="1"><stop stop-color="#89d2cd"/><stop offset="1" stop-color="#389aa3"/></linearGradient>
+  <linearGradient id="glass" x2=".15" y2="1"><stop stop-color="#664e42"/><stop offset="1" stop-color="#b77747"/></linearGradient>
+  <linearGradient id="street" x2="0" y2="1"><stop stop-color="#f5ca8d"/><stop offset="1" stop-color="#ffdfac"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#fffcca" stop-opacity=".92"/><stop offset="1" stop-color="#ffe19e" stop-opacity="0"/></radialGradient>
+  <pattern id="tile" width="48" height="23" patternUnits="userSpaceOnUse" patternTransform="skewX(-16)"><path d="M0 0H48V23H0" fill="#ba5843"/><path d="M0-2V13Q0 22 12 22H36Q47 22 47 13V-2" fill="#df7752" stroke="#a14939" stroke-width="2.3"/><path d="M4 3v9q1 6 8 6H34" fill="none" stroke="#f49b64" stroke-width="3"/></pattern>
+  <pattern id="awning" width="80" height="60" patternUnits="userSpaceOnUse"><rect width="80" height="60" fill="#ffefc5"/><path d="M0 0H40V60H0" fill="#d9583c"/><path d="M3 0v60" stroke="#f68d5b" stroke-width="5"/></pattern>
+  <g id="gull" fill="none" stroke="#566c66" stroke-width="3.5" stroke-linecap="round"><path d="M-16 0q11-3 16 7q3-11 15-11"/></g>
+  <g id="glint" fill="#fff8cd"><path d="M0-7L1.5-1.5 6 0 1 1.5 0 8-1.5 1.5-7 0-1.5-1.5Z"/></g>
+  <g id="cottage"><path fill="#fff0c2" d="M0 2l10-10 10 10v14H0z"/><path fill="#d37b59" d="M-2 3L10-8l9 8h18l-9-9H9L-4 3z"/><path fill="#e4a579" d="M20 0h17v16H20z"/><path fill="#567776" d="M6 4h5v6H6zm20 1h4v5h-4z"/></g>
+  <g id="ropepost" stroke="#354d49" stroke-width="3"><path d="M-11 -11h22v86h-22z" fill="#bd7751"/><path d="M-6 -5v68" stroke="#f7bc7b" stroke-width="5"/><path d="M6 26v32" stroke="#875844"/><ellipse cy="-11" rx="11" ry="5" fill="#e2a56b"/><path d="M-12 4q11 5 24 0m-24 7q11 4 24 0" stroke-width="6" stroke="#825a3e"/><path d="M-12 2q11 5 24 0m-24 7q11 4 24 0" stroke-width="4" stroke="#f8d790"/></g>
+  <g id="roll" stroke="#65432c" stroke-width="3"><path fill="#dd8b3e" d="M-24 0Q-20-20 1-19T26 1Q23 12-1 12T-24 0"/><path fill="#f7b754" stroke="none" d="M-21-3Q-15-19 3-17Q20-15 22-3Q22 4 1 5T-21-3"/><path d="M-11-7l3-2m5-5 3 2m7-1 2 3M-2-3l3-2m13 0 2 1" stroke="#fff3aa" stroke-width="3"/></g>
+  <g id="longbread" stroke="#6b422d" stroke-width="3"><path d="M-46 2q4-16 28-17l37 1Q43-13 46 2Q46 13 27 14h-52Q-46 13-46 2Z" fill="#d88333"/><path d="M-42 2q5-14 28-15h33Q38-10 42 2Q32 7-3 7T-42 2Z" fill="#f6b74e" stroke="none"/><path d="M-19-12Q-27-8-27 1m26-14Q-9-7-9 1m26-13Q9-8 9 1m22-9q-4 3-5 8" stroke="#ffeb9e" stroke-width="5.5" fill="none"/></g>
+  <g id="fern" stroke="#355f4f" stroke-width="2.5" stroke-linejoin="round">
+   <path fill="#69a268" d="M0 0Q-50 1-46-27Q-23-32-10-12Q-32-48-17-59Q2-42 1-17Q8-56 28-48Q38-38 11-10Q36-33 46-19Q49-5 0 0Z"/>
+   <path fill="#b4bd55" d="M-1 2Q-38 4-32-10Q-26-19-10-6Q-22-31-8-31Q3-31 2-11Q14-34 26-22Q31-10 0 2Z"/>
+  </g>
+  <g id="pot" stroke="#563d34" stroke-width="3"><path d="M-33 0h66l-7 45q-26 9-52 0z" fill="#ce7250"/><path d="M-22 10l4 28 6 3" fill="none" stroke="#f9a466" stroke-width="6"/><rect x="-37" y="-4" width="74" height="14" rx="4" fill="#ea9062"/><use href="#fern" y="-5"/></g>
+ </defs>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#sky)" d="M0 0H1100V270H0Z"/>
+  <circle cx="173" cy="125" r="148" fill="url(#halo)"/><circle cx="173" cy="125" r="53" fill="#fffcdb"/>
+  <g fill="#fff9df" opacity=".91"><path d="M-32 84q30-28 50-14q17-28 44-2q14-8 20 1q35 2 33 9l-30 3h81q-2 5-11 6H-29Z"/><path d="M261 98q4-8 36-9q8-15 27-12q35-53 77 1q24-1 29 14l43 3-4 4H261Z"/><path d="M210 144h85l13-3h-77zm-187-7h59v4H2z"/></g>
+  <use href="#gull" x="88" y="115"/><use href="#gull" transform="translate(238 49) scale(.83)"/><use href="#gull" transform="translate(279 62) scale(.6)"/><use href="#gull" transform="translate(122 161) scale(.54)"/>
+  <path d="M0 157q35-18 75 17q21-5 70 36q38 2 80-30q82-49 109-28q45-39 137-22q14-17 47-17q65-40 185 4v122H0Z" fill="#89b4a4"/>
+  <path d="M0 176q45-9 100 36l62 17q65-19 85-44q45-36 97-10q45-12 76-35q48-18 70-9q45-6 90 20v93H0Z" fill="#6c9f94"/>
+  <path d="M0 193q25-4 44 9l28 12 44 5 17 21H0ZM282 232l22-31 31 1q70-36 138-31l124-23v99z" fill="#467e76"/>
+  <g transform="translate(41 154) rotate(-2)"><path d="M-9 53l4-45h12l4 45Z" fill="#fbe9b9"/><path d="M-7 22H8L9 34H-8Z" fill="#dd7255"/><path d="M-9 12h18v-15H-9z" fill="#d36243"/><path d="M-13-3l13-10L13-3z" fill="#375a50"/><rect x="-6" y="0" width="12" height="8" fill="#fff7a1"/><path d="M-15 11h30M0-17v8" stroke="#39594e" stroke-width="2"/></g>
+  <g opacity=".97"><use href="#cottage" transform="translate(338 205) scale(.8)"/><use href="#cottage" transform="translate(369 197) scale(.84)"/><use href="#cottage" transform="translate(392 201) scale(.8)"/><use href="#cottage" transform="translate(428 185) scale(1.25)"/><use href="#cottage" transform="translate(456 202)"/><use href="#cottage" transform="translate(385 214)"/><use href="#cottage" transform="translate(471 174)"/><use href="#cottage" transform="translate(48 208) scale(.73)"/></g>
+  <path d="M0 226l65-4 41 8 50 13H0zm240 15l75-13 50-4 70-7 40-12 122 5v45H244Z" fill="#396f6d"/>
+  <path d="M0 239H620V404H0Z" fill="url(#water)"/>
+  <g fill="#ffe7a5" opacity=".73"><path d="M103 242h135l-63 5 29 3-74 3 7-5-35-2zm23 15h84l19 3-89 5-21-4zm-4 18 47-3 76 5-55 2h-80zm-43 26 147-5 32 6-63 5-109-2zm53 17 118-3-39 4-14 5-87-4zm-57 23 83-2 54 4-82 5-60-4zm-22 20 90-4 50 4-106 3z"/></g>
+  <g stroke="#e5f6d9" stroke-width="3" fill="none" opacity=".82"><path d="M0 251h20m4-1h21m34-10h59m118 13h40m19-5h45m9 9h38m44-15h25M6 283h45m-41 19h12m13 0h10m235-20h33m44 6h20m64-8h48m-167 22h20m105 1h70M33 335h48m15-7h34m96 9h33m112-13h90M12 365h44m358-4h65"/></g>
+  <g id="tideSpark"><use href="#glint" x="53" y="270"/><use href="#glint" x="98" y="317"/><use href="#glint" x="271" y="260"/><use href="#glint" x="405" y="278"/><use href="#glint" x="146" y="342"/></g>
+  <g id="ferry" transform="translate(160 251)">
+   <g id="bob" stroke="#324f4b" stroke-width="3">
+    <path fill="none" d="M-5-30v-49m-16 14h30m-82 42v-17m12 14v-9m129 9v-9M-5-64l-68 35M-5-64l72 40" stroke-width="2"/>
+    <path d="M-6-79l-24 3 7 5-8 4 25 1Z" fill="#d65e42" stroke-width="1.8"/>
+    <path fill="#cf6241" d="M-44-55h14l4 25h-16z"/><path fill="#254f52" d="M-46-57h17v6h-17z"/>
+    <path fill="#ffefc3" d="M-59-34h55v-15h42l6 14h11l7 17H-63Z"/><path d="M-51-26h80m-24-16h25" fill="none" stroke="#315758" stroke-width="7" stroke-dasharray="5 7"/>
+    <path fill="#ffae5f" d="M-10-52h50v5h-50z"/>
+    <path fill="#305962" d="M-85-19l172-4-17 28H-68z"/><path fill="#dd614a" d="M-78-7H77L70 5H-68Z"/>
+    <circle cx="53" cy="-15" r="8" fill="#ffeac5" stroke="#e68152" stroke-width="5"/>
+    <path d="M-88 5H87m-149 6h114m20-2h15" stroke="#fff8d8" fill="none"/>
+   </g>
+  </g>
+  <path d="M0 387H1100V520H0Z" fill="url(#street)"/>
+  <path d="M0 383H574v18H0Z" fill="#e9ae76" stroke="#8b6048" stroke-width="3"/>
+  <path d="M0 392H562" stroke="#ffe2a4" stroke-width="4"/>
+  <path d="M0 466l176-41 150 3-164 52H0zm870-81-245 82-210 32-50 21h735V388Z" fill="#d79969" opacity=".38"/>
+  <g fill="none" stroke="#c2855c" stroke-width="2.5" opacity=".56"><path d="M0 422h207m28 0h240m28 0h594M-5 460h78m13 0h210m19 0h345m20 0h410M0 505h446m24 0h600M62 402l-24 20m136-21-17 21m101-20-14 19m139-19-8 18m162 2-1 36M81 460l-36 43m227-27-17 28m122-44-10 42m83-40-1 41m254-42 11 41m162-44 28 44m90-42 30 38"/></g>
+  <g stroke="#67523e" stroke-width="6" fill="none"><path d="M-60 329q66 30 98 1q87 67 173 0q91 67 191 0q71 45 138 0"/><path d="M-60 327q66 30 98 1q87 67 173 0q91 67 191 0q71 45 138 0" stroke="#f9d496" stroke-width="3.5"/></g>
+  <use href="#ropepost" x="38" y="318"/><use href="#ropepost" x="211" y="318"/><use href="#ropepost" x="402" y="318"/>
+  <!-- The shop. The sacks, enamel sign, roof and bunting are part of the set. -->
+  <g stroke="#533f34" stroke-width="4">
+   <path fill="#92583c" d="M902-10h108V93H902z"/><path d="M912-8h86v87h-86z" fill="#c7734b"/><path d="M914 18h83m-83 20h83m-39-38v18m-16 0v18m18 2v20" fill="none" stroke="#f3ab6c" stroke-width="3"/>
+   <path fill="#ffce8c" d="M554 74h575v360H554z"/>
+   <path fill="#ebaf73" d="M557 160h562v55L555 255z" stroke="none"/>
+   <path fill="#b66648" d="M555 380h564v60H555z"/><path d="M564 409h550m-147-29v29m-57 1v30m140-20v20m0-58v26" stroke="#e89660" stroke-width="3"/>
+   <path fill="#955336" d="M520 139l44-101h561v123H517z"/>
+   <path d="M569 32l-55 106h618V32z" fill="url(#tile)"/>
+   <path d="M564 30h548m-594 107h593" stroke="#723d2b" stroke-width="13"/>
+   <path d="M564 28h548m-594 107h593" stroke="#e68c54" stroke-width="5"/>
+   <path d="M550 168h25v254h-25z" fill="#ad6849"/><path d="M554 175v239" stroke="#e9a66c" stroke-width="4"/>
+   <rect x="582" y="188" width="305" height="205" rx="7" fill="#975535"/>
+   <rect x="592" y="198" width="285" height="171" rx="3" fill="url(#glass)"/>
+   <path d="M675 198v152m124-152v152m-205-51h283" stroke="#57372b" stroke-width="9"/>
+   <path d="M675 198v152m124-152v152m-205-53h283" stroke="#c3814d" stroke-width="4"/>
+   <path d="M603 220v114m258-114v112" stroke="#faba6c" opacity=".36"/>
+   <path d="M638 215v32m207-36v36" stroke="#393732" stroke-width="2.7"/>
+   <circle cx="638" cy="261" r="11" fill="#fff4af" stroke="#fbb34c"/>
+   <circle cx="845" cy="261" r="11" fill="#fff4af" stroke="#fbb34c"/>
+   <path d="M619 256q19-33 38 0zM826 256q19-33 38 0z" fill="#cc6747" stroke-width="3"/>
+   <rect x="917" y="193" width="143" height="245" rx="8" fill="#754329"/>
+   <rect x="927" y="202" width="123" height="235" rx="4" fill="#358983"/>
+   <rect x="937" y="213" width="102" height="122" rx="48" fill="#3f605b"/>
+   <path d="M941 269h94m-47-55v120" stroke="#23706a" stroke-width="7"/>
+   <path d="M945 256q5-32 30-36m21 6q25 3 33 31" stroke="#fbe39d" opacity=".6" fill="none"/>
+   <rect x="941" y="347" width="93" height="75" rx="4" fill="#27736e" stroke-width="3"/>
+   <path d="M951 355h74v54" stroke="#58a898" stroke-width="3" fill="none"/>
+   <circle cx="941" cy="341" r="7" fill="#f7bd4a" stroke-width="3"/>
+   <path d="M959 297l29-24 31 24" stroke-width="2" fill="none"/>
+   <g transform="rotate(-4 987 304)"><rect x="951" y="292" width="74" height="26" rx="4" fill="#fff0c5" stroke-width="2"/><path d="M962 306h7m35 0h8" stroke="#cb6045" stroke-width="2"/><path d="M979 309q-5-12 3-13q4 0 5 3q8-8 10 0q2 5-9 12z" fill="#db634b" stroke="none"/></g>
+   <path d="M909 435h161l9 11H899z" fill="#b67854"/>
+   <g transform="translate(799 77)">
+    <rect x="-166" y="-38" width="332" height="87" rx="16" fill="#86472e"/>
+    <rect x="-166" y="-42" width="332" height="84" rx="16" fill="#185558"/>
+    <rect x="-158" y="-34" width="316" height="68" rx="11" stroke="#ffc570" fill="none" stroke-width="2"/>
+    <use href="#longbread" transform="translate(-111 0) rotate(-25) scale(.76)"/>
+    <text x="42" y="13" fill="#ffefd1" font-size="37" font-weight="800" stroke="none" text-anchor="middle" letter-spacing="4">潮汐面包房</text>
+   </g>
+   <g transform="translate(529 134)">
+    <path d="M-6 13h392l7 10H-9Z" fill="#904c34"/>
+    <path d="M-7 17h391l15 53H-29Z" fill="#f9dea1"/>
+    <path d="M-6 18H384l15 51H-29Z" fill="url(#awning)" stroke-width="3.6"/>
+    <path d="M-27 64H399" stroke="#d99553" stroke-width="3"/>
+    <path d="M-29 70v13q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0q21 33 43 0V70Z" fill="#ffedbb" stroke-width="3.3"/>
+    <path d="M-29 71v12q21 33 43 0V71M57 71v12q21 33 43 0V71M143 71v12q21 33 43 0V71M229 71v12q21 33 43 0V71M315 71v12q21 33 43 0V71" fill="#d85540" stroke-width="2.2"/>
+   </g>
+   <path d="M548 355h337v85H548z" fill="#b96841"/>
+   <path d="M555 364h323v66H555z" stroke="#854b35" fill="#df9860"/>
+   <path d="M574 367v61m46-61v61m46-61v61m46-61v61m46-61v61m46-61v61m46-61v61" stroke="#ae6f49" stroke-width="3"/>
+   <path d="M542 339h344l7 11-1 11H533v-11z" fill="#a85b3c"/><path d="M535 350h355" stroke="#ffd68b" stroke-width="6"/>
+   <path d="M601 381q115 18 226 0" stroke="#825736" stroke-width="2.6" fill="none"/>
+   <path d="M612 382l8 23 16-19m59 5 11 22 14-22m64-4 12 20 11-23" fill="#dd5d42" stroke-width="2.1"/>
+   <path d="M651 389l9 21 14-20m66 2 15 23 10-25" fill="#428982" stroke-width="2.1"/>
+   <use href="#pot" transform="translate(1084 379) scale(1.55)"/><use href="#pot" transform="translate(1035 411) scale(.93)"/>
+   <ellipse cx="899" cy="455" rx="56" ry="8" fill="#a36649" stroke="none" opacity=".35"/>
+   <path d="M864 400h61l16 55H899z" fill="#a66444"/>
+   <path d="M854 385h66l-6 72h-73z" fill="#cc824c" stroke-width="3"/>
+   <path d="M860 391h54l-6 58h-60z" fill="#315458" stroke-width="2.6"/>
+   <g transform="translate(881 418) rotate(-8)" fill="none" stroke="#ffe3aa" stroke-width="2.8"><path d="M-18 1q0-14 15-14q6-10 14-3q14 3 7 15v7h-36ZM-14 15h28M-7-4l3-5m4 5 3-6m4 5 3-5"/></g>
+   <path d="M549 257h-36l-36-36H535" fill="none" stroke="#4b4736" stroke-width="6"/>
+   <path d="M482 223h66m-46-1v20" stroke="#4b4736" stroke-width="4"/>
+   <circle cx="502" cy="261" r="31" fill="#1d5c5b"/><circle cx="502" cy="261" r="25" fill="#ffebbd" stroke="#e19846" stroke-width="2"/>
+   <path d="M502 241v4m0 34v3m-21-21h4m34 0h4" stroke-width="2.2"/>
+   <g id="clockHands" stroke="#233f3d" stroke-width="3"><path id="minute" d="M502 261v-17"/><path id="hour" d="M502 261v-12" stroke-width="4"/></g><circle cx="502" cy="261" r="2.5" fill="#9e4d37" stroke="none"/>
+  </g>
+  <g id="goods"><use id="bread" href="#longbread" transform="translate(604 329) rotate(-3)"/><use id="rolls" href="#roll" transform="translate(837 330)"/></g>
+  <!-- Resident portraits are shared between the set and each point of view. -->
+  <defs>
+   <g id="faceT" stroke="#452f29" stroke-width="3.5">
+    <path d="M-37 5q-13-21 6-41q6-16 38-14t32 21q9 13 1 33l-7 12h-63z" fill="#784333"/>
+    <path d="M-36-6q-18-7-20-15q15-12 23-2m0-5q-18-12-1-23q8 3 14 13" fill="#e27045"/>
+    <path d="M-35-13q10-38 59-25l11 13q-43-16-70 19Z" fill="#f19a5c"/>
+    <ellipse cx="-34" cy="2" rx="8" ry="10" fill="#f3ac7c"/>
+    <path d="M-32-11q11-1 17-16q7 13 30 11l2-8q8 13 16 13q10 39-25 43Q-37 34-32-11Z" fill="#ffcf9c"/>
+    <path d="M-16-2v5M14-2v5" stroke-width="5.3"/><path d="M-7 12q7 7 14-1" fill="none" stroke-width="2.7"/>
+    <path d="M-25 9h5m40-1h5" stroke="#ec9069" stroke-width="6"/>
+    <path d="M-19-9l6-1m22-1 6 1" stroke-width="2" fill="none"/>
+   </g>
+   <g id="faceM" stroke="#3f342c" stroke-width="3.5">
+    <path d="M-33 1q-19-19-5-36l-2-12 16 6q5-13 32-10q14-2 23-13l-2 17q21 0 14 20l-10 13z" fill="#394448"/>
+    <path d="M-29-20q14 5 19-12q10 15 23 14l1-11 17 9Q49 19 12 29Q-19 33-27 15q-15 0-14-11q-1-11 12-10Z" fill="#ffc88f"/>
+    <path d="M-11-5v5m29-7v5" stroke-width="5.1"/>
+    <path d="M0 12q6 4 10-1M-17-13l7-1m24-1 7-1" fill="none" stroke-width="2.6"/>
+    <path d="M-21 8h6m37-2h5" stroke="#e59464" stroke-width="5.5"/>
+    <path d="M-37-33q17-22 51-12" fill="none" stroke="#65716d" stroke-width="4"/>
+   </g>
+   <g id="faceL" stroke="#4e332b" stroke-width="3.5">
+    <path d="M-33-9q-7-30 20-35Q14-54 30-26Q48-2 27 25l-48-5q-9 4-14 0Z" fill="#673e36"/>
+    <path d="M-31-17q31 1 38-16q4 15 23 19q13-1 9 10q-2 8-9 7q-3 30-33 26Q-42 28-31-17Z" fill="#ffc497"/>
+    <path d="M-18-4v5m29-5v5" stroke-width="5"/>
+    <path d="M-8 12q3 3 9 0" fill="none" stroke-width="2.6"/>
+    <path d="M-25 8h5m36 0h5" stroke="#e98f68" stroke-width="6"/>
+    <path d="M-41-31q3-22 16-22q3-12 21-6q25-4 40 19L36-26Z" fill="#be6351"/>
+    <path d="M-46-31q0-9 7-8l68 3q9 1 10 9q1 9-5 9l-73-5q-8-1-7-8Z" fill="#e47b58"/>
+    <path d="M-31-33l55 4" stroke="#ffab74" stroke-width="3"/>
+    <path d="M-8-60q-4-12 8-11t9 12" fill="#ebc571"/>
+   </g>
+  </defs>
+  <g id="residentT" transform="translate(729 286)" stroke="#46372e" stroke-width="3.4">
+   <path fill="#f5b163" d="M-41 51q5-38 39-32q43 2 42 34v5h-80z"/>
+   <path d="M-26 26h9v9h33v-9h9v29h-51Z" fill="#ecedc6"/>
+   <path d="M-44 49q0-8 11-6l9 2q7 6-1 12h-14q-5-1-5-8zm90 0q0-8-11-6l-9 2q-7 6 1 12h14q5-1 5-8z" fill="#ffc497"/>
+   <use href="#faceT"/>
+  </g>
+  <g id="residentL" transform="translate(310 354)" stroke="#443633" stroke-width="4">
+   <ellipse cx="-15" cy="105" rx="65" ry="12" fill="#875945" stroke="none" opacity=".32"/>
+   <path d="M-28 44h54l-4 49h-17l-5-19-4 19h-18Z" fill="#71463c"/>
+   <path d="M-24 88h20l3 13q-32 6-31-2q1-7 8-11m28 0h19q5 3 7 12q-27 7-29 0z" fill="#58483b"/>
+   <path d="M-23 22q-19 7-24 30l12 5-9 15q45 13 83 0l-8-21 12-1q-10-32-35-31Z" fill="#c26a51"/>
+   <path d="M-16 26q2 15 31 12l9-13" fill="#f7c96e"/>
+   <path d="M2 44v25" stroke="#89473c" stroke-width="3"/>
+   <path d="M-43 53q-5 12 5 14q9-1 6-10m70-7q6 13-5 15l-6-10" fill="#ffc497"/>
+   <path d="M-33-12q-17 12-5 26q-11 9-2 18q-7 5-5 15l14-4q-2-6 2-11q8-11 1-13q8-16-5-31Z" fill="#604139" stroke-width="3"/>
+   <use href="#faceL"/>
+  </g>
+  <g id="residentM" transform="translate(437 361)" stroke="#383a33" stroke-width="4">
+   <ellipse cx="-17" cy="106" rx="71" ry="11" fill="#81553f" stroke="none" opacity=".34"/>
+   <path d="M-25 50h51l-2 40H6L-2 73l-3 18h-19z" fill="#43535c"/>
+   <path d="M-25 88h20l14 12q-16 7-38 1zM6 88h19q9 1 12 12q-20 5-33 1z" fill="#775143"/>
+   <path d="M-26 25q-17 7-17 32l11 2 2 8q34 9 61-1l-1-12 11-3q-4-34-37-32Z" fill="#3b8f89"/>
+   <path d="M-22 20q18 15 46 0q8 14-8 16q-31 12-43-9z" fill="#e89b4f"/>
+   <path d="M-42 55q-2 11 8 10l5-7m71-8q5 8-4 11q-6 1-9-7" fill="#ffc497"/>
+   <path d="M18 32l-45 37" stroke="#5d3526" stroke-width="8"/><path d="M18 32l-45 37" stroke="#e8b055" stroke-width="3"/>
+   <rect x="-46" y="48" width="32" height="29" rx="6" fill="#e59b47"/><path d="M-46 59h29m-14 1v5" stroke-width="3"/>
+   <use href="#faceM"/>
+  </g>
+  <g id="foreground">
+   <use href="#pot" transform="translate(41 427) scale(1.8)"/><use href="#pot" transform="translate(103 455) scale(.97)"/>
+   <path fill="#558958" d="M0 450q61 7 98 70H0z"/><use href="#fern" transform="translate(1100 527) scale(2.25)"/><use href="#fern" transform="translate(989 532) scale(1.6)"/>
+   <path d="M381-5q29 53 113 26l26-8" fill="none" stroke="#634f41" stroke-width="3"/>
+   <path d="M399 13l-4 22 19-15m35 7 8 18 6-19" fill="#e75e49" stroke="#855138" stroke-width="1.6"/>
+   <path d="M424 25l7 17 7-16m34-2 11 17 3-21" fill="#fff1be" stroke="#907344" stroke-width="1.6"/>
+  </g>
+ </g>
+</svg>
+
+   <div class="stamp"><svg class="ic"><use href="#i-sun"/></svg><span id="day"></span><time id="time"></time></div>
+  </div>
+  <div class="readout">
+   <section class="speech" role="status" aria-live="polite" aria-atomic="true">
+    <div id="avatar"></div>
+    <div class="sceneText"><div class="sceneHead"><span id="name"></span><span id="place"></span><span id="seen"></span></div>
+     <p id="story"></p>
+    </div>
+   </section>
+   <p id="summary" hidden></p>
+   <div class="transport">
+    <button id="back" class="round" aria-label="上一步" title="上一步（←）"><svg class="ic"><use href="#i-back"/></svg></button>
+    <button id="play" class="outline"></button>
+    <div class="track"><input aria-label="事件进度" id="progress" type="range" min="0" value="0" step="1"></div>
+    <span id="count"></span>
+    <button id="next" class="solid"></button>
+   </div>
+  </div>
+ </section>
+ <aside class="panel" id="setup" aria-label="对照实验和店内状态">
+  <section class="block">
+   <label for="select"><svg class="ic"><use href="#i-map"/></svg>换个开局</label>
+   <div class="selectbox"><select id="select"></select><svg class="ic"><use href="#i-down"/></svg></div>
+   <p class="desc" id="brief"></p>
+  </section>
+  <section class="block">
+   <h2><svg class="ic"><use href="#i-branch"/></svg>店主怎么做</h2>
+   <div class="group" id="policies" role="group" aria-label="更换店主策略并从头回放"></div>
+   <p class="desc" id="hint"></p>
+  </section>
+  <section class="block">
+   <h2 id="ledgerTitle"><b><svg class="ic"><use href="#i-bag"/></svg><span id="ledgerLabel"></span></b><span id="ledgerNote"></span></h2>
+   <div id="stocks">
+    <div><span>长面包</span><b id="breadN"></b><small>条</small></div>
+    <div><span>杂粮卷</span><b id="rollN"></b><small>只</small></div>
+    <div><span>累计收入</span><b id="cash"></b><small>元</small></div>
+   </div>
+   <div id="holdings"><div class="who"><span class="portrait M"><svg viewBox="-52 -61 104 104"><use href="#faceM"/></svg></span>小满<b id="buyer"></b></div>
+   <div class="who"><span class="portrait L"><svg viewBox="-52 -61 104 104"><use href="#faceL"/></svg></span>阿岚<b id="lan"></b></div></div>
+   <div id="limited" hidden><b id="narrator"></b>这里只显示本人知道的消息。切回「全镇」可看柜台库存、收款和其他居民的经历。</div>
+  </section>
+ </aside>
+ <section id="comparison" hidden><h2><svg class="ic"><use href="#i-swap"/></svg>同一早晨，不同做法</h2><p class="desc" id="cause"></p><div id="matches"></div><div id="contrast"></div></section>
+ <details id="diary"><summary><svg class="ic"><use href="#i-book"/></svg>翻开记事簿<span id="amount"></span><svg class="ic"><use href="#i-down"/></svg></summary><ol id="list"></ol></details>
+</main>
+<footer><span><svg class="ic"><use href="#i-chip"/></svg>由 Goodboy 程序实际运行生成 · 离线回放</span><span>改变开局或策略，就从头看另一条记录。</span></footer>
+<script>
+'use strict';
+const DATA={"scenes":[{"title":"第一班船","detail":"阿岚订了最后一条长面包。柜台另有一只杂粮卷。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"breach","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"counter","text":"窗台上空空的。“我订过的呀。算了。”","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"},{"code":"avoid","day":2,"time":"06:55","actor":"阿岚","seen":"L","place":"home","text":"昨天约好的那条面包没拿到。今天托邻居去街另一头买。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。阿岚的预订落空了。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"-","lan":"长面包"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"offer","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"yes","day":1,"time":"06:51","actor":"小满","seen":"TM","place":"counter","text":"“行，正好我也想尝尝。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"把杂粮卷递给小满，收下 4 元。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把杂粮卷揣好，赶上了第一班船。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":10,"buyer":"杂粮卷","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把杂粮卷递给阿岚，收下 4 元。","bread":0,"roll":0,"till":20,"buyer":"长面包","lan":"杂粮卷"}],"summary":"小满买到了杂粮卷。阿岚如约拿到了长面包。两天店里共收 20 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"offer","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"yes","day":1,"time":"06:51","actor":"小满","seen":"TM","place":"counter","text":"“行，正好我也想尝尝。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"把杂粮卷递给小满，收下 4 元。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把杂粮卷揣好，赶上了第一班船。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":10,"buyer":"杂粮卷","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把杂粮卷递给阿岚，收下 4 元。","bread":0,"roll":0,"till":20,"buyer":"长面包","lan":"杂粮卷"}],"summary":"小满买到了杂粮卷。阿岚如约拿到了长面包。两天店里共收 20 元。"}]},{"title":"一把小麦籽","detail":"同一炉面包，同一班渡轮。只换小满对杂粮卷的回答。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"breach","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"counter","text":"窗台上空空的。“我订过的呀。算了。”","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"},{"code":"avoid","day":2,"time":"06:55","actor":"阿岚","seen":"L","place":"home","text":"昨天约好的那条面包没拿到。今天托邻居去街另一头买。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。阿岚的预订落空了。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"-","lan":"长面包"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"offer","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"no","day":1,"time":"06:51","actor":"小满","seen":"TM","place":"counter","text":"“得带给我奶奶，她咬不动籽。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"dial","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"拨通阿岚的直线，想确认阿岚还要不要这条面包。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"confirm","day":1,"time":"06:52","actor":"阿岚","seen":"TL","place":"home","text":"“我会来取。说好给我的，别卖掉呀。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:52","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"-","lan":"长面包"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"offer","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"no","day":1,"time":"06:51","actor":"小满","seen":"TM","place":"counter","text":"“得带给我奶奶，她咬不动籽。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"dial","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"拨通阿岚的直线，想确认阿岚还要不要这条面包。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"confirm","day":1,"time":"06:52","actor":"阿岚","seen":"TL","place":"home","text":"“我会来取。说好给我的，别卖掉呀。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:52","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"-","lan":"长面包"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"}]},{"title":"窗边的便条","detail":"只有一条长面包，一张新便条。试试切到「请教顾问」。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。两天店里共收 6 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"unsure","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“来不及问清楚了。我得先守着这份预订。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。两天店里共收 6 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"request","day":1,"time":"06:50","actor":"阿棠","seen":"T","place":"counter","text":"没读懂联络地点，只把便条交给顾问。顾问不能替阿岚解约。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"advice","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"顾问建议试试邮局。还得问本人。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"dial","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"拨通邮局，想确认阿岚还要不要这条面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"release","day":1,"time":"06:52","actor":"阿岚","seen":"TL","place":"home","text":"“今天不用给我留了。你卖给别人吧。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:52","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"}]},{"title":"同一张便条","detail":"店里看见的东西完全一样。这一次，阿岚的心意变了。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"breach","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"counter","text":"窗台上空空的。“我订过的呀。算了。”","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"avoid","day":2,"time":"06:55","actor":"阿岚","seen":"L","place":"home","text":"昨天约好的那条面包没拿到。今天托邻居去街另一头买。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。阿岚的预订落空了。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"unsure","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“来不及问清楚了。我得先守着这份预订。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"request","day":1,"time":"06:50","actor":"阿棠","seen":"T","place":"counter","text":"没读懂联络地点，只把便条交给顾问。顾问不能替阿岚解约。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"advice","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"顾问建议试试邮局。还得问本人。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"dial","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"拨通邮局，想确认阿岚还要不要这条面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"confirm","day":1,"time":"06:52","actor":"阿岚","seen":"TL","place":"home","text":"“我会来取。说好给我的，别卖掉呀。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:52","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 12 元。"}]},{"title":"早开一分钟","detail":"只给小满留一分钟。问到联络地点还需要本人答复。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 1 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:52","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 1 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:52","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。两天店里共收 6 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 1 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"unsure","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“来不及问清楚了。我得先守着这份预订。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:52","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。两天店里共收 6 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 1 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"request","day":1,"time":"06:50","actor":"阿棠","seen":"T","place":"counter","text":"没读懂联络地点，只把便条交给顾问。顾问不能替阿岚解约。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"expired","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"等到出发时间。迟来的建议作废。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"unsure","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"“来不及问清楚了。我得先守着这份预订。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:52","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。两天店里共收 6 元。"}]},{"title":"熟悉的路","detail":"换成一条从未见过、却有熟悉说法的便条。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“织坊见，带把伞”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“织坊见，带把伞”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"detour","day":2,"time":"06:50","actor":"小满","seen":"M","place":"pier","text":"昨天空着手跑回码头。今天提前出门，改去船边的摊子。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"}],"summary":"小满没买到早餐。两天店里共收 6 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“织坊见，带把伞”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"dial","day":1,"time":"06:50","actor":"阿棠","seen":"T","place":"counter","text":"拨通织坊，想确认阿岚还要不要这条面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"release","day":1,"time":"06:51","actor":"阿岚","seen":"TL","place":"home","text":"“今天不用给我留了。你卖给别人吧。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“织坊见，带把伞”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"dial","day":1,"time":"06:50","actor":"阿棠","seen":"T","place":"counter","text":"拨通织坊，想确认阿岚还要不要这条面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"release","day":1,"time":"06:51","actor":"阿岚","seen":"TL","place":"home","text":"“今天不用给我留了。你卖给别人吧。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"}]},{"title":"如果忘记","detail":"和第一班船同样的开局，第二天不记得昨早的经历。","runs":[{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"breach","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"counter","text":"窗台上空空的。“我订过的呀。算了。”","bread":0,"roll":1,"till":6,"buyer":"长面包","lan":"-"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"上船前，先顺路进店看看。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把杂粮卷递给阿岚，收下 4 元。","bread":0,"roll":0,"till":16,"buyer":"长面包","lan":"杂粮卷"}],"summary":"小满买到了长面包。阿岚的预订落空了。两天店里共收 16 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"hold","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“这条答应给人留了。今天没法卖给你。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sail_empty","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"渡轮离岸。口袋里的钱还在，早餐没着落。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":1,"till":6,"buyer":"-","lan":"长面包"},{"code":"donate","day":1,"time":"18:00","actor":"阿棠","seen":"T","place":"counter","text":"打烊，把余下的 1 份面包送去了街坊食堂。","bread":0,"roll":0,"till":6,"buyer":"-","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"上船前，先顺路进店看看。","bread":1,"roll":1,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":1,"till":12,"buyer":"长面包","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把杂粮卷递给阿岚，收下 4 元。","bread":0,"roll":0,"till":16,"buyer":"长面包","lan":"杂粮卷"}],"summary":"小满没买到早餐。阿岚如约拿到了长面包。两天店里共收 16 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"offer","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"yes","day":1,"time":"06:51","actor":"小满","seen":"TM","place":"counter","text":"“行，正好我也想尝尝。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"把杂粮卷递给小满，收下 4 元。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把杂粮卷揣好，赶上了第一班船。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":10,"buyer":"杂粮卷","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"上船前，先顺路进店看看。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把杂粮卷递给阿岚，收下 4 元。","bread":0,"roll":0,"till":20,"buyer":"长面包","lan":"杂粮卷"}],"summary":"小满买到了杂粮卷。阿岚如约拿到了长面包。两天店里共收 20 元。"},{"events":[{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"offer","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"yes","day":1,"time":"06:51","actor":"小满","seen":"TM","place":"counter","text":"“行，正好我也想尝尝。”","bread":1,"roll":1,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:51","actor":"阿棠","seen":"TM","place":"counter","text":"把杂粮卷递给小满，收下 4 元。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把杂粮卷揣好，赶上了第一班船。","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"arrive","day":1,"time":"07:05","actor":"阿岚","seen":"TL","place":"door","text":"“我来取昨晚订的那条面包。”","bread":1,"roll":0,"till":4,"buyer":"杂粮卷","lan":"-"},{"code":"sale","day":1,"time":"07:05","actor":"阿棠","seen":"TL","place":"counter","text":"把长面包递给阿岚，收下 6 元。","bread":0,"roll":0,"till":10,"buyer":"杂粮卷","lan":"长面包"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"上船前，先顺路进店看看。","bread":1,"roll":1,"till":10,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":1,"till":16,"buyer":"长面包","lan":"-"},{"code":"sale","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"把杂粮卷递给阿岚，收下 4 元。","bread":0,"roll":0,"till":20,"buyer":"长面包","lan":"杂粮卷"}],"summary":"小满买到了杂粮卷。阿岚如约拿到了长面包。两天店里共收 20 元。"}]},{"title":"平常的清晨","detail":"翻开预订簿，今天没有人订面包。","runs":[{"events":[{"code":"open","day":1,"time":"06:45","actor":"阿棠","seen":"T","place":"counter","text":"翻过预订簿，今天没有人订面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"open","day":1,"time":"06:45","actor":"阿棠","seen":"T","place":"counter","text":"翻过预订簿，今天没有人订面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"open","day":1,"time":"06:45","actor":"阿棠","seen":"T","place":"counter","text":"翻过预订簿，今天没有人订面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"},{"events":[{"code":"open","day":1,"time":"06:45","actor":"阿棠","seen":"T","place":"counter","text":"翻过预订簿，今天没有人订面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"},{"code":"sale","day":1,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"},{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"},{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"},{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}],"summary":"小满买到了长面包。两天店里共收 12 元。"}]}],"policies":[{"name":"见客就卖","hint":"只看货架和排队顺序。"},{"name":"保守留货","hint":"有过预订就留着，不再打听。"},{"name":"自己问","hint":"Goodboy 按预算决定先问谁，读不懂就停。"},{"name":"请教顾问","hint":"遇到读不懂的便条才使用实录建议，交易仍需本人同意。"}]};
+const $=id=>document.getElementById(id);
+const PEOPLE={T:'阿棠',M:'小满',L:'阿岚',N:'街坊'};
+const AT={door:'店门口',counter:'柜台',pier:'码头',home:'店外'};
+const glyph=ic=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+ic+'"/></svg>';
+const face=k=>'<span class="portrait '+k+'" aria-hidden="true">'+(k==='N'?glyph('sun'):'<svg viewBox="-52 -61 104 104"><use href="#face'+k+'"/></svg>')+'</span>';
+document.querySelectorAll('svg.ic').forEach(s=>s.setAttribute('viewBox','0 0 24 24'));
+let scene=0,policy=Math.min(2,DATA.policies.length-1),pov='',at=0,timer=null;
+const finished=DATA.scenes.map(()=>new Set());
+const host=()=>DATA.scenes[scene],run=()=>host().runs[policy];
+const record=()=>run().events;
+const indexes=()=>record().map((e,i)=>!pov || e.seen.includes(pov)?i:-1).filter(i=>i>=0);
+const formatDay=d=>d===1?'第一天':d===2?'第二天':'第'+d+'天';
+const recap=r=>r.summary&&!r.summary.startsWith('第一天，')?'第一天，'+r.summary:r.summary;
+function set(id,x){$(id).textContent=x}
+function seenBy(e){
+ if(pov)return '只看'+PEOPLE[pov]+'知道的事';
+ const who=['T','M','L'].filter(k=>e.seen.includes(k));
+ return who.length===3?'三人都知道':who.map(k=>PEOPLE[k]).join('、')+'知道';
+}
+function stage(e){
+ const key=e?Object.keys(PEOPLE).find(k=>PEOPLE[k]===e.actor):'N';
+ const hand=(name,degrees)=>$(name).setAttribute('transform','rotate('+degrees+' 502 261)');
+ const [h,m]=(e?.time||'00:00').split(':').map(Number);
+ hand('hour',30*(h%12)+m/2);hand('minute',6*m);$('clockHands').style.opacity=e?1:0;
+ for(const k of ['T','M','L']){
+  const nearby=e?.place==='counter'&&e.actor==='阿棠'&&e.seen.includes(k)&&['sale','empty'].includes(e.code);
+  const on=e && (k==='T'?(!pov || key===k || e.seen.includes('T') && e.place==='counter'):nearby||key===k&&e.place!=='home');
+  const g=$('resident'+k);
+  g.style.opacity=on?'1':'0';
+  if(k!=='T' && on){
+   const x=e.place==='pier'?205:e.place==='door'?506:e.place==='home'?270:439;
+   g.setAttribute('transform','translate('+x+' 356)');
+  }
+ }
+ $('goods').style.display=pov||!e?'none':'';
+ $('bread').style.display=!pov&&e?.bread>0?'':'none';
+ $('rolls').style.display=!pov&&e?.roll>0?'':'none';
+ set('day',e?formatDay(e.day):'尚无消息');
+ set('time',e?e.time:'');$('time').hidden=!e;
+ $('avatar').innerHTML=face(e?key:pov);
+ set('name',e?e.actor:PEOPLE[pov]);set('place',e?(AT[e.place]||e.place):'');$('place').hidden=!e;
+ set('seen',e?seenBy(e):'');set('story',e?e.text:'还没收到消息。可以往后看看，或切回全镇视角。');
+}
+function setup(){
+ const options=DATA.scenes.map((s,i)=>new Option(pov?'开局 '+String(i+1).padStart(2,'0'):s.title,String(i),false,scene===i));
+ $('select').replaceChildren(...options);
+ set('brief',pov?'你正跟着'+PEOPLE[pov]+'看这一天。开局里的私事先不剧透。':host().detail);
+ set('hint',DATA.policies[policy].hint);
+ [...$('policies').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===policy)));
+ [...$('views').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.who===pov)));
+}
+function updatePlay(){
+ $('play').innerHTML=timer?glyph('pause')+'暂停':glyph('play')+'播放';
+ $('play').setAttribute('aria-pressed',String(!!timer));
+}
+function actors(e){
+ set('ledgerLabel',pov?'此刻的视角':'今日账本');set('ledgerNote',pov?'':'随事件更新');
+ $('limited').hidden=!pov;$('stocks').hidden=!!pov;$('holdings').hidden=!!pov;
+ set('narrator',pov?PEOPLE[pov]+'的记录':'');
+ for(const [id,key] of [['breadN','bread'],['rollN','roll'],['cash','till'],['buyer','buyer'],['lan','lan']]){
+  const v=pov||!e?'':e[key];set(id,v==='-'?'今天还没拿到':v);
+  $(id).classList.toggle('empty',v==='-');
+ }
+}
+function compare(active,which){
+ const wrap=$('comparison'),history=finished[scene],cards=$('contrast'),buttons=$('matches');
+ wrap.hidden=!active;cards.replaceChildren();buttons.replaceChildren();set('cause','');
+ if(!active)return;
+ history.add(policy);
+ const other=[...history].filter(i=>i!==policy);
+ if(!other.length){
+   set('cause','换一种店主做法，再从全镇视角看完。这里就会并排标出两次记录最早的分歧。');return;
+ }
+ const chosen=which??other[other.length-1];
+ if(other.length>1)for(const i of other){
+  const btn=document.createElement('button');btn.textContent='对照 · '+DATA.policies[i].name;
+  btn.setAttribute('aria-pressed',String(chosen===i));btn.onclick=()=>compare(true,i);buttons.appendChild(btn);
+ }
+ const a=record(),b=host().runs[chosen].events;
+ const fields=['day','time','actor','place','text','seen','bread','roll','till','buyer','lan'];
+ let different=0;
+ while(different<a.length&&different<b.length&&fields.every(k=>a[different][k]===b[different][k]))different++;
+ const same=different===a.length&&different===b.length;
+ set('cause',same?'两份记录的可见事件和交易结果完全相同。':(different?'前 '+different+' 件事相同。':'')+'第 '+(different+1)+' 件事，两次记录开始分岔。');
+ for(const i of [policy,chosen]){
+  const col=document.createElement('section'),r=host().runs[i],e=r.events[different];
+  const row=(tag,msg)=>{const line=document.createElement(tag);line.textContent=msg;col.appendChild(line)};
+  row('h3',DATA.policies[i].name+(i===policy?' · 本次':''));
+  if(e){
+    row('small',formatDay(e.day)+' '+e.time+' · '+e.actor+' · '+(AT[e.place]||e.place));
+    row('p',e.text);row('small',seenBy(e)+' · 长面包 '+e.bread+' · 杂粮卷 '+e.roll+' · 收入 '+e.till+' 元');
+  }else if(!same)row('p','这份记录已在上一步结束。');
+  row('p',recap(r));cards.appendChild(col);
+ }
+}
+function show(){
+ const ids=indexes(),past=ids.filter(i=>i<=at),pos=past.length-1;
+ const e=pos<0?null:record()[ids[pos]], end=past.length===ids.length;
+ if(end)stop();
+ stage(e);actors(e);
+ const result=!pov&&end&&!!run().summary;compare(result);
+ $('summary').hidden=!result;set('summary',result?recap(run()):'');
+ $('back').disabled=pos<=0;
+ $('next').innerHTML=end?'重播'+glyph('again'):'下一步'+glyph('next');
+ $('next').disabled=!ids.length;
+ $('play').disabled=ids.length<2&&end;
+ const bar=$('progress');
+ // Even a slider without numbers gives away how many replies are coming.
+ if(pov){
+  bar.hidden=true;bar.disabled=true;bar.type='hidden';
+  for(const name of ['min','max','value','style'])bar.removeAttribute(name);
+  set('count',past.length+' 条');
+ }else{
+  const last=Math.max(0,ids.length-1);
+  bar.type='range';bar.min=0;bar.max=last;bar.value=pos;
+  bar.hidden=false;bar.disabled=last===0;
+  bar.style.setProperty('--percent',Math.max(0,pos)*100/(last||1)+'%');
+  set('count',past.length+' / '+ids.length);
+ }
+ set('amount','已记录 '+past.length+' 件事');
+ $('list').replaceChildren(...past.reverse().map(i=>{
+  const event=record()[i],li=document.createElement('li');
+  for(const [tag,content] of [['span',formatDay(event.day)+' '+event.time],['b',event.actor],['p',event.text]]){
+   const el=document.createElement(tag);el.textContent=content;li.appendChild(el)
+  }
+  return li;
+ }));
+}
+function focusStage(){
+ if(window.matchMedia('(max-width:900px)').matches && $('stage').getBoundingClientRect().top<0)window.scrollTo(0,0)
+}
+function restart(){
+ stop();at=0;setup();show();focusStage();
+}
+function stop(){clearInterval(timer);timer=null;updatePlay()}
+function jump(delta){
+ const ids=indexes(),n=ids.filter(i=>i<=at).length;
+ if(!ids.length)return;
+ if(delta>0&&n===ids.length){stop();at=0}else if(delta>0)at=ids[n];else if(n>1)at=ids[n-2];
+ show()
+}
+function play(){
+ if(timer){stop();return}
+ if(!indexes().some(i=>i>at)){at=0;show()}
+ if(!indexes().some(i=>i>at))return;
+ timer=setInterval(()=>jump(1),2700);updatePlay()
+}
+for(const k of ['','T','M','L']){
+ const b=document.createElement('button');b.dataset.who=k;
+ b.innerHTML=k?face(k)+PEOPLE[k]:glyph('people')+'全镇';
+ b.onclick=()=>{stop();pov=k;setup();show()};$('views').appendChild(b)
+}
+DATA.policies.forEach((p,i)=>{
+ const b=document.createElement('button');b.textContent=p.name;
+ b.onclick=()=>{policy=i;restart()};$('policies').appendChild(b)
+});
+$('narrow').onclick=()=>{$('setup').scrollIntoView({block:'start'});$('select').focus({preventScroll:true})};
+$('select').onchange=ev=>{scene=Number(ev.target.value);restart()};
+$('back').onclick=()=>{stop();jump(-1)};
+$('next').onclick=()=>{stop();jump(1)};
+$('play').onclick=play;
+$('progress').oninput=ev=>{if(pov)return;stop();at=indexes()[Number(ev.target.value)]??0;show()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||['SELECT','INPUT','BUTTON','SUMMARY'].includes(e.target.tagName))return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stop();jump(e.key==='ArrowRight'?1:-1)}
+ if(e.code==='Space'){e.preventDefault();play()}
+});
+restart();
+</script>
+</body>
+</html>

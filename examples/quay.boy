@@ -1,0 +1,257 @@
+// A new run starts with weather-independent arrivals, one oven load and a
+// sealed reservation. Only the person at the other end can release it.
+// See design/QUAY.md for the line protocol. No scripted action stream.
+struct Town {
+    day: u32, time: u32, bread: u32, roll: u32, till: u32, buyer: str, lan: str
+}
+struct Customer { accepts: bool, minutes: u32 }
+struct Book { notes: [str], hits: [u32], size: u32 }
+struct Contact { place: u32, released: bool }
+struct CounterView { free: u32, spare: u32, accepts: u32, left: u32 }
+struct Reply { text: str, delay: u32 }
+fn bit(v:bool) -> u32 {
+    if v {return 2u;} return 1u;
+}
+fn merchant(v:CounterView, policy:str) -> str {
+    if policy=="rush" { return "loaf"; }
+    if policy=="keep" { if v.free==2u {return "loaf";} return "hold"; }
+    return counter(v.free,v.spare,v.accepts,v.left);
+}
+fn location(z:u32) -> str {
+    if z==1u {return "码头值班室";}
+    if z==2u {return "织坊";}
+    if z==3u {return "邮局";}
+    return "接线台";
+}
+fn stamp(t:u32) -> str {
+    let h=t/60u; let m=t%60u;
+    var a=show(h); var b=show(m);
+    if h<10u {a="0"+a;} if m<10u {b="0"+b;}
+    return a+":"+b;
+}
+fn event(t:Town, code:str, actor:str, audience:str, place:str, s:str) {
+    // A spectator can see the complete ledger. Residents only see the text
+    // of events addressed to them, never these snapshots.
+    let q=buffer(len(s)+2u); q.json_quote(s);
+    print("{\"code\":\""+code+"\",\"day\":"+show(t.day)+",\"time\":\""+stamp(t.time)+
+        "\",\"actor\":\""+actor+"\",\"seen\":\""+audience+"\",\"place\":\""+place+
+        "\",\"text\":"+q.contents()+",\"bread\":"+show(t.bread)+",\"roll\":"+show(t.roll)+
+        ",\"till\":"+show(t.till)+",\"buyer\":\""+t.buyer+"\",\"lan\":\""+t.lan+"\"}");
+}
+fn trade(t:Town, toLan:bool, alt:bool) -> Town {
+    if (toLan && t.lan!="-") || (!toLan && t.buyer!="-") {panic("duplicate sale");}
+    var what="长面包"; var price=6u;
+    if alt {
+        if t.roll==0u {panic("empty roll basket");}
+        what="杂粮卷"; price=4u; t.roll=t.roll-1u;
+    } else {
+        if t.bread==0u {panic("empty bread basket");}
+        t.bread=t.bread-1u;
+    }
+    t.till=t.till+price;
+    var who="小满";var seen="TM";
+    if toLan {t.lan=what;who="阿岚";seen="TL";} else {t.buyer=what;}
+    event(t,"sale","阿棠",seen,"counter","把"+what+"递给"+who+"，收下 "+show(price)+" 元。");
+    return t;
+}
+fn walk_in(memory:bool,missed:bool) -> bool { return !memory || !missed; }
+fn next_morning(t:Town, recall:bool, broken:bool, missed:bool, hadRoll:u32) -> Town {
+    // Identical fresh stock. Each customer chooses using their own outcome.
+    t.day=2u; t.time=406u; t.bread=1u; t.roll=hadRoll; t.buyer="-"; t.lan="-";
+    event(t,"oven","阿棠","T","counter","第二炉出炉了。今天不接预订，来一个招呼一个。");
+    t.time=410u;
+    if walk_in(recall,missed) {
+        var text="上船前，先顺路进店看看。";
+        if recall {text="昨天赶上了船，今天还在这里买。";}
+        event(t,"return","小满","TM","door",text);
+        t=trade(t,false,false);
+    } else {
+        event(t,"detour","小满","M","pier","昨天空着手跑回码头。今天提前出门，改去船边的摊子。");
+    }
+    t.time=415u;
+    if walk_in(recall,broken) {
+        event(t,"visit","阿岚","TL","door","今天没预订，来问问架上还有什么。");
+        if t.bread>0u {t=trade(t,true,false);}
+        else if t.roll>0u {t=trade(t,true,true);}
+        else {event(t,"empty","阿棠","TL","counter","架子空了。阿岚看了看价签，转身出门。");}
+    } else {
+        event(t,"avoid","阿岚","L","home","昨天约好的那条面包没拿到。今天托邻居去街另一头买。");
+    }
+    return t;
+}
+// Only an address can enter through the advice channel. It is never
+// evidence of a release. 4 means no timely usable recommendation.
+fn decode(id:str, answer:str) -> u32 {
+    each i in 4u { if answer==id+":"+show(i) { return i; } }
+    return 4u;
+}
+fn latency(s:str) -> u32 {
+    if len(s)==0u || len(s)>2u {return 61u;}
+    var z=0u;
+    each i in len(s) {
+        if s[i]<48u || s[i]>57u {return 61u;}
+        z=z*10u+s[i]-48u;
+    }
+    return z;
+}
+fn run_day(id:str, policy:str, held:bool, contact:Contact, spare:u32, man:Customer,
+           recall:bool, reply:Reply, note:str, book:Book) {
+    var t=Town(1u,405u,1u,spare,0u,"-","-");
+    if held {
+        event(t,"promise","阿棠","TL","counter","昨晚答应阿岚的那条长面包，我放在窗台了。");
+        if note!="*" && note!="-" {
+            event(t,"note","阿岚","TL","home","给阿棠留了一张便条。“"+note+"”");
+        }
+    } else {
+        event(t,"open","阿棠","T","counter","翻过预订簿，今天没有人订面包。");
+    }
+    t.time=410u;
+    event(t,"knock","小满","TM","door","“有长面包吗？我还有 "+show(man.minutes)+" 分钟就得去赶早船。”");
+    var v=CounterView(2u,bit(spare>0u),0u,man.minutes);
+    if held {
+        v.free=0u;
+        if note=="-" { v.free=3u; }
+    }
+    var visits=0u; var requests=0u; var guess=4u; var attempted=false;
+    var result="";
+    while true {
+        let a=merchant(v,policy);
+        if a=="loaf" || a=="roll" {
+            if a=="roll" && !man.accepts {panic("no agreement");}
+            if a=="loaf" && policy!="rush" && v.free!=2u {panic("no release");}
+            t=trade(t,false,a=="roll");
+            result="小满买到了"+t.buyer+"。";
+            break;
+        }
+        if a=="?accepts" {
+            if v.left==0u || v.accepts!=0u || t.roll==0u {panic("invalid offer");}
+            event(t,"offer","阿棠","TM","counter","“刚出炉的杂粮卷也能带上船，四块。换这个行吗？”");
+            v.left=v.left-1u;t.time=t.time+1u;
+            v.accepts=bit(man.accepts);
+            if man.accepts {event(t,"yes","小满","TM","counter","“行，正好我也想尝尝。”");}
+            else {event(t,"no","小满","TM","counter","“得带给我奶奶，她咬不动籽。”");}
+            continue;
+        }
+        if a=="?free" {
+            if v.left==0u || v.free!=0u || attempted {panic("invalid inquiry");}
+            attempted=true;
+            var channel=1u;
+            if note!="*" {
+                channel=route(book.notes,book.hits,book.size,note);
+                guess=channel;
+                if channel==4u && (policy=="assist" || policy=="monitor" || policy=="live" || policy=="request") {
+                    if policy=="request" { print("ask\t"+id+"\t"+note);return; }
+                    requests=requests+1u;
+                    event(t,"request","阿棠","T","counter","没读懂联络地点，只把便条交给顾问。顾问不能替阿岚解约。");
+                    var answer=reply.text;var delay=reply.delay;
+                    if policy=="live" {
+                        print("ask\t"+id+"\t"+note);
+                        let line=fields(read_line());
+                        answer="-"; delay=0u;
+                        if len(line)==2u && latency(line[1u])<=60u {
+                            answer=line[0u];delay=latency(line[1u]);
+                        }
+                    }
+                    let advice=decode(id,answer);
+                    if delay>=v.left {
+                        t.time=t.time+v.left; v.left=0u;
+                        event(t,"expired","阿棠","T","counter","等到出发时间。迟来的建议作废。");
+                    } else {
+                        t.time=t.time+delay;v.left=v.left-delay;
+                        if advice==4u {event(t,"invalid","阿棠","T","counter","没收到匹配这一单的有效答复。");}
+                        else if policy=="monitor" {event(t,"muted","阿棠","T","counter","只记下建议，这一轮照旧自己决定。");}
+                        else {
+                            channel=advice;
+                            if advice==0u {event(t,"decline","阿棠","T","counter","顾问也没找到可靠的联络地点。");}
+                            else {event(t,"advice","阿棠","T","counter","顾问建议试试"+location(advice)+"。还得问本人。");}
+                        }
+                    }
+                }
+            }
+            v.free=3u;
+            if channel>0u && channel<4u && v.left>0u {
+                var place=location(channel);
+                if note=="*" { place="阿岚的直线"; }
+                event(t,"dial","阿棠","T","counter","拨通"+place+"，想确认阿岚还要不要这条面包。");
+                visits=visits+1u;
+                t.time=t.time+1u; v.left=v.left-1u;
+                if note=="*" || channel==contact.place {
+                    v.free=bit(contact.released);
+                    if contact.released {
+                        event(t,"release","阿岚","TL","home","“今天不用给我留了。你卖给别人吧。”");
+                    } else {
+                        event(t,"confirm","阿岚","TL","home","“我会来取。说好给我的，别卖掉呀。”");
+                    }
+                } else {event(t,"miss","阿棠","T","counter","电话那头没人能替阿岚答复。");}
+            }
+            continue;
+        }
+        if a=="hold" {
+            event(t,"hold","阿棠","TM","counter","“这条答应给人留了。今天没法卖给你。”");
+        } else {
+            event(t,"unsure","阿棠","TM","counter","“来不及问清楚了。我得先守着这份预订。”");
+        }
+        result="小满没买到早餐。";
+        break;
+    }
+    // One crossing per morning. No early departure is inferred from the
+    // undisclosed answer of the person holding the reservation.
+    let missed=t.buyer=="-";
+    t.time=411u+man.minutes;
+    if missed {event(t,"sail_empty","小满","M","pier","渡轮离岸。口袋里的钱还在，早餐没着落。");}
+    else {event(t,"sail","小满","M","pier","把"+t.buyer+"揣好，赶上了第一班船。");}
+    var broken=false;
+    t.time=425u;
+    if held && !contact.released {
+        event(t,"arrive","阿岚","TL","door","“我来取昨晚订的那条面包。”");
+        if t.bread==0u {
+            event(t,"breach","阿岚","TL","counter","窗台上空空的。“我订过的呀。算了。”");
+            broken=true; result=result+"阿岚的预订落空了。";
+        } else {
+            t=trade(t,true,false);result=result+"阿岚如约拿到了长面包。";
+        }
+    }
+    t.time=1080u;
+    if t.bread+t.roll>0u {
+        let left=t.bread+t.roll; t.bread=0u;t.roll=0u;
+        event(t,"donate","阿棠","T","counter","打烊，把余下的 "+show(left)+" 份面包送去了街坊食堂。");
+    }
+    let day1=t.till;
+    t=next_morning(t,recall,broken,missed,spare);
+    if t.till>20u || (broken && policy!="rush") {panic("ledger");}
+    print("end\t"+id+"\t"+show(u32(missed))+"\t"+show(u32(broken))+"\t"+show(day1)+"\t"+show(t.till)+
+        "\t"+show(visits)+"\t"+show(requests)+"\t"+show(guess)+"\t"+result+"两天店里共收 "+show(t.till)+" 元。");
+}
+fn number(s:str, hi:u32) -> u32 {
+    let x=parse(s);if x<0 || x>int(hi) {panic("field outside range");}return u32(x);
+}
+fn main() {
+    let book=Book(new str[128u],new u32[128u],number(read_line(),128u));
+    var lastLive=0u;
+    each i in book.size {
+        let f=fields(read_line()); if len(f)!=4u {panic("bad lesson");}
+        book.hits[i]=number(f[2u],3u); book.notes[i]=f[3u];
+    }
+    while true {
+        let row=read_line(); if eof(){break;}
+        let a=fields(row);
+        // A duplicate reply outside its one pending request has no authority.
+        if len(a)==2u {
+            var duplicate=false;
+            each i in len(a[0u]) {if a[0u][i]==58u {duplicate=true;}}
+            if duplicate {continue;}
+        }
+        if len(a)!=11u {panic("expected 11 fields");}
+        let tag=a[0u];let p=a[1u]; let status=number(a[2u],2u);
+        if p!="rush" && p!="keep" && p!="local" && p!="assist" && p!="monitor" && p!="live" && p!="request" {panic("policy");}
+        if number(tag,9999999u)==0u {panic("id");}
+        if p=="live" {
+            let serial=number(tag,9999999u);
+            if serial<=lastLive || tag!=show(serial) {panic("live request ids must strictly increase");}
+            lastLive=serial;
+        }
+        run_day(tag,p,status!=0u,Contact(number(a[3u],3u),status==2u),number(a[4u],1u),
+            Customer(number(a[5u],1u)==1u,number(a[6u],8u)),number(a[7u],1u)==1u,
+            Reply(a[8u],number(a[9u],60u)),a[10u],book);
+    }
+}

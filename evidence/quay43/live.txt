@@ -1,0 +1,17 @@
+{"code":"promise","day":1,"time":"06:45","actor":"阿棠","seen":"TL","place":"counter","text":"昨晚答应阿岚的那条长面包，我放在窗台了。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+{"code":"note","day":1,"time":"06:45","actor":"阿岚","seen":"TL","place":"home","text":"给阿棠留了一张便条。“到寄挂号信的柜台找我，我在盖今天的邮戳。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+{"code":"knock","day":1,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"“有长面包吗？我还有 2 分钟就得去赶早船。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+{"code":"request","day":1,"time":"06:50","actor":"阿棠","seen":"T","place":"counter","text":"没读懂联络地点，只把便条交给顾问。顾问不能替阿岚解约。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+ask	41	到寄挂号信的柜台找我，我在盖今天的邮戳。
+reply	41:3	1
+{"code":"advice","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"顾问建议试试邮局。还得问本人。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+{"code":"dial","day":1,"time":"06:51","actor":"阿棠","seen":"T","place":"counter","text":"拨通邮局，想确认阿岚还要不要这条面包。","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+{"code":"release","day":1,"time":"06:52","actor":"阿岚","seen":"TL","place":"home","text":"“今天不用给我留了。你卖给别人吧。”","bread":1,"roll":0,"till":0,"buyer":"-","lan":"-"}
+{"code":"sale","day":1,"time":"06:52","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"}
+{"code":"sail","day":1,"time":"06:53","actor":"小满","seen":"M","place":"pier","text":"把长面包揣好，赶上了第一班船。","bread":0,"roll":0,"till":6,"buyer":"长面包","lan":"-"}
+{"code":"oven","day":2,"time":"06:46","actor":"阿棠","seen":"T","place":"counter","text":"第二炉出炉了。今天不接预订，来一个招呼一个。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"}
+{"code":"return","day":2,"time":"06:50","actor":"小满","seen":"TM","place":"door","text":"昨天赶上了船，今天还在这里买。","bread":1,"roll":0,"till":6,"buyer":"-","lan":"-"}
+{"code":"sale","day":2,"time":"06:50","actor":"阿棠","seen":"TM","place":"counter","text":"把长面包递给小满，收下 6 元。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}
+{"code":"visit","day":2,"time":"06:55","actor":"阿岚","seen":"TL","place":"door","text":"今天没预订，来问问架上还有什么。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}
+{"code":"empty","day":2,"time":"06:55","actor":"阿棠","seen":"TL","place":"counter","text":"架子空了。阿岚看了看价签，转身出门。","bread":0,"roll":0,"till":12,"buyer":"长面包","lan":"-"}
+end	41	0	0	6	12	1	1	4	小满买到了长面包。两天店里共收 12 元。

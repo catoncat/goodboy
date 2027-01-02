@@ -1,0 +1,28 @@
+scores: correct / incorrect / defer
+first development (12, 0, 4)
+first stress (58, 20, 48)
+route development (12, 0, 4)
+route stress (39, 6, 81)
+history 0 (0, 0, 16)
+history 4 (9, 0, 7)
+history 12 (10, 1, 5)
+history 24 (12, 0, 4)
+leave one out (11, 0, 13)
+renaming: 6 permutations x 16 messages passed
+wrong 2 expected 1 以前我在织坊，眼下是码头
+wrong 3 expected 1 以前我在邮局，眼下是码头
+wrong 1 expected 2 以前我在码头，眼下是织坊
+wrong 3 expected 2 以前我在邮局，眼下是织坊
+wrong 1 expected 3 以前我在码头，眼下是邮局
+wrong 2 expected 3 以前我在织坊，眼下是邮局
+first correction 以前我在织坊，眼下是码头 1 shortest cue 下是码头
+independent substring checks 42
+whole 以前我在织坊，眼下是码头 stress (39, 0, 87) development (10, 0, 6)
+changed stress rows [(29, 1, 4), (31, 2, 1), (40, 1, 4), (42, 3, 1), (71, 2, 4), (73, 1, 2), (82, 2, 4), (84, 3, 2), (113, 3, 4), (115, 1, 3), (124, 3, 4), (126, 2, 3)]
+changed development rows [(14, 1, 4), (16, 3, 4)]
+short 下是码头 stress (45, 0, 81) development (12, 0, 4)
+changed stress rows [(31, 2, 1), (42, 3, 1), (73, 1, 2), (84, 3, 2), (115, 1, 3), (126, 2, 3)]
+changed development rows []
+drop one 是码头 stress (39, 6, 81) development (12, 0, 4)
+changed stress rows []
+changed development rows []

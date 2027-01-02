@@ -1,0 +1,14 @@
+// Author states the deals the baker can justify, never a test order.
+// free: no outstanding promise, including a release verified in person.
+// spare: an alternative remains on the shelf. accepts: customer agrees.
+decide counter {
+    fact free;
+    fact spare;
+    fact accepts;
+    ask accepts cost 1;
+    ask free cost 1;
+
+    act loaf when free;
+    act roll when spare && accepts;
+    act hold when !free && (!spare || !accepts);
+}

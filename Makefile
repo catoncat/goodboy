@@ -170,3 +170,9 @@ decide-test: kit
 	$(PYTHON) -B tests/decide43/compare.py
 	$(CC) $(CFLAGS) tests/decide43/kernel/stub.c -o build/decide-kernel
 	$(PYTHON) -B tests/decide43/kernel/reference.py ./build/decide-kernel
+
+.PHONY: quay quay-test
+quay: kit
+	build/goodboy release build/quay examples/counter.boy examples/route.boy examples/quay.boy
+quay-test: kit
+	sh tests/quay43/recheck.sh

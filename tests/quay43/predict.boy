@@ -1,0 +1,9 @@
+fn main() {
+    let notes=new str[128u]; let hits=new u32[128u];
+    let n=u32(parse(read_line()));
+    each i in n {hits[i]=u32(parse(read_line())); notes[i]=read_line();}
+    while true {
+        let msg=read_line(); if eof(){break;}
+        print(show(route(notes,hits,n,msg)));
+    }
+}

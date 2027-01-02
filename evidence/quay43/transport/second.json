@@ -1,0 +1,16 @@
+{
+  "model": "gpt-6.3-astra",
+  "effort": "max",
+  "requests": 1,
+  "calls": 1,
+  "event_types": [
+    "agent_message",
+    "error"
+  ],
+  "status": "unexpected_event",
+  "ok": false,
+  "elapsed_ms": 15237,
+  "replies": {
+    "43": 4
+  }
+}
