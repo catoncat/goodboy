@@ -1,5 +1,27 @@
-# Goodboy 研发约定
+# Goodboy development guide
 
-先读 [贡献与实验约定](CONTRIBUTING.md)。从第一性原理出发，用一条能实际运行的路径检验想法，做低成本消融，保留负结果。重任务照顾 CPU、内存和磁盘，临时文件用完即清。
+## Build
 
-用户已授权把 Goodboy 的日常研发成果同步到公开仓库 `catoncat/goodboy`。在当前开发仓库工作。每轮有实质结论时，按主题及时提交源码、可公开的证据和复验入口，核对远端提交号。不要等待打包发布，不要覆盖并行工作。同步前检查隐私与第三方资料的使用范围。发布版本和参赛操作单独处理。
+Run `make kit` from the repository root. The compiler driver is `build/goodboy`. A plain `make` in this checkout builds the benchmark executable.
+
+```sh
+make -s -j1 kit
+build/goodboy check examples/calc.boy
+printf '2 + 3 * 4\n' | build/goodboy run examples/calc.boy
+```
+
+The last command should print `14`.
+
+## Source layout
+
+- `compiler/` contains the driver, front end, analysis passes and C11 code generator. The `kit` target also installs the support programs used by the driver.
+- `runtime/` and `stdlib/` provide runtime support and the standard library.
+- `examples/` contains standalone Goodboy programs. See [LANGUAGE.md](LANGUAGE.md) for their semantics.
+- `tests/` contains regression tests and reference implementations. Experiment results live in `evidence/`.
+- `packaging/` supplies the source distribution's README and Makefile. The distribution file list is in `tools/bundle.py`.
+
+## Making changes
+
+Add a small reproducer for a bug or a runnable example for a language feature. Keep the language reference and diagnostics in sync. For compiler optimizations, check evaluation order, overflow, bounds checks and side effects against the unoptimized program.
+
+Use the [test targets](CONTRIBUTING.md#testing) relevant to the change. Test packaging changes by building the generated archive in an empty directory.

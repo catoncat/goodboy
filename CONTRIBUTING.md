@@ -1,33 +1,34 @@
-# 给下一轮 Goodboy 研究留下什么
+# Contributing to Goodboy
 
-以可执行的一条小路径开始。先让一个真实程序从输入走到可见结果，记录作者不得不手写的决定。遇到难以表达的条件时，试着改变语言、库或编译器。至少找一个领域无关的程序核对可复用性。
+Goodboy builds with a POSIX shell, Make and a C11 compiler with 128-bit integer support. The test suite also requires Python 3.11 or later.
 
-## 日常工作
-
-1. 开始时核对所在分支、远端、工作区中的并行修改。正常开发目录直接跟踪 `catoncat/goodboy`。构建目录中的历史克隆不承担日常同步。
-2. 先保留一个能推翻当前假设的输入和独立判定，再比较旧法、新法和删掉关键机制的版本。写明预算、计量单位、真实开销、退步和拒绝作答的情况。普通应用、通用语言特性和模型在研发期给的帮助分别计功。
-3. 开封前保留策略、输入和判题方式。开发样例可以继续复用，答过的题要标明。程序声称从经验中学习时，至少与同一个版本清空经验后对照。区分外部参与者、项目内不同作者和事后复查。
-4. 每轮有实质结论就提交。适合独立成篇的失败、被淘汰的策略和决定改方向的反例也值得保留。写清对应源码、复跑命令、结果和仍不清楚的地方。不要重写旧提交来制造发现顺序。
-5. 把可公开材料按主题分开暂存，检查暂存差异及作者邮箱。同步到获授权的远端分支后，核对远端提交号。日常提交不必等版本号，发布标签、安装包和外部比赛登记独立管理。
-
-## 常用复验
-
-在项目根目录按改动范围选择。重型测试串行运行。用临时目录生成结果，结束后只清理该轮产生的副本。
+## Development build
 
 ```sh
-make -s -j1 kit
-make -s -j1 decide-test quay-test
-make -s -j1 dual-test practice-test
-sh tests/invariant43/recheck.sh --demo
-sh tests/transfer43/recheck.sh --all
-make -s -j1 test
-make -s -j1 bundle
+make kit
+build/goodboy check examples/ledger.boy examples/ledger_lib.boy
+build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- 'green tea' 125 3 cake 405 2
 ```
 
-`make bundle` 用白名单生成便携源码包。若需保留旧压缩包，在新目录中从提交构建。研究目录含旧版本对照和实验，`make research` 打包本地材料，不能直接用作公开发布物。
+The ledger example should report a total of `11.85`. The [programming guide](GUIDE.md) covers build modes and the [language reference](LANGUAGE.md) defines the behavior of valid programs.
 
-## 资料边界
+## Testing
 
-- 不提交凭据、本机私有路径、原始聊天记录、工作目录缓存、模型权重、整包 CI 下载物或与任务无关的二进制产物。旧报告中有些命令需要原始发布环境、外部项目或未收录的历史日志。源码复验路径会说明使用的是哪份编译器。
-- 早期研究里的小型 `.db` 和 `.bin` 是可复现的程序经验表、消息和对照数据。可用 `git log -- 路径` 找到它们的来源。外部地图保留[原始出处和许可](tests/transfer43/google/README.md)。[神经网络对照](tests/native43/reference/README.md)只保留自有接入代码、实验说明和记录，额外依赖留给明确选择该实验的人。
-- 公开资料只用虚构的居民和便条。在线顾问须显式启用，计入延迟、求助次数和对生活的实际影响。不得让它看见参与者无法知道的事实。
+Run the targets that cover your change from the repository root.
+
+| Command | Coverage |
+| --- | --- |
+| `make test` | Compiler, runtime, standard library and benchmark regressions |
+| `make decide-test` | Action selection and questions under partial information |
+| `make dual-test` | Editable histories and conditional plans |
+| `make practice-test` | Learning from prior planning problems |
+| `make quay-test` | Offline application tests and recorded interactions |
+| `make bundle` | Build the portable source archive under `dist/` |
+
+## Changes and bug reports
+
+For a bug, include a minimal program, the command that reproduces it, the expected result and the actual output. For a new feature, describe its semantics and include tests for valid inputs, boundary cases and diagnostics.
+
+Performance changes should include a reproducible baseline, compiler flags, the input distribution and measurements of the complete operation. If a transformation applies only under certain conditions, include a case that exercises the fallback.
+
+Write documentation in English. Keep translations in separate files with a link to the English original.
