@@ -1,0 +1,68 @@
+// Six dancers form three duets. A, B, C enter from one side and D, E,
+// F from the other. Three lead and three follow; only A's role is known.
+struct State {
+    leads:u32,
+    free:u32,
+    trial:u32,
+    routine:u32,
+    solo:bool
+}
+
+fn problem() -> Problem {
+    if argc()!=4u { panic("expected beats trial routine stage"); }
+    let beats=parse(arg(0u));
+    let trial=parse(arg(1u));
+    let routine=parse(arg(2u));
+    if beats<0 || beats>64 || trial<1 || trial>4 || routine<2 || routine>8 {
+        panic("invalid duration");
+    }
+    if arg(3u)!="open" && arg(3u)!="solo" { panic("invalid stage"); }
+    return Problem(10u,27u,u32(beats));
+}
+
+fn initial(i:u32) -> State {
+    var index=0u;
+    // A leads. Choose the other two leaders from B through F.
+    each right in 6u {
+        each left in right {
+            if left==0u { continue; }
+            if index==i {
+                let roles=1u | (1u<<left) | (1u<<right);
+                return State(roles,63u,u32(parse(arg(1u))),u32(parse(arg(2u))),arg(3u)=="solo");
+            }
+            index=index+1u;
+        }
+    }
+    panic("no such cast");
+    return State(0u,0u,0u,0u,false);
+}
+fn goal(s:State) -> bool { return s.free==0u; }
+
+fn label(a:u32) -> str {
+    let pair=a%9u;
+    let names=chr(65u+pair/3u)+chr(68u+pair%3u);
+    if a<9u { return "try-"+names; }
+    if a<18u { return "duet-"+names; }
+    return "mirror-"+names;
+}
+
+fn step(s:State,a:u32) -> Move {
+    let pair=a%9u;
+    let l=pair/3u;
+    let r=pair%3u;
+    let left=1u<<l;
+    let right=1u<<(3u+r);
+    let both=left | right;
+    if (s.free & both)!=both { return blocked(s); }
+    let match=((s.leads & left)!=0u)!=((s.leads & right)!=0u);
+    if a<9u {
+        // Only A wears a rehearsal monitor on the smaller stage.
+        if s.solo && l!=0u { return blocked(s); }
+        if match { return observe(s,s.trial,"ready"); }
+        return observe(s,s.trial,"clash");
+    }
+    if a<18u && !match { return blocked(s); }
+    s.free=s.free ^ both;
+    if a<18u { return act(s,1u); }
+    return act(s,s.routine);
+}

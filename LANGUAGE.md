@@ -219,6 +219,26 @@ discover fn fee(zone: u32, days: u32) -> u32 over (7u, 22u) {
 
 每个受检的纯函数最多 4096 条内部指令。单次编译给原始解释保留 1.28 亿条指令的估算预算，另为部分核验步骤保留 6400 万次操作。普通优化可回退，无法完成 `first` 必需检查时拒绝编译。每次拟合最多 96 个不同观测、12 轮提案，每个候选最多 160 个节点。安装时按最终返回值依赖的节点数限额，普通函数不超过源码内部指令条数减一，`first` 最多 48 个。以上限制不保证计算时间上界。
 
+## 给出规则和目标，由工具链选择行动
+
+一份规则由普通的 `struct State` 与五个函数组成。用 `problem` 列出情境数量、动作数量和时限，`initial` 给出每个可能的起点，`goal` 判断是否完成，`label` 给动作命名，`step` 描述执行一次动作的结果。作者无需写 main 或指定选哪个动作。工具链提供 `blocked`、`act` 和 `observe`，只有后者的回答能用来区分情境。
+
+以[渡口](examples/action_ferry.boy)为例。程序要在时限内保证送到，且尽量少询问。首次运行有十分钟，直接去代收点。时限缩至九分钟，必须看潮位。缩至八分钟，无法保证送达。
+
+```sh
+d=$(mktemp -d)
+build/goodboy controller "$d/ferry" examples/action_ferry.boy
+"$d/ferry" 10
+printf 'falling\n' | "$d/ferry" 9
+"$d/ferry" 8 || test "$?" -eq 3
+build/goodboy plan "$d/nine.boy" examples/action_ferry.boy -- 9
+printf 'rising\n' | build/goodboy run "$d/nine.boy"
+```
+
+`controller` 生成独立可执行文件，在启动时按当次公开参数求解。`plan` 生成普通的 .boy 源码，在生成时完成求解，产物不含世界模型与搜索器。两者都只能依据已声明的可见信息行动。调用方执行 `do`，回答 `ask`，直到收到 `done`。无保证解时退出 3，超出搜索容量时退出 4。两种情况都不会开始行动。详见[作者接口与保证范围](design/ACTION.md)。
+
+可选的 `practice` 为一份规则编译出练习程序。每个输入产生一行不同搜索方法的实测费用。`remember` 从多行练习中学得一棵小决策树。使用 `plan --memory FILE` 或 `controller --memory FILE` 时，树只选择先尝试的搜索方法。每道题仍须依据新规则证明行动方案。详见[经验的积累和边界](design/PRACTICE.md)。
+
 ## 聚合表达式与 `watch`
 
 [包裹计费](examples/parcels.boy)按到达顺序收费。较早的包裹重 `a`，新包裹重 `b`，这对包裹增加 `a * (b + 1u)` 的费用。先写一个能按完整数组计算的函数。
@@ -246,6 +266,23 @@ fn main() {
 `fees(items)` 仍可直接调用。`watch bill = fees` 建立一份独立的空历史，读取 `bill` 得到对当前历史调用 `fees` 的 `u32` 结果。`append bill, expr;` 先求出 `expr` 的值，再追加一个事件，所以 `append bill, bill;` 会追加更新前的读数。声明时加上 `with undo` 才能使用 `undo bill;`，每次撤销最后一次尚未撤销的追加，空历史上没有效果。
 
 `bill` 是块内的只读绑定。`let saved = bill;` 保存一个普通数值，后续追加不会修改它，也不能用 `undo saved;` 操作原历史。`rank`、`fold` 和 `bytes` 的生产体内不能声明或更新 `watch`。
+
+### 更正历史中间的一项
+
+把上述声明改成 `watch bill = fees with edits;`，可以同时追加、更正和撤尾。下标从 0 开始。以下代码放进 main，复用上面的 fees。
+
+```text
+watch bill = fees with edits;
+append bill, 7u;
+append bill, 5u;
+print(show(bill));         // 42
+replace bill, 0u, 11u;
+print(show(bill));         // 66
+undo bill;
+print(show(bill));         // 0
+```
+
+`replace` 先求下标，再求新值，各一次，随后检查范围并替换。两者类型均为 u32。越界报错。`undo` 移除当前末项，空表时无操作，之前的更正仍然保留。每次更改后读数等于从头调用原函数。编译器可以根据表达式维护几个总数，或把历史分成区间，只更新受影响的部分。它保留各项原值以支持以后修改。已确认纯净但得不到紧凑方案的聚合式可重算，超出可识别纯函数范围的定义会被拒绝。详见[可编辑计算](design/EDITS.md)。
 
 ### 范围与空值
 
@@ -302,15 +339,16 @@ printf '023-13\n' | build/goodboy run --explain examples/event_charges.boy
 
 更新代价取决于表达式。[这个三层例子](tests/native43/hiddenB.boy)需要知道新读数与每个旧读数的差的平方中哪个最大。编译器保留输入日志，在新读数到达后扫描严格前缀。这样的 `maximum`、`product` 或 `parity` 内层可以使用自身事件和紧邻外层事件，内部不能再有聚合。多个这样的项可[共用一次扫描](tests/native43/deferred.boy)。已有 n 个事件时，一次扫描为 O(n)，连续追加 n 次总计 O(n²)。即使没有启用撤销，这条路径也需要保留事件。日志按历史长度增长，撤销后已分配的容量可复用。
 
-参数放在第一个源文件之前。`build` 和 `release` 需要先写输出路径。两种 `--history` 模式任选其一，不写时使用默认推导。
+参数放在第一个源文件之前。`build` 和 `release` 需要先写输出路径。各 `--history` 模式任选其一，不写时使用默认推导。
 
 | 参数 | 用途 |
 |---|---|
 | `--explain` | 向标准错误打印状态、更新关系、每个事件的日志字数和需要扫描的项。较小的表达式还会尝试找出当前读数相同、后续读数不同的短历史。短例只用于说明 |
 | `--history=source` | 只维护源码中已经写出的聚合。若某个内层聚合需要尚未到达的外层事件，编译会失败。可对照[显式提取总重量的版本](tests/native43/explicit.boy) |
 | `--history=batch` | 保存事件，每次编辑后用原批量函数重新计算。仍要求函数属于可识别的纯函数范围，可用于核对输出 |
+| `--history=tree` | 仅用于 `with edits` 的消融。关闭按位置算差值和直接拆分前缀积的优化，尝试按有序位置组合构树。如果超出表示预算，允许重算 |
 
-对于原有聚合表达式，默认模式无法证明更新规则或推导超过预算时会报告错误。[跨层依赖的例子](tests/native43/unproved.boy)可用批量模式运行。编译器不会在这种情况下自动切换为批量重算。
+对于只追加或只支持撤尾的原有聚合表达式，默认模式无法证明更新规则或推导超过预算时会报告错误。[跨层依赖的例子](tests/native43/unproved.boy)可用批量模式运行。这两种声明不会自动切换为批量重算。`with edits` 使用单独的推导流程，对它指定 `--history=source` 也会执行批量重算。
 
 ```sh
 make kit

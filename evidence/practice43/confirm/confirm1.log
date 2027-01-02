@@ -1,0 +1,3 @@
+confirm1: 40 cases, minimum worst inspections {'0': 15, '1': 5, '2': 8, '3': 6, 'None': 6}
+controller and plan writer each refused 6 infeasible cases
+controller and generated programs each passed 152 edition replays (deadlines, exact actions and ties), 44 EOF and 44 unknown-answer checks

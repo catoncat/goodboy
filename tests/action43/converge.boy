@@ -1,0 +1,9 @@
+// 64 different answers converge to the same remaining policy.
+struct State { file_count:u32, label_id:u32 }
+fn problem() -> Problem { return Problem(64u,1u,64u); }
+fn initial(i:u32) -> State { return State(0u,i); }
+fn label(a:u32) -> str { return "a"; }
+fn goal(s:State) -> bool { return s.file_count==64u; }
+fn step(s:State,a:u32) -> Move {
+    return observe(State(s.file_count+1u,0u),1u,show(s.label_id));
+}

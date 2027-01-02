@@ -1,0 +1,65 @@
+Local temporary source kit SHA-256 2b0a137ef984c4b0840e3b9721226faba23bc49f4ab2a0d2ef35da30e1d2815f
+Built Goodboy 0.4.3-dev with no python or python3 on PATH
+practice, report, learning from opposite outcomes passed
+current memory, 26 runs, and mixed-course rejection passed
+split files, quoted paths, no overwrite, unchanged actions, ties, EOF and unknown reply passed
+infeasibility, exhaustion and rule restrictions passed
+corrupt memories, overflows, empty and truncated lessons rejected
+bounded retry recovers a lost refutation
+bounded retry also recovers a valid action sequence
+screens  4 7 12 local
+lessons        method    worst asks    checks    expansions    rule calls
+435                 5             4     18165          3123           144
+no-slides          15             4     15942          2433           144
+fixed-553          15             4     15942          2433           144
+553                21             4     10747          1226           144
+replies  0  1  NNNN
+ask total
+do swap12
+do swap23
+ask total
+do swap34
+ask lamps
+do swap12
+do swap23
+do swap34
+done
+replies  0  1  NYNY
+ask total
+do swap12
+do swap23
+ask total
+do swap34
+ask lamps
+do swap12
+do swap23
+do swap12
+done
+cutter  8 11 6 2
+lessons        method    worst asks    checks    expansions    rule calls
+435                 5    infeasible      1158            53           657
+no-slides          21    infeasible      1010           202          1010
+fixed-553          15    infeasible        45             9            45
+553                21    infeasible      1010           202          1010
+ok  counterfactual action count and both original searches
+ok  parcels
+ok  explicit
+ok  hand
+ok  hiddenA
+ok  hiddenB
+ok  hiddenB-batch
+ok  loops
+ok  append
+ok  deferred
+ok  regions
+ok  batch-only
+20 functions, 2880 observations per build, 18 rejected controls passed
+ok  inferred route charge, exhaustive grid and domain guard
+ok  inferred floor including negative odd sums
+task,action,earlier,slot,code,decision,witness
+catalog=2597 conjectures=973 tested=640 reuse=628 rejected=12 screened=67
+ok  study, reflection, saved plan, generated program, budget and fresh-path checks
+ok  provisional constant, first contradiction and eight necessary switches
+ok  inferred formula, split, stride, counterexample, weighted state and undo
+ok  reopened accounts, new law and resident action
+Offline source-kit tests passed

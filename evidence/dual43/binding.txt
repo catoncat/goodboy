@@ -1,0 +1,9 @@
+controller build_ms 179.426 bytes 91360
+controller first_ms 221.363
+controller 0 median_ms 2.993 warm_ms 4.424 3.229 2.172 3.997 2.875 1.972 2.993
+controller 1 median_ms 2.302 warm_ms 4.714 2.564 2.066 2.26 2.246 2.53 2.302
+controller 2 median_ms 2.318 warm_ms 4.793 2.18 2.423 2.318 3.126 2.127 1.888
+controller 3 median_ms 2.523 warm_ms 4.206 2.523 2.275 3.625 3.629 2.005 2.356
+plan 0 search_and_emit_ms 426.795 release_ms 80.722 first_ms 265.793 bytes 74480
+plan 1 search_and_emit_ms 492.944 release_ms 83.526 first_ms 211.817 bytes 74480
+plan 3 no policy, search_ms 430.319

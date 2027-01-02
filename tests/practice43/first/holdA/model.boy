@@ -1,0 +1,69 @@
+// One tile in a strip has a crack in its glaze. Coats never damage sound
+// tiles. A lamp detects a remaining crack only in its own pigment group.
+struct State { crack:u32 }
+fn width() -> u32 { return u32(parse(arg(0u))); }
+fn changed() -> bool { return arg(3u) == "1"; }
+fn problem() -> Problem {
+    return Problem(width(), width() + 5u, u32(parse(arg(2u))));
+}
+fn initial(i:u32) -> State {
+    if changed() { return State(width()-1u-i); }
+    return State(i);
+}
+fn goal(s:State) -> bool { return s.crack == width(); }
+fn tool(a:u32) -> u32 {
+    if changed() {
+        let size=width()+5u;
+        return (size+2u-a)%size;
+    }
+    return a;
+}
+fn label(a:u32) -> str {
+    let j=tool(a);
+    if j < width() {
+        if changed() { return "S"+show(j); }
+        return "spot-"+show(j);
+    }
+    if changed() { return "Q"+show(j-width()); }
+    return "lamp-"+show(j-width());
+}
+fn active(light:u32) -> u32 {
+    if arg(1u) == "0" {
+        if light==0u { return 170u; }
+        if light==1u { return 204u; }
+        if light==2u { return 240u; }
+        if light==3u { return 105u; }
+        return 57u;
+    }
+    if arg(1u) == "1" {
+        if light==0u { return 170u; }
+        if light==1u { return 204u; }
+        if light==2u { return 0u; }
+        if light==3u { return 51u; }
+        return 153u;
+    }
+    if light==0u { return 13u; }
+    if light==1u { return 146u; }
+    if light==2u { return 102u; }
+    if light==3u { return 137u; }
+    return 225u;
+}
+fn step(s:State, a:u32) -> Move {
+    let j=tool(a);
+    let n=width();
+    if j<n {
+        if s.crack==j { s.crack=n; }
+        let costs="34232432";
+        return act(s,costs[j]-48u);
+    }
+    let k=j-n;
+    let hits=s.crack<n && (active(k) & (1u<<s.crack))!=0u;
+    var price=1u;
+    if k>2u { price=2u; }
+    if changed() {
+        if hits { return observe(s,price,"ash"); }
+        return observe(s,price,"jade");
+    }
+    if hits { return observe(s,price,"glow"); }
+    return observe(s,price,"dark");
+}

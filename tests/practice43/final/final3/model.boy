@@ -1,0 +1,69 @@
+// Four parcels have distinct weights 1..4. Only measurements give feedback.
+// The gravity clutch is safe only when the heavier parcel is on the left.
+struct State { row:u32 }
+
+fn problem() -> Problem {
+    let manifest=arg(0u);
+    let panel=arg(2u);
+    if panel!="0123456789" && panel!="9876543210" { panic("bad controls"); }
+    var n=24u;
+    if manifest=="edge" { n=12u; }
+    else if manifest=="pallet" { n=6u; }
+    else if manifest!="all" { panic("bad manifest"); }
+    return Problem(n,10u,u32(parse(arg(1u))));
+}
+
+fn initial(i:u32) -> State {
+    let manifest=arg(0u);
+    var n=0u;
+    each a in 4u {
+        if manifest=="pallet" && a!=3u { continue; }
+        each b in 4u {
+            if a==b || (manifest=="edge" && a<b) { continue; }
+            each c in 4u {
+                if a==c || b==c { continue; }
+                let d=6u-a-b-c;
+                if i==n { return State(1111u+a*1000u+b*100u+c*10u+d); }
+                n=n+1u;
+            }
+        }
+    }
+    panic("bad starting index");
+    return State(0u);
+}
+
+fn goal(s:State) -> bool { return s.row==1234u; }
+fn label(a:u32) -> str {
+    let k=arg(2u)[a]-48u;
+    if k<3u { return "check-"+show(k+1u); }
+    if k==3u { return "panel"; }
+    if k<7u { return "drop-"+show(k-3u); }
+    return "auto-"+show(k-6u);
+}
+
+fn pair(row:u32, k:u32) -> u32 {
+    var unit=1u;
+    if k==0u { unit=100u; }
+    if k==1u { unit=10u; }
+    let right=(row/unit)%10u;
+    let left=(row/unit/10u)%10u;
+    if left<right { return 0u; }
+    return 9u*unit*(left-right);
+}
+fn sign_at(s:State, k:u32) -> str {
+    if pair(s.row,k)==0u { return "U"; }
+    return "D";
+}
+fn step(s:State,a:u32) -> Move {
+    let k=arg(2u)[a]-48u;
+    if k<3u { return observe(s,1u,sign_at(s,k)); }
+    if k==3u {
+        return observe(s,2u,sign_at(s,0u)+sign_at(s,1u)+sign_at(s,2u));
+    }
+    let diff=pair(s.row,(k-4u)%3u);
+    if k<7u {
+        if diff==0u { return blocked(s); }
+        return act(State(s.row-diff),1u);
+    }
+    return act(State(s.row-diff),3u);
+}

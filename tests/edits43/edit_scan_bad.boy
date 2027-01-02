@@ -1,0 +1,18 @@
+fn writes(xs: [u32]) -> u32 {
+    var count = 0u;
+    var high = 0u;
+    each i in len(xs) {
+        if xs[i] != 0u {
+            count = count + 1u;
+            if high < count { high = count; }
+        } else {
+            count = 0u;
+        }
+        xs[i] = count;
+    }
+    return high;
+}
+fn main() {
+    watch value = writes with edits;
+    print(show(value));
+}

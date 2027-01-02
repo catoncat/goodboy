@@ -10,7 +10,7 @@ typedef struct {
     int available;
 } HProof;
 typedef struct HWatch {
-    int id,undo,n,proofs,hidden,record,logevent,responses;
+    int id,undo,editable,n,proofs,hidden,record,logevent,responses;
     HSlot slot[H_SLOTS];
     HResponse response[H_SLOTS];
     HProof proof[H_SLOTS];

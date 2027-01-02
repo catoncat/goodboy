@@ -1,0 +1,33 @@
+// Six-frame film loop. Arguments: clear|masked, time limit.
+struct State { frame: u32, upright: bool, spot5: bool }
+
+fn problem() -> Problem {
+    return Problem(12u, 3u, u32(parse(arg(1u))));
+}
+
+fn initial(i: u32) -> State {
+    return State(i % 6u, i < 6u, arg(0u) == "clear");
+}
+
+fn goal(s: State) -> bool {
+    return s.frame == 1u;
+}
+
+fn label(a: u32) -> str {
+    if a == 0u { return "jog-right"; }
+    if a == 1u { return "jog-left"; }
+    return "flash";
+}
+
+fn step(s: State, a: u32) -> Move {
+    if a == 2u {
+        if s.frame == 2u || s.frame == 4u || (s.frame == 5u && s.spot5) {
+            return observe(s, 1u, "glint");
+        }
+        return observe(s, 1u, "matte");
+    }
+    if (a == 0u) == s.upright {
+        return act(State((s.frame + 1u) % 6u, s.upright, s.spot5), 1u);
+    }
+    return act(State((s.frame + 5u) % 6u, s.upright, s.spot5), 2u);
+}

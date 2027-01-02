@@ -1,0 +1,6 @@
+// Goodboy plan. Worst observations 0, deadline 10.
+fn main() -> int {
+  print("do depot");
+  print("done");
+  return 0;
+}

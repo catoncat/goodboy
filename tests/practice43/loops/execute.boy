@@ -1,0 +1,57 @@
+// Only calls ordinary model operations. No assumptions about field names,
+// action identifiers, world order or implicit time feedback.
+fn extend(body:str,gap:int,count:int) -> str {
+    if body=="" || gap<0 || count<0 || gap>64 || count>64 ||
+       int(len(body))+(gap+1)*count>64 { return ""; }
+    each j in u32(count) {
+        each k in u32(gap) { body=body+"B"; }
+        body=body+"A";
+    }
+    return body;
+}
+struct Cost { probes:u32, visits:u32, maps:u32 }
+fn validate(p:Problem,word:str,a:u32,b:u32,c:[Cost]) -> bool {
+    let states=new State[p.worlds];
+    let time=new u32[p.worlds];
+    each i in p.worlds { states[i]=initial(i); }
+    c[0u].maps=c[0u].maps+1u;
+    each i in len(word) {
+        var picked=b;
+        if word[i]==65u { picked=a; }
+        c[0u].probes=c[0u].probes+1u;
+        each j in p.worlds {
+            c[0u].visits=c[0u].visits+1u;
+            let move=step(states[j],picked);
+            if !move.enabled || move.reply!="" || move.cost==0u ||
+                move.cost>p.deadline-time[j] { return false; }
+            time[j]=time[j]+move.cost;
+            states[j]=move.state;
+        }
+    }
+    each j in p.worlds { if !goal(states[j]) { return false; } }
+    return true;
+}
+fn result(c:[Cost]) {
+    print("maps "+show(c[0u].maps)+" proposals "+show(c[0u].probes)+" steps "+show(c[0u].visits));
+}
+fn main() -> int {
+    let p=problem();
+    let c=new Cost[1u];
+    each a in p.actions {
+        each b in p.actions {
+            if a==b { continue; }
+            let word=remembered(p.worlds,a,b,arg(3u));
+            if len(word)>0u && len(word)<=p.deadline && validate(p,word,a,b,c) {
+                result(c);
+                print("witness 0");
+                each i in len(word) {
+                    if word[i]==65u { print("do "+label(a)); }
+                    else { print("do "+label(b)); }
+                }
+                print("done"); return 0;
+            }
+        }
+    }
+    result(c);
+    print("abstain"); return 4;
+}

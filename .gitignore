@@ -2,3 +2,13 @@
 __pycache__/
 .DS_Store
 *.gbo
+/dist/
+/evidence/compilerbench-*/
+/evidence/submission/
+/evidence/upgrade/
+*.pt
+/evidence/v3/sanitize.log
+/evidence/v42/sanitize.log
+/evidence/v42/upstream.log
+.env
+.env.*

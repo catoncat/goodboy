@@ -1,0 +1,55 @@
+// Instrument 5. The first 17 readings are the only data. Its output depends on
+// at most four of eight switches. A jam forces the lowest bit on. We can leave
+// it that way or toggle ONE further switch. Preserve the old reading, whatever
+// it was. No new measurements are allowed.
+struct State { mask:u32, unknown:u32, setting:u32 }
+fn digit(b:u32) -> u32 {
+    if b<=57u { return b-48u; }
+    return b-87u;
+}
+fn setting(i:u32) -> u32 {
+    let samples="00aaccf0651fc33639ff549a477551212e";
+    return 16u*digit(samples[2u*i])+digit(samples[2u*i+1u]);
+}
+fn reading(i:u32) -> u32 { return "11221320203001233"[i]-48u; }
+// Each compatible mask leaves one unmeasured table cell in these data.
+// Supply each possible completion as a possible world.
+fn catalog() -> [u32] {
+    let masks=new u32[71u];
+    each m in 256u {
+        var count=0u;
+        each i in 8u { count=count+((m>>i)&1u); }
+        if count!=4u { continue; }
+        let table=new u32[256u];
+        var used=0u;
+        var ok=true;
+        each i in 17u {
+            let k=setting(i)&m;
+            if table[k]==0u { used=used+1u; table[k]=reading(i)+1u; }
+            else if table[k]!=reading(i)+1u { ok=false; break; }
+        }
+        if ok {
+            if used!=15u { panic("expected one unknown cell"); }
+            masks[0u]=masks[0u]+1u;
+            masks[masks[0u]]=m;
+        }
+    }
+    return masks;
+}
+fn problem() -> Problem { return Problem(4u*catalog()[0u],8u,1u); }
+fn initial(i:u32) -> State { return State(catalog()[1u+i/4u],i%4u,50u); }
+fn output(s:State,x:u32) -> u32 {
+    each i in 17u {
+        if (setting(i)&s.mask)==(x&s.mask) { return reading(i); }
+    }
+    return s.unknown;
+}
+fn goal(s:State) -> bool { return (s.setting&1u)==1u && output(s,s.setting)==output(s,50u); }
+fn target(a:u32) -> u32 {
+    if a==0u { return 51u; }
+    return 51u^(1u<<a);
+}
+fn label(a:u32) -> str { return "set "+show(target(a)); }
+fn step(s:State,a:u32) -> Move {
+    return act(State(s.mask,s.unknown,target(a)),1u);
+}

@@ -1,0 +1,23 @@
+fn fee(xs: [u32]) -> u32 {
+    var h = 7u;
+    each i in len(xs) { h = h * 3u + xs[i]; }
+    return h;
+}
+
+fn main() {
+    watch score = fee with edits;
+    undo score;
+    print(show(score));              // 7
+    append score, 4294967295u;
+    append score, 4u;
+    append score, 9u;
+    print(show(score));              // 201
+    replace score, 0u, 2u;
+    print(show(score));              // 228
+    replace score, 1u, score;
+    undo score;
+    print(show(score));              // 297
+    if argc() != 0u { replace score, 2u, 5u; } // past the new end
+    append score, 1u;
+    print(show(score));              // 892
+}

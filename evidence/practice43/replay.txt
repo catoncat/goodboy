@@ -1,0 +1,2 @@
+64 questions, impossible, exhausted, 4096 states and lesson limits passed
+980 tables x 26 searches, all reachable local values and actions matched {'0': 328, '1': 178, '2': 95, '3': 22, '4': 6, '5': 1, '65': 350}

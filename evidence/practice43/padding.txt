@@ -1,0 +1,8 @@
+buttons method cost inspections expansions step_calls
+6 15 536769 372474 51980 3456 control
+6 21 311840 244684 27759 3456 chosen
+7 15 547699 382828 51980 4032 control
+7 21 320358 252626 27759 4032 chosen
+8 15 558629 393182 51980 4608 chosen
+8 21 328876 260568 27759 4608 control
+All 24 outcomes identical, including the text of all 18 policies.

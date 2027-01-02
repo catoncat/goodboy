@@ -1,0 +1,15 @@
+fn total(xs: [u32]) -> u32 {
+    var t = 0u;
+    each i in len(xs) { t = t + xs[i]; }
+    return t;
+}
+
+fn main() {
+    watch h = total with edits;
+    append h, 7u;
+    replace h, 0u, 9u;
+    print(show(h));
+}
+
+// A declaration found after the loop still takes precedence over builtin len.
+fn len(xs: [u32]) -> u32 { print("called"); return 0u; }

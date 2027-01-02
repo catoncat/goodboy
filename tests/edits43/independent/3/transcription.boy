@@ -1,0 +1,41 @@
+// A blank side (0) is skipped. A readable page (80+) ends a manual run.
+fn longest_manual(pages: [u32]) -> u32 {
+    var count = 0u;
+    var longest = 0u;
+    each i in len(pages) {
+        if pages[i] >= 80u {
+            count = 0u;
+        } else if pages[i] != 0u {
+            count = count + 1u;
+            if count > longest {
+                longest = count;
+            }
+        }
+    }
+    return longest;
+}
+
+fn main() {
+    watch peak = longest_manual with edits;
+    print(show(peak));
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let input = scanner(line);
+        let op = input.next_symbol();
+        if op == 43u { // + score
+            if input.next_token() != 256u { break; }
+            append peak, input.token_value();
+        } else if op == 61u { // = index score
+            if input.next_token() != 256u { break; }
+            let index = input.token_value();
+            if input.next_token() != 256u { break; }
+            replace peak, index, input.token_value();
+        } else if op == 45u { // -
+            undo peak;
+        } else {
+            break;
+        }
+        print(show(peak));
+    }
+}

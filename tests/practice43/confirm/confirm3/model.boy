@@ -1,0 +1,78 @@
+// A festival equipment close-out. CLI: handling ticks, deadline, base|reverse.
+struct State {
+    deposits: u32,
+    taken: u32,
+    place: u32,
+    available: u32
+}
+
+fn problem() -> Problem {
+    return Problem(10u,9u,u32(parse(arg(1u))));
+}
+
+fn initial(i:u32) -> State {
+    each a in 5u {
+        var b=a+1u;
+        while b<5u {
+            if i==0u { return State((1u<<a)|(1u<<b),0u,5u,3u); }
+            i=i-1u;
+            b=b+1u;
+        }
+    }
+    panic("bad pair"); return State(0u,0u,0u,0u);
+}
+
+fn goal(s:State) -> bool {
+    return s.place==6u && (s.taken & s.deposits)==s.deposits;
+}
+
+fn role(a:u32) -> u32 {
+    if arg(2u)=="reverse" { return 8u-a; }
+    return a;
+}
+
+fn label(a:u32) -> str {
+    let k=role(a);
+    if k<5u { return chr(65u+k); }
+    if k==5u { return "close"; }
+    if k==6u { return "floor"; }
+    if k==7u { return "series"; }
+    return "read";
+}
+
+fn x(place:u32) -> u32 { return "120130"[place]-48u; }
+fn y(place:u32) -> u32 { return "012330"[place]-48u; }
+fn dist(a:u32,b:u32) -> u32 {
+    if a>b { return a-b; }
+    return b-a;
+}
+fn walk(a:u32,b:u32) -> u32 {
+    return dist(x(a),x(b))+dist(y(a),y(b));
+}
+
+fn item(s:State,room:u32) -> u32 { return (s.deposits>>room)&1u; }
+fn step(s:State,a:u32) -> Move {
+    if s.place==6u { return blocked(s); }
+    let k=role(a);
+    if k<5u {
+        let bit=1u<<k;
+        if (s.taken&bit)!=0u { return blocked(s); }
+        let cost=walk(s.place,k)+u32(parse(arg(0u)));
+        s.taken=s.taken|bit;
+        s.place=k;
+        s.available=4u;
+        return act(s,cost);
+    }
+    if k==5u {
+        if s.place==5u { return blocked(s); }
+        let cost=walk(s.place,5u);
+        s.place=6u;
+        return act(s,cost);
+    }
+    let flag=1u<<(k-6u);
+    if (s.available&flag)==0u { return blocked(s); }
+    s.available=s.available-flag;
+    if k==6u { return observe(s,1u,show(item(s,0u)+item(s,1u))); }
+    if k==7u { return observe(s,1u,show(2u+item(s,3u)+2u*item(s,4u))); }
+    return observe(s,1u,show(item(s,s.place)+item(s,(s.place+1u)%5u)));
+}

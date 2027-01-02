@@ -1,0 +1,61 @@
+// Lost return cart on a 5 x 5 warehouse floor.
+// One public argument: DD, permutation of NESWR, dock A..Y, 25 cells (. X o).
+struct State { position:u32 }
+
+fn problem() -> Problem {
+    let task=arg(0u);
+    if len(task)!=33u { panic("bad task length"); }
+    let dock=task[7u]-65u;
+    if dock>=25u || task[8u+dock]==88u { panic("bad dock"); }
+    var count=0u;
+    each i in 25u {
+        let tile=task[8u+i];
+        if tile==111u { count=count+1u; }
+        else if tile!=46u && tile!=88u { panic("bad floor"); }
+    }
+    return Problem(count,5u,u32(parse(slice(task,0u,2u))));
+}
+fn initial(i:u32) -> State {
+    let task=arg(0u);
+    var k=0u;
+    each j in 25u {
+        if task[8u+j]==111u {
+            if k==i { return State(j); }
+            k=k+1u;
+        }
+    }
+    panic("missing start");
+    return State(0u);
+}
+fn goal(s:State) -> bool { return s.position+65u==arg(0u)[7u]; }
+fn command(a:u32) -> u32 { return arg(0u)[2u+a]; }
+fn label(a:u32) -> str {
+    let op=command(a);
+    if op==78u { return "north"; }
+    if op==69u { return "east"; }
+    if op==83u { return "south"; }
+    if op==87u { return "west"; }
+    if op!=82u { panic("bad command"); }
+    return "range";
+}
+fn roll(p:u32, op:u32) -> u32 {
+    var q=p;
+    if op==78u && p>=5u { q=p-5u; }
+    if op==69u && p%5u!=4u { q=p+1u; }
+    if op==83u && p<20u { q=p+5u; }
+    if op==87u && p%5u!=0u { q=p-1u; }
+    if arg(0u)[8u+q]==88u { return p; }
+    return q;
+}
+fn step(s:State, a:u32) -> Move {
+    let op=command(a);
+    if op==82u {
+        var walls=0u;
+        let directions="NESW";
+        each i in 4u {
+            if roll(s.position,directions[i])==s.position { walls=walls+1u; }
+        }
+        return observe(s,1u,show(walls));
+    }
+    return act(State(roll(s.position,op)),1u);
+}

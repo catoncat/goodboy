@@ -1,0 +1,36 @@
+// One trainee chooses an operator and an inspector from distinct earlier classes.
+fn choices(classes: [u32]) -> u32 {
+    return sum c in classes {
+        c * ((sum a in before c { a }) * (sum b in before c { b + 1u })
+             - (sum d in before c { d * (d + 1u) }))
+    };
+}
+
+// + size     open a class
+// = i size   correct class i, numbered from zero
+// -          remove the last class
+fn main() -> int {
+    watch total = choices with edits;
+    print(show(total));
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let op = s.next_symbol();
+        if op == 43u {
+            if s.next_token() != 256u { return 2; }
+            append total, s.token_value();
+        } else if op == 61u {
+            if s.next_token() != 256u { return 2; }
+            let pos = s.token_value();
+            if s.next_token() != 256u { return 2; }
+            replace total, pos, s.token_value();
+        } else if op == 45u {
+            undo total;
+        } else {
+            return 2;
+        }
+        print(show(total));
+    }
+    return 0;
+}

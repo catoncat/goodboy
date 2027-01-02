@@ -1,0 +1,22 @@
+fn digits(xs: [u32]) -> u32 {
+    var t = 0u;
+    each i in len(xs) { t = t * 010u + xs[i]; }
+    return t;
+}
+
+fn main() {
+    watch h = digits with edits;
+    undo h;
+    print(show(h));
+    each i in 10u { append h, late(9u - i); }
+    print(show(h));
+    replace h, 4u, 0u;
+    print(show(h));
+    undo h;
+    print(show(h));
+    append h, 7u;
+    print(show(h));
+}
+
+// Keep this allocating function after main to force a second emission of main.
+fn late(x: u32) -> u32 { return u32(parse(show(x))); }

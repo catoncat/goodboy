@@ -1,0 +1,32 @@
+// Each sample gives a kick and changes the spring coefficient.
+// Move using the just-updated speed. Only the final reading is quadratic.
+fn energy(samples: [u32]) -> u32 {
+    var offset = 3u;
+    var speed = 0u;
+    each i in len(samples) {
+        let kick = samples[i];
+        speed = speed + kick - offset * (kick & 7u);
+        offset = offset + speed;
+    }
+    return offset * offset + speed * speed;
+}
+
+fn main() {
+    watch meter = energy with edits;
+    print(show(meter));
+    undo meter;
+    append meter, 2u;
+    print(show(meter));
+    append meter, 5u;
+    append meter, 4294967295u;
+    print(show(meter));
+    replace meter, 1u, 6u;
+    print(show(meter));
+    undo meter;
+    print(show(meter));
+    replace meter, 0u, 2147483649u;
+    print(show(meter));
+    undo meter;
+    undo meter;
+    print(show(meter));
+}

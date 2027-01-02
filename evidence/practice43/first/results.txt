@@ -1,0 +1,60 @@
+pressure 45 no guarantee 8
+         20 139728 2156594 3795 3139589 w/d/l 0 0 45 unknown 0
+          0 71934 789930 3595 1608550 w/d/l 0 45 0 unknown 0
+          5 80976 792604 3595 1805598 w/d/l 10 2 33 unknown 0
+         10 99541 792795 3547 2358092 w/d/l 24 1 20 unknown 0
+         15 27431 372529 3566 585042 w/d/l 43 0 2 unknown 0
+    best=15 27431 372529 3566 585042 w/d/l 43 0 2 unknown 0
+   shuffled 99541 792795 3547 2358092 w/d/l 24 1 20 unknown 0
+    learned 74627 765739 3595 1665626 w/d/l 30 3 12 unknown 0
+chosen {3: 27, 10: 18}
+silent 16 no guarantee 8
+         20 18289 314694 2263 369308 w/d/l 0 0 16 unknown 0
+          0 11780 45953 2149 223060 w/d/l 0 16 0 unknown 0
+          5 11780 45953 2149 223060 w/d/l 0 16 0 unknown 0
+         10 25488 45953 2149 526980 w/d/l 0 4 12 unknown 0
+         15 5736 28715 2421 65755 w/d/l 12 0 4 unknown 0
+    best=15 5736 28715 2421 65755 w/d/l 12 0 4 unknown 0
+   shuffled 6743 29350 2382 85207 w/d/l 9 1 6 unknown 0
+    learned 25488 45953 2149 526980 w/d/l 0 4 12 unknown 0
+chosen {10: 16}
+fair 36 no guarantee 9
+         20 3080 77346 11504 122512 w/d/l 0 0 36 unknown 0
+          0 1960 28407 10111 82932 w/d/l 0 36 0 unknown 0
+          5 1778 28947 9797 82163 w/d/l 12 15 9 unknown 0
+         10 1674 33900 9304 100948 w/d/l 10 1 25 unknown 0
+         15 2635 29278 10686 63289 w/d/l 3 1 32 unknown 0
+    best=10 1674 33900 9304 100948 w/d/l 10 1 25 unknown 0
+   shuffled 1674 33900 9304 100948 w/d/l 10 1 25 unknown 0
+    learned 1972 28294 10168 80614 w/d/l 0 30 6 unknown 0
+chosen {3: 30, 15: 6}
+holdA 26 no guarantee 6
+         20 18091 643101 2408 897432 w/d/l 0 0 26 unknown 0
+          0 11248 192237 2404 520079 w/d/l 0 26 0 unknown 0
+          5 11987 232658 2404 588775 w/d/l 5 0 21 unknown 0
+         10 13017 273974 2404 713371 w/d/l 7 0 19 unknown 0
+         15 7818 184019 2404 364128 w/d/l 26 0 0 unknown 0
+    best=15 7818 184019 2404 364128 w/d/l 26 0 0 unknown 0
+   shuffled 11097 229032 2404 555941 w/d/l 10 0 16 unknown 0
+    learned 13017 273974 2404 713371 w/d/l 7 0 19 unknown 0
+chosen {10: 26}
+holdB 20 no guarantee 4
+         20 53423 1259475 56253 2114367 w/d/l 0 1 19 unknown 0
+          0 11525 240361 46775 424961 w/d/l 0 20 0 unknown 0
+          5 4845 149869 40487 267534 w/d/l 15 4 1 unknown 0
+         10 5035 162208 39597 311150 w/d/l 15 1 4 unknown 0
+         15 6399 153314 41650 267712 w/d/l 12 1 7 unknown 0
+     best=9 4268 151144 40681 270059 w/d/l 15 3 2 unknown 0
+   shuffled 5798 157115 40701 290225 w/d/l 14 0 6 unknown 0
+    learned 5035 162208 39597 311150 w/d/l 15 1 4 unknown 0
+chosen {10: 20}
+all 143 no guarantee 35
+         20 232611 4451210 76223 6643208 w/d/l 0 1 142 unknown 0
+          0 108447 1296888 65034 2859582 w/d/l 0 143 0 unknown 0
+          5 111366 1250031 58432 2967130 w/d/l 42 37 64 unknown 0
+         10 144755 1308830 57001 4010541 w/d/l 56 7 80 unknown 0
+         15 50019 767855 60727 1345926 w/d/l 96 2 45 unknown 0
+    best=15 50019 767855 60727 1345926 w/d/l 96 2 45 unknown 0
+   shuffled 124853 1242192 58338 3390413 w/d/l 67 3 73 unknown 0
+    learned 120139 1276168 57913 3297741 w/d/l 52 38 53 unknown 0
+chosen {3: 57, 10: 80, 15: 6}

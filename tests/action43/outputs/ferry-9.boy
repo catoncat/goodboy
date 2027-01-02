@@ -1,0 +1,17 @@
+// Goodboy plan. Worst observations 1, deadline 9.
+fn main() -> int {
+  print("ask tide");
+  let answer = read_line();
+  if eof() { return 2; }
+  if answer == "rising" {
+    print("do east");
+    print("done");
+    return 0;
+  }
+  if answer == "falling" {
+    print("do west");
+    print("done");
+    return 0;
+  }
+  return 2;
+}

@@ -1,0 +1,107 @@
+fn learned0(worlds:u32) -> str {
+    let delta=int(worlds)-6;
+    if delta%2!=0 { return ""; }
+    let t=delta/2;
+    var body="A";
+    body=extend(body,(2 + 1 * t),(1 + 1 * t));
+    body=extend(body,1,(2 + 1 * t));
+    return body;
+}
+fn learned1(worlds:u32) -> str {
+    let delta=int(worlds)-8;
+    if delta%2!=0 { return ""; }
+    let t=delta/2;
+    var body="A";
+    body=extend(body,2,1);
+    body=extend(body,1,(2 + 1 * t));
+    body=extend(body,(2 + 1 * t),1);
+    body=extend(body,(3 + 1 * t),(1 + 1 * t));
+    return body;
+}
+fn remembered(worlds:u32, first:u32, second:u32, mode:str) -> str {
+    if mode=="copy" { return learned0(8u); }
+    if mode=="first" { return learned0(worlds); }
+    if first>second { return learned0(worlds); }
+    return learned1(worlds);
+}
+maps 12 proposals 140 steps 2090
+witness 0
+do pawl
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do pawl
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do pawl
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do pawl
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do pawl
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do pawl
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+done
+case stock BFSexpanded BFSarcs BFSpoints reverseArcs learnedArcs learnedSteps copy first repaired hand
+normal 5 ok 220 440 1950 262 62 530 miss exact exact equal
+normal 6 ok 783 1566 7942 672 84 898 miss exact exact equal
+normal 7 unknown 2663 5326 30576 1484 110 1410 miss exact exact equal
+normal 8 unknown 8806 17612 113356 2914 140 2090 miss exact exact equal
+swap 6 ok 773 1546 7870 672 35 420 miss tie_error exact equal
+swap 7 unknown 2640 5280 30392 1484 48 672 miss tie_error exact equal
+swap 8 unknown 8756 17512 112914 2914 63 1008 miss tie_error exact equal
+8 faces / all 24 action permutations, renamed labels, reversed worlds: exact
+n=8 normal 62 abstain 0 0
+n=8 fault 63 abstain 140 2090
+n=8 shift 64 abstain 140 2090
+4 faces / 8 ticks: abstain, stock solver recovers 2-question plan
+counterexample: normal 7, deadline 49, valid 0-question witness is noncanonical
+All checks passed

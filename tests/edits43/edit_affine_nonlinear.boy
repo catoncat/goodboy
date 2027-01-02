@@ -1,0 +1,14 @@
+// Squaring agrees with the identity at both 0 and 1. It is not affine.
+fn squared(xs: [u32]) -> u32 {
+    var v = 2u;
+    each i in len(xs) {
+        v = v * v + xs[i];
+    }
+    return v;
+}
+
+fn main() {
+    watch score = squared with edits;
+    append score, 0u;
+    print(show(score)); // batch gives 4, an unsound basis shortcut would give 2
+}

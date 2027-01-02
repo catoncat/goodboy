@@ -1,0 +1,81 @@
+// A two-roll web cutter follows a fixed queue of five work tickets.
+// The machine uses the ticket length, but never reports it while cutting.
+struct State {
+    pending:u32,
+    left:u32,
+    right:u32,
+    onRight:bool,
+    change:u32
+}
+
+fn problem() -> Problem {
+    if argc()!=4u { panic("expected left right deadline change"); }
+    each i in 4u {
+        let v=parse(arg(i));
+        if v<0 || v>64 { panic("invalid machine setting"); }
+    }
+    return Problem(30u,5u,u32(parse(arg(2u))));
+}
+
+fn initial(i:u32) -> State {
+    // The low digit is the next ticket. Choose the long piece's position,
+    // then two of the four remaining positions for the medium pieces.
+    var n=0u;
+    each big in 5u {
+        each high in 5u {
+            each low in high {
+                if high==big || low==big { continue; }
+                if n==i {
+                    var queue=0u;
+                    var place=1u;
+                    each j in 5u {
+                        var size=2u;
+                        if j==big { size=5u; }
+                        if j==low || j==high { size=3u; }
+                        queue=queue+size*place;
+                        place=place*10u;
+                    }
+                    return State(queue,u32(parse(arg(0u))),u32(parse(arg(1u))),false,u32(parse(arg(3u))));
+                }
+                n=n+1u;
+            }
+        }
+    }
+    panic("no such queue");
+    return State(0u,0u,0u,false,0u);
+}
+fn goal(s:State) -> bool { return s.pending==0u; }
+fn label(a:u32) -> str {
+    if a==0u { return "ticket"; }
+    if a==1u { return "pair-total"; }
+    if a==2u { return "gauge"; }
+    if a==3u { return "left"; }
+    return "right";
+}
+
+fn step(s:State,a:u32) -> Move {
+    if s.pending==0u { return blocked(s); }
+    let piece=s.pending%10u;
+    if a==0u { return observe(s,1u,show(piece)); }
+    if a==1u {
+        if s.pending<10u { return blocked(s); }
+        return observe(s,2u,show(piece+(s.pending/10u)%10u));
+    }
+    if a==2u {
+        if s.onRight { return observe(s,1u,show(s.right)); }
+        return observe(s,1u,show(s.left));
+    }
+    let nextRight=a==4u;
+    if nextRight {
+        if s.right<piece { return blocked(s); }
+        s.right=s.right-piece;
+    } else {
+        if s.left<piece { return blocked(s); }
+        s.left=s.left-piece;
+    }
+    var ticks=1u;
+    if nextRight!=s.onRight { ticks=ticks+s.change; }
+    s.onRight=nextRight;
+    s.pending=s.pending/10u;
+    return act(s,ticks);
+}

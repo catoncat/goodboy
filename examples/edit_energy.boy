@@ -1,0 +1,19 @@
+// For each reading, add the square of all previous readings' sum.
+// The two sums range independently. The same position can contribute twice.
+fn energy(xs: [u32]) -> u32 {
+    return sum end in xs {
+        (sum a in before end { a }) * (sum b in before end { b })
+    };
+}
+
+fn main() {
+    watch score = energy with edits;
+    append score, 2u;
+    append score, 3u;
+    append score, 4u;
+    print(show(score));
+    replace score, 1u, 7u;
+    print(show(score));
+    undo score;
+    print(show(score));
+}

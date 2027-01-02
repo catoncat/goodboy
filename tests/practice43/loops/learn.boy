@@ -1,0 +1,80 @@
+// Infer a two-role straight-line program from two observed *successful* traces.
+// Its grammar is a sequence of blocks A (B^gap A)^count ... . The number of
+// blocks and both arguments of every block come from the input programs.
+struct Runs { worlds:u32, earlier:bool, k:u32, gap:[u32], count:[u32] }
+fn read_trace() -> Runs {
+    let worlds=u32(parse(read_line()));
+    let length=u32(parse(read_line()));
+    if length<2u || length>64u { panic("bad registry length"); }
+    let names=new str[length];
+    each i in length { names[i]=read_line(); }
+    var r=Runs(worlds,false,0u,new u32[64u],new u32[64u]);
+    let first=read_line();
+    if len(first)<4u || slice(first,0u,3u)!="do " { panic("expected silent trace"); }
+    var other="";
+    var gap=0u;
+    each i in 64u {
+        let line=read_line();
+        if line=="done" {
+            if gap!=0u || r.k==0u || other=="" { panic("shape unsupported"); }
+            var a=length; var b=length;
+            each j in length {
+                if names[j]==first { a=j; }
+                if names[j]==other { b=j; }
+            }
+            if a>=length || b>=length { panic("unknown action"); }
+            r.earlier=a<b;
+            return r;
+        }
+        if len(line)<4u || slice(line,0u,3u)!="do " { panic("invalid trace"); }
+        if line!=first {
+            if other=="" { other=line; }
+            if line!=other { panic("more than two roles"); }
+            gap=gap+1u;
+        } else {
+            if r.k==0u || r.gap[r.k-1u]!=gap {
+                r.gap[r.k]=gap; r.k=r.k+1u;
+            }
+            r.count[r.k-1u]=r.count[r.k-1u]+1u;
+            gap=0u;
+        }
+    }
+    panic("unterminated trace"); return r;
+}
+fn linear(x:u32,y:u32) -> str {
+    if x==y { return show(x); }
+    return "("+show(x)+" + "+show(int(y)-int(x))+" * t)";
+}
+fn fit(id:u32, a:Runs, b:Runs) {
+    let x=int(a.worlds); let y=int(b.worlds);
+    if x<1 || x>=y || y>64 || a.earlier!=b.earlier || a.k!=b.k {
+        panic("incompatible traces");
+    }
+    print("fn learned"+show(id)+"(worlds:u32) -> str {");
+    print("    let delta=int(worlds)-"+show(x)+";");
+    print("    if delta%"+show(y-x)+"!=0 { return \"\"; }");
+    print("    let t=delta/"+show(y-x)+";");
+    print("    var body=\"A\";");
+    each j in a.k {
+        let gap=linear(a.gap[j],b.gap[j]);
+        let count=linear(a.count[j],b.count[j]);
+        print("    body=extend(body,"+gap+","+count+");");
+    }
+    print("    return body;");
+    print("}");
+}
+fn main() {
+    let a=read_trace(); let b=read_trace();
+    fit(0u,a,b);
+    let c=read_trace(); let d=read_trace();
+    if c.earlier==a.earlier { panic("expected a different role order"); }
+    fit(1u,c,d);
+    print("fn remembered(worlds:u32, first:u32, second:u32, mode:str) -> str {");
+    print("    if mode==\"copy\" { return learned0("+show(b.worlds)+"u); }");
+    print("    if mode==\"first\" { return learned0(worlds); }");
+    var cmp=">";
+    if a.earlier { cmp="<"; }
+    print("    if first"+cmp+"second { return learned0(worlds); }");
+    print("    return learned1(worlds);");
+    print("}");
+}

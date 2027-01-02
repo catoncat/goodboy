@@ -1,0 +1,41 @@
+// Adding permanently blocked actions after the original actions cannot change
+// the legal policies or the tie break. With v93 it changes only feature 1.
+// Search the feature vector for a witness. Compare the two methods on the
+// *original* model, never sending an out-of-range action to the author's step.
+fn ap_outcome(n:int) -> str {
+    if n==65 { return "infeasible"; }
+    if n==66 { return "unknown"; }
+    return "worst-asks="+show(n);
+}
+fn ap_probe_original(method:u32) -> int {
+    let raw=ap_measure(method,false,93u);
+    let verdict=raw/10000002;
+    var cost="unresolved";
+    if verdict!=66 { cost=show(raw%10000002); }
+    print("original task   method="+show(method)+"   "+ap_outcome(verdict)+"   estimated-work="+cost);
+    return verdict;
+}
+fn main() -> int {
+    let card=read_line();
+    if eof() || len(card)!=30u || slice(card,0u,2u)!="93" { panic("expected version 93 memory"); }
+    let c=ap_new(problem());
+    let x=ap_info(c,ap_initial(c));
+    let first=ap_choose(x,card);
+    let n=c.p.actions;
+    print("actions="+show(n)+"   selected="+show(first));
+    each i in 64u-n {
+        x[1u]=n+i+1u;
+        let other=ap_choose(x,card);
+        if other!=first {
+            print("first switch after "+show(i+1u)+" disabled actions   alternative="+show(other));
+            let a=ap_probe_original(first);
+            let b=ap_probe_original(other);
+            if a==66 || b==66 { return 4; }
+            if a!=b { panic("incompatible search results"); }
+            return 0;
+        }
+    }
+    if n==64u { print("no room for an additional action"); }
+    else { print("no switch through 64 declared actions"); }
+    return 0;
+}

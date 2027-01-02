@@ -1,0 +1,13 @@
+// Charge one selected search at a time. The fixture contains no case IDs.
+// Read the same validated cards that controller/plan bind at build time.
+fn main() {
+    each i in 4u {
+        let card=read_line();
+        if eof() || len(card)!=30u || slice(card,0u,2u)!="93" { panic("expected a current memory"); }
+        let c=ap_new(problem());
+        let root=ap_initial(c);
+        let k=ap_select(c,root,card);
+        let v=ap_measure(k,true,93u);
+        if v/10000002==66 { panic("example exceeded capacity"); }
+    }
+}

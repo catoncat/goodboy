@@ -1,0 +1,48 @@
+// The shift has 12 ticks left. Reserve one tick of maintenance for
+// each jam in the longest continuous run. Arguments correct missed jams.
+fn longest(log: [u32]) -> u32 {
+    var streak = 0u;
+    var peak = 0u;
+    each i in len(log) {
+        if log[i] != 0u { streak = streak + 1u; }
+        else { streak = 0u; }
+        if streak > peak { peak = streak; }
+    }
+    return peak;
+}
+
+struct State { wide: bool, printed: bool }
+fn problem() -> Problem {
+    watch reserve = longest with edits;
+    let feed = "110101";
+    each i in len(feed) { append reserve, feed[i] - 48u; }
+    each i in argc() {
+        let pos = parse(arg(i));
+        if pos < 0 || pos >= int(len(feed)) { panic("invalid correction"); }
+        replace reserve, u32(pos), 1u;
+    }
+    return Problem(2u, 4u, 12u - reserve);
+}
+
+fn initial(i: u32) -> State { return State(i == 1u, false); }
+fn goal(s: State) -> bool { return s.printed; }
+
+fn label(a: u32) -> str {
+    if a == 0u { return "read-roll"; }
+    if a == 1u { return "wide-press"; }
+    if a == 2u { return "narrow-press"; }
+    return "universal-press";
+}
+
+// The roll is hidden. A press with the wrong width cannot print the job.
+fn step(s: State, a: u32) -> Move {
+    if a == 0u {
+        if s.wide { return observe(s, 1u, "wide"); }
+        return observe(s, 1u, "narrow");
+    }
+    let done = State(s.wide, true);
+    if a == 1u && s.wide { return act(done, 7u); }
+    if a == 2u && !s.wide { return act(done, 6u); }
+    if a == 3u { return act(done, 10u); }
+    return blocked(s);
+}

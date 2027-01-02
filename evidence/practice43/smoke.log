@@ -1,0 +1,7 @@
+practice, report, learning from opposite outcomes passed
+current memory, 26 runs, and mixed-course rejection passed
+split files, quoted paths, no overwrite, unchanged actions, ties, EOF and unknown reply passed
+infeasibility, exhaustion and rule restrictions passed
+corrupt memories, overflows, empty and truncated lessons rejected
+bounded retry recovers a lost refutation
+bounded retry also recovers a valid action sequence

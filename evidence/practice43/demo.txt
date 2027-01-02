@@ -1,0 +1,34 @@
+screens  4 7 12 local
+lessons        method    worst asks    checks    expansions    rule calls
+435                 5             4     18165          3123           144
+no-slides          15             4     15942          2433           144
+fixed-553          15             4     15942          2433           144
+553                21             4     10747          1226           144
+replies  0  1  NNNN
+ask total
+do swap12
+do swap23
+ask total
+do swap34
+ask lamps
+do swap12
+do swap23
+do swap34
+done
+replies  0  1  NYNY
+ask total
+do swap12
+do swap23
+ask total
+do swap34
+ask lamps
+do swap12
+do swap23
+do swap12
+done
+cutter  8 11 6 2
+lessons        method    worst asks    checks    expansions    rule calls
+435                 5    infeasible      1158            53           657
+no-slides          21    infeasible      1010           202          1010
+fixed-553          15    infeasible        45             9            45
+553                21    infeasible      1010           202          1010

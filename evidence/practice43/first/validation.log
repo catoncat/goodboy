@@ -1,0 +1,7 @@
+family cases feasible impossible plan_runs controller_runs rejected_inputs
+holdA 26 20 6 138 138 4
+holdB 20 16 4 160 160 4
+pressure 45 37 8 235 235 4
+fair 36 27 9 729 729 4
+silent 16 8 8 96 96 0
+total 143 108 35 1358 1358 16

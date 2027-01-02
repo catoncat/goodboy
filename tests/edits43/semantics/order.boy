@@ -1,0 +1,25 @@
+fn total(xs: [u32]) -> u32 {
+    var t = 0u;
+    each i in len(xs) { t = t + xs[i]; }
+    return t;
+}
+
+fn mark(log: [u32], digit: u32, base: u32) -> u32 {
+    log[0u] = log[0u] * 10u + digit;
+    return base + log[0u];
+}
+
+fn replace(x: u32) { print(show(x)); }
+
+fn main() {
+    watch h = total with edits;
+    each i in 3u { append h, i + 1u; }
+    let edits = h;
+    let log = new u32[1u];
+    replace h, mark(log, 1u, 0u), mark(log, 2u, h);
+    replace(edits);
+    replace(log[0u]);
+    replace(h);
+    undo h;
+    replace(h);
+}

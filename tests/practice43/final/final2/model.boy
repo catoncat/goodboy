@@ -1,0 +1,59 @@
+// Remote routing of four exhibition displays. CLI: lamps, preview, limit, ordering.
+struct State { screens: str }
+
+fn problem() -> Problem { return Problem(24u,6u,u32(parse(arg(2u)))); }
+
+fn initial(i:u32) -> State {
+    each a in 4u {
+        each b in 4u {
+            if b==a { continue; }
+            each c in 4u {
+                if c==a || c==b { continue; }
+                if i==0u {
+                    let d=6u-a-b-c;
+                    return State(chr(65u+a)+chr(65u+b)+chr(65u+c)+chr(65u+d));
+                }
+                i=i-1u;
+            }
+        }
+    }
+    panic("invalid routing"); return State("");
+}
+
+fn goal(s:State) -> bool { return s.screens=="ABCD"; }
+fn physical(a:u32) -> u32 {
+    if arg(3u)=="mirror" { return 5u-a; }
+    return a;
+}
+fn label(a:u32) -> str {
+    let k=physical(a);
+    if k==0u { return "swap12"; }
+    if k==1u { return "swap23"; }
+    if k==2u { return "swap34"; }
+    if k==3u { return "total"; }
+    if k==4u { return "lamps"; }
+    return "preview";
+}
+
+fn step(s:State,a:u32) -> Move {
+    let k=physical(a);
+    let text=s.screens;
+    if k<3u {
+        let left=slice(text,0u,k);
+        let right=slice(text,k+2u,4u);
+        return act(State(left+chr(text[k+1u])+chr(text[k])+right),1u);
+    }
+    if k==5u {
+        return observe(s,u32(parse(arg(1u))),slice(text,0u,2u));
+    }
+    var total=0u;
+    var lamps="";
+    each i in 4u {
+        if text[i]==65u+i {
+            total=total+1u;
+            lamps=lamps+"Y";
+        } else { lamps=lamps+"N"; }
+    }
+    if k==3u { return observe(s,1u,show(total)); }
+    return observe(s,u32(parse(arg(0u))),lamps);
+}

@@ -1,0 +1,57 @@
+// Daily settlement for a depot with reusable produce crates.
+fn invoice(days: [u32]) -> u32 {
+    var clean = 5u;
+    var dirty = 2u;
+    var away = 3u;
+    var ageSum = 0u;
+    var cents = 0u;
+    each i in len(days) {
+        let x = days[i];
+        let recall = x & 1u;
+        let wash = (x / 2u) % 2u;
+        let truck = (x / 4u) % 2u;
+        let zone = (x / 8u) % 4u;
+        let bought = x / 32u;
+
+        let arrived = away * recall;
+        away = away - arrived;
+        dirty = dirty + arrived;
+        let washed = dirty * wash;
+        dirty = dirty - washed;
+        clean = clean + washed + bought;
+        let shipped = clean * truck;
+        clean = clean - shipped;
+        away = away + shipped;
+
+        // Old trips continue only on days without a recall.
+        ageSum = ageSum * (1u - recall) + away;
+        cents = cents + washed * 2u + shipped * (3u + zone)
+                      + (i + 1u) * truck + dirty * 2u + ageSum;
+    }
+    return cents;
+}
+
+fn main() {
+    watch bill = invoice with edits;
+    print(show(bill));
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let input = scanner(line);
+        let op = input.next_symbol();
+        if op == 65u { // A x
+            if input.next_token() != 256u { return; }
+            append bill, input.token_value();
+        } else if op == 82u { // R i x
+            if input.next_token() != 256u { return; }
+            let index = input.token_value();
+            if input.next_token() != 256u { return; }
+            replace bill, index, input.token_value();
+        } else if op == 85u { // U
+            undo bill;
+        } else {
+            return;
+        }
+        print(show(bill));
+    }
+}

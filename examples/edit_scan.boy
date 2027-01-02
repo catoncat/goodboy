@@ -1,0 +1,32 @@
+// Longest consecutive span of readings in the accepted range.
+fn longest(readings: [u32]) -> u32 {
+    var run = 0u;
+    var best = 0u;
+    each i in len(readings) {
+        let x = readings[i];
+        if x >= 10u && x < 90u {
+            run = run + 1u;
+            if run > best { best = run; }
+        } else {
+            run = 0u;
+        }
+    }
+    return best;
+}
+fn main() {
+    watch score = longest with edits;
+    undo score;
+    print(show(score));       // 0
+    append score, 10u;
+    append score, 18u;
+    append score, 90u;
+    append score, 32u;
+    append score, 45u;
+    print(show(score));       // 2
+    replace score, 2u, 89u;
+    print(show(score));       // 5
+    replace score, 1u, 9u;
+    print(show(score));       // 3
+    undo score;
+    print(show(score));       // 2
+}

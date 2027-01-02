@@ -1,0 +1,17 @@
+fn cost(a: u32, b: u32) -> u32 { return a / b; }
+
+fn fee(xs: [u32]) -> u32 {
+    var t = 0u;
+    each i in len(xs) {
+        each j in i { t = t + cost(xs[j] % 2u, xs[i] % 2u); }
+    }
+    return t;
+}
+
+fn main() {
+    watch h = fee with edits;
+    each i in 3u { append h, 1u; }
+    print(show(h));
+    replace h, 1u, 0u;
+    print("missed");
+}

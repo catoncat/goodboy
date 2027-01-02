@@ -1,0 +1,8 @@
+25 cases, 6 impossible, 19 feasible
+minimum worst readings {0: 6, 1: 3, 2: 4, 3: 2, 4: 4}
+controller histories 282 plan histories 282 EOF or unknown replies rejected 52
+All observed actions, local ties, answers, deadlines and goals matched.
+Unchanged from sealed fixture (SHA-256)
+d8c3cdedea61fb9dbe99f7038a7be66703cce2c9b9657e3e266226407ce9dc45  model.boy
+f25e071b8feeca969d3f49c4e4d304b99aadfcc96f3d3eae6acd6a839217b30a  cases.tsv
+101d8f110a9bb4434fb2402150d6fd62d720ea2a3223961e1edcf0b778ee5418  evidence/practice43/final/course.mem

@@ -1,0 +1,81 @@
+printshop: direct, interactive wide/narrow, unknown reply, impossible passed
+editable examples, wraparound, position, nonlinear and effect guards passed
+16493 checks, max 12 merges and 3 leaves, 13 growths, 49152 peak payload bytes
+edit semantics default (tests/edits43/semantics)
+edit semantics --history=batch (tests/edits43/semantics)
+edits43: default and batch each passed 199 states, effects, 4 bounds errors, 12 rejections
+algebra: 14 definitions x 302 states, auto/tree/batch match direct enumeration
+ferry and instrument products passed
+visibility, merging, collisions, quoting and multi-file rules passed
+invalid models, exhaustion and zero-time goal passed
+64 converging replies, 64 reads, 32588 source bytes
+cases 256 minimum worst observations {'0': 106, '1': 49, '2': 8, '3': 3, 'None': 90}
+feasible with no questions / normal / leaked initial world 106 166 218
+one shared answer while preserving effects and time 117
+sensing action needed but a fixed answer suffices [9, 33, 48, 93, 102, 114, 117, 138, 189, 219, 228]
+ability to distinguish replies required [1, 2, 7, 8, 15, 22, 25, 28, 39, 43, 45, 63, 73, 77, 83, 88, 92, 95, 108, 109, 115, 116, 119, 122, 124, 126, 127, 128, 130, 135, 140, 146, 151, 159, 174, 180, 186, 190, 197, 199, 208, 209, 229, 238, 244, 246, 247, 248, 253]
+all initial states of feasible cases replayed by plan and controller 503
+independent edits43/1
+11095 edits, max length 33
+[default] edit choices: split products of prefix sums, 7 summaries
+edit choices: 7 words/node, ordered point updates
+default OK, 11096 readings
+[tree] edit choices: 7 interval summaries, 1 shared-position branches
+  p[0] = sum [(x + 1u)]
+  p[1] = sum [x]
+  p[2] = sum [(x + 1u)] [x]
+  p[3] = sum [x] [x]
+  p[4] = sum [(x + 1u)] [x] [x]
+  p[5] = sum [x] [(x + 1u)]
+  p[6] = sum [x] [(x + 1u)] [x]
+  read (0u + 1u*p[4] + 1u*p[6])
+edit choices: 7 words/node, ordered point updates
+tree OK, 11096 readings
+[batch] edit choices: batch replay, explicit baseline
+batch OK, 11096 readings
+independent edits43/2
+2320 edits {'U': 515, 'A': 511, 'R': 1294}, peak 129 days, 739 bills above u32
+  affine invoice: 6 registers (including position), 42 u32, right after left
+edit invoice: 42 words/node, ordered point updates
+default PASS, 2321 readings
+edit invoice: batch replay, explicit baseline
+batch PASS, 2321 readings
+independent edits43/3
+14227 edits {'-': 1994, '+': 1992, '=': 10241}, 14228 readings per mode
+  scan longest_manual: unit counter with maximum, 4 words per segment
+edit longest_manual: 4 words/node, ordered point updates
+default: all readings matched Python
+edit longest_manual: batch replay, explicit baseline
+batch: all readings matched Python
+independent action43/1
+clear 15: all 12 aligned, worst 4 flashes and 15 ticks; 6 input errors rejected
+goodboy: no guaranteed plan within deadline
+masked 15: exit 3, no output file
+goodboy: no guaranteed plan within deadline
+clear 14: exit 3, no output file
+independent action43/2
+minimum deadlines at 0..5 reads: [24, 24, 22, 22, 20, 17], known order: 12
+goodboy: no guaranteed plan within deadline
+16 ticks: exit 3, no output file
+17 ticks: 20 orders passed, worst 5 reads, max time 17, 20 answer histories
+18 ticks: 20 orders passed, worst 5 reads, max time 18, 17 answer histories
+19 ticks: 20 orders passed, worst 5 reads, max time 19, 19 answer histories
+20 ticks: 20 orders passed, worst 4 reads, max time 20, 8 answer histories
+21 ticks: 20 orders passed, worst 4 reads, max time 21, 8 answer histories
+22 ticks: 20 orders passed, worst 2 reads, max time 22, 3 answer histories
+23 ticks: 20 orders passed, worst 2 reads, max time 22, 3 answer histories
+24 ticks: 20 orders passed, worst 0 reads, max time 24, 1 answer histories
+independent action43/3
+narrow-7: no guarantee, exit 3, no output
+narrow-8: 8/8, worst asks=2, max beats=8
+narrow-9: 8/8, worst asks=2, max beats=9
+narrow-10: 8/8, worst asks=1, max beats=10
+narrow-14: 8/8, worst asks=1, max beats=14
+narrow-15: 8/8, worst asks=0, max beats=15
+wide-8: no guarantee, exit 3, no output
+wide-9: 8/8, worst asks=2, max beats=9
+wide-10: 8/8, worst asks=2, max beats=10
+wide-11: 8/8, worst asks=1, max beats=11
+wide-14: 8/8, worst asks=1, max beats=14
+wide-15: 8/8, worst asks=0, max beats=15
+dual-test passed

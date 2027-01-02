@@ -1,0 +1,44 @@
+// The only observation opens one of two corridors. The longer scan uses
+// two ticks. After two moves either corridor may turn out to be blocked.
+struct State {
+    slow: bool,
+    jam: bool,
+    distance: u32,
+    phase: u32
+}
+
+fn problem() -> Problem {
+    if argc()!=3u { panic("expected distance fault permutation"); }
+    let n=parse(arg(0u));
+    let f=parse(arg(1u));
+    let p=parse(arg(2u));
+    if n<4 || n>62 || f<0 || f>2 || p<0 || p>7 { panic("invalid corridor case"); }
+    return Problem(2u,2u,u32(n)+2u);
+}
+
+fn mask() -> u32 { return u32(parse(arg(2u))); }
+fn initial(i:u32) -> State {
+    let slow=i==(mask()&1u);
+    let fault=parse(arg(1u));
+    return State(slow,(fault==1 && slow) || (fault==2 && !slow),u32(parse(arg(0u))),0u);
+}
+fn goal(s:State) -> bool { return s.phase>s.distance; }
+fn label(a:u32) -> str {
+    if a==((mask()>>1u)&1u) { return "scan"; }
+    return "advance";
+}
+fn step(s:State,a:u32) -> Move {
+    let scan=a==((mask()>>1u)&1u);
+    if s.phase==0u {
+        if !scan { return blocked(s); }
+        var reply="red";
+        if s.slow!=((mask()&4u)!=0u) { reply="blue"; }
+        var ticks=1u;
+        if s.slow { ticks=2u; }
+        s.phase=1u;
+        return observe(s,ticks,reply);
+    }
+    if scan || (s.jam && s.phase==3u) { return blocked(s); }
+    s.phase=s.phase+1u;
+    return act(s,1u);
+}

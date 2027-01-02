@@ -1,0 +1,17 @@
+// One digit per component, up to ten states and nine actions.
+struct State { x:u32, mask:str }
+fn problem() -> Problem {
+    return Problem(u32(parse(arg(0u))),u32(parse(arg(1u))),u32(parse(arg(2u))));
+}
+fn initial(i:u32) -> State { return State(i,arg(5u)); }
+fn goal(s:State) -> bool { return s.x==u32(parse(arg(3u))); }
+fn label(a:u32) -> str { return arg(5u)+show(a); }
+fn step(s:State,a:u32) -> Move {
+    let table=arg(4u);
+    let i=3u*(u32(parse(arg(1u)))*s.x+a);
+    let cost=table[i+1u]-48u;
+    if cost==0u { return blocked(s); }
+    let next=State(table[i]-48u,s.mask);
+    if table[i+2u]==48u { return act(next,cost); }
+    return observe(next,cost,s.mask+chr(table[i+2u]));
+}

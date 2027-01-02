@@ -1,0 +1,22 @@
+// Segments need their starting position. A zero factor erases the balance.
+fn balance(xs: [u32]) -> u32 {
+    var credit = 17u;
+    each i in len(xs) {
+        let rate = xs[i] % 11u;
+        credit = rate * credit + (i + 1u) * xs[i];
+    }
+    return credit;
+}
+
+fn main() {
+    watch account = balance with edits;
+    append account, 4u;
+    append account, 22u;
+    append account, 3u;
+    append account, 4294967295u;
+    print(show(account));
+    replace account, 1u, 1u;
+    print(show(account));
+    undo account;
+    print(show(account));
+}

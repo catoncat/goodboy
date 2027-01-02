@@ -1,0 +1,34 @@
+// Budget sentinels, capacities and a deliberate allocator stress case.
+struct State { p:u32, y:u32, variant:str }
+fn problem() -> Problem {
+    let x=arg(0u);
+    if x=="work" { return Problem(64u,64u,64u); }
+    if x=="nodes" { return Problem(2u,2u,64u); }
+    if x=="memory" { return Problem(2u,64u,64u); }
+    if x=="states" { return Problem(1u,2u,64u); }
+    if x=="zero" || x=="finished" { return Problem(1u,1u,0u); }
+    return Problem(1u,1u,64u);
+}
+fn initial(i:u32) -> State { return State(i,i,arg(0u)); }
+fn goal(s:State) -> bool {
+    if s.variant=="finished" { return true; }
+    if s.variant=="ask64" { return s.p==64u; }
+    if s.variant=="ask65" { return s.p==65u; }
+    return false;
+}
+fn label(a:u32) -> str { return show(a); }
+fn step(s:State,a:u32) -> Move {
+    if s.variant=="ask64" || s.variant=="ask65" {
+        s.p=s.p+1u;
+        return observe(s,1u,"fixed");
+    }
+    if s.variant=="huge" { return act(s,4294967295u); }
+    if s.variant=="states" { s.p=s.p*2u+1u+a; return act(s,1u); }
+    if s.variant=="work" {
+        s.p=(s.p+a+1u)%257u; s.y=0u;
+        return act(s,1u);
+    }
+    if a>=2u { return blocked(s); }
+    s.p=(s.p*(5u+2u*s.y)+1u+a)%1021u;
+    return act(s,1u);
+}

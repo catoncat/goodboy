@@ -1,0 +1,72 @@
+// Two duty rosters. Each branch nominates one opening and one closing volunteer.
+// Public arguments: branch count, available total, deadline, two relief costs,
+// site tally cost (zero if unavailable), command order (0 or 1).
+struct State { available:u32, booked:u32 }
+fn number(i:u32) -> u32 { return u32(parse(arg(i))); }
+fn width() -> u32 { return number(0u); }
+fn eligible(mask:u32, n:u32, total:u32) -> bool {
+    let group=(1u<<n)-1u;
+    if (mask&group)==0u || (mask>>n)==0u { return false; }
+    var count=0u;
+    var x=mask;
+    while x>0u { x=x&(x-1u); count=count+1u; }
+    return count==total;
+}
+fn problem() -> Problem {
+    let n=width();
+    if n<2u || n>4u || number(6u)>1u { panic("bad shift setup"); }
+    let total=number(1u);
+    var count=0u;
+    each mask in (1u<<(2u*n)) { if eligible(mask,n,total) { count=count+1u; } }
+    return Problem(count,5u*n+2u,number(2u));
+}
+fn initial(i:u32) -> State {
+    let n=width();
+    let total=number(1u);
+    var count=0u;
+    each mask in (1u<<(2u*n)) {
+        if eligible(mask,n,total) {
+            if count==i { return State(mask,0u); }
+            count=count+1u;
+        }
+    }
+    panic("missing roster");
+    return State(0u,0u);
+}
+fn goal(s:State) -> bool { return s.booked==3u; }
+fn op(a:u32, n:u32) -> u32 {
+    if number(6u)==0u { return a; }
+    return 5u*n+1u-a;
+}
+fn label(a:u32) -> str {
+    let n=width();
+    let k=op(a,n);
+    if k<2u*n { return "check-"+show(k); }
+    if k<3u*n { return "tally-"+show(k-2u*n); }
+    if k<5u*n { return "assign-"+show(k-3u*n); }
+    if k==5u*n { return "relief-open"; }
+    return "relief-close";
+}
+fn present(s:State,i:u32) -> u32 { return (s.available>>i)&1u; }
+fn step(s:State,a:u32) -> Move {
+    let n=width();
+    let k=op(a,n);
+    if k<2u*n { return observe(s,1u,show(present(s,k))); }
+    if k<3u*n {
+        let delay=number(5u);
+        if delay==0u { return blocked(s); }
+        let branch=k-2u*n;
+        return observe(s,delay,show(present(s,branch)+present(s,branch+n)));
+    }
+    let i=k-3u*n;
+    var shift=i/n;
+    var cost=1u;
+    if k>=5u*n {
+        shift=k-5u*n;
+        cost=number(3u+shift);
+    } else if present(s,i)==0u { return blocked(s); }
+    let bit=1u<<shift;
+    if (s.booked&bit)!=0u { return blocked(s); }
+    s.booked=s.booked|bit;
+    return act(s,cost);
+}

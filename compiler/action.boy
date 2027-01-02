@@ -1,0 +1,349 @@
+// Goodboy policy synthesis. Only the five problem functions and struct State
+// come from the author. NO initial-world identifier is passed to the product.
+struct Problem { worlds:u32, actions:u32, deadline:u32 }
+struct Move { state:State, cost:u32, reply:str, enabled:bool }
+fn blocked(s:State) -> Move { return Move(s,0u,"",false); }
+fn act(s:State, cost:u32) -> Move { return Move(s,cost,"",true); }
+fn observe(s:State, cost:u32, reply:str) -> Move {
+    if len(reply)==0u { panic("empty observation"); }
+    return Move(s,cost,reply,true);
+}
+
+struct ap_Point { id:u32, left:u32 }
+struct ap_Edge { next:u32, cost:u32, reply:str, known:bool }
+struct ap_Row { id:u32, left:u32, reply:str }
+// For a fixed sorted set of states, let time = max(left) and lag = time-left.
+// A family shares state ids and lags, not a policy or an optimum. At any
+// affordable time, the action's observable replies and successor lags agree.
+struct ap_Arc { floor:u32, at:u32, pay:u32, next:[u32] }
+struct ap_Family { byTime:[u32], arcs:[ap_Arc], floor:u32 }
+struct ap_Node {
+    points:[ap_Point], link:u32, asks:u32, pick:u32, time:u32, family:[ap_Family]
+}
+struct ap_Count { states:u32, nodes:u32, work:u32, inspected:u32, misses:u32, expanded:u32, share:bool, late:u32, hits:u32,
+    dist:[u32], graphSeeds:u32, forwardStates:u32, forwardVisits:u32,
+    forwardSteps:u32, reverseStates:u32, reverseVisits:u32
+}
+struct ap_Context {
+    p:Problem, count:[ap_Count], names:[str],
+    states:[State], heads:[u32], links:[u32], final:[bool], edges:[ap_Edge],
+    nodes:[ap_Node], bins:[u32], rows:[ap_Row], scratch:[ap_Point]
+}
+fn ap_text(s:str) {
+    if len(s)==0u || len(s)>160u { panic("expected a line of 1..160 bytes"); }
+    each i in len(s) {
+        if s[i]<32u || s[i]==127u { panic("control character in label or reply"); }
+    }
+}
+// Zero ids are reserved for exhaustion. A hash can only suggest a match.
+fn ap_state(c:ap_Context, s:State) -> u32 {
+    let k=ap_hash(s)%len(c.heads);
+    var id=c.heads[k];
+    while id!=0u {
+        if ap_equal(s,c.states[id]) { return id; }
+        id=c.links[id];
+    }
+    id=c.count[0u].states+1u;
+    if id>=len(c.states) { return 0u; }
+    c.count[0u].states=id;
+    c.states[id]=s;
+    c.final[id]=goal(s);
+    c.links[id]=c.heads[k];
+    c.heads[k]=id;
+    return id;
+}
+// A belief is a sorted set of possibilities. When two histories have reached
+// the same state with the same observations, only the tighter budget matters.
+fn ap_add(v:[ap_Point], n:u32, id:u32, left:u32) -> u32 {
+    var j=0u;
+    while j<n && v[j].id<id { j=j+1u; }
+    if j<n && v[j].id==id {
+        if left<v[j].left { v[j]=ap_Point(id,left); }
+        return n;
+    }
+    var k=n;
+    while k>j { v[k]=v[k-1u]; k=k-1u; }
+    v[j]=ap_Point(id,left);
+    return n+1u;
+}
+fn ap_matches(v:[ap_Point], w:[ap_Point], n:u32, offset:bool) -> bool {
+    if len(w)!=n || (!offset && v[0u].left!=w[0u].left) { return false; }
+    each i in n {
+        if v[i].id!=w[i].id || v[i].left+w[0u].left!=w[i].left+v[0u].left { return false; }
+    }
+    return true;
+}
+// A minimum over coincident successor states commutes with a time shift.
+// Only reachable absolute budgets allocate nodes or consume the node limit.
+fn ap_shift(c:ap_Context, ref:u32, time:u32) -> u32 {
+    let r=c.nodes[ref];
+    let byTime=r.family[0u].byTime;
+    if time>c.p.deadline { panic("invalid shifted deadline"); }
+    if byTime[time]!=0u { return byTime[time]; }
+    let id=c.count[0u].nodes+1u;
+    if id>=len(c.nodes) { return 0u; }
+    c.count[0u].nodes=id;
+    let saved=new ap_Point[len(r.points)];
+    each i in len(saved) {
+        let p=r.points[i];
+        let lag=r.time-p.left;
+        if time<lag { panic("invalid shifted lag"); }
+        saved[i]=ap_Point(p.id,time-lag);
+    }
+    c.nodes[id]=ap_Node(saved,0u,66u,c.p.actions,time,r.family);
+    byTime[time]=id;
+    return id;
+}
+fn ap_node(c:ap_Context, n:u32) -> u32 {
+    let v=c.scratch;
+    var time=0u;
+    each i in n { if v[i].left>time { time=v[i].left; } }
+    var h=0u;
+    if !c.count[0u].share { h=time; }
+    each i in n { h=(h*65599u)^(v[i].id*67u+(time-v[i].left)); }
+    let k=h%len(c.bins);
+    var id=c.bins[k];
+    while id!=0u {
+        if ap_matches(v,c.nodes[id].points,n,c.count[0u].share) {
+            if time==c.nodes[id].time { return id; }
+            return ap_shift(c,id,time);
+        }
+        id=c.nodes[id].link;
+    }
+    id=c.count[0u].nodes+1u;
+    if id>=len(c.nodes) { return 0u; }
+    c.count[0u].nodes=id;
+    let saved=new ap_Point[n];
+    each i in n { saved[i]=v[i]; }
+    var family=c.nodes[id].family;
+    if c.count[0u].share {
+        family=new ap_Family[1u];
+        // Keep at most 65536 persistent per-action records. Families beyond
+        // the cache use one temporary row per search depth.
+        var capacity=c.p.actions;
+        if id*capacity>65536u { capacity=0u; }
+        family[0u]=ap_Family(new u32[c.p.deadline+1u],new ap_Arc[capacity],0u);
+        family[0u].byTime[time]=id;
+    }
+    c.nodes[id]=ap_Node(saved,c.bins[k],66u,c.p.actions,time,family);
+    c.bins[k]=id;
+    return id;
+}
+// Return 0 if illegal in any possible state, 1 on success, 2 on exhaustion.
+// Cost is private. Only the public reply is allowed to split the policy.
+fn ap_try(c:ap_Context, v:[ap_Point], a:u32, base:u32) -> u32 {
+    return ap_test(c,v,a,base,false);
+}
+fn ap_test(c:ap_Context, v:[ap_Point], a:u32, base:u32, expiry:bool) -> u32 {
+    each i in len(v) {
+        c.count[0u].inspected=c.count[0u].inspected+1u;
+        let j=v[i].id;
+        let key=(j-1u)*c.p.actions+a;
+        if !c.edges[key].known {
+            c.count[0u].misses=c.count[0u].misses+1u;
+            let r=step(c.states[j],a);
+            if !r.enabled { c.edges[key]=ap_Edge(0u,0u,"",true); }
+            else {
+                if r.cost==0u { panic("zero cost action"); }
+                if r.reply!="" { ap_text(r.reply); }
+                if r.cost>c.p.deadline { c.edges[key]=ap_Edge(0u,0u,"",true); }
+                else {
+                    let dest=ap_state(c,r.state);
+                    if dest==0u { return 2u; }
+                    c.edges[key]=ap_Edge(dest,r.cost,r.reply,true);
+                }
+            }
+        }
+        let e=c.edges[key];
+        if e.next==0u { c.count[0u].late=65u; return 0u; }
+        var ticks=e.cost;
+        if expiry && !c.final[e.next] {
+            let dist=c.count[0u].dist;
+            if len(dist)==0u { ticks=ticks+1u; }
+            else {
+                let d=dist[e.next];
+                if d==0u { c.count[0u].late=65u; return 0u; }
+                ticks=ticks+(d-1u);
+            }
+        }
+        if ticks>v[i].left { c.count[0u].late=ticks-v[i].left; return 0u; }
+        if i>0u && (e.reply=="")!=(c.rows[base].reply=="") { c.count[0u].late=65u; return 0u; }
+        c.rows[base+i]=ap_Row(e.next,v[i].left-e.cost,e.reply);
+    }
+    return 1u;
+}
+fn ap_first(c:ap_Context, base:u32, i:u32) -> bool {
+    each k in i { if c.rows[base+k].reply==c.rows[base+i].reply { return false; } }
+    return true;
+}
+fn ap_child(c:ap_Context, base:u32, length:u32, answer:str) -> u32 {
+    var n=0u;
+    each i in length {
+        let x=c.rows[base+i];
+        if x.reply==answer { n=ap_add(c.scratch,n,x.id,x.left); }
+    }
+    if n==0u { panic("empty branch"); }
+    return ap_node(c,n);
+}
+// OR over actions, AND over the distinct answers to each action. Every move
+// reduces the largest remaining time, so a memo entry cannot depend on itself.
+fn ap_solve(c:ap_Context, id:u32, depth:u32) -> u32 {
+    if id==0u { return 66u; }
+    if c.nodes[id].asks<=65u { return c.nodes[id].asks; }
+    let v=c.nodes[id].points;
+    let base=depth*c.p.worlds;
+    var finished=true;
+    each i in len(v) { if !c.final[v[i].id] { finished=false; break; } }
+    if finished { c.nodes[id].asks=0u; return 0u; }
+    c.count[0u].expanded=c.count[0u].expanded+1u;
+    var best=65u;
+    each a in c.p.actions {
+        c.count[0u].work=c.count[0u].work+len(v);
+        if c.count[0u].work>2000000u { return 66u; }
+        let ok=ap_try(c,v,a,base);
+        if ok==2u { return 66u; }
+        if ok==0u { continue; }
+        var pay=0u;
+        if c.rows[base].reply!="" { pay=1u; }
+        if pay>=best { continue; }
+        var worst=pay;
+        each i in len(v) {
+            if !ap_first(c,base,i) { continue; }
+            let child=ap_child(c,base,len(v),c.rows[base+i].reply);
+            let need=ap_solve(c,child,depth+1u);
+            if need==66u { return 66u; }
+            if need+pay>worst { worst=need+pay; }
+            if worst>=best { break; }
+        }
+        if worst<best {
+            c.nodes[id].pick=a;
+            best=worst;
+            if best==0u { break; }
+        }
+    }
+    c.nodes[id].asks=best;
+    return best;
+}
+// Emit only observable actions. Model state, search, and hypothetical trials
+// disappear entirely. Quote data even when the author constructed it at run time.
+fn ap_quote(s:str) -> str {
+    let b=buffer(len(s)+2u);
+    b.append_byte(34u);
+    each i in len(s) {
+        if s[i]==34u || s[i]==92u { b.append_byte(92u); }
+        b.append_byte(s[i]);
+    }
+    b.append_byte(34u);
+    return b.contents();
+}
+fn ap_emit(c:ap_Context, id:u32, depth:u32, pad:str) {
+    if id==0u || c.nodes[id].asks>64u { panic("incomplete plan"); }
+    let v=c.nodes[id].points;
+    let a=c.nodes[id].pick;
+    if a==c.p.actions {
+        each i in len(v) { if !goal(c.states[v[i].id]) { panic("unsatisfied goal"); } }
+        print(pad+"print(\"done\");");
+        print(pad+"return 0;");
+        return;
+    }
+    let base=depth*c.p.worlds;
+    if ap_try(c,v,a,base)!=1u { panic("invalid chosen move"); }
+    if c.rows[base].reply=="" {
+        print(pad+"print("+ap_quote("do "+c.names[a])+");");
+        let next=ap_child(c,base,len(v),"");
+        ap_emit(c,next,depth+1u,pad);
+        return;
+    }
+    print(pad+"print("+ap_quote("ask "+c.names[a])+");");
+    print(pad+"let answer = read_line();");
+    print(pad+"if eof() { return 2; }");
+    // Different replies can converge on exactly the same belief (including
+    // its remaining budgets). Validate every reply, but emit its suffix once.
+    let next=new u32[len(v)];
+    each i in len(v) {
+        if ap_first(c,base,i) { next[i]=ap_child(c,base,len(v),c.rows[base+i].reply); }
+    }
+    each i in len(v) {
+        if next[i]==0u { continue; }
+        var group="answer == "+ap_quote(c.rows[base+i].reply);
+        var j=i+1u;
+        while j<len(v) {
+            if next[j]==next[i] {
+                group=group+" || answer == "+ap_quote(c.rows[base+j].reply);
+                next[j]=0u;
+            }
+            j=j+1u;
+        }
+        print(pad+"if "+group+" {");
+        ap_emit(c,next[i],depth+1u,pad+"  ");
+        print(pad+"}");
+    }
+    print(pad+"return 2;");
+}
+// A reusable controller can bind its public inputs at launch. Execute the
+// already solved graph, branching only on a received observation. All rows
+// of the chosen action are cached, so the model never sees actual answers.
+fn ap_run(c:ap_Context, id:u32) -> int {
+    if id==0u || c.nodes[id].asks>64u { panic("incomplete plan"); }
+    let v=c.nodes[id].points;
+    let a=c.nodes[id].pick;
+    if a==c.p.actions {
+        print("done");
+        return 0;
+    }
+    if ap_try(c,v,a,0u)!=1u { panic("invalid chosen move"); }
+    if c.rows[0u].reply=="" {
+        print("do "+c.names[a]);
+        return ap_run(c,ap_child(c,0u,len(v),""));
+    }
+    print("ask "+c.names[a]);
+    let answer=read_line();
+    if eof() { return 2; }
+    each i in len(v) {
+        if c.rows[i].reply==answer {
+            return ap_run(c,ap_child(c,0u,len(v),answer));
+        }
+    }
+    return 2;
+}
+fn ap_new(p:Problem) -> ap_Context {
+    if p.worlds==0u || p.worlds>64u || p.actions==0u || p.actions>64u || p.deadline>64u {
+        panic("plan expects 1..64 worlds and actions, deadline 0..64");
+    }
+    let c=ap_Context(p,new ap_Count[1u],new str[p.actions],
+        new State[4097u],new u32[8191u],new u32[4097u],new bool[4097u],
+        new ap_Edge[4096u*p.actions],new ap_Node[16385u],new u32[32749u],
+        new ap_Row[p.worlds*(p.deadline+1u)],new ap_Point[p.worlds]);
+    each a in p.actions {
+        let name=label(a); ap_text(name);
+        each j in a { if c.names[j]==name { panic("duplicate action label"); } }
+        c.names[a]=name;
+    }
+    return c;
+}
+fn ap_initial(c:ap_Context) -> u32 {
+    let p=c.p;
+    var n=0u;
+    each i in p.worlds {
+        let id=ap_state(c,initial(i));
+        if id==0u { return 0u; }
+        n=ap_add(c.scratch,n,id,p.deadline);
+    }
+    return ap_node(c,n);
+}
+fn ap_finish(c:ap_Context,root:u32,result:u32,live:bool) -> int {
+    let p=c.p;
+    if result==66u { return 4; }
+    if result==65u { return 3; }
+    if live { return ap_run(c,root); }
+    print("// Goodboy plan. Worst observations "+show(result)+", deadline "+show(p.deadline)+".");
+    print("fn main() -> int {");
+    ap_emit(c,root,0u,"  ");
+    print("}");
+    return 0;
+}
+fn ap_start(live:bool) -> int {
+    let c=ap_new(problem());
+    let root=ap_initial(c);
+    return ap_finish(c,root,ap_solve(c,root,0u),live);
+}

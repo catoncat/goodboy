@@ -13,6 +13,7 @@ static int njobs;
 static Symbol jobs[MAX_NAMES];
 
 #include "checked.h"
+#include "action_shape.h"
 #include "observer.h"
 #include "concept.h"
 #include "concept_emit.h"
@@ -109,6 +110,7 @@ static void tokenize(void) {
 }
 
 int goodboy_translate(int argc, char **argv, FILE *destination) {
+    if(argc==3 && !strcmp(argv[1],"--read-experience"))return action_memory(argv[2]);
     if(argc>1 && (!strcmp(argv[1],"--study") || !strcmp(argv[1],"--infer") ||
        !strcmp(argv[1],"--questions") || !strcmp(argv[1],"--reflect")))return es_cli(argc,argv);
     if(argc==3 && !strcmp(argv[1],"--band-grid"))return xt_band(xt_radius(argv[2]));
@@ -125,6 +127,10 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
     }
     out = destination;
     int check=0, first=1;
+    int live=argc>1 && !strcmp(argv[1],"--controller-shape");
+    int support=argc>1 && !strcmp(argv[1],"--experience-shape");
+    int shape=live || support || (argc>1 && !strcmp(argv[1],"--action-shape"));
+    if(shape)first++;
     for(;first<argc;first++) {
         if(!strcmp(argv[first],"--check"))check=1;
         else if(!strcmp(argv[first],"--explain"))hexplain=1;
@@ -133,6 +139,7 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
         else if(!strcmp(argv[first],"--discovery=basic"))gd_mode=GD_BASIC;
         else if(!strcmp(argv[first],"--discovery=passive"))gd_mode=GD_PASSIVE;
         else if(!strcmp(argv[first],"--history=batch"))hmode=H_BATCH;
+        else if(!strcmp(argv[first],"--history=tree"))ed_tree_only=1;
         else if(!strcmp(argv[first],"--history=source"))hmode=H_SOURCE_ONLY;
         else break;
     }
@@ -151,6 +158,7 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
         tokenize();
     }
     if (!nmodule) { fputs("goodboy: no source declarations\n",stderr); return 1; }
+    if(shape)return action_shape(support ? 2 : live);
     checked_module();
     if (check) return 0;
     if (!njobs && !entry) { fputs("goodboy: no main or jobs\n",stderr); return 1; }

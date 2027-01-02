@@ -1,0 +1,494 @@
+--- a/compiler/action.boy
++++ b/compiler/action.boy
+@@ -20,10 +20,7 @@
+ struct ap_Node {
+     points:[ap_Point], link:u32, asks:u32, pick:u32, time:u32, family:[ap_Family]
+ }
+-struct ap_Count { states:u32, nodes:u32, work:u32, inspected:u32, misses:u32, expanded:u32, share:bool, late:u32, hits:u32,
+-    dist:[u32], graphSeeds:u32, forwardStates:u32, forwardVisits:u32,
+-    forwardSteps:u32, reverseStates:u32, reverseVisits:u32
+-}
++struct ap_Count { states:u32, nodes:u32, work:u32, inspected:u32, misses:u32, expanded:u32, share:bool, late:u32, hits:u32 }
+ struct ap_Context {
+     p:Problem, count:[ap_Count], names:[str],
+     states:[State], heads:[u32], links:[u32], final:[bool], edges:[ap_Edge],
+@@ -157,15 +154,7 @@
+         let e=c.edges[key];
+         if e.next==0u { c.count[0u].late=65u; return 0u; }
+         var ticks=e.cost;
+-        if expiry && !c.final[e.next] {
+-            let dist=c.count[0u].dist;
+-            if len(dist)==0u { ticks=ticks+1u; }
+-            else {
+-                let d=dist[e.next];
+-                if d==0u { c.count[0u].late=65u; return 0u; }
+-                ticks=ticks+(d-1u);
+-            }
+-        }
++        if expiry && !c.final[e.next] { ticks=ticks+1u; }
+         if ticks>v[i].left { c.count[0u].late=ticks-v[i].left; return 0u; }
+         if i>0u && (e.reply=="")!=(c.rows[base].reply=="") { c.count[0u].late=65u; return 0u; }
+         c.rows[base+i]=ap_Row(e.next,v[i].left-e.cost,e.reply);
+--- a/compiler/action_shape.h
++++ b/compiler/action_shape.h
+@@ -41,7 +41,7 @@
+     return ferror(stdout)!=0;
+ }
+ 
+-// The only permitted wire format is version 91, 92 or 93 followed by seven pairs
++// The only permitted wire format is version 91 or 92 followed by seven pairs
+ // of two-digit instructions. Reject malformed and unreachable slots too.
+ static int action_memory(const char *path) {
+     FILE *f=fopen(path,"rb");
+@@ -50,12 +50,12 @@
+     size_t n=fread(buf,1,sizeof buf,f);
+     int bad=ferror(f); fclose(f);
+     if(n && buf[n-1]=='\n') { n--; if(n && buf[n-1]=='\r')n--; }
+-    if(bad || n!=30 || buf[0]!='9' || (buf[1]<'1' || buf[1]>'3'))goto invalid;
++    if(bad || n!=30 || buf[0]!='9' || (buf[1]!='1' && buf[1]!='2'))goto invalid;
+     for(int i=0;i<30;i++)if(buf[i]<'0' || buf[i]>'9')goto invalid;
+     for(int i=2;i<30;i+=4) {
+         int op=10*(buf[i]-'0')+(buf[i+1]-'0');
+         int arg=10*(buf[i+2]-'0')+(buf[i+3]-'0');
+-        if(op==99 ? (arg==20 || arg>=(buf[1]=='3'?26:20)) : (i>=14 || op>=(buf[1]=='2'?16:5) || arg>64))goto invalid;
++        if(op==99 ? arg>=20 : (i>=14 || op>=(buf[1]=='1'?5:16) || arg>64))goto invalid;
+     }
+     buf[n]=0;
+     puts(buf);
+--- a/compiler/experience.boy
++++ b/compiler/experience.boy
+@@ -38,100 +38,6 @@
+ fn ap_later(t:u32, delta:u32) -> u32 {
+     if t+delta>=65u { return 65u; }
+     return t+delta;
+-}
+-// Dial buckets for a 64-tick horizon. Distances are stored plus one.
+-// Each state is moved between buckets until settled, never settled twice.
+-struct ap_Bucket { heads:[u32], next:[u32], back:[u32], dist:[u32] }
+-fn ap_relax(b:ap_Bucket, id:u32, t:u32) {
+-    let old=b.dist[id];
+-    if old!=0u {
+-        if old<=t+1u { return; }
+-        let before=b.back[id];
+-        let after=b.next[id];
+-        if before==0u { b.heads[old-1u]=after; } else { b.next[before]=after; }
+-        if after!=0u { b.back[after]=before; }
+-    }
+-    let first=b.heads[t];
+-    b.next[id]=first;
+-    b.back[id]=0u;
+-    if first!=0u { b.back[first]=id; }
+-    b.heads[t]=id;
+-    b.dist[id]=t+1u;
+-}
+-fn ap_take(b:ap_Bucket, t:u32) -> u32 {
+-    let id=b.heads[t];
+-    let next=b.next[id];
+-    b.heads[t]=next;
+-    if next!=0u { b.back[next]=0u; }
+-    return id;
+-}
+-// A controller cannot beat the shortest possible trip of one known world.
+-// The forward pass discovers every transition reachable by a controller,
+-// including transitions out of a goal that other worlds have not reached yet.
+-// Charge both graph sweeps as expansions and concrete transition visits.
+-fn ap_graph(c:ap_Context, root:u32) -> bool {
+-    let answer=new u32[4097u];
+-    let cost=c.count;
+-    let p=c.p;
+-    let q=ap_Bucket(new u32[65u],new u32[4097u],new u32[4097u],new u32[4097u]);
+-    let prev=new u32[4097u];
+-    let chain=new u32[len(c.edges)];
+-    let r=c.nodes[root].points;
+-    cost[0u].graphSeeds=len(r);
+-    cost[0u].work=cost[0u].work+len(r);
+-    if cost[0u].work>2000000u { return false; }
+-    each i in len(r) { ap_relax(q,r[i].id,0u); }
+-    let one=new ap_Point[1u];
+-    each d in p.deadline {
+-        while q.heads[d]!=0u {
+-            let id=ap_take(q,d);
+-            cost[0u].expanded=cost[0u].expanded+1u;
+-            cost[0u].forwardStates=cost[0u].forwardStates+1u;
+-            one[0u]=ap_Point(id,p.deadline-d);
+-            each a in p.actions {
+-                cost[0u].work=cost[0u].work+1u;
+-                if cost[0u].work>2000000u { return false; }
+-                cost[0u].forwardVisits=cost[0u].forwardVisits+1u;
+-                let old=cost[0u].misses;
+-                let ok=ap_test(c,one,a,0u,true);
+-                cost[0u].forwardSteps=cost[0u].forwardSteps+(cost[0u].misses-old);
+-                if ok==2u { return false; }
+-                if ok==0u { continue; }
+-                let edge=(id-1u)*p.actions+a;
+-                let e=c.edges[edge];
+-                ap_relax(q,e.next,d+e.cost);
+-                chain[edge]=prev[e.next];
+-                prev[e.next]=edge+1u;
+-            }
+-        }
+-    }
+-    let b=ap_Bucket(new u32[65u],new u32[4097u],new u32[4097u],answer);
+-    cost[0u].graphSeeds=cost[0u].graphSeeds+cost[0u].states;
+-    cost[0u].work=cost[0u].work+cost[0u].states;
+-    if cost[0u].work>2000000u { return false; }
+-    each j in cost[0u].states { if c.final[j+1u] { ap_relax(b,j+1u,0u); } }
+-    each d in p.deadline+1u {
+-        while b.heads[d]!=0u {
+-            let id=ap_take(b,d);
+-            cost[0u].expanded=cost[0u].expanded+1u;
+-            cost[0u].reverseStates=cost[0u].reverseStates+1u;
+-            var incoming=prev[id];
+-            while incoming!=0u {
+-                cost[0u].work=cost[0u].work+1u;
+-                if cost[0u].work>2000000u { return false; }
+-                cost[0u].reverseVisits=cost[0u].reverseVisits+1u;
+-                cost[0u].inspected=cost[0u].inspected+1u;
+-                let edge=incoming-1u;
+-                let source=edge/p.actions+1u;
+-                let ticks=d+c.edges[edge].cost;
+-                if ticks<=p.deadline { ap_relax(b,source,ticks); }
+-                incoming=chain[edge];
+-            }
+-        }
+-    }
+-    // Install no partial table: zero means unreachable only after both sweeps.
+-    cost[0u].dist=answer;
+-    return true;
+ }
+ // Returned value < stop is exact. A value >= stop is a lower bound only.
+ // 65 denotes impossibility, 66 is resource exhaustion and is never a proof.
+@@ -148,16 +54,6 @@
+     var tight=len(v);
+     each i in len(v) {
+         if !c.final[v[i].id] {
+-            if q.mode==4u {
+-                let d=c.count[0u].dist[v[i].id];
+-                if d==0u || d>v[i].left+1u {
+-                    var required=65u;
+-                    if d!=0u { required=ap_later(time-v[i].left,d-1u); }
+-                    if required>family[0u].floor { family[0u].floor=required; }
+-                    c.nodes[id].asks=65u;
+-                    return 65u;
+-                }
+-            }
+             if v[i].left==0u { c.nodes[id].asks=65u; return 65u; }
+             if tight==len(v) || v[i].left<v[tight].left { tight=i; }
+         }
+@@ -202,10 +98,7 @@
+                 let row=c.rows[base+i];
+                 if row.id!=v[i].id { idle=false; }
+                 var available=row.left;
+-                if !c.final[row.id] {
+-                    if q.mode==4u { available=available-(c.count[0u].dist[row.id]-1u); }
+-                    else { available=available-1u; }
+-                }
++                if !c.final[row.id] { available=available-1u; }
+                 if available<spare { spare=available; }
+                 if ap_first(c,base,i) { n=n+1u; }
+             }
+@@ -275,12 +168,6 @@
+ }
+ fn ap_trial(c:ap_Context, root:u32, recipe:u32, ranks:[u32]) -> u32 {
+     if recipe==20u { return ap_solve(c,root,0u); }
+-    if recipe>20u {
+-        if recipe>25u { panic("invalid graph strategy"); }
+-        if root==0u || !ap_graph(c,root) { return 66u; }
+-        // Preserve 0..19 and the 20 reference. 21..25 use mode 4, orders 0..4.
+-        recipe=recipe-1u;
+-    }
+     let q=ap_Proof(c,new u32[16385u],recipe/5u,recipe%5u,
+         new u32[c.p.worlds],new u32[c.p.worlds],new u32[c.p.worlds],ranks,new [ap_Arc][c.p.deadline+1u]);
+     if q.mode==2u {
+@@ -394,13 +281,13 @@
+ // Memory is passive data. Three decisions of two digits each, at most two
+ // comparisons per run. A leaf is 99 followed by a strategy number.
+ fn ap_choose(info:[u32], text:str) -> u32 {
+-    if len(text)!=30u || (ap_pair(text,0u)<91u || ap_pair(text,0u)>93u) { panic("invalid memory version"); }
++    if len(text)!=30u || (ap_pair(text,0u)!=91u && ap_pair(text,0u)!=92u) { panic("invalid memory version"); }
+     var node=0u;
+     each i in 7u {
+         let feature=ap_pair(text,1u+i*2u);
+         let arg=ap_pair(text,2u+i*2u);
+         if feature==99u {
+-            if arg==20u || arg>=26u || (arg>=21u && ap_pair(text,0u)!=93u) { panic("invalid strategy"); }
++            if arg>=20u { panic("invalid strategy"); }
+             if node==i { node=100u+arg; }
+         } else {
+             if i>=3u || feature>=len(info) || arg>64u { panic("invalid decision"); }
+@@ -438,7 +325,7 @@
+ }
+ // No array or record escapes a training run. The standard Goodboy loop
+ // allocator can discard the entire search arena before the next trial.
+-fn ap_measure(j:u32, report:bool, course:u32) -> int {
++fn ap_measure(j:u32, report:bool, behavior:bool) -> int {
+     let c=ap_new(problem());
+     c.count[0u].share=j!=20u;
+     let root=ap_initial(c);
+@@ -446,39 +333,26 @@
+     let result=ap_trial(c,root,j,rankcost);
+     let x=c.count[0u];
+     if report {
+-        var row=show(j)+" "+show(result)+" "+show(x.inspected)+" "+show(x.expanded)+
++        print(show(j)+" "+show(result)+" "+show(x.inspected)+" "+show(x.expanded)+
+             " "+show(x.misses)+" "+show(x.nodes)+" "+show(x.work)+" "+show(rankcost[0u])+
+-            " "+show(x.hits);
+-        if course==93u {
+-            row=row+" "+show(x.graphSeeds)+" "+show(x.forwardStates)+" "+show(x.forwardVisits)+
+-                " "+show(x.forwardSteps)+" "+show(x.reverseStates)+" "+show(x.reverseVisits);
+-        }
+-        print(row);
++            " "+show(x.hits));
+     }
+     var loss=x.inspected+x.expanded*2u+x.misses+rankcost[0u]/4u+x.hits;
+-    if course==92u { loss=x.expanded; }
+-    if course==93u {
+-        // All searches pay for agenda work, concrete checks and rank inputs.
+-        // A miss also calls the user's rule. Graph seeds and arcs count too.
+-        loss=x.inspected+x.misses+x.expanded+rankcost[0u]+x.hits+x.graphSeeds;
+-    }
++    if behavior { loss=x.expanded; }
+     if result==66u { loss=10000001u; }
+     return int(result)*10000002+int(loss);
+ }
+-fn ap_train(report:bool,course:u32) -> int {
++fn ap_train(report:bool,behavior:bool) -> int {
+     var expected=66u;
+-    var slots=20u;
+-    if course==93u { slots=25u; }
+-    let losses=new u32[slots];
+-    each j in slots+1u {
+-        let value=ap_measure(j,report,course);
++    let losses=new u32[20u];
++    each j in 21u {
++        let value=ap_measure(j,report,behavior);
+         let result=u32(value/10000002);
+         if result!=66u {
+             if expected!=66u && result!=expected { panic("strategies disagree"); }
+             expected=result;
+         }
+         if j<20u { losses[j]=u32(value%10000002); }
+-        if j>20u { losses[j-1u]=u32(value%10000002); }
+     }
+     if !report {
+         if expected==66u { return 4; }
+@@ -486,12 +360,14 @@
+         let root=ap_initial(c);
+         var info=ap_info(c,root);
+         let line=buffer(220u);
+-        if course==92u { info=ap_features(c,root,""); }
+-        line.append_number(course);
++        if behavior {
++            info=ap_features(c,root,"");
++            line.append_text("92");
++        } else { line.append_text("91"); }
+         each i in len(info) { line.append_text(" "); line.append_number(info[i]); }
+         each j in len(losses) { line.append_text(" "); line.append_number(losses[j]); }
+         print(line.contents());
+     }
+     return 0;
+ }
+-fn ap_practice(report:bool) -> int { return ap_train(report,91u); }
++fn ap_practice(report:bool) -> int { return ap_train(report,false); }
+--- a/compiler/remember.boy
++++ b/compiler/remember.boy
+@@ -15,11 +15,10 @@
+     return best;
+ }
+ fn fit(rows:[Sample], ids:[u32], n:u32, tree:[Rule], node:u32) {
+-    let width=len(rows[ids[0u]].cost);
+-    let all=new int[width];
++    let all=new int[20u];
+     each i in n {
+         let r=rows[ids[i]];
+-        each k in width { all[k]=all[k]+r.cost[k]; }
++        each k in 20u { all[k]=all[k]+r.cost[k]; }
+     }
+     let pick=minimum(all);
+     tree[node]=Rule(99u,pick);
+@@ -27,25 +26,25 @@
+     // A split pays a small complexity penalty and each side needs
+     // independent evidence from at least two lessons.
+     var penalty=30;
+-    if width==25u || len(rows[ids[0u]].x)==16u { penalty=1000; }
++    if len(rows[ids[0u]].x)==16u { penalty=1000; }
+     var best=all[pick]-int(n)*penalty;
+     each feature in len(rows[ids[0u]].x) {
+         let counts=new u32[65u];
+-        let hist=new int[width*65u];
++        let hist=new int[1300u];
+         each j in n {
+             let r=rows[ids[j]];
+             let bucket=r.x[feature];
+             counts[bucket]=counts[bucket]+1u;
+-            each k in width { hist[bucket*width+k]=hist[bucket*width+k]+r.cost[k]; }
++            each k in 20u { hist[bucket*20u+k]=hist[bucket*20u+k]+r.cost[k]; }
+         }
+-        let left=new int[width];
+-        let right=new int[width];
++        let left=new int[20u];
++        let right=new int[20u];
+         var size=0u;
+         each value in 64u {
+             if counts[value]==0u { continue; }
+             size=size+counts[value];
+-            each k in width {
+-                left[k]=left[k]+hist[value*width+k];
++            each k in 20u {
++                left[k]=left[k]+hist[value*20u+k];
+                 right[k]=all[k]-left[k];
+             }
+             if size<2u || size+2u>n { continue; }
+@@ -98,7 +97,7 @@
+         let s=scanner(line);
+         let tag=number(s);
+         if n==0u { version=tag; }
+-        if tag!=version || (tag!=91u && tag!=92u && tag!=93u) { panic("incompatible lessons"); }
++        if tag!=version || (tag!=91u && tag!=92u) { panic("incompatible lessons"); }
+         var width=5u;
+         if version==92u { width=16u; }
+         let x=new u32[width];
+@@ -106,9 +105,7 @@
+             x[i]=number(s);
+             if x[i]>64u { panic("invalid lesson feature"); }
+         }
+-        var slots=20u;
+-        if version==93u { slots=25u; }
+-        let c=new int[slots];
++        let c=new int[20u];
+         each i in len(c) {
+             c[i]=int(number(s));
+             if c[i]>10000001 { panic("invalid lesson cost"); }
+@@ -116,8 +113,8 @@
+         if s.next_token()!=257u { panic("unexpected lesson suffix"); }
+         let base=c[minimum(c)]+1;
+         each i in len(c) {
+-            if version!=91u {
+-                // These courses minimize absolute work or expansions. Do not give the
++            if version==92u {
++                // This course minimizes total expansions. Do not give the
+                 // same weight to saving 1 of 2 as to saving 500 of 1000.
+                 c[i]=c[i]*10000;
+             } else {
+@@ -134,11 +131,6 @@
+     each i in 7u { tree[i]=Rule(99u,0u); }
+     fit(data,ids,n,tree,0u);
+     var text=show(version);
+-    each i in 7u {
+-        var value=tree[i].threshold;
+-        // Method 20 is the unmodified reference run, never a learned leaf.
+-        if tree[i].feature==99u && value>=20u { value=value+1u; }
+-        text=text+code(tree[i].feature)+code(value);
+-    }
++    each i in 7u { text=text+code(tree[i].feature)+code(tree[i].threshold); }
+     print(text);
+ }
+--- a/compiler/goodboy
++++ b/compiler/goodboy
+@@ -12,20 +12,19 @@
+         exec "$dir/goodboy" run "$dir/remember.boy" ;;
+     plan|controller|practice)
+         command_name=$1; shift
+-        report=false; course=93; memory=
++        report=false; behavior=false; memory=
+         if [ "$command_name" = practice ]; then
+             case "${1:-}" in
+-                --size) course=91; shift ;;
+-                --behavior) course=92; shift ;;
++                --report) report=true; shift ;;
++                --behavior) behavior=true; shift ;;
+             esac
+-            if [ "${1:-}" = --report ]; then report=true; shift; fi
+         elif [ "${1:-}" = --memory ]; then
+             [ "$#" -ge 4 ] || { echo 'expected --memory FILE OUTPUT SOURCE...' >&2; exit 2; }
+             # Data only. Never splice an unchecked user program into trusted support.
+             memory=$("$dir/goodboy" emit --read-experience "$2")
+             shift 2
+         fi
+-        [ "$#" -ge 2 ] || { echo 'usage: goodboy plan [--memory FILE] OUTPUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE...' >&2; exit 2; }
++        [ "$#" -ge 2 ] || { echo 'usage: goodboy plan [--memory FILE] OUTPUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--report|--behavior] OUTPUT SOURCE...' >&2; exit 2; }
+         out=$1; shift
+         case "$out" in -*) out=./$out ;; esac
+         [ ! -e "$out" ] && [ ! -L "$out" ] || { echo 'expected a new output path' >&2; exit 2; }
+@@ -37,7 +36,7 @@
+             if [ "$command_name" = practice ] || [ -n "$memory" ]; then
+                 "$dir/goodboy-cc" --experience-shape "$dir/action.boy" "$@" > "$tmp/state.boy"
+                 if [ "$command_name" = practice ]; then
+-                    printf 'fn main() -> int { return ap_train(%s,%su); }\n' "$report" "$course" >> "$tmp/state.boy"
++                    printf 'fn main() -> int { return ap_train(%s,%s); }\n' "$report" "$behavior" >> "$tmp/state.boy"
+                 else
+                     live=false
+                     if [ "$command_name" = controller ]; then live=true; fi
+@@ -173,7 +172,7 @@
+         "$tmp/app" "$@"
+         exit $? ;;
+     build|release) mode=$1; shift ;;
+-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
++    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--report|--behavior] OUTPUT SOURCE... | remember | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+ esac
+ [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
+ out=$1
+--- a/tests/practice43/train.py
++++ b/tests/practice43/train.py
+@@ -3,9 +3,6 @@
+ Python only enumerates inputs, starts the public commands, and saves evidence.
+ The measurements, compared outcomes and learned splits are produced by .boy.
+ """
+-if not __debug__:
+-    raise RuntimeError('run without Python -O')
+-
+ from pathlib import Path
+ import importlib.util
+ import subprocess as sp
+@@ -41,7 +38,7 @@
+         rows=[]
+         for name,model,cases in old():
+             teacher=Path(d)/name
+-            run(G,'practice','--size',teacher,model)
++            run(G,'practice',teacher,model)
+             for args in cases:
+                 rows.append(run(teacher,*args))
+             print(name,len(rows),remember(''.join(rows)),flush=True)
+--- a/tests/practice43/evaluate.py
++++ b/tests/practice43/evaluate.py
+@@ -17,7 +17,7 @@
+         offset=2 if name in ('holdA','holdB') else 0
+         yield name,base/'model.boy',[l[offset:] for l in lines]
+ 
+-def report(d,name,model,cases,memories,version=91):
++def report(d,name,model,cases,memories):
+     src=d/(name+'Info.boy')
+     lib=G.with_name('action.boy')
+     exp=G.with_name('experience.boy')
+@@ -28,7 +28,7 @@
+         program+=f' c.count[0u].inspected=0u; print(show(ap_select(c,1u,"{m}"))+" "+show(c.count[0u].inspected));\n'
+         if m.startswith('92'):
+             program+=f' if ap_select(c,1u,"{m}")!=ap_choose(ap_features(c,1u,""),"{m}") {{ panic("early decision disagreement"); }}\n' 
+-    program+=' return ap_train(true,'+str(version)+'u);\n}\n'
++    program+=' return ap_practice(true);\n}\n'
+     src.write_text(program)
+     app=d/name
+     run(G,'release',app,lib,exp,src,model)
+@@ -41,11 +41,9 @@
+             choices.append(choice)
+             charges.append(charge)
+         trials=[list(map(int,s.split())) for s in lines[len(memories):]]
+-        assert [r[0] for r in trials]==list(range(26 if version==93 else 21))
++        assert [r[0] for r in trials]==list(range(21))
+         valid={r[1] for r in trials if r[1]!=66}
+-        assert len(valid)<=1,(name,i,valid)
+-        if trials[20][1]==66:
+-            raise ValueError(f'{name} case {i}: reference exhausted, cannot rank unresolved results')
++        assert len(valid)==1,(name,i,valid)
+         data=[]
+         for k,outcome,*cost in trials:
+             if outcome==66 and k!=20:
+@@ -76,7 +74,7 @@
+     memories=[(course/m).read_text().strip() for m in ['course.mem','shuffled.mem']]
+     records=[]
+     dest.mkdir(exist_ok=True,parents=True)
+-    with tempfile.TemporaryDirectory(prefix='gb-experience-') as tmp, (dest/'trials.tsv').open('x') as out:
++    with tempfile.TemporaryDirectory(prefix='gb-experience-') as tmp, (dest/'trials.tsv').open('w') as out:
+         writer=csv.writer(out,delimiter='\t',lineterminator='\n')
+         writer.writerow(('family','index','learned','shuffled','optimum','learned_probes','shuffled_probes','method','exhausted',*METRICS))
+         for name,model,cases in groups(folder,names):

@@ -1,0 +1,28 @@
+// One otherwise invisible discovery changes the order of two answer branches.
+struct State { x:u32 }
+fn problem() -> Problem { return Problem(2u,3u,20u); }
+fn initial(i:u32) -> State { return State(i); }
+fn goal(s:State) -> bool { return s.x==7u; }
+fn label(a:u32) -> str { return show(a); }
+fn step(s:State,a:u32) -> Move {
+    if s.x<2u {
+        if a==2u { return act(State(7u),1u); }
+        if a==0u {
+            if s.x==0u { return act(State(2u),20u); }
+            return act(State(3u),1u);
+        }
+        if a==1u {
+            if s.x==0u { return act(State(4u),1u); }
+            return act(State(3u),1u);
+        }
+        return blocked(s);
+    }
+    if s.x==2u { return blocked(s); }
+    if a==0u {
+        if s.x==3u { return observe(s,1u,"closed"); }
+        if s.x==4u { return observe(s,1u,"open"); }
+        return blocked(s);
+    }
+    if s.x==3u { return blocked(s); }
+    return act(State(2u*s.x+a),1u);
+}

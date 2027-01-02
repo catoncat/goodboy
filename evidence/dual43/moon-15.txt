@@ -1,0 +1,16 @@
+do pawl
+do turn
+do turn
+do turn
+do pawl
+do turn
+do turn
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+do turn
+do pawl
+done

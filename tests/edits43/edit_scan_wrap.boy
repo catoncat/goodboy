@@ -1,0 +1,22 @@
+// Without a maximum, a resettable sum may use any u32 weight, even if it wraps.
+fn balance(xs: [u32]) -> u32 {
+    var total = 0u;
+    each i in len(xs) {
+        if xs[i] == 0u { total = 0u; }
+        else if xs[i] != 7u { total = total + xs[i]; }
+    }
+    return total;
+}
+fn main() {
+    watch amount = balance with edits;
+    append amount, 4294967295u;
+    append amount, 7u;
+    append amount, 3u;
+    print(show(amount));    // 2
+    replace amount, 1u, 0u;
+    print(show(amount));    // 3
+    undo amount;
+    print(show(amount));    // 0
+    undo amount;
+    print(show(amount));    // 4294967295
+}

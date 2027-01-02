@@ -16,7 +16,7 @@ mkdir "$tmp/bin" "$tmp/unpack" "$tmp/work"
 # Keep the host toolchain without inheriting the caller's entire PATH.
 # The compiler driver may invoke the assembler and linker by name.
 PATH=/usr/bin:/bin:$PATH
-for tool in sh make cc as ld cp chmod mkdir touch mv rm mktemp dirname tar gzip cat cmp wc grep tail; do
+for tool in sh make cc as ld cp chmod mkdir touch mv rm mktemp dirname tar gzip cat cmp wc grep head tail; do
     path=$(command -v "$tool") || { echo "missing tool: $tool" >&2; exit 1; }
     ln -s "$path" "$tmp/bin/$tool"
 done
@@ -38,6 +38,14 @@ fi
 cd "$1"
 make -s -j1 kit
 printf 'Built %s with no python or python3 on PATH\n' "$(build/goodboy --version)"
+sh tests/practice43/smoke.sh
+sh tests/practice43/demo.sh
+sh tests/practice43/challenge.sh evidence/practice43/final/course.mem \
+    tests/practice43/final/final2/model.boy 4 7 12 local > "$tmp/challenge"
+grep -q '^first switch after 2 disabled actions' "$tmp/challenge"
+grep -q 'method=21 .*worst-asks=4' "$tmp/challenge"
+grep -q 'method=15 .*worst-asks=4' "$tmp/challenge"
+echo 'ok  counterfactual action count and both original searches'
 
 # The same edits exercise four observations, empty undo, a blank history
 # and a final history without a trailing newline. Expected answers are fixed

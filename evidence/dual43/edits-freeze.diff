@@ -1,0 +1,43 @@
+--- a/compiler/edit_affine.h
++++ b/compiler/edit_affine.h
+@@ -137,7 +137,7 @@
+     int d=p.regs+p.indexed,w=d+1;
+     if(d>EDA_REG)return 0;
+     *words=d*w;
+-    if(hexplain && !resolved && hmode==H_DISCOVER)fprintf(stderr,"  affine %s: %d register%s%s, %d u32, right after left\n",
++    if(hexplain && !resolved)fprintf(stderr,"  affine %s: %d register%s%s, %d u32, right after left\n",
+         f->name.s,d,d==1?"":"s",p.indexed?" (including position)":"",*words);
+     // Row i stores [b_i,A_i0,...,A_i(d-1)]. Composition needs no inverses.
+     gen("static void ed_empty%d(U *dst){\n",id);
+--- a/compiler/edit_scan.h
++++ b/compiler/edit_scan.h
+@@ -196,7 +196,7 @@
+     EdsStep step;
+     if(!eds_parse(&s,&step))return 0;
+     *words=s.peak?4:2;
+-    if(hexplain && !resolved && hmode==H_DISCOVER)fprintf(stderr,"  scan %s: %s, %d words per segment\n",
++    if(hexplain && !resolved)fprintf(stderr,"  scan %s: %s, %d words per segment\n",
+         f->name.s,s.peak?"unit counter with maximum":"resettable sum",*words);
+     gen("static void ed_empty%d(U *dst){dst[0]=1u;dst[1]=0u;%s}\n",id,
+         s.peak?"dst[2]=dst[3]=0u;":"");
+--- a/compiler/frontend.c
++++ b/compiler/frontend.c
+@@ -126,8 +126,7 @@
+     }
+     out = destination;
+     int check=0, first=1;
+-    int live=argc>1 && !strcmp(argv[1],"--controller-shape");
+-    int shape=live || (argc>1 && !strcmp(argv[1],"--action-shape"));
++    int shape=argc>1 && !strcmp(argv[1],"--action-shape");
+     if(shape)first++;
+     for(;first<argc;first++) {
+         if(!strcmp(argv[first],"--check"))check=1;
+@@ -156,7 +155,7 @@
+         tokenize();
+     }
+     if (!nmodule) { fputs("goodboy: no source declarations\n",stderr); return 1; }
+-    if(shape)return action_shape(live);
++    if(shape)return action_shape();
+     checked_module();
+     if (check) return 0;
+     if (!njobs && !entry) { fputs("goodboy: no main or jobs\n",stderr); return 1; }

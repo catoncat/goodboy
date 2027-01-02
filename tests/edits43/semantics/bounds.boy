@@ -1,0 +1,15 @@
+fn total(xs: [u32]) -> u32 {
+    var t = 0u;
+    each i in len(xs) { t = t + xs[i]; }
+    return t;
+}
+
+fn main() {
+    watch h = total with edits;
+    append h, 7u;
+    append h, 8u;
+    undo h;
+    print(show(h));
+    replace h, 1u, 9u;
+    print("missed");
+}

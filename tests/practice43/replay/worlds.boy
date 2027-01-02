@@ -1,0 +1,23 @@
+// Five arguments describe a transition table. Four select a forced chain
+// with one paid step per tick, for capacity and sentinel checks.
+struct State { id:u32, tick:u32 }
+fn problem() -> Problem {
+    return Problem(u32(parse(arg(0u))),u32(parse(arg(1u))),u32(parse(arg(2u))));
+}
+fn initial(i:u32) -> State { return State(i,0u); }
+fn goal(s:State) -> bool {
+    if argc()==4u { return s.tick==u32(parse(arg(3u))); }
+    return arg(3u)[s.id]==49u;
+}
+fn label(a:u32) -> str { return show(a); }
+fn step(s:State,a:u32) -> Move {
+    if argc()==4u { return observe(State(s.id,s.tick+1u),1u,show(a)); }
+    let k=(s.id*u32(parse(arg(1u)))+a)*3u;
+    let row=arg(4u);
+    let dest=State(row[k]-48u,0u);
+    let cost=row[k+1u]-48u;
+    let obs=row[k+2u]-48u;
+    if cost==0u { return blocked(s); }
+    if obs==0u { return act(dest,cost); }
+    return observe(dest,cost,show(obs));
+}

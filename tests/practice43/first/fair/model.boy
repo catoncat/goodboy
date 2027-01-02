@@ -1,0 +1,53 @@
+// A projection booth has two three-position drums. The optical head
+// reports an interference fringe and an unrelated film tint. The flash
+// closes the shutter over all gauges until the show starts.
+struct State { x:u32, y:u32, tint:u32, flashed:bool, jam:bool }
+
+fn problem() -> Problem {
+    if argc()!=3u { panic("expected lens, ticks and a permutation of 01234567"); }
+    if arg(0u)!="gap" && arg(0u)!="sum" { panic("bad lens"); }
+    let p=arg(2u);
+    if len(p)!=8u { panic("bad button count"); }
+    each i in 8u {
+        if p[i]<48u || p[i]>55u { panic("bad button"); }
+        each j in i { if p[i]==p[j] { panic("duplicate button"); } }
+    }
+    return Problem(27u,8u,u32(parse(arg(1u))));
+}
+fn initial(i:u32) -> State {
+    return State(i%3u, (i/3u)%3u, i/9u, false, false);
+}
+fn goal(s:State) -> bool { return !s.jam && s.x==0u && s.y==0u; }
+fn label(a:u32) -> str {
+    let k=arg(2u)[a]-48u;
+    if k==0u { return "flash"; }
+    if k==1u { return "read-x"; }
+    if k==2u { return "read-y"; }
+    if k==3u { return "turn-x"; }
+    if k==4u { return "turn-y"; }
+    if k==5u { return "home-x"; }
+    if k==6u { return "home-y"; }
+    return "couple";
+}
+fn step(s:State, a:u32) -> Move {
+    if s.jam { return blocked(s); }
+    let k=arg(2u)[a]-48u;
+    if k<=2u && s.flashed { return blocked(s); }
+    if k==0u {
+        var phase=s.x+s.y;
+        if arg(0u)=="gap" { phase=s.x+3u-s.y; }
+        s.flashed=true;
+        return observe(s,1u,show(3u*s.tint+(phase%3u)));
+    }
+    if k==1u { return observe(s,1u,show(s.x)); }
+    if k==2u { return observe(s,1u,show(s.y)); }
+    if k==3u { s.x=(s.x+1u)%3u; return act(s,1u); }
+    if k==4u { s.y=(s.y+1u)%3u; return act(s,1u); }
+    if k==5u { s.x=0u; return act(s,4u); }
+    if k==6u { s.y=0u; return act(s,4u); }
+    // Engaging mismatched drums permanently jams the clutch.
+    s.jam=s.x!=s.y;
+    s.x=0u;
+    s.y=0u;
+    return act(s,1u);
+}

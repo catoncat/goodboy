@@ -1,0 +1,144 @@
+// Counterfactual practice: each input line includes all 20 measured losses,
+// in the same order, for the same problem. Fit a short decision program
+// without ever reading a model name, an action, an answer or a solution.
+struct Sample { x:[u32], cost:[int] }
+struct Rule { feature:u32, threshold:u32 }
+fn number(s:Scanner) -> u32 {
+    if s.next_token()!=256u { panic("bad lesson"); }
+    return s.token_value();
+}
+fn minimum(total:[int]) -> u32 {
+    var best=0u;
+    each k in len(total) {
+        if total[k]<total[best] { best=k; }
+    }
+    return best;
+}
+fn fit(rows:[Sample], ids:[u32], n:u32, tree:[Rule], node:u32) {
+    let width=len(rows[ids[0u]].cost);
+    let all=new int[width];
+    each i in n {
+        let r=rows[ids[i]];
+        each k in width { all[k]=all[k]+r.cost[k]; }
+    }
+    let pick=minimum(all);
+    tree[node]=Rule(99u,pick);
+    if node>=3u || n<4u { return; }
+    // A split pays a small complexity penalty and each side needs
+    // independent evidence from at least two lessons.
+    var penalty=30;
+    if width==25u || len(rows[ids[0u]].x)==16u { penalty=1000; }
+    var best=all[pick]-int(n)*penalty;
+    each feature in len(rows[ids[0u]].x) {
+        let counts=new u32[65u];
+        let hist=new int[width*65u];
+        each j in n {
+            let r=rows[ids[j]];
+            let bucket=r.x[feature];
+            counts[bucket]=counts[bucket]+1u;
+            each k in width { hist[bucket*width+k]=hist[bucket*width+k]+r.cost[k]; }
+        }
+        let left=new int[width];
+        let right=new int[width];
+        var size=0u;
+        each value in 64u {
+            if counts[value]==0u { continue; }
+            size=size+counts[value];
+            each k in width {
+                left[k]=left[k]+hist[value*width+k];
+                right[k]=all[k]-left[k];
+            }
+            if size<2u || size+2u>n { continue; }
+            let cost=left[minimum(left)]+right[minimum(right)];
+            if cost<best {
+                best=cost;
+                tree[node]=Rule(feature,value);
+            }
+        }
+    }
+    let split=tree[node];
+    if split.feature==99u { return; }
+    let lo=new u32[n];
+    let hi=new u32[n];
+    var a=0u;
+    var b=0u;
+    each i in n {
+        if rows[ids[i]].x[split.feature]<=split.threshold {
+            lo[a]=ids[i]; a=a+1u;
+        } else { hi[b]=ids[i]; b=b+1u; }
+    }
+    fit(rows,lo,a,tree,node*2u+1u);
+    fit(rows,hi,b,tree,node*2u+2u);
+}
+fn code(x:u32) -> str {
+    if x<10u { return "0"+show(x); }
+    return show(x);
+}
+fn main() {
+    let data=new Sample[8192u];
+    let ids=new u32[len(data)];
+    var n=0u;
+    var version=0u;
+    while true {
+        let line=read_line();
+        if eof() { break; }
+        if n==len(data) || len(line)>320u { panic("lesson limit"); }
+        // Scanner numbers are u32 and normally wrap. Bound each decimal
+        // token *before* scanning so a too-large field cannot masquerade as 91.
+        var digits=0u;
+        each i in len(line) {
+            if line[i]>=48u && line[i]<=57u {
+                digits=digits+1u;
+                if digits>8u { panic("oversized lesson number"); }
+            } else {
+                if line[i]!=32u && line[i]!=9u { panic("non-decimal lesson"); }
+                digits=0u;
+            }
+        }
+        let s=scanner(line);
+        let tag=number(s);
+        if n==0u { version=tag; }
+        if tag!=version || (tag!=91u && tag!=92u && tag!=93u) { panic("incompatible lessons"); }
+        var width=5u;
+        if version==92u { width=16u; }
+        let x=new u32[width];
+        each i in len(x) {
+            x[i]=number(s);
+            if x[i]>64u { panic("invalid lesson feature"); }
+        }
+        var slots=20u;
+        if version==93u { slots=25u; }
+        let c=new int[slots];
+        each i in len(c) {
+            c[i]=int(number(s));
+            if c[i]>10000001 { panic("invalid lesson cost"); }
+        }
+        if s.next_token()!=257u { panic("unexpected lesson suffix"); }
+        let base=c[minimum(c)]+1;
+        each i in len(c) {
+            if version!=91u {
+                // These courses minimize absolute work or expansions. Do not give the
+                // same weight to saving 1 of 2 as to saving 500 of 1000.
+                c[i]=c[i]*10000;
+            } else {
+                c[i]=(c[i]+1)*10000/base;
+                if c[i]>80000 { c[i]=80000; }
+            }
+        }
+        data[n]=Sample(x,c);
+        ids[n]=n;
+        n=n+1u;
+    }
+    if n==0u { panic("no lessons"); }
+    let tree=new Rule[7u];
+    each i in 7u { tree[i]=Rule(99u,0u); }
+    fit(data,ids,n,tree,0u);
+    var text=show(version);
+    each i in 7u {
+        var value=tree[i].threshold;
+        // Method 20 is the unmodified reference run, never a learned leaf.
+        if tree[i].feature==99u && value>=20u { value=value+1u; }
+        text=text+code(tree[i].feature)+code(value);
+    }
+    print(text);
+}

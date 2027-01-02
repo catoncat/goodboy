@@ -1,0 +1,5 @@
+fee 2 deadlines with 0..7 queries [22, 21, 20, 19, 19, 19, 19, 19] without read [22, 21, 20, 20, 20, 20, 20, 20]
+fee 3 deadlines with 0..7 queries [27, 25, 23, 21, 21, 21, 21, 21] without read [27, 25, 23, 23, 23, 23, 23, 23]
+fee 4 deadlines with 0..7 queries [32, 29, 26, 24, 24, 24, 24, 24] without read [32, 29, 26, 26, 26, 26, 26, 26]
+40 cases, 6 without guaranteed plan, 34 standalone products
+340 canonical plays and 126 EOF/invalid replies verified for each of plan --memory and controller --memory

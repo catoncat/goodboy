@@ -1,0 +1,25 @@
+// Strong post-hoc hand-coded control, using inspected solutions. The two
+// roles are still unknown. execute.boy must bind and validate them as usual.
+// No instance of this file is compiled into the learned executable.
+fn remembered(worlds:u32, first:u32, second:u32, mode:str) -> str {
+    if worlds%2u!=0u || worlds<6u || worlds>16u { return ""; }
+    let n=worlds/2u;
+    var seq="A";
+    if first>second || n==3u {
+        each i in n-2u {
+            each j in n-1u { seq=seq+"B"; }
+            seq=seq+"A";
+        }
+        each i in n-1u { seq=seq+"BA"; }
+    } else {
+        seq=seq+"BBA";
+        each j in n-2u { seq=seq+"BA"; }
+        each j in n-2u { seq=seq+"B"; }
+        seq=seq+"A";
+        each i in n-3u {
+            each j in n-1u { seq=seq+"B"; }
+            seq=seq+"A";
+        }
+    }
+    return seq;
+}

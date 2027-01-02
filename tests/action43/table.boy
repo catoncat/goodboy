@@ -1,0 +1,16 @@
+// Driver for the small independent oracle. Each state/action cell contains
+// next-state, duration (0 denotes a blocked action), and observation (0 silent).
+struct State { x:u32 }
+fn problem() -> Problem { return Problem(u32(parse(arg(0u))),6u,u32(parse(arg(1u)))); }
+fn initial(i:u32) -> State { return State(i); }
+fn goal(s:State) -> bool { return s.x==5u; }
+fn label(a:u32) -> str { return show(a); }
+fn step(s:State,a:u32) -> Move {
+    let table=arg(2u);
+    let i=3u*(6u*s.x+a);
+    let cost=table[i+1u]-48u;
+    if cost==0u { return blocked(s); }
+    let dest=State(table[i]-48u);
+    if table[i+2u]==48u { return act(dest,cost); }
+    return observe(dest,cost,chr(table[i+2u]));
+}

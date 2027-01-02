@@ -1,0 +1,38 @@
+// Run with WIDTH CYCLES SEED. Read after every append, replacement and pop.
+fn fees(xs: [u32]) -> u32 {
+    return sum b in xs { sum a in before b { a * (b + 1u) } };
+}
+
+fn weight(xs: [u32]) -> u32 {
+    return sum x in xs { x };
+}
+
+fn step(x: u32) -> u32 {
+    return x * 1664525u + 1013904223u;
+}
+
+fn main() {
+    let n = u32(parse(arg(0u)));
+    let cycles = u32(parse(arg(1u)));
+    var x = u32(parse(arg(2u)));
+    var check = 0u;
+    watch score = fees with edits;
+    each i in n {
+        x = step(x);
+        append score, x;
+        check = (check ^ score) * 16777619u;
+    }
+    each i in cycles {
+        x = step(x);
+        let pos = (x >> 8u) % n;
+        x = step(x);
+        replace score, pos, x;
+        check = (check ^ score) * 16777619u;
+        undo score;
+        check = (check ^ score) * 16777619u;
+        x = step(x);
+        append score, x;
+        check = (check ^ score) * 16777619u;
+    }
+    print(show(check));
+}

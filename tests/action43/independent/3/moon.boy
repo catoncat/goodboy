@@ -1,0 +1,55 @@
+// Four faces, one moon. Arguments: beats (default 8), narrow or wide.
+struct State {
+    face: u32,
+    clockwise: bool,
+    covered: bool,
+    wide: bool
+}
+
+fn problem() -> Problem {
+    var beats = 8u;
+    if argc() > 0u { beats = u32(parse(arg(0u))); }
+    return Problem(8u, 4u, beats);
+}
+
+fn initial(i: u32) -> State {
+    let wide = argc() > 1u && arg(1u) == "wide";
+    return State(i % 4u, i < 4u, false, wide);
+}
+
+fn goal(s: State) -> bool {
+    return s.face == 0u;
+}
+
+fn label(a: u32) -> str {
+    if a == 0u { return "rim"; }
+    if a == 1u { return "strobe"; }
+    if a == 2u { return "turn"; }
+    return "pawl";
+}
+
+fn jog(s: State) -> State {
+    var delta = 1u;
+    if !s.clockwise { delta = 3u; }
+    s.face = (s.face + delta) % 4u;
+    return s;
+}
+
+fn step(s: State, a: u32) -> Move {
+    if a == 0u {
+        if s.covered { return blocked(s); }
+        if s.face % 2u == 0u { return observe(s, 1u, "white"); }
+        return observe(s, 1u, "black");
+    }
+    if a == 1u {
+        if s.covered && s.wide { return blocked(s); }
+        if s.clockwise { return observe(jog(s), 2u, "cw"); }
+        return observe(jog(s), 2u, "ccw");
+    }
+    if a == 2u { return act(jog(s), 1u); }
+
+    // The first stroke drops the cover even when the pawl misses.
+    s.covered = true;
+    if s.face == 3u { s.face = 0u; }
+    return act(s, 1u);
+}

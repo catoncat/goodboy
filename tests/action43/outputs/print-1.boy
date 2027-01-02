@@ -1,0 +1,17 @@
+// Goodboy plan. Worst observations 1, deadline 8.
+fn main() -> int {
+  print("ask read-roll");
+  let answer = read_line();
+  if eof() { return 2; }
+  if answer == "narrow" {
+    print("do narrow-press");
+    print("done");
+    return 0;
+  }
+  if answer == "wide" {
+    print("do wide-press");
+    print("done");
+    return 0;
+  }
+  return 2;
+}

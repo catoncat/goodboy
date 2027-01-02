@@ -1,0 +1,10 @@
+actions=6   selected=21
+first switch after 2 disabled actions   alternative=15
+original task   method=21   worst-asks=4   estimated-work=13563
+original task   method=15   worst-asks=4   estimated-work=23669
+actions=5   selected=21
+first switch after 3 disabled actions   alternative=15
+original task   method=21   infeasible   estimated-work=2557
+original task   method=15   infeasible   estimated-work=99
+actions=6   selected=15
+no switch through 64 declared actions

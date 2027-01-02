@@ -139,6 +139,7 @@ static int statement(void) {
     Word w=*at;
     if (ds_live && !on("if") && !on("return") && !on("let")) ds_forbid(w);
     if (on("watch") && word_id(at[1].s)) {get();history_declare(w);}
+    else if (on("replace") && word_id(at[1].s)) {get();history_change(w,2);}
     else if ((on("append") || on("undo")) && word_id(at[1].s)) {get();history_change(w,equal(w.s,"undo"));}
     else if (eat("let") || eat("var")) {
         Word id=identifier();

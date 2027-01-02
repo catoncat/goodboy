@@ -1,0 +1,176 @@
+--- a/compiler/action.boy
++++ b/compiler/action.boy
+@@ -192,56 +192,17 @@
+     print(pad+"print("+ap_quote("ask "+c.names[a])+");");
+     print(pad+"let answer = read_line();");
+     print(pad+"if eof() { return 2; }");
+-    // Different replies can converge on exactly the same belief (including
+-    // its remaining budgets). Validate every reply, but emit its suffix once.
+-    let next=new u32[len(v)];
+     each i in len(v) {
+-        if ap_first(c,base,i) { next[i]=ap_child(c,base,len(v),c.rows[base+i].reply); }
+-    }
+-    each i in len(v) {
+-        if next[i]==0u { continue; }
+-        var group="answer == "+ap_quote(c.rows[base+i].reply);
+-        var j=i+1u;
+-        while j<len(v) {
+-            if next[j]==next[i] {
+-                group=group+" || answer == "+ap_quote(c.rows[base+j].reply);
+-                next[j]=0u;
+-            }
+-            j=j+1u;
+-        }
+-        print(pad+"if "+group+" {");
+-        ap_emit(c,next[i],depth+1u,pad+"  ");
++        if !ap_first(c,base,i) { continue; }
++        let answer=c.rows[base+i].reply;
++        let next=ap_child(c,base,len(v),answer);
++        print(pad+"if answer == "+ap_quote(answer)+" {");
++        ap_emit(c,next,depth+1u,pad+"  ");
+         print(pad+"}");
+     }
+     print(pad+"return 2;");
+ }
+-// A reusable controller can bind its public inputs at launch. Execute the
+-// already solved graph, branching only on a received observation. All rows
+-// of the chosen action are cached, so the model never sees actual answers.
+-fn ap_run(c:ap_Context, id:u32) -> int {
+-    if id==0u || c.nodes[id].asks>64u { panic("incomplete plan"); }
+-    let v=c.nodes[id].points;
+-    let a=c.nodes[id].pick;
+-    if a==c.p.actions {
+-        print("done");
+-        return 0;
+-    }
+-    if ap_try(c,v,a,0u)!=1u { panic("invalid chosen move"); }
+-    if c.rows[0u].reply=="" {
+-        print("do "+c.names[a]);
+-        return ap_run(c,ap_child(c,0u,len(v),""));
+-    }
+-    print("ask "+c.names[a]);
+-    let answer=read_line();
+-    if eof() { return 2; }
+-    each i in len(v) {
+-        if c.rows[i].reply==answer {
+-            return ap_run(c,ap_child(c,0u,len(v),answer));
+-        }
+-    }
+-    return 2;
+-}
+-fn ap_start(live:bool) -> int {
++fn main() -> int {
+     let p=problem();
+     if p.worlds==0u || p.worlds>64u || p.actions==0u || p.actions>64u || p.deadline>64u {
+         panic("plan expects 1..64 worlds and actions, deadline 0..64");
+@@ -265,7 +226,6 @@
+     let result=ap_solve(c,root,0u);
+     if result==66u { return 4; }
+     if result==65u { return 3; }
+-    if live { return ap_run(c,root); }
+     print("// Goodboy plan. Worst observations "+show(result)+", deadline "+show(p.deadline)+".");
+     print("fn main() -> int {");
+     ap_emit(c,root,0u,"  ");
+--- a/compiler/action_shape.h
++++ b/compiler/action_shape.h
+@@ -2,16 +2,14 @@
+ // from the author's State. Never compare C padding, array pointers or handles.
+ // Only a flat value may cross a speculative step. The first module is the
+ // trusted action library. Check other modules before invoking the synthesizer.
+-static int action_shape(int live) {
++static int action_shape(void) {
+     if(nmodule<2) {fputs("goodboy: plan needs model sources\n",stderr);return 1;}
+     for(int i=1;i<nmodule;i++) {
+         for(Word *w=modules[i].data;*w->s;w++) {
+             const char *s=w->s;
+             if(!strncmp(s,"ap_",3) || equal(s,"main") || equal(s,"job") ||
+                equal(s,"print") || equal(s,"write") || equal(s,"read_line") ||
+-               equal(s,"eof") || equal(s,"temp_file") || equal(s,"file_write") ||
+-               equal(s,"file_rewind") || equal(s,"file_read_line") ||
+-               equal(s,"file_eof") || equal(s,"file_close"))
++               equal(s,"eof") || equal(s,"temp_file") || !strncmp(s,"file_",5))
+                 problem(*w,"'%s' not allowed in plan rules",s);
+         }
+     }
+@@ -37,6 +35,5 @@
+         }
+     }
+     fputs("return h;\n}\n",stdout);
+-    printf("fn main() -> int { return ap_start(%s); }\n",live?"true":"false");
+     return ferror(stdout)!=0;
+ }
+--- a/compiler/frontend.c
++++ b/compiler/frontend.c
+@@ -126,8 +126,7 @@
+     }
+     out = destination;
+     int check=0, first=1;
+-    int live=argc>1 && !strcmp(argv[1],"--controller-shape");
+-    int shape=live || (argc>1 && !strcmp(argv[1],"--action-shape"));
++    int shape=argc>1 && !strcmp(argv[1],"--action-shape");
+     if(shape)first++;
+     for(;first<argc;first++) {
+         if(!strcmp(argv[first],"--check"))check=1;
+@@ -137,7 +136,6 @@
+         else if(!strcmp(argv[first],"--discovery=basic"))gd_mode=GD_BASIC;
+         else if(!strcmp(argv[first],"--discovery=passive"))gd_mode=GD_PASSIVE;
+         else if(!strcmp(argv[first],"--history=batch"))hmode=H_BATCH;
+-        else if(!strcmp(argv[first],"--history=tree"))ed_tree_only=1;
+         else if(!strcmp(argv[first],"--history=source"))hmode=H_SOURCE_ONLY;
+         else break;
+     }
+@@ -156,7 +154,7 @@
+         tokenize();
+     }
+     if (!nmodule) { fputs("goodboy: no source declarations\n",stderr); return 1; }
+-    if(shape)return action_shape(live);
++    if(shape)return action_shape();
+     checked_module();
+     if (check) return 0;
+     if (!njobs && !entry) { fputs("goodboy: no main or jobs\n",stderr); return 1; }
+--- a/compiler/goodboy
++++ b/compiler/goodboy
+@@ -6,20 +6,15 @@
+ esac
+ case "${1:-}" in
+     --version) echo "Goodboy 0.4.3-dev"; exit 0 ;;
+-    plan|controller)
+-        command_name=$1; shift
+-        [ "$#" -ge 2 ] || { echo 'usage: goodboy plan OUTPUT.boy SOURCE... [-- ARGS...] | controller OUTPUT SOURCE...' >&2; exit 2; }
++    plan)
++        shift
++        [ "$#" -ge 2 ] || { echo 'usage: goodboy plan OUTPUT.boy SOURCE... [-- ARGS...]' >&2; exit 2; }
+         out=$1; shift
+         case "$out" in -*) out=./$out ;; esac
+         [ ! -e "$out" ] && [ ! -L "$out" ] || { echo 'expected a new output path' >&2; exit 2; }
+         tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-plan.XXXXXXXX")
+         trap 'rm -rf "$tmp"' EXIT
+         trap 'exit 1' HUP INT TERM
+-        if [ "$command_name" = controller ]; then
+-            "$dir/goodboy-cc" --controller-shape "$dir/action.boy" "$@" > "$tmp/state.boy"
+-            "$dir/goodboy" release "$out" "$dir/action.boy" "$tmp/state.boy" "$@"
+-            exit 0
+-        fi
+         model() {
+             remain=$#
+             for arg do
+@@ -45,10 +40,6 @@
+             esac
+             exit "$status"
+         }
+-        if [ "$(wc -c < "$tmp/out.boy")" -gt 1048576 ]; then
+-            echo "goodboy: plan exceeds the 1 MiB source limit, no product written" >&2
+-            exit 4
+-        fi
+         "$dir/goodboy" check "$tmp/out.boy"
+         (set -C; cat "$tmp/out.boy" > "$out")
+         exit 0 ;;
+@@ -139,7 +130,7 @@
+         "$tmp/app" "$@"
+         exit $? ;;
+     build|release) mode=$1; shift ;;
+-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan OUT.boy SOURCE... [-- ARGS...] | controller OUTPUT SOURCE... | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
++    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan OUT.boy SOURCE... [-- ARGS...] | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+ esac
+ [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
+ out=$1

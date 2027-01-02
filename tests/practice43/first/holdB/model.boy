@@ -1,0 +1,68 @@
+// Five reusable shipping boxes. Exactly two seals broke on the trip.
+// A selective patch needs a broken seal. Exchanging a casing always works.
+// The scanner reads the arrival snapshot, which never changes during repairs.
+struct State { damage: u32, serviced: u32 }
+
+fn param(i:u32) -> u32 {
+    return u32(parse(arg(i)));
+}
+fn problem() -> Problem {
+    return Problem(10u, 15u, param(0u));
+}
+fn initial(i:u32) -> State {
+    var serial = i;
+    if param(2u) == 1u { serial = 9u-i; }
+    if param(2u) == 2u { serial = (3u*i+1u)%10u; }
+    each a in 5u {
+        each b in 5u {
+            if a < b {
+                if serial == 0u { return State((1u << a) | (1u << b), 0u); }
+                serial = serial-1u;
+            }
+        }
+    }
+    return State(0u,0u);
+}
+fn goal(s:State) -> bool {
+    return (s.damage & s.serviced) == s.damage;
+}
+fn label(a:u32) -> str {
+    if param(2u)==1u { return "comet-"+show(101u+3u*a); }
+    if param(2u)==2u { return "opal-"+show(20u-a); }
+    return "port-"+show(a);
+}
+fn key(a:u32) -> u32 {
+    if param(2u)==1u { return (7u*a+11u)%15u; }
+    if param(2u)==2u { return (14u-a); }
+    return a;
+}
+fn signal(count:u32) -> str {
+    if param(2u)==1u { return "ink-"+show((count+1u)%3u); }
+    if param(2u)==2u { return "amber-"+show(2u-count); }
+    return "tick-"+show(count);
+}
+fn step(s:State, a:u32) -> Move {
+    let code = key(a);
+    let box = code%5u;
+    let bit = 1u << box;
+    if code < 10u {
+        if (s.serviced & bit)!=0u { return blocked(s); }
+        let after = State(s.damage, s.serviced | bit);
+        if code < 5u { return act(after, 3u); }
+        if (s.damage & bit)!=0u { return act(after, 1u); }
+        return blocked(s);
+    }
+    let panel = param(1u);
+    var field = bit;
+    if panel == 1u { field = bit | (1u << ((box+1u)%5u)); }
+    if panel == 2u {
+        if box == 4u { field = 31u; }
+        else { field = 1u | (1u << (box+1u)); }
+    }
+    if panel == 3u { field = 31u; }
+    var marks = 0u;
+    each j in 5u {
+        if (s.damage & field & (1u << j))!=0u { marks = marks+1u; }
+    }
+    return observe(s, 1u, signal(marks));
+}

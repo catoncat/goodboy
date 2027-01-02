@@ -1,0 +1,85 @@
+"""Build a deterministic source kit with no benchmark inputs or cached objects."""
+from pathlib import Path
+import gzip
+import hashlib
+import io
+import os
+import re
+import tarfile
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = 'goodboy-0.4.3-dev'
+TESTS = ('checked.mk frontend.py order.c plain.c matrix3.c cache3.c calculator.py '
+         'programs.py proven_rank.c rank.boy rank_test.py rc_fold.c recurrences.py '
+         'regions.py semantics.py squeeze.c stencil.c stream_rank.c typed_rank.py '
+         'emit4.py emit41.py incremental41.py big41.py v4_language.py lru42.c regex42.c lang42.py native42.py text42.py '
+         'api_numbers.py api_data.py api_library.py api_text.py').split()
+
+
+def source_files():
+    for name in ('README.md', 'Makefile'):
+        yield name, ROOT/'packaging'/name
+    yield 'logo.svg', ROOT/'design/goodboy.svg'
+    yield 'LANGUAGE.md', ROOT/'LANGUAGE.md'
+    for name in ('ACTION.md', 'EDITS.md', 'PRACTICE.md'):
+        yield f'design/{name}', ROOT/'design'/name
+    # Small, passive practice fixtures for the offline demonstration and judges.
+    for name in ('course.mem', 'shuffled.mem', 'revised/course.mem',
+                 'revised/shuffled.mem', 'final/course.mem', 'final/course.txt',
+                 'final/growth.tsv', 'final/fixed.mem', 'final/shuffled.mem',
+                 'final/final1.log', 'final/final2.log'):
+        yield f'evidence/practice43/{name}', ROOT/'evidence/practice43'/name
+    yield 'tests/dual43.sh', ROOT/'tests/dual43.sh'
+    for folder in ('action43', 'edits43', 'practice43'):
+        for src in sorted((ROOT/'tests'/folder).rglob('*')):
+            # These diagnostics require the full development data archive.
+            if folder == 'practice43' and src.name in ('clockaudit.py','ablate.py','permutation.py'):
+                continue
+            if src.suffix in ('.boy','.py','.sh','.c','.md','.in','.tsv'):
+                yield src.relative_to(ROOT).as_posix(), src
+    for folder in ('compiler','runtime','stdlib','examples'):
+        for src in sorted((ROOT/folder).iterdir()):
+            if src.suffix in ('.boy','.test','.h','.c') or src.name=='goodboy':
+                yield f'{folder}/{src.name}', src
+    for name in TESTS:
+        yield f'tests/{name}', ROOT/'tests'/name
+    native = ROOT/'tests/native43'
+    for name in ('first.boy','second.boy'):
+        yield f'tests/native43/apps/{name}', native/'apps'/name
+    for src in sorted(native.glob('*.boy')):
+        yield f'tests/native43/{src.name}', src
+    for name in ('language.sh', 'offline.sh', 'discovery.sh'):
+        yield f'tests/native43/{name}', native/name
+    yield 'tools/kit-linux.sh', ROOT/'tools/kit-linux.sh'
+    yield 'tools/town.sh', ROOT/'tools/town.sh'
+
+
+def main():
+    dst = ROOT/'dist'
+    dst.mkdir(exist_ok=True)
+    path = dst/f'{NAME}.tar.gz'
+    with tempfile.TemporaryDirectory(dir=dst) as tmp:
+        stage = Path(tmp)/path.name
+        with stage.open('wb') as raw, gzip.GzipFile(fileobj=raw,filename='',mode='wb',mtime=0) as stream:
+            with tarfile.open(fileobj=stream,mode='w|',format=tarfile.USTAR_FORMAT) as archive:
+                for name,src in source_files():
+                    if src.is_symlink() or not src.is_file():
+                        raise ValueError(f'unexpected source {src}')
+                    data = src.read_bytes()
+                    # Preserve the byte-for-byte research snapshots. Omit
+                    # indentation on otherwise blank lines in public headers.
+                    if src.suffix == '.h':
+                        data = re.sub(rb'(?m)^[ \t]+$', b'', data)
+                    info = tarfile.TarInfo(f'{NAME}/{name}')
+                    info.mode = 0o755 if name=='compiler/goodboy' or name.endswith('.sh') else 0o644
+                    info.size = len(data)
+                    archive.addfile(info, io.BytesIO(data))
+        os.replace(stage,path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.with_suffix('.gz.sha256').write_text(f'{digest}  {path.name}\n')
+    print(digest, path.relative_to(ROOT))
+
+
+if __name__ == '__main__':
+    main()

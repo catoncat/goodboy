@@ -1,0 +1,69 @@
+// A light-tight magazine, open only at the two ends.
+// The fixed scanner starts in landscape mode. The slower scanner
+// corrects orientation internally and never reports it.
+struct State { tray: str, jig: str }
+
+fn problem() -> Problem {
+    return Problem(20u, 7u, u32(parse(arg(0u))));
+}
+
+// Pick the three slots containing portrait slides.
+fn initial(i: u32) -> State {
+    each a in 4u {
+        var b = a + 1u;
+        while b < 5u {
+            var c = b + 1u;
+            while c < 6u {
+                if i == 0u {
+                    var tray = "";
+                    each pos in 6u {
+                        if pos == a || pos == b || pos == c {
+                            tray = tray + "V";
+                        } else {
+                            tray = tray + "H";
+                        }
+                    }
+                    return State(tray, "H");
+                }
+                i = i - 1u;
+                c = c + 1u;
+            }
+            b = b + 1u;
+        }
+    }
+    return State("", "H");
+}
+
+fn goal(s: State) -> bool { return len(s.tray) == 0u; }
+
+fn label(a: u32) -> str {
+    if a == 0u { return "read-left"; }
+    if a == 1u { return "read-right"; }
+    if a == 2u { return "rotate"; }
+    if a == 3u { return "fixed-left"; }
+    if a == 4u { return "fixed-right"; }
+    if a == 5u { return "auto-left"; }
+    return "auto-right";
+}
+
+fn step(s: State, a: u32) -> Move {
+    let n = len(s.tray);
+    if n == 0u { return blocked(s); }
+    if a == 2u {
+        if s.jig == "H" { return act(State(s.tray, "V"), 2u); }
+        return act(State(s.tray, "H"), 2u);
+    }
+
+    let left = a == 0u || a == 3u || a == 5u;
+    var pos = n - 1u;
+    if left { pos = 0u; }
+    let mark = slice(s.tray, pos, pos + 1u);
+    if a < 2u { return observe(s, 1u, mark); }
+
+    var rest = slice(s.tray, 0u, n - 1u);
+    if left { rest = slice(s.tray, 1u, n); }
+    let next = State(rest, s.jig);
+    if a >= 5u { return act(next, 4u); }
+    if mark != s.jig { return blocked(s); }
+    return act(next, 1u);
+}

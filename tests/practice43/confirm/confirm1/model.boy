@@ -1,0 +1,66 @@
+// Two title lines of a remote bilingual edition. Gauge 3 or 4 fits.
+// DDfgZ + command permutation (0..9) + pairs of possible gauge readings.
+struct State { upper:u32, lower:u32 }
+fn mark(i:u32) -> u32 { return arg(0u)[i]-48u; }
+fn problem() -> Problem {
+    let size=len(arg(0u));
+    if size<17u || (size-15u)%2u!=0u || mark(2u)==0u || mark(3u)==0u {
+        panic("bad title specification");
+    }
+    return Problem((size-15u)/2u,10u,mark(0u)*10u+mark(1u));
+}
+fn initial(i:u32) -> State {
+    let p=15u+2u*i;
+    let s=State(mark(p),mark(p+1u));
+    if s.upper>7u || s.lower>7u { panic("invalid initial gauge"); }
+    return s;
+}
+fn fits(n:u32) -> bool { return n==3u || n==4u; }
+fn goal(s:State) -> bool { return fits(s.upper) && fits(s.lower); }
+fn label(a:u32) -> str {
+    let k=mark(5u+a);
+    if k>9u { panic("invalid operation"); }
+    if arg(0u)[4u]==66u { return "key-"+show((7u*k+3u)%10u); }
+    if k==0u { return "tighten-upper"; }
+    if k==1u { return "expand-upper"; }
+    if k==2u { return "tighten-lower"; }
+    if k==3u { return "expand-lower"; }
+    if k==4u { return "tighten-both"; }
+    if k==5u { return "expand-both"; }
+    if k==6u { return "upper-overflow"; }
+    if k==7u { return "lower-overflow"; }
+    if k==8u { return "fit-upper"; }
+    return "fit-lower";
+}
+fn reply(n:u32) -> str {
+    if arg(0u)[4u]==66u {
+        if n>4u { return "A"; }
+        return "Z";
+    }
+    if n>4u { return "over"; }
+    return "clear";
+}
+fn step(s:State, a:u32) -> Move {
+    let k=mark(5u+a);
+    if k==6u { return observe(s,1u,reply(s.upper)); }
+    if k==7u { return observe(s,1u,reply(s.lower)); }
+    if k==8u { return act(State(3u,s.lower),mark(2u)); }
+    if k==9u { return act(State(s.upper,3u),mark(3u)); }
+    if k==0u || k==4u {
+        if s.upper==0u { return blocked(s); }
+        s.upper=s.upper-1u;
+    }
+    if k==1u || k==5u {
+        if s.upper==7u { return blocked(s); }
+        s.upper=s.upper+1u;
+    }
+    if k==2u || k==4u {
+        if s.lower==0u { return blocked(s); }
+        s.lower=s.lower-1u;
+    }
+    if k==3u || k==5u {
+        if s.lower==7u { return blocked(s); }
+        s.lower=s.lower+1u;
+    }
+    return act(s,1u);
+}

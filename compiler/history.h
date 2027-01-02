@@ -42,18 +42,24 @@ static void hdescribe(Word binding,HWatch *p) {
     fprintf(stderr,"  observe %s; %d slots, %d lifted terms, %d checked relations; undo %s, %d logged u32/event\n",
         hvalue(p->read,0),p->n,p->hidden,p->proofs,p->undo?"enabled":"disabled",p->record);
 }
+#include "edit.h"
 static void history_declare(Word start) {
     if(in_rank)problem(start,"cannot open a watch inside a producer");
     Word id=identifier();expect("=");Word fn=identifier();
     Decl *f=find_decl(fn.s);
     if(!hsignature(f))problem(fn,"watch requires fn ([u32]) -> u32");
-    int undo=eat("with");if(undo)expect("undo");expect(";");
+    int undo=eat("with"), editable=undo && eat("edits");
+    if(undo && !editable)expect("undo");
+    expect(";");
     HWatch *p=take(sizeof *p);
     HExpr *source=hsource[f->id-1];
     if(!source)source=history_loops(f);
     p->fn=f;p->undo=undo;
     int a=p->id=++serial;
-    if(!source) {
+    if(editable) {
+        p->editable=1;
+        ed_open(p,source);
+    } else if(!source) {
         if(!ws_open(p))problem(fn,"cannot prove a pure batch definition for watch '%s'",fn.s);
     } else if(hmode!=H_BATCH) {
         p->read=hderive(p,source);
@@ -78,7 +84,7 @@ static void history_declare(Word start) {
     }
     bind_local((Field){id,TY_U32,a},0,UINT32_MAX);
     locals[nlocal-1].history=p;
-    if(source && hexplain && !resolved) {
+    if(!editable && source && hexplain && !resolved) {
         hdescribe(id,p);
         if(hmode!=H_BATCH && source->size<=256)hwitness(p,source);
     }
@@ -117,6 +123,8 @@ static void history_change(Word op,int undo) {
     if(in_rank)problem(op,"cannot update a watch inside a producer");
     Word id=identifier();Local *v=lookup(id);HWatch *p=v->history;
     if(!p)problem(id,"expected a watch binding");
+    if(p->editable) {ed_change(op,p,undo);return;}
+    if(undo==2)problem(id,"replace requires a watch with edits");
     int a=p->id;
     if(undo) {
         if(!p->undo)problem(id,"undo is not allowed on this watch");

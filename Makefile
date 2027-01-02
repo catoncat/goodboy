@@ -4,10 +4,15 @@ PYTHON ?= python3
 
 HEADERS := $(wildcard stdlib/*.h runtime/*.h)
 OBJECTS := $(patsubst stdlib/%.c,build/lib/%.o,$(wildcard stdlib/*.c)) build/lib/order.o
-KIT := build/goodboy build/goodboy-cc build/goodboy-search build/include/.ready $(OBJECTS)
+KIT := build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(OBJECTS)
 
 .PHONY: kit example test
 kit: $(KIT)
+.PHONY: dual-test practice-test
+practice-test: kit
+	sh tests/practice43/smoke.sh
+dual-test: kit
+	sh tests/dual43.sh
 
 build/goodboy-search: compiler/search.c | build
 	$(CC) $(CPPFLAGS) -std=c11 -O3 $< -o $@
@@ -23,6 +28,9 @@ test: example rank-study test-codec build/test-order build/test-stencil
 
 build build/include build/lib:
 	mkdir -p $@
+
+build/action.boy build/experience.boy build/remember.boy: build/%.boy: compiler/%.boy | build
+	cp $< $@
 
 build/goodboy: compiler/goodboy | build
 	cp $< $@

@@ -1,0 +1,78 @@
+// Each line is "+ value", "= index value" or "-". Print the initial and every new state.
+fn pairs(xs: [u32]) -> u32 {
+    return sum y in xs { sum x in before y { (x + 3u) * (y - 5u) + x - y } };
+}
+
+fn triples(xs: [u32]) -> u32 {
+    return sum z in xs {
+        sum y in before z {
+            sum x in before y { (x - y) * (z + 1u) + x * z - y }
+        }
+    };
+}
+
+fn mixed(xs: [u32]) -> u32 {
+    return product x in xs { x - 1u }
+         + maximum y in xs { y * 3u + 7u }
+         - parity z in xs { z * z + 5u };
+}
+
+fn total(xs: [u32]) -> u32 { return sum x in xs { x }; }
+
+fn mark(tag: str, x: u32) -> u32 {
+    print(tag + show(x));
+    return x;
+}
+
+fn effects() {
+    watch w = total with edits;
+    append w, mark("a", 4u);
+    append w, mark("b", w + 3u);
+    let saved = w;
+    replace w, mark("i", w - 11u), mark("v", w * 2u) + mark("r", w);
+    print(show(w));
+    {
+        watch w = total with edits;
+        append w, saved;
+        replace w, 0u, w - 15u;
+        print(show(w));
+    }
+    undo w;
+    print(show(w));
+    print(show(saved));
+}
+
+fn number(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("expected a number"); }
+    return s.token_value();
+}
+
+fn main() {
+    if argc() != 0u { effects(); return; }
+    watch p = pairs with edits;
+    watch t = triples with edits;
+    watch m = mixed with edits;
+    while true {
+        print(show(p) + " " + show(t) + " " + show(m));
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let op = chr(s.next_symbol());
+        if op == "+" {
+            let x = number(s);
+            append p, x;
+            append t, x;
+            append m, x;
+        } else if op == "=" {
+            let i = number(s);
+            let x = number(s);
+            replace p, i, x;
+            replace t, i, x;
+            replace m, i, x;
+        } else if op == "-" {
+            undo p;
+            undo t;
+            undo m;
+        } else { panic("unknown operation"); }
+    }
+}

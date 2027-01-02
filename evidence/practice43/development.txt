@@ -1,0 +1,19 @@
+best fixed after seeing all 21 {'loss': 336488, 'visits': 226758, 'expansions': 34050, 'steps': 55902, 'work': 334819, 'rank': 0, 'hits': 4029, 'seeds': 15749}
+fold 5 0 fixed 21 card 930206020402129900991599219915
+fold 5 1 fixed 21 card 930207020304049900991599219915
+fold 5 2 fixed 21 card 930207020399219900991599009900
+fold 5 3 fixed 21 card 930207020302139900991599219915
+fold 5 4 fixed 21 card 930206020304049900991599219915
+5 fixed {'loss': 336488, 'visits': 226758, 'expansions': 34050, 'steps': 55902, 'work': 334819, 'rank': 0, 'hits': 4029, 'seeds': 15749}
+5 learned {'loss': 315784, 'visits': 213152, 'expansions': 35001, 'steps': 47947, 'work': 339136, 'rank': 0, 'hits': 11139, 'seeds': 8545}
+5 selected {15: 496, 21: 809, 0: 195}
+5 comparison {'less': 542, 'same': 810, 'more': 148}
+fold 4 0 fixed 21 card 930207020404049900991599219915
+fold 4 1 fixed 21 card 930206020399219900991599009900
+fold 4 2 fixed 21 card 930206020304049900991599219915
+fold 4 3 fixed 15 card 930005020402089905991599159921
+4 fixed {'loss': 377849, 'visits': 231912, 'expansions': 47124, 'steps': 54334, 'work': 411301, 'rank': 0, 'hits': 32320, 'seeds': 12159}
+4 learned {'loss': 349804, 'visits': 220238, 'expansions': 43827, 'steps': 47845, 'work': 395760, 'rank': 0, 'hits': 30455, 'seeds': 7439}
+4 selected {21: 676, 15: 587, 0: 176, 5: 61}
+4 comparison {'same': 950, 'less': 465, 'more': 85}
+native guided policies and selector matched both folds for all 1500 cases

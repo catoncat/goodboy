@@ -6,6 +6,86 @@ case "$0" in
 esac
 case "${1:-}" in
     --version) echo "Goodboy 0.4.3-dev"; exit 0 ;;
+    remember)
+        shift
+        [ "$#" = 0 ] || { echo 'usage: goodboy remember < LESSONS > MEMORY' >&2; exit 2; }
+        exec "$dir/goodboy" run "$dir/remember.boy" ;;
+    plan|controller|practice)
+        command_name=$1; shift
+        report=false; course=93; memory=
+        if [ "$command_name" = practice ]; then
+            case "${1:-}" in
+                --size) course=91; shift ;;
+                --behavior) course=92; shift ;;
+            esac
+            if [ "${1:-}" = --report ]; then report=true; shift; fi
+        elif [ "${1:-}" = --memory ]; then
+            [ "$#" -ge 4 ] || { echo 'expected --memory FILE OUTPUT SOURCE...' >&2; exit 2; }
+            # Data only. Never splice an unchecked user program into trusted support.
+            memory=$("$dir/goodboy" emit --read-experience "$2")
+            shift 2
+        fi
+        [ "$#" -ge 2 ] || { echo 'usage: goodboy plan [--memory FILE] OUTPUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE...' >&2; exit 2; }
+        out=$1; shift
+        case "$out" in -*) out=./$out ;; esac
+        [ ! -e "$out" ] && [ ! -L "$out" ] || { echo 'expected a new output path' >&2; exit 2; }
+        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-plan.XXXXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        trap 'exit 1' HUP INT TERM
+        compile_rules() {
+            target=$1; shift
+            if [ "$command_name" = practice ] || [ -n "$memory" ]; then
+                "$dir/goodboy-cc" --experience-shape "$dir/action.boy" "$@" > "$tmp/state.boy"
+                if [ "$command_name" = practice ]; then
+                    printf 'fn main() -> int { return ap_train(%s,%su); }\n' "$report" "$course" >> "$tmp/state.boy"
+                else
+                    live=false
+                    if [ "$command_name" = controller ]; then live=true; fi
+                    printf 'fn main() -> int { return ap_guided(%s,"%s"); }\n' "$live" "$memory" >> "$tmp/state.boy"
+                fi
+                "$dir/goodboy" release "$target" "$dir/action.boy" "$dir/experience.boy" "$tmp/state.boy" "$@"
+            else
+                flag=--action-shape
+                if [ "$command_name" = controller ]; then flag=--controller-shape; fi
+                "$dir/goodboy-cc" "$flag" "$dir/action.boy" "$@" > "$tmp/state.boy"
+                "$dir/goodboy" release "$target" "$dir/action.boy" "$tmp/state.boy" "$@"
+            fi
+        }
+        if [ "$command_name" != plan ]; then
+            compile_rules "$out" "$@"
+            exit 0
+        fi
+        model() {
+            remain=$#
+            for arg do
+                [ "$arg" != -- ] || break
+                set -- "$@" "$1"
+                shift
+                remain=$((remain-1))
+            done
+            shift "$remain"
+            compile_rules "$tmp/plan" "$@"
+        }
+        model "$@"
+        while [ "$#" -gt 0 ]; do
+            arg=$1; shift
+            [ "$arg" != -- ] || break
+        done
+        "$tmp/plan" "$@" > "$tmp/out.boy" || {
+            status=$?
+            case "$status" in
+                3) echo "goodboy: no guaranteed plan within deadline" >&2 ;;
+                4) echo "goodboy: action search limit reached, result unknown" >&2 ;;
+            esac
+            exit "$status"
+        }
+        if [ "$(wc -c < "$tmp/out.boy")" -gt 1048576 ]; then
+            echo "goodboy: plan exceeds the 1 MiB source limit, no product written" >&2
+            exit 4
+        fi
+        "$dir/goodboy" check "$tmp/out.boy"
+        (set -C; cat "$tmp/out.boy" > "$out")
+        exit 0 ;;
     derive)
         shift
         [ "$#" -ge 4 ] || { echo 'usage: goodboy derive OUTPUT.boy RADIUS SELECTOR SOURCE...' >&2; exit 2; }
@@ -93,7 +173,7 @@ case "${1:-}" in
         "$tmp/app" "$@"
         exit $? ;;
     build|release) mode=$1; shift ;;
-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
 esac
 [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
 out=$1

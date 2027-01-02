@@ -1,0 +1,2 @@
+web cutter: worst queries {'0': 2, '1': 2, '2': 8, '3': 4, '4': 2, 'None': 9} replays 540 EOF and invalid-answer prefixes 98
+independent plan replays 60 rejections without output 1

@@ -1,0 +1,26 @@
+// The traveller starts at the fork. Walking to a wrong pier misses the boat.
+// The sign is the only way to see the tide. A depot takes packages at any tide.
+struct State { rising: bool, delivered: bool }
+fn problem() -> Problem {
+    let minutes = parse(arg(0u));
+    if minutes < 0 || minutes > 64 { panic("expected deadline 0..64"); }
+    return Problem(2u, 4u, u32(minutes));
+}
+fn initial(i: u32) -> State { return State(i == 0u, false); }
+fn goal(s: State) -> bool { return s.delivered; }
+fn label(a: u32) -> str {
+    if a == 0u { return "tide"; }
+    if a == 1u { return "east"; }
+    if a == 2u { return "west"; }
+    return "depot";
+}
+fn step(s: State, a: u32) -> Move {
+    if a == 0u {
+        if s.rising { return observe(s, 1u, "rising"); }
+        return observe(s, 1u, "falling");
+    }
+    if a == 1u && s.rising { return act(State(s.rising, true), 6u); }
+    if a == 2u && !s.rising { return act(State(s.rising, true), 8u); }
+    if a == 3u { return act(State(s.rising, true), 10u); }
+    return blocked(s);
+}

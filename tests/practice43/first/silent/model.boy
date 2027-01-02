@@ -1,0 +1,36 @@
+// A blind gantry starts over any north/west rail cell. A step toward
+// an outside rail stops there. Crossing a drain is never allowed.
+struct State { x:u32, y:u32, size:u32 }
+fn problem() -> Problem {
+    let n=u32(parse(arg(0u)));
+    if n<5u || n>8u { panic("expected 5..8"); }
+    let p=arg(2u);
+    if p!="0123" && p!="3210" { panic("unknown panel"); }
+    return Problem(2u*n-1u,4u,u32(parse(arg(1u))));
+}
+fn initial(i:u32) -> State {
+    let n=u32(parse(arg(0u)));
+    if i<n { return State(i,0u,n); }
+    return State(0u,i+1u-n,n);
+}
+fn goal(s:State) -> bool {
+    return s.x==s.size-2u && s.y==s.size-2u;
+}
+fn label(a:u32) -> str {
+    let dir=arg(2u)[a]-48u;
+    if dir==0u { return "east"; }
+    if dir==1u { return "south"; }
+    if dir==2u { return "west"; }
+    return "north";
+}
+fn step(s:State,a:u32) -> Move {
+    let dir=arg(2u)[a]-48u;
+    if dir==0u && s.x+1u<s.size { s.x=s.x+1u; }
+    if dir==1u && s.y+1u<s.size { s.y=s.y+1u; }
+    if dir==2u && s.x>0u { s.x=s.x-1u; }
+    if dir==3u && s.y>0u { s.y=s.y-1u; }
+    if (s.x==1u && s.y==s.size/2u) || (s.x==s.size/2u && s.y==2u) {
+        return blocked(s);
+    }
+    return act(s,1u);
+}

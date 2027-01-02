@@ -1,0 +1,45 @@
+// From the old independent moon model. No learned rule can see these fields.
+// Public arguments: faces deadline normal|swap|fault|shift
+struct State { face:u32, cw:bool, covered:bool }
+fn width() -> u32 { return u32(parse(arg(0u))); }
+fn problem() -> Problem {
+    if width()<3u || width()>8u || u32(parse(arg(1u)))>64u { panic("bad parameters"); }
+    return Problem(2u*width(),4u,u32(parse(arg(1u))));
+}
+fn permuted() -> bool { return len(arg(2u))==8u && slice(arg(2u),0u,4u)=="perm"; }
+fn initial(i:u32) -> State {
+    if permuted() { i=(2u*width()-1u)-i; }
+    return State(i%width(),i<width(),false);
+}
+fn goal(s:State) -> bool {
+    if arg(2u)=="shift" { return s.face==1u; }
+    return s.face==0u;
+}
+fn label(a:u32) -> str {
+    if permuted() { return "pad-"+show(a+53u); }
+    if arg(2u)=="swap" { return "glyph-"+show(19u-a); }
+    if a==0u { return "rim"; }
+    if a==1u { return "strobe"; }
+    if a==2u { return "turn"; }
+    return "pawl";
+}
+fn step(s:State, a:u32) -> Move {
+    if arg(2u)=="swap" { a=3u-a; }
+    if permuted() { a=arg(2u)[4u+a]-48u; }
+    if a==0u {
+        if s.covered { return blocked(s); }
+        if s.face%2u==0u { return observe(s,1u,"white"); }
+        return observe(s,1u,"black");
+    }
+    if a==3u {
+        s.covered=true;
+        if s.face==width()-1u && !(arg(2u)=="fault" && !s.cw) { s.face=0u; }
+        return act(s,1u);
+    }
+    var delta=1u;
+    if !s.cw { delta=width()-1u; }
+    s.face=(s.face+delta)%width();
+    if a==2u { return act(s,1u); }
+    if s.cw { return observe(s,2u,"cw"); }
+    return observe(s,2u,"ccw");
+}

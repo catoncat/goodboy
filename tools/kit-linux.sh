@@ -7,6 +7,7 @@ if [ -e "$dst" ]; then echo "use a fresh destination: $dst" >&2; exit 2; fi
 opt="$dst/opt"
 mkdir -p "$dst/bin" "$dst/dev" "$opt/bin" "$opt/deps" "$dst/crt" "$dst/sys" "$dst/include" "$dst/lib"
 cp compiler/goodboy "$dst/goodboy-tools"
+cp compiler/action.boy compiler/experience.boy compiler/remember.boy "$dst/"
 chmod +x "$dst/goodboy-tools"
 # The installed headers, driver, compiler and object producer form one ABI.
 sdk=$({

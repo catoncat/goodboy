@@ -1,0 +1,5 @@
+// Keep input metadata public. Neither field names nor state labels are read.
+fn main() {
+    let p=problem(); print(show(p.worlds)); print(show(p.actions));
+    each a in p.actions { print("do "+label(a)); }
+}

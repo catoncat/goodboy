@@ -1,0 +1,7 @@
+// Negative example. Permission to undo an append does not grant replace.
+fn total(xs: [u32]) -> u32 { return sum x in xs { x }; }
+fn main() {
+    watch w = total with undo;
+    append w, 3u;
+    replace w, 0u, 4u;
+}

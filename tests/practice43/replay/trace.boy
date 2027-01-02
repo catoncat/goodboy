@@ -1,0 +1,42 @@
+// Observe the solved policy, before emission. The actual world is used
+// only after solving, to supply replies and validate the chosen actions.
+fn sample(j:u32) -> u32 {
+    let c=ap_new(problem());
+    c.count[0u].share=j!=20u;
+    let root=ap_initial(c);
+    let result=ap_trial(c,root,j,new u32[1u]);
+    let b=buffer(256u);
+    b.append_number(result);
+    if result<65u {
+        each i in c.p.worlds {
+            var s=initial(i);
+            var node=root;
+            b.append_byte(47u); // / separates starting worlds.
+            var left=c.p.deadline;
+            while c.nodes[node].pick!=c.p.actions {
+                let a=c.nodes[node].pick;
+                let v=c.nodes[node].points;
+                if c.nodes[node].asks>64u { panic("not solved"); }
+                b.append_number(c.nodes[node].asks);
+                b.append_byte(58u); // local optimal value : action number
+                b.append_number(a);
+                b.append_byte(44u);
+                let m=step(s,a);
+                if !m.enabled || m.cost>left { panic("invalid actual action"); }
+                left=left-m.cost;
+                if ap_try(c,v,a,0u)!=1u { panic("invalid common action"); }
+                node=ap_child(c,0u,len(v),m.reply);
+                if node==0u { panic("missing child"); }
+                s=m.state;
+            }
+            if !goal(s) || c.nodes[node].asks!=0u { panic("bad finish"); }
+        }
+    }
+    print(b.contents());
+    return result;
+}
+fn main() -> int {
+    if argc()==4u { return ap_train(true,93u); }
+    each j in 26u { if sample(j)>66u { return 1; } }
+    return 0;
+}

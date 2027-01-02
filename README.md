@@ -6,6 +6,23 @@ Goodboy is a small, statically checked programming language with a native toolch
 
 **0.4.3-dev** is a prerelease. The compiler can infer an implementation from a bounded specification and turn supported batch computations into incremental updates. It checks the program and lowers it to C11. Building and running an application requires a POSIX shell, Make and a C11 compiler with 128-bit integer support. It works offline without Python or a model. See the [Chinese language reference](LANGUAGE.md) for semantics and limits.
 
+## Correct the past and choose the next action
+
+The [print shop](examples/printshop.boy) defines the downtime calculation, the presses, the available observation and a delivery goal. The compiler derives updates for corrected records. A planner written in Goodboy chooses actions under uncertainty.
+
+```sh
+make -s -j1 kit
+d=$(mktemp -d)
+build/goodboy controller "$d/shop" examples/printshop.boy
+"$d/shop"
+printf 'wide\n' | "$d/shop" 2
+"$d/shop" 2 4 || test "$?" -eq 3
+```
+
+The same binary chooses a universal press, asks for the roll width, or reports that it cannot guarantee delivery. To bind inputs early and inspect a standalone policy, run `build/goodboy plan "$d/policy.boy" examples/printshop.boy -- 2`. See [editable history](design/EDITS.md) and [planning](design/ACTION.md). Run `make -s -j1 dual-test` with Python 3 installed for the independent test oracles.
+
+Run `sh tests/practice43/demo.sh` to learn from earlier planning tasks and apply two successive memories to a new display calibration problem. Use `make -s -j1 practice-test` for offline checks. Both commands work without Python. [Search experience](design/PRACTICE.md) describes the optional `practice`, `remember` and `--memory` interfaces and their limits.
+
 ## Discover an implementation
 
 How many boxes does an order need? In [cartons.boy](examples/cartons.boy), the author gives the capacity and asks for the smallest feasible count.
