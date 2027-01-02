@@ -4,7 +4,7 @@
 
 Goodboy is a small, statically checked programming language with a native toolchain. Write a command-line program with `fn main()`, or define jobs for a long-lived request process. A single command compiles all the source files into one executable.
 
-**0.4.3-dev** is a prerelease. The compiler can infer an implementation from a bounded specification and turn supported batch computations into incremental updates. It checks the program and lowers it to C11. Building and running an application requires a POSIX shell, Make and a C11 compiler with 128-bit integer support. It works offline without Python or a model. See the [Chinese language reference](LANGUAGE.md) for semantics and limits.
+**0.4.3-dev** is a prerelease. The compiler can infer an implementation from a bounded specification and turn supported batch computations into incremental updates. It checks the program and lowers it to C11. Building and running an application requires a POSIX shell, Make and a C11 compiler with 128-bit integer support. It works offline without Python or a model. See the [language reference](LANGUAGE.md) for semantics and limits.
 
 ## Correct the past and choose the next action
 
@@ -44,14 +44,6 @@ sh tests/native43/discovery.sh
 ```
 
 Use `--discovery=source` to compare against sequential evaluation. A verified plan can still be slower on your input distribution. See [the language reference](LANGUAGE.md) for the supported pure fragment and resource limits.
-
-## Change the town rules
-
-The [bakery simulation](examples/town.boy) keeps a journal for three households. Run `sh tools/town.sh` after building the kit. Choose `old`, `grace`, `scale` or a trusted local Goodboy policy path at closing. After the new law takes effect, choose `+` to donate a loaf to the shelter or `-` to decline. The shell restarts the program and replays the journal at each boundary. These decisions can come from a person or an external controller. No model is bundled.
-
-```sh
-printf 'grace\n+\n' | sh tools/town.sh
-```
 
 ## First program
 
@@ -191,12 +183,13 @@ This transcript ends with setting 164 followed by `= 165 2233001100112233`. For 
 
 ## Decide from partial knowledge
 
-A `decide` declaration lists the facts an action needs and the price of asking about unknown facts. The compiler generates a question policy. Try the [telescope](examples/observatory.boy) or [harbor bakery](design/QUAY.md).
+A `decide` declaration lists the facts an action requires and the cost of asking about unknown facts. Goodboy uses the available evidence and the remaining budget to choose an action, ask a question or stop.
+
+The [observatory example](examples/observatory.boy) starts with one unavailable instrument. The three inputs differ only in how much time remains.
 
 ```sh
-make -s -j1 quay
-sh tools/quay43/demo.sh
-make -s -j1 decide-test quay-test
+make -s -j1 kit
+printf '0 0 0 3 2\n0 0 0 3 3\n0 0 0 3 6\n' | build/goodboy run examples/observatory.boy
 ```
 
-The demo runs offline. The two test targets also use Python 3.11 or newer. Open the [self-contained replay](evidence/quay43/harbor.html) locally to see the same morning through three different residents' eyes. Live consultation is optional and requires explicit invocation.
+The program prints `?`, `?locked` and `?clear`. With two time units it stops. With three it checks the tracking lock first. With six it checks the sky first.
