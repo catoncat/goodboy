@@ -163,3 +163,10 @@ find-study: kit build/find-lab
 
 build/find-lab: tests/find43/lab.c $(wildcard tests/find43/independent/*/gp_*.h) compiler/frontend.c $(wildcard compiler/*.h) | build
 	$(CC) $(CFLAGS) -Icompiler $< -o $@
+
+.PHONY: decide-test
+decide-test: kit
+	$(PYTHON) -B tests/decide43/check.py
+	$(PYTHON) -B tests/decide43/compare.py
+	$(CC) $(CFLAGS) tests/decide43/kernel/stub.c -o build/decide-kernel
+	$(PYTHON) -B tests/decide43/kernel/reference.py ./build/decide-kernel

@@ -75,3 +75,10 @@ build/test-squeeze: tests/squeeze.c build/lib/core.o build/lib/text.o | build
 	$(CC) $(CFLAGS) -Istdlib -Iruntime $^ -o $@
 
 include tests/checked.mk
+
+.PHONY: decide-test
+decide-test: kit
+	$(PYTHON) -B tests/decide43/check.py
+	$(PYTHON) -B tests/decide43/compare.py
+	$(CC) $(CFLAGS) tests/decide43/kernel/stub.c -o build/decide-kernel
+	$(PYTHON) -B tests/decide43/kernel/reference.py ./build/decide-kernel

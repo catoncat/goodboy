@@ -41,6 +41,50 @@ build/goodboy run examples/standings.boy -- Moe 9 Rae 17 Cal 9
 build/goodboy run examples/numeral.boy -- 2 110101
 ```
 
+## 知道多少，才能行动
+
+`decide` 声明一个只根据当前证据选择下一步的函数。作者给出事实、询问成本和各动作允许发生的条件。编译器枚举仍可能成立的情况，构造不同预算下的询问方案。程序调用时只需查表。
+
+```text
+decide counter {
+    fact free;
+    fact spare;
+    fact accepts;
+    ask accepts cost 1;
+    ask free cost 1;
+    act loaf when free;
+    act roll when spare && accepts;
+    act hold when !free && (!spare || !accepts);
+}
+```
+
+这里的 `free` 表示没有未解除的预订，`spare` 表示还有替代商品，`accepts` 表示顾客愿意换。没有人告诉编译器先打电话还是先问顾客。
+
+```text
+fn main() {
+    print(counter(0u,2u,0u,2u));  // ?accepts
+    print(counter(0u,2u,1u,1u));  // ?free
+    print(counter(2u,2u,1u,0u));  // loaf
+    print(counter(3u,2u,1u,1u));  // ?
+}
+```
+
+每个事实按声明顺序提供一个 `u32`，最后一个 `u32` 是剩余预算。返回 `str`。程序自己向合适的当事人取得答案，扣掉实际付出的成本，带着更新后的信息再次调用。声明本身不接触私有状态、执行交易、读取设备或调用模型。
+
+| 参数值 | 意义 |
+|---|---|
+| `0u` | 未知，若有 `ask` 且付得起便可以问 |
+| `1u` | 已知为假 |
+| `2u` | 已知为真 |
+| `3u` | 未知，这次无法询问，真假都须考虑 |
+
+- 当所有仍可能成立的情况都允许某个动作时，返回第一个这样的动作名。如果未能确定行动，`?名称` 表示建议询问，单独的 `?` 表示没有能改善结果的可用问题或输入事实越界。
+- 先写 1 至 6 个 `fact`，再写询问和 1 至 12 个动作。每个事实至多一条 `ask`，成本为 1 到 15 的整数字面量。条件可使用事实名、`true`、`false`、`!`、`&&`、`||` 和括号。预算超过 15 按 15 处理。
+- 编译器给每种未知取值组合相同的权重。优先让最多的情况最终能作出有依据的行动，其次让所有情况的询问总成本最低，仍同分按 `ask` 声明顺序取第一项。完全不问也是候选。部分分支可以停在 `?`。用 `build/goodboy check --explain` 查看状态数和表大小。
+- 可信的事实和完备的行动条件由作者负责。相关事实、错误答复、动态库存与不同人的利益没有自动纳入证明。即使选中了正确的询问，现场仍可能联系不上当事人。实际执行者需要重新检查条件。
+
+[天文台程序](examples/observatory.boy)可以独立运行。它把同一机制用于安排望远镜，而不依赖任何小镇代码。运行 `make decide-test` 可核对声明、生成的程序和独立判定。参见[测量与边界](tests/decide43/README.md)。
+
 ## 类型与控制流
 
 ```text

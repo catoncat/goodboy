@@ -1,0 +1,36 @@
+// A telescope's last observing slot. Each fact comes from a different console.
+// No ordering of instrument tests or branches is specified by the observer.
+decide expose {
+    fact clear;
+    fact locked;
+    fact transient;
+    fact lamp;
+
+    ask locked cost 1;
+    ask lamp cost 1;
+    ask clear cost 2;
+    ask transient cost 3;
+
+    act burst when clear && locked && transient;
+    act deep when clear && locked && !transient;
+    act align when clear && !locked;
+    act flat when !clear && lamp;
+    act dark when !clear && !lamp;
+}
+
+// Feed one snapshot per line: clear locked transient lamp time_left.
+// 0 unknown, 1 false, 2 true, 3 unknown and unavailable.
+fn number(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("expected a nonnegative integer"); }
+    return s.token_value();
+}
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let result = expose(number(s), number(s), number(s), number(s), number(s));
+        if s.next_token() != 257u { panic("expected exactly five fields"); }
+        print(result);
+    }
+}

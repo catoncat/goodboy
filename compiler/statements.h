@@ -193,6 +193,7 @@ static int statement(void) {
 static void emit_body(Decl *f,Code *body) {
     sink=body; sink->n=0;
     at=f->body; active=f; nlocal=0; level=1;
+    if (f->kind==D_DECIDE) { level=0; decide_body(f); return; }
     for (int j=0;j<f->nargs;++j) bind_local(f->fields[j],1,UINT32_MAX);
     signature(f); level=0;
     size_t sig=body->n;

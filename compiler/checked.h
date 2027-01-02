@@ -25,7 +25,7 @@ typedef struct {
     Field *fields;
     Word *body;
 } Decl;
-enum { D_FN, D_JOB, D_STRUCT };
+enum { D_FN, D_JOB, D_STRUCT, D_DECIDE };
 typedef struct { const char *name, *c; int element, state; Decl *record; } Type;
 typedef struct {
     Field field;
@@ -235,6 +235,7 @@ static void gd_domain(Decl *f) {
     expect(")");
     memcpy(gd_dims[f->id],dims,sizeof dims);
 }
+static void decide_signature(Decl *f);
 static void register_decls(void) {
     unsigned char discover[GB_DECLS+1]={0};
     for (int i=0;i<nmodule;++i) {
@@ -246,7 +247,8 @@ static void register_decls(void) {
             if (eat("struct")) kind=D_STRUCT;
             else if (eat("fn")) kind=D_FN;
             else if (eat("job")) kind=D_JOB;
-            else problem(*at,"expected 'fn', 'job' or 'struct'");
+            else if (eat("decide")) kind=D_DECIDE;
+            else problem(*at,"expected 'fn', 'job', 'struct' or 'decide'");
             Word w=identifier();
             for (int t=TY_STR+1;t<TY_FIXED;++t)
                 if (equal(ty[t].name,w.s)) problem(w,"reserved library type '%s'",w.s);
@@ -273,6 +275,7 @@ static void register_decls(void) {
     }
     for (int i=0;i<ndecl;++i) {
         Decl *f=&declarations[i]; at=f->body;
+        if (f->kind==D_DECIDE) { decide_signature(f); continue; }
         int marked=discover[f->id];
         int record=f->kind==D_STRUCT;
         const char *end=record?"}":")";
@@ -378,4 +381,5 @@ static inline const char *gb_add_number(uint64_t value,int u) {
 #include "gd_capture.h"
 #include "expressions.h"
 #include "history.h"
+#include "decide.h"
 #include "statements.h"
