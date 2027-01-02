@@ -56,6 +56,29 @@ static void release_to(void *stop) {
         c->fn(c->value);
     }
 }
+
+// Keep a trial's blocks alive until the caller has copied out its result.
+// Neither an inner rewind nor an inner finalizer can touch the parent pool.
+RcParent rc_enter_trial(void) {
+    RcParent parent={pool,current,pending};
+    pool=current=NULL;
+    pending=NULL;
+    return parent;
+}
+void *rc_leave_trial(RcParent parent) {
+    release_to(NULL);
+    Block *retired=pool;
+    pool=parent.pool;
+    current=parent.current;
+    pending=parent.cleanup;
+    return retired;
+}
+void rc_free_trial(void *storage) {
+    for (Block *b=storage,*next;b;b=next) {
+        next=b->next;
+        free(b);
+    }
+}
 void rc_reset(void) {
     release_to(NULL);
     for (Block *b = pool; b; b = b->next) {

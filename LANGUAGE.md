@@ -182,7 +182,7 @@ The example reverses bytes, which works for binary data. [Another complete examp
 
 ## Testing assumptions
 
-Use `snapshot` to isolate a trial, `shrink` to reduce a failure, `sift` to try competing hypotheses against counterexamples and `distinguish` to derive the memory needed for future observations.
+Use `snapshot` to copy state, `trial` to run an isolated call, `shrink` to reduce a failure, `sift` to try competing hypotheses against counterexamples and `distinguish` to derive the memory needed for future observations.
 
 ### Independent state
 
@@ -199,6 +199,39 @@ fn main() {
     print(show(today.display[0u]));  // 0
 }
 ```
+
+### Isolated calls
+
+Use `trial` when many experiments share a starting point but only the
+observations need to survive. This prints `7` and then `0`.
+
+```text
+fn spend(a: [u32], b: [u32]) -> u32 {
+    a[0u] = a[0u] + 7u;
+    return b[0u];
+}
+fn main() {
+    let stock = new u32[1u];
+    let cost = trial spend(stock, stock);
+    print(show(cost));
+    print(show(stock[0u]));
+}
+```
+
+The function must be an ordinary named `fn` with a return value.
+Arguments run once in the caller, from left to right. After the last
+argument, the callee gets one private copy of the entire argument graph.
+Aliases across arguments and cycles within the graph are preserved.
+On return, the caller receives an independent copy of the result,
+including reachable arrays and text slices. The runtime closes any
+remaining local temporary files and discards the working storage of the
+call. Trials can nest. Opaque resources cannot cross either boundary.
+
+Input, output, errors and the cost of execution are real. A read consumes
+a line. A panic still terminates the process. Arguments can change the
+caller before copying begins. Use [the reservation](tests/discovery/trial/reservation.boy)
+to check the order, or [the swatches](tests/discovery/trial/swatches.boy)
+to retain a few bytes from each large intermediate.
 
 ### Reducing a counterexample
 

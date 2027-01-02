@@ -183,7 +183,7 @@ static void arity(Word w,int actual,int count) {
     if (count!=actual) problem(w,"'%s' expects %d arguments, got %d",w.s,count,actual);
 }
 #include "snapshot.h"
-static Expr call(Word w,const Expr *self,int standard) {
+static Expr call(Word w,const Expr *self,int standard,int trial) {
     Expr args[GB_ARGS]; int n=0;
     if (self) { not_void(w,*self); args[n++]=*self; }
     while (!on(")")) {
@@ -194,6 +194,8 @@ static Expr call(Word w,const Expr *self,int standard) {
     expect(")");
     const char *name=w.s;
     Decl *d=standard ? NULL : find_decl(name);
+    if (trial && (!d || d->kind!=D_FN || d->type==TY_VOID))
+        problem(w,"trial requires a value-returning function");
     if (!d && equal(name,"snapshot")) {
         arity(w,n,1);
         ds_forbid(w);
@@ -238,7 +240,7 @@ static Expr call(Word w,const Expr *self,int standard) {
     int record=d && d->kind==D_STRUCT;
     if (d) {
         arity(w,n,d->nargs); result=d->type;
-        if (!record) {
+        if (!record && !trial) {
             call_effect(d);
             for (int i=0;i<n;++i) if (args[i].type>TY_STR) retaining_write();
         }
@@ -254,6 +256,23 @@ static Expr call(Word w,const Expr *self,int standard) {
         if (b->effects & GB_KEEP) retained_by(args[0].born);
         fresh=b->effects & GB_FRESH;
     }
+    int scope=0;
+    if (trial) {
+        uses_trial=1;
+        scope=++serial;
+        snapshot_type(w,result);
+        if (retains(result)) temporary_storage();
+        // Evaluate all arguments in the caller. One shared map preserves
+        // aliases between arguments as well as cycles within each argument.
+        for (int i=0;i<n;++i) {
+            snapshot_type(w,args[i].type);
+            args[i]=materialize(args[i].type,args[i].value);
+        }
+        gen("RcParent parent%d=rc_enter_trial(); GbCopies args%d={0};\n",scope,scope);
+        for (int i=0;i<n;++i) if (snapshot_types[args[i].type])
+            gen("gb_walk%d(&args%d,&%s);\n",args[i].type,scope,args[i].value);
+        gen("gb_copies_finish(&args%d);\n",scope);
+    }
     size_t bytes=1;
     for (int i=0;i<n;++i) bytes+=strlen(args[i].value)+1;
     char *params=take(bytes), *next=params;
@@ -263,6 +282,14 @@ static Expr call(Word w,const Expr *self,int standard) {
         memcpy(next,args[i].value,len); next+=len;
     }
     *next=0;
+    if (trial) {
+        Expr value=materialize(result,fmtstr("%s(%s)",callee,params));
+        gen("void *scratch%d=rc_leave_trial(parent%d);\n",scope,scope);
+        if (retains(result))
+            gen("gb_export_trial(&%s,%s);\n",value.value,snapshot_visitor(result));
+        gen("rc_free_trial(scratch%d);\n",scope);
+        return value;
+    }
     Expr value=temporary(result,fmtstr("%s%c%s%c",callee,record?'{':'(',params,record?'}':')'));
     if (fresh) value.born=effect;
     return value;
@@ -305,9 +332,13 @@ static Expr primary(void) {
         ds_forbid(w);
         Word key=get();
         if (!word_id(key.s)) problem(key,"expected a standard operation");
-        expect("("); e=call(key,NULL,1);
+        expect("("); e=call(key,NULL,1,0);
+    } else if (equal(s,"trial") && word_id(at->s) && !reserved(at->s) && equal(at[1].s,"(")) {
+        ds_forbid(w);
+        Word key=get();
+        expect("("); e=call(key,NULL,0,1);
     } else if (!word_id(s)) problem(w,"expected expression, found '%s'",s);
-    else if (eat("(")) { ds_forbid(w); e=call(w,NULL,0); }
+    else if (eat("(")) { ds_forbid(w); e=call(w,NULL,0,0); }
     else {
         Local *v=lookup(w);
         ds_put(DS_READ,(uint32_t)(v-locals));
@@ -345,7 +376,7 @@ static Expr primary(void) {
             }
         } else {
             get(); Word key=identifier();
-            if (eat("(")) { e=call(key,&e,0); continue; }
+            if (eat("(")) { e=call(key,&e,0,0); continue; }
             Decl *d=ty[e.type].record;
             if (!d) problem(key,"expected a record, got %s",ty[e.type].name);
             int i=0; while (i<d->nargs && !equal(d->fields[i].name.s,key.s)) ++i;

@@ -69,6 +69,7 @@ build/test-partition: compiler/relations/synth.c compiler/relations/synth.h test
 discovery-test: kit build/test-partition
 	./build/test-partition
 	sh tests/discovery/experiments.sh
+	$(PYTHON) -B tests/discovery/trial/check.py build/goodboy
 	sh tests/discovery/inquiry/check.sh
 	sh tests/discovery/invention/language.sh
 	sh tests/discovery/algebra/language.sh

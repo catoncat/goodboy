@@ -1,0 +1,20 @@
+// Keep every three-byte swatch, discard its full working palette and sheet.
+fn swatch(palette: [u32], batch: u32) -> str {
+    each i in len(palette) { palette[i] = palette[i] + batch; }
+    bytes sheet by j in 131072u {
+        yield 65u + palette[j % len(palette)] % 26u;
+    }
+    return slice(sheet, 65535u, 65538u);
+}
+
+fn main() {
+    let palette = new u32[32768u];
+    each i in len(palette) { palette[i] = i; }
+    let kept = new str[u32(parse(arg(0u)))];
+    each n in len(kept) {
+        let sample = trial swatch(palette, n);
+        kept[n] = sample;
+    }
+    each k in len(kept) { write(kept[k]); }
+    print("/" + show(palette[1u]));
+}

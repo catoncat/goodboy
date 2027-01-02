@@ -1,0 +1,26 @@
+// An order counter is also the live balance on a warehouse card.
+struct Card { units: [int] }
+struct Offer { available: int, closing: int, backup: int, card: Card, bin: [int] }
+
+fn stamp(bin: [int], digit: int) -> int {
+    bin[0u] = bin[0u] * 10 + digit;
+    return bin[0u];
+}
+
+fn reserve(card: Card, first: int, last: int, bin: [int], other: [int]) -> Offer {
+    card.units[0u] = card.units[0u] - first;
+    return Offer(bin[0u], last, other[0u], card, bin);
+}
+
+fn main() {
+    let live = new int[1u];
+    live[0u] = 8;
+    let backup = new int[1u];
+    backup[0u] = 837;
+    let offer = trial reserve(Card(live), stamp(live, 3), stamp(live, 7), live, backup);
+    print(show(offer.available) + " " + show(offer.closing) + " " + show(offer.backup));
+    print(show(live[0u]) + " " + show(backup[0u]));
+    offer.bin[0u] = 12;
+    live[0u] = 99;
+    print(show(offer.card.units[0u]) + " " + show(backup[0u]));
+}

@@ -1,0 +1,37 @@
+// Each print run consumes one real order line. A label may contain a zero byte.
+struct Proof { price: [int], labels: [str] }
+
+fn typeset(price: [int]) -> Proof {
+    price[0u] = price[0u] + 4;
+    let b = buffer(1u);
+    append_text(b, "<" + read_line() + ">");
+    let text = contents(b);
+    let labels = new str[2u];
+    labels[0u] = slice(text, 1u, len(text) - 1u);
+    labels[1u] = slice(text, 2u, len(text));
+    print("ink " + labels[0u]);
+    return Proof(price, labels);
+}
+
+fn prepare(price: [int]) -> Proof {
+    let slip = temp_file();
+    file_write(slip, "paid\n");
+    price[0u] = price[0u] + 1;
+    let proof = trial typeset(price);
+    file_rewind(slip);
+    print(file_read_line(slip) + " " + show(price[0u]) + " " + show(proof.price[0u]));
+    price[0u] = 0;
+    return proof;
+}
+
+fn main() {
+    let catalog = new int[1u];
+    catalog[0u] = 40;
+    let first = trial prepare(catalog);
+    let second = trial prepare(catalog);
+    second.price[0u] = 76;
+    print(first.labels[0u] + "/" + first.labels[1u]);
+    print(second.labels[0u] + "/" + second.labels[1u]);
+    print(show(first.price[0u]) + " " + show(catalog[0u]));
+    print(read_line());
+}

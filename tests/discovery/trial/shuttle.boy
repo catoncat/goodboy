@@ -1,0 +1,26 @@
+// Two shuttle stops form a ring. Both entry points must see a fare revision.
+struct Stop { fare: int, next: [Stop] }
+struct Route { start: [Stop], turn: [Stop], audit: int }
+
+fn reprice(start: [Stop], turn: [Stop]) -> Route {
+    let back = turn[0u].next;
+    back[0u] = Stop(back[0u].fare + 5, back[0u].next);
+    let audit = start[0u].fare;
+    turn[0u] = Stop(start[0u].next[0u].fare + 2, turn[0u].next);
+    return Route(start, turn, audit);
+}
+
+fn main() {
+    let a = new Stop[1u];
+    let b = new Stop[1u];
+    a[0u] = Stop(10, b);
+    b[0u] = Stop(20, a);
+    let route = trial reprice(a, b);
+    print(show(route.audit) + " " + show(route.start[0u].next[0u].fare));
+    let lap = route.start[0u].next[0u].next;
+    lap[0u] = Stop(31, lap[0u].next);
+    route.turn[0u] = Stop(44, route.turn[0u].next);
+    print(show(route.start[0u].fare) + " " + show(lap[0u].next[0u].fare));
+    print(show(route.turn[0u].next[0u].fare));
+    print(show(a[0u].fare) + " " + show(b[0u].fare));
+}

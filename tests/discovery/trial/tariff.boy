@@ -1,0 +1,9 @@
+// A local formatter with a builtin's name is still an ordinary function.
+fn show(cents: int) -> str { return "fee " + ::show(cents + 3); }
+fn main() {
+    let trial = 2u;
+    fold total from trial by k in trial times (2u) { yield k; }
+    if total != 9u { panic("incorrect fold"); }
+    let amount = trial show(9);
+    print(amount);
+}

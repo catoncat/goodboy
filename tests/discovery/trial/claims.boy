@@ -1,0 +1,24 @@
+// Each item opens its own scratch slip. The enclosing file must stay open.
+fn approve(n: u32) -> int {
+    let slip = temp_file();
+    file_write(slip, show(n) + "\n");
+    file_rewind(slip);
+    return parse(file_read_line(slip));
+}
+
+// No loop checkpoint can clean up earlier calls before the next one.
+fn subtotal(n: u32) -> int {
+    if n == 0u { return 0; }
+    let value = trial approve(n - 1u);
+    return value + subtotal(n - 1u);
+}
+
+fn main() {
+    let ledger = temp_file();
+    file_write(ledger, "open\n");
+    let total = subtotal(96u);
+    file_rewind(ledger);
+    print(file_read_line(ledger));
+    file_close(ledger);
+    print(show(total));
+}

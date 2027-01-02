@@ -1,0 +1,11 @@
+// A failed allocation must terminate after the visible audit entry.
+fn allocate() -> int {
+    let units = new int[1u];
+    print("audit");
+    return units[u32(parse(read_line()))];
+}
+
+fn main() {
+    let count = trial allocate();
+    print("posted " + show(count));
+}
