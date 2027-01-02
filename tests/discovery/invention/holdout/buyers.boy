@@ -1,0 +1,60 @@
+// Joint procurement. Each buyer (row) lists approved suppliers for each
+// component (column). A buying club signs two suppliers per component.
+// Every member must approve at least one of the two. Each answer bit
+// identifies one unordered supplier pair, in lexicographic order.
+// Any two buyers can share a club. Three disjoint lists defeat it, as
+// do all six two-name lists from four suppliers, even though any five fit.
+
+fn ashbyDraw(state:[int], bound:u32) -> u32 {
+    state[0u] = state[0u] * 48271 % 2147483647;
+    return ::u32(state[0u] % ::int(bound));
+}
+
+fn generate(i:u32) -> Relation {
+    let base = i % 50u;
+    var suppliers = 6u;
+    var rows = 8u + base % 5u;
+    if base < 15u {
+        suppliers = 5u;
+        rows = 8u + base % 3u;
+    }
+    let cols = 2u + (7u * base) % 13u;
+    let answers = suppliers * (suppliers - 1u) / 2u;
+    let pairs = new u32[answers];
+    var p = 0u;
+    each a in suppliers {
+        each b in suppliers {
+            if a < b {
+                pairs[p] = (1u << a) | (1u << b);
+                p = p + 1u;
+            }
+        }
+    }
+
+    let state = new int[1u];
+    state[0u] = 104729 * (::int(base) + 1);
+    let pool = new u32[answers];
+    let mask = new int[rows * cols];
+    each c in cols {
+        // Draw distinct two-name lists without replacement for this part.
+        each k in answers { pool[k] = pairs[k]; }
+        each r in rows {
+            let j = r + ashbyDraw(state, answers - r);
+            var list = pool[j];
+            pool[j] = pool[r];
+            // Case base+50 loses one approval on selected lists. Draw in
+            // both cases so all original lists stay exactly matched.
+            let loss = ashbyDraw(state, 10u);
+            if i >= 50u && loss < 2u * (1u + base % 4u) {
+                let high = list & (list - 1u);
+                if loss % 2u == 0u { list = high; } else { list = list ^ high; }
+            }
+            var bits = 0u;
+            each k in answers {
+                if (pairs[k] & list) != 0u { bits = bits | (1u << k); }
+            }
+            mask[r * cols + c] = ::int(bits);
+        }
+    }
+    return Relation(rows, cols, answers, mask);
+}

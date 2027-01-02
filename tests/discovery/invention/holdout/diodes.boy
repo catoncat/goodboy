@@ -1,0 +1,40 @@
+// A ring of photodiodes sits behind two counter-rotating opaque vanes.
+// Each observed history fixes both starting angles and speeds in diode pitches
+// per tick. A later trigger selects the tick (column). Any lit diode is valid.
+// A shared calibration table must pick one such diode per tick for all its rows.
+fn pineStep(x:u32) -> u32 {
+    return x * 1664525u + 1013904223u;
+}
+
+fn generate(i:u32) -> Relation {
+    let rows = 8u + i % 5u;
+    let n = 12u + i / 5u % 5u;
+    let ticks = 3u + 3u * (i / 25u);
+    // Cross every ring size and observation horizon with five shadow budgets.
+    let level = (rows + 2u * n + ticks) % 5u;
+    let total = n * (9u + 2u * level) / 20u;
+    let wide = total / 2u + 1u;
+    let narrow = total - wide;
+    let mask = new int[rows * ticks];
+    var seed = pineStep(7919u * (i + 1u));
+    each r in rows {
+        seed = pineStep(seed);
+        let phase = (seed >> 12u) % n;
+        seed = pineStep(seed);
+        let cw = 1u + (seed >> 12u) % (n / 2u);
+        seed = pineStep(seed);
+        let ccw = 1u + (seed >> 12u) % (n / 2u);
+        each t in ticks {
+            let a = (r + t * cw) % n;
+            let b = (phase + t * (n - ccw)) % n;
+            var lit = 0u;
+            each d in n {
+                if (d + n - a) % n >= wide && (d + n - b) % n >= narrow {
+                    lit = lit | (1u << d);
+                }
+            }
+            mask[r * ticks + t] = ::int(lit);
+        }
+    }
+    return Relation(rows, ticks, n, mask);
+}

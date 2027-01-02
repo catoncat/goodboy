@@ -1,0 +1,46 @@
+// A radio must pick one transmit slot per future frame (column). Each row
+// is a timing hypothesis for two drifting beacons. A beacon blocks a burst
+// of consecutive slots starting in the slot containing its leading edge.
+// Frames wrap around. Bit s means slot s is clear under this hypothesis.
+// A shared label lets a receiver forget which timing estimate it recorded.
+fn yewNext(x:u32) -> u32 {
+    return x * 1664525u + 1013904223u;
+}
+
+fn generate(i:u32) -> Relation {
+    let band = i % 10u;
+    let load = i / 10u;
+    let slots = 7u + band;
+    let rows = 8u + (band + 2u * load) % 5u;
+    let frames = 3u + (7u * load + 5u * band) % 12u;
+    // Nominal airtime ranges from 35% to 80%. Overlap only frees slots.
+    let busy = (slots * (35u + 5u * load) + 50u) / 100u;
+    let first = (busy * (35u + (13u * i) % 31u) + 50u) / 100u;
+    let second = busy - first;
+    let mask = new int[rows * frames];
+    var state = yewNext(7919u * (i + 1u));
+    each r in rows {
+        // Initial phases and relative clock drifts in eighths of a slot.
+        state = yewNext(state);
+        let a = (state >> 8u) % (8u * slots);
+        state = yewNext(state);
+        let b = (state >> 8u) % (8u * slots);
+        state = yewNext(state);
+        let da = 1u + (state >> 8u) % 13u;
+        state = yewNext(state);
+        let db = 1u + (state >> 8u) % 13u;
+        each t in frames {
+            let left = ((a + da * t) / 8u) % slots;
+            let right = ((b + db * t) / 8u) % slots;
+            var clear = 0u;
+            each s in slots {
+                if (s + slots - left) % slots >= first
+                    && (s + slots - right) % slots >= second {
+                    clear = clear | (1u << s);
+                }
+            }
+            mask[r * frames + t] = ::int(clear);
+        }
+    }
+    return Relation(rows, frames, slots, mask);
+}

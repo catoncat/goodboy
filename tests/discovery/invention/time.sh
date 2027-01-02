@@ -3,7 +3,9 @@
 # microseconds for eight full solves per case. Rotate the arm order.
 set -eu
 d=$1
-cat "$d/panels.in" "$d/phase.in" "$d/tags.in" "$d/paging.in" > "$d/fresh.in"
+shift
+if [ "$#" = 0 ]; then set -- panels phase tags paging; fi
+for family in "$@"; do cat "$d/$family.in"; done > "$d/fresh.in"
 set -- 0 2 5 6 7 8 9 10
 echo 'arm,solves,cpu_us,checksum' > "$d/cpu.csv"
 for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do

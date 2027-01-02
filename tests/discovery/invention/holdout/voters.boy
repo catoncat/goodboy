@@ -1,0 +1,56 @@
+// Proxy voting. Each voter ranks all candidates and proposes the first k
+// as a slate. A proxy must be able to cast one vote on any proposed slate
+// that every voter it represents approves. Each approves the best floor(k/2)+1
+// on that slate. Two voters always agree on some option. For k=4 even three
+// always agree, but four distinct last choices can rule out the whole slate.
+
+// Read mixed-radix digits of a scaled reciprocal to select a permutation.
+fn birchBallot(n:u32, key:u32) -> [u32] {
+    let order = new u32[n];
+    each a in n { order[a] = 1u << a; }
+    var digits = 10000000000000000 / ::int(1001u + key);
+    each a in n {
+        let base = ::int(n - a);
+        let b = a + ::u32(digits % base);
+        digits = digits / base;
+        let saved = order[a];
+        order[a] = order[b];
+        order[b] = saved;
+    }
+    return order;
+}
+
+fn generate(i:u32) -> Relation {
+    let rows = 8u + i % 5u;
+    let answers = 8u + i / 5u % 5u;
+    let k = 3u + i / 25u;
+    let ballots = new [u32][rows];
+    let slates = new u32[rows];
+    var cols = 0u;
+    each r in rows {
+        let order = birchBallot(answers, 12u * i + r);
+        ballots[r] = order;
+        var slate = 0u;
+        each j in k { slate = slate | order[j]; }
+        var seen = false;
+        each c in cols { if slates[c] == slate { seen = true; } }
+        if !seen { slates[cols] = slate; cols = cols + 1u; }
+    }
+    let mask = new int[rows * cols];
+    each r in rows {
+        each c in cols {
+            var votes = 0u;
+            var left = k / 2u + 1u;
+            each j in answers {
+                let bit = ballots[r][j];
+                if (bit & slates[c]) != 0u {
+                    votes = votes | bit;
+                    left = left - 1u;
+                    if left == 0u { break; }
+                }
+            }
+            mask[r * cols + c] = ::int(votes);
+        }
+    }
+    return Relation(rows, cols, answers, mask);
+}

@@ -6,6 +6,7 @@ rel=stdlib/methods/relation.boy
 d=$1
 sh "$src/build.sh" "$d"
 cat "$d/policy.boy"
+cmp "$d/policy.boy" "$src/controller.boy"
 "$d/invent" control > "$d/plain.boy"
 sed '/^\/\/ Plain checks /d' "$d/plain.boy" | cmp - "$d/guards.boy"
 grep '^// Plain checks ' "$d/plain.boy"

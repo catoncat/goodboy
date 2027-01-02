@@ -1,0 +1,23 @@
+// H H H H H misses 1 (need 1)
+// H H H H S misses 1 1 (need 1)
+// H R H H S misses 2 1 (need 2)
+// H R + H S misses 6 5 2 1 (need 2)
+// 4 revisions over 2800 tasks. Prefixes 3579, training ticks 115438.
+fn early() -> [str] {
+    let p=new str[5u];
+    p[0u]="H";
+    p[1u]="R";
+    p[2u]="+";
+    p[3u]="H";
+    p[4u]="S";
+    return p;
+}
+fn policy() -> [str] {
+    let p=new str[5u];
+    p[0u]="H";
+    p[1u]="R0";
+    p[2u]="+";
+    p[3u]="L+";
+    p[4u]="S";
+    return p;
+}

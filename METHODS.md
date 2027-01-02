@@ -142,7 +142,7 @@ The [interpreter](stdlib/methods/tape.boy) has one cell for each choice and an e
 
 The [learner](stdlib/methods/induce.boy) tries programs in order of total length, from five to eight instructions. Each of five observations can use the same 156 words. A partial program runs until the first missing word. A fault, timeout or wrong final cost before that point discards every completion of that trace. The learner sees final costs and gets no demonstrations.
 
-For [grouping](tests/discovery/invention/groups.boy), a cell contains a label. Labels can use at most one new number at each step. A sensor tests the current group's joint fit and whether the prefix can still improve on the saved group count. This is substantial prior knowledge. The [curriculum](tests/discovery/invention/induce.boy) enumerates all 2,800 one-column problems with one to four rows and three answer bits. A separate calculation counts the fewest bits hitting every row. Each failure adds one lesson. The controller changes four times.
+For [grouping](tests/discovery/invention/groups.boy), a cell contains a label. Labels can use at most one new number at each step. A sensor tests the current group's joint fit and whether the prefix can still improve on the saved group count. This is substantial prior knowledge. The [curriculum](tests/discovery/invention/induce.boy) enumerates all 2,800 one-column problems with one to four rows and three answer bits. A separate calculation counts the fewest bits hitting every row. Each failure adds one lesson. The [generated program](tests/discovery/invention/controller.boy) records all four revisions. The test regenerates it from scratch before comparing the two files.
 
 | Observation | Through three rows | Through four rows |
 | --- | --- | --- |
@@ -206,6 +206,24 @@ build/goodboy build build/direct --method=build/invention/native.boy --limit=2 e
 ```
 
 The [second CPU sample](tests/discovery/invention/direct/cpu.csv) adds two arms and rotates the eight arms over 16 rounds. Arm 9 executes the compiled controller and arm 10 also enables the packed cut. On the four already measured families, median CPU time per solve was 11.24 µs for the existing method, 12.66 µs for the interpreter, 9.52 µs for direct execution and 16.19 µs with the cut. The specializer was developed after the original evaluation. A run of `time.sh` now includes these two arms. The kernel measurement excludes the one-time cost to generate and compile a method.
+
+### Checking the speed result
+
+After the [specializer freeze](https://github.com/catoncat/goodboy/commit/fe9dc40c592e780b46631fe0037f0d3f555af564), four independent authors all produced problems involving a ring or a cycle. Three more were asked to avoid that structure and encouraged to include conflicts involving several rows. This deliberately changes the sample and cannot isolate the effect of cyclic structure alone. Each author worked in a separate session without the solver and supplied 100 synthetic cases. All seven families still ask for a minimum grouping. We kept the programs fixed across both samples.
+
+| Sample | Early optima | Existing method | Compiled controller | Existing µs | Compiled µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Trains, diodes, detector, beacons](tests/discovery/invention/holdout/circular.csv) | 261 | 400/400 | 400/400 | 2.11 | 2.61 |
+| [Buyers, voters, bylines](tests/discovery/invention/holdout/other.csv) | 168 | 300/300 | 300/300 | 14.11 | 4.75 |
+
+The faster method changes with the sample. Each won all 16 rounds on its stronger sample. Times are medians of mean process CPU microseconds per solve, with eight solves per input and rotating method order (arms 0 and 9). They exclude synthesis, compilation and judging. The [checker](tests/discovery/invention/holdout/check.sh) compares [scores](tests/discovery/invention/holdout/expected.csv), checks group assignments and replays the compiled program against the interpreter and a separate exact solver. Run `make invent-extended` for correctness or keep the inputs for timing as follows.
+
+```sh
+sh tests/discovery/invention/replay.sh build/invention
+sh tests/discovery/invention/holdout/check.sh build/invention
+sh tests/discovery/invention/time.sh build/invention/holdout trains diodes detector beacons
+sh tests/discovery/invention/time.sh build/invention/holdout buyers voters bylines
+```
 
 ### Can the program also learn its sensor?
 

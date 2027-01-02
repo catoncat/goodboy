@@ -1,0 +1,64 @@
+// A byline lists pen names and one illegible credit. All authors are distinct.
+// Each row is a possible alias dictionary, each column a set of legible names.
+// Answer bits are people who could take the missing credit in some injective
+// reading. A group needs a common attribution for each byline.
+fn elmPick(s:[u32], n:u32) -> u32 {
+    var x = s[0u];
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    s[0u] = x ^ (x << 5u);
+    return ((s[0u] >> 16u) * n) >> 16u;
+}
+
+// Start with the primary reading. If a free person can take a listed
+// name, its primary author can be freed by an alternating path.
+fn elmFree(absent:u32, primary:[u32], extra:[u32]) -> int {
+    var free = 0u;
+    each j in ::len(primary) {
+        if (absent & (1u << j)) != 0u { free = free | primary[j]; }
+    }
+    var old = 0u;
+    while free != old {
+        old = free;
+        each j in ::len(primary) {
+            if (extra[j] & free) != 0u { free = free | primary[j]; }
+        }
+    }
+    return ::int(free);
+}
+
+fn generate(i:u32) -> Relation {
+    let s = new u32[1u];
+    s[0u] = 392761u + 7919u * i;
+    let rows = 8u + i / 20u;
+    let n = 7u + elmPick(s, 7u);
+    let cols = 5u + elmPick(s, 10u);
+    let ambiguity = 4u + elmPick(s, 6u);
+    let absent = new u32[cols];
+    each c in cols {
+        while absent[c] == 0u {
+            var a = 0u;
+            each k in n / 3u + elmPick(s, 3u) {
+                var b = 1u << elmPick(s, n);
+                while (a & b) != 0u { b = 1u << elmPick(s, n); }
+                a = a | b;
+            }
+            each p in c { if absent[p] == a { a = 0u; } }
+            absent[c] = a;
+        }
+    }
+    let mask = new int[rows * cols];
+    let primary = new u32[n];
+    let extra = new u32[n];
+    each r in rows {
+        each j in n {
+            let p = elmPick(s, j + 1u);
+            primary[j] = primary[p];
+            primary[p] = 1u << j;
+            extra[j] = 0u;
+            if elmPick(s, 10u) < ambiguity { extra[j] = 1u << elmPick(s, n); }
+        }
+        each c in cols { mask[r * cols + c] = elmFree(absent[c], primary, extra); }
+    }
+    return Relation(rows, cols, n, mask);
+}

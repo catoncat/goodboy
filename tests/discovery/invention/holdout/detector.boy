@@ -1,0 +1,44 @@
+// Finite tomography with a circular detector. A row locates one bright pixel
+// on a prime p by p grid. A later query chooses a projection direction.
+// A bit selects the start of a contiguous detector gate that catches the
+// projected pixel. One stored label must permit a gate for every direction.
+fn limeShuffle(n:u32, seed:int) -> [u32] {
+    let a = new u32[n];
+    each j in n {
+        seed = seed * 48271 % 2147483647;
+        let k = ::u32(seed) % (j + 1u);
+        a[j] = a[k];
+        a[k] = j;
+    }
+    return a;
+}
+
+fn generate(i:u32) -> Relation {
+    let rows = 8u + i % 5u;
+    let scale = i / 5u % 4u;
+    var p = 5u + 2u * scale;
+    if scale >= 2u { p = p + 2u; }
+    let sweep = i / 20u;
+    let cols = 2u + ((sweep * (p - 1u) + 2u) / 4u + rows + scale) % p;
+    let seed = 1031 + 7919 * ::int(i);
+    let pixels = limeShuffle(p * p, seed);
+    let directions = limeShuffle(p + 1u, seed + 503);
+    let mask = new int[rows * cols];
+
+    // Gate widths vary with the exposure budget and detector calibration.
+    let percent = 40u + 6u * ((sweep + rows + 2u * scale) % 5u);
+    each c in cols {
+        let d = directions[c];
+        let width = (p * percent + (37u * d + 11u * i) % 100u) / 100u;
+        each r in rows {
+            let x = pixels[r] % p;
+            let y = pixels[r] / p;
+            var bin = (x + d * y) % p;
+            if d == p { bin = y; }
+            var bits = 0u;
+            each k in width { bits = bits | (1u << ((bin + p - k) % p)); }
+            mask[r * cols + c] = ::int(bits);
+        }
+    }
+    return Relation(rows, cols, p, mask);
+}

@@ -1,0 +1,42 @@
+// Two trains circle an odd ring of stations, one stop per tick in opposite
+// directions. A row records their ordered starting stops. Column t asks where
+// to board if the passenger arrives at tick t and can wait up to wait ticks.
+// A station bit is set if either train calls there during that closed window.
+fn oakNext(s:u32) -> u32 {
+    let x = s ^ (s << 13u);
+    let y = x ^ (x >> 17u);
+    return y ^ (y << 5u);
+}
+
+fn generate(i:u32) -> Relation {
+    let n = 9u + 2u * (i / 25u);
+    let rows = 8u + i % 5u;
+    let span = (i / 5u) % 5u;
+    let cols = 2u + span * (n - 3u) / 4u;
+    let band = (i % 5u + 2u * span + i / 25u) % 5u;
+    let wait = (n * (3u + 2u * band) + 10u) / 20u - 1u;
+    let mask = new int[rows * cols];
+
+    // Sample ordered pairs without replacement by a partial shuffle.
+    let starts = new u32[n * n];
+    each k in ::len(starts) { starts[k] = k; }
+    var seed = 2654435769u * (i + 1u);
+    each r in rows {
+        seed = oakNext(seed);
+        let j = r + seed % (n * n - r);
+        let pair = starts[j];
+        starts[j] = starts[r];
+        let cw = pair % n;
+        let ccw = pair / n;
+        each t in cols {
+            var choices = 0u;
+            each d in (wait + 1u) {
+                let a = (cw + t + d) % n;
+                let b = (ccw + 2u * n - t - d) % n;
+                choices = choices | (1u << a) | (1u << b);
+            }
+            mask[r * cols + t] = ::int(choices);
+        }
+    }
+    return Relation(rows, cols, n, mask);
+}
