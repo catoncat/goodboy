@@ -181,7 +181,7 @@ The example reverses bytes, which works for binary data. [Another complete examp
 
 ## Testing assumptions
 
-Two operations support experiments on ordinary program values. Use `snapshot` to start a separate trial and `shrink` to reduce an observed failure to a reproducible input.
+Use `snapshot` to isolate a trial, `shrink` to reduce a failure and `sift` to try competing hypotheses against counterexamples.
 
 ### Independent state
 
@@ -218,6 +218,29 @@ build/goodboy run examples/ballots.boy -- ABC BAC BAC CAB CAB
 ```
 
 A has one first choice but beats both B and C by three votes to two. An independent recount checks every single deletion.
+
+### Searching with counterexamples
+
+A candidate only needs one failing test to rule it out. In this example the first candidate fails on the last test. The next candidate sees that test first.
+
+```text
+fn main() {
+    let required = new u32[100u];
+    required[99u] = 27u;
+    var trials = 0u;
+    sift capacity, found, failures by c in 32u, i in len(required) {
+        trials = trials + 1u;
+        yield c >= required[i];
+    }
+    if found { print(show(capacity) + " in " + show(trials)); }
+}
+```
+
+The result is `27 in 226`. A scan from the start for each candidate takes 2,800 trials. Here `failures` is the array `[99u]`. It contains the tests that eliminated candidates in order of discovery. Each later candidate tries these first, then all remaining tests in ascending order. The first failure ends that candidate's trial. No pair repeats.
+
+Both bounds are `u32` expressions evaluated once from left to right. The two read-only indices start at zero and exclude their bounds. The first candidate to pass every test wins. If none passes, the winner index equals the candidate count and `found` is false. With zero tests, any candidate passes. The output bindings have types `u32`, `bool` and `[u32]`.
+
+The block ends in a Boolean `yield`. Side effects follow the order above. With a stable predicate, replay changes the cost while preserving the first solution. Discovery says nothing about inputs outside the test domain. The runtime stores one index per test and may move that many indices on each new failure. See the [exhaustive checks](tests/discovery/invention/sift.boy).
 
 ## Ranking and reduction
 
@@ -320,7 +343,7 @@ fn main() {
 
 `fees(items)` remains callable directly. `watch bill = fees` creates an independent, empty history. Reading `bill` returns the `u32` result of applying `fees` to the current history. `append bill, expr;` evaluates `expr` before appending an event, so `append bill, bill;` appends the reading from before the update. Declare `with undo` to enable `undo bill;`. Each undo removes the most recent outstanding append. It has no effect on an empty history.
 
-`bill` is a read-only binding scoped to its block. `let saved = bill;` stores an ordinary number. Subsequent appends leave it unchanged, and `undo saved;` cannot operate on the original history. Producers in `rank`, `fold` and `bytes` cannot declare or update a `watch`.
+`bill` is a read-only binding scoped to its block. `let saved = bill;` stores an ordinary number. Subsequent appends leave it unchanged, and `undo saved;` cannot operate on the original history. Producers in `rank`, `fold`, `bytes`, `shrink` and `sift` cannot declare or update a `watch`.
 
 ### Correcting an earlier event
 
@@ -489,7 +512,7 @@ The optional `practice` command compiles a problem definition into a practice pr
 
 Ordinary programs allocate from a process-local arena. Where the compiler proves temporary data cannot survive into the next iteration, it reuses storage in a loop, including temporary lines allocated by helper functions. In particular, when a loop starts with only numeric or Boolean bindings, a trial may pass local arrays and records through arbitrary functions and discard that storage on the next iteration. Live watches are excluded because they can own hidden logs. The compiler retains storage when a call may save a reference through an outer array or record, or write a string, array or record outside the local scope. Early returns preserve valid results. There is no tracing garbage collector. Long-lived data and loops where reuse cannot be proven safe may continue to consume memory. Job mode resets the arena after each request. Reclaiming a region automatically closes its temporary files. Call `file_close` explicitly for long-lived files.
 
-The same lifetime rule applies to trials in a `shrink` block.
+The same lifetime rule applies to trials in `shrink` and `sift` blocks.
 
 The compiler propagates allocation information through the call graph. Mutually recursive functions with no path to an allocation need no arena checkpoints. A buffer created with a fixed binding inside a loop can be reclaimed at the end of the iteration. If a reference is assigned to an outer variable or passed to a function that might retain it, the compiler preserves the storage.
 

@@ -1,0 +1,58 @@
+// Compare every 3 by 4 Boolean experiment with a plain exhaustive search.
+fn fits(pattern:u32, p:u32, t:u32) -> bool {
+    return ((pattern >> (4u * p + t)) & 1u) != 0u;
+}
+fn tick(calls:[u32], value:u32) -> u32 {
+    calls[0u]=calls[0u]*10u+value;
+    return value;
+}
+fn trial(pattern:u32) {
+    let calls = new u32[1u];
+    let seen = new bool[12u];
+    sift index, ok, rejected by p in tick(calls,3u), t in tick(calls,4u) {
+        let i=4u*p+t;
+        if seen[i] { panic("duplicate trial"); }
+        seen[i]=true;
+        yield fits(pattern,p,t);
+    }
+    if calls[0u]!=34u { panic("bounds"); }
+    var first=3u;
+    each p in 3u {
+        var good=true;
+        each t in 4u { if !fits(pattern,p,t) { good=false; } }
+        if good { first=p; break; }
+    }
+    if index!=first || ok!=(first<3u) { panic("winner"); }
+    each p in first {
+        var explained=false;
+        each i in len(rejected) {
+            if !fits(pattern,p,rejected[i]) { explained=true; break; }
+        }
+        if !explained { panic("unexplained rejection"); }
+    }
+}
+fn main() {
+    each pattern in 4096u { trial(pattern); }
+    sift a, yes, bad by p in 2u, q in 0u { yield false; }
+    sift b, no, none by p in 0u, q in 4u { yield true; }
+    if a!=0u || b!=0u || !yes || no || len(bad)!=0u || len(none)!=0u { panic("empty range"); }
+    var trace="";
+    var left=4u;
+    var right=4u;
+    let keep=new [u32][16u];
+    sift win, ok, hard by p in left, t in right {
+        left=0u;
+        right=0u;
+        trace=trace+show(t);
+        let sample=new u32[1u];
+        sample[0u]=p+t;
+        keep[4u*p+t]=sample;
+        yield (p!=0u && p!=1u || t!=2u) && (p!=2u || t!=0u);
+    }
+    // First 012. Then 2. Then 20. Then 2013.
+    if win!=3u || !ok || trace!="0122202013" || len(hard)!=2u || hard[0u]!=2u || hard[1u]!=0u {
+        panic("replay order");
+    }
+    if keep[2u][0u]!=2u || keep[8u][0u]!=2u || keep[15u][0u]!=6u { panic("escaped reference"); }
+    print("sift: 4096 tables and boundary cases passed");
+}
