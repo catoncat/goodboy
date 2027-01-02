@@ -1,70 +1,36 @@
-<img src="logo.svg" width="112" alt="Goodboy, a floppy-eared pup">
+# Programming in Goodboy
 
-# Goodboy
+This guide builds a command-line program, splits it across files and shows three ways to give the compiler more freedom over implementation. Run the commands from the source directory.
 
-Goodboy is a small, statically checked programming language with a native toolchain. Write a command-line program with `fn main()`, or define jobs for a long-lived request process. A single command compiles all the source files into one executable.
+## Build the toolchain
 
-**0.4.3-dev** is a prerelease. The compiler can infer an implementation from a bounded specification and turn supported batch computations into incremental updates. It checks the program and lowers it to C11. Building and running an application requires a POSIX shell, Make and a C11 compiler with 128-bit integer support. It works offline without Python or a model. See the [language reference](LANGUAGE.md) for semantics and limits.
-
-## Correct the past and choose the next action
-
-The [print shop](examples/printshop.boy) defines the downtime calculation, the presses, the available observation and a delivery goal. The compiler derives updates for corrected records. A planner written in Goodboy chooses actions under uncertainty.
+Use a POSIX shell, Make and a C11 compiler with 128-bit integer support. Set `CC` to select the compiler, for example `make kit CC=clang`. The Python-based test suites also need Python 3.11 or later.
 
 ```sh
-make -s -j1 kit
-d=$(mktemp -d)
-build/goodboy controller "$d/shop" examples/printshop.boy
-"$d/shop"
-printf 'wide\n' | "$d/shop" 2
-"$d/shop" 2 4 || test "$?" -eq 3
+make kit
 ```
 
-The same binary chooses a universal press, asks for the roll width, or reports that it cannot guarantee delivery. To bind inputs early and inspect a standalone policy, run `build/goodboy plan "$d/policy.boy" examples/printshop.boy -- 2`. See [editable history](design/EDITS.md) and [planning](design/ACTION.md). Run `make -s -j1 dual-test` with Python 3 installed for the independent test oracles.
+Keep the contents of `build/` together. The driver uses the compiler, support programs, headers and libraries next to it. Executables produced by the standard host toolchain can run separately.
 
-Run `sh tests/practice43/demo.sh` to learn from earlier planning tasks and apply two successive memories to a new display calibration problem. Use `make -s -j1 practice-test` for offline checks. Both commands work without Python. [Search experience](design/PRACTICE.md) describes the optional `practice`, `remember` and `--memory` interfaces and their limits.
+## Write your first program
 
-## Discover an implementation
-
-How many boxes does an order need? In [cartons.boy](examples/cartons.boy), the author gives the capacity and asks for the smallest feasible count.
+Save this program as `hello.boy` in the source directory.
 
 ```text
-discover fn cartons(units: u32) -> u32 over (257u) {
-    first boxes in 23u { boxes * 12u >= units }
+fn main() {
+    let name = "Goodboy";
+    print("Hello, " + name + "!");
 }
 ```
 
-The compiler first guesses one box per unit. Two units disprove that guess. It infers `(units + 11u) / 12u` and checks every input from 0 through 256. Calls outside that range use the original specification. The [settlement example](examples/settlement.boy) changes the search order after a failed split. The [event example](examples/event_charges.boy) derives incremental updates from nested loops.
-
 ```sh
-make -s -j1 kit
-build/goodboy run --explain examples/cartons.boy
-build/goodboy run --explain examples/settlement.boy -- 10 2
-printf '023-13\n' | build/goodboy run --explain examples/event_charges.boy
-sh tests/native43/discovery.sh
+build/goodboy check hello.boy
+build/goodboy run hello.boy
 ```
 
-Use `--discovery=source` to compare against sequential evaluation. A verified plan can still be slower on your input distribution. See [the language reference](LANGUAGE.md) for the supported pure fragment and resource limits.
+A successful check is silent. The second command compiles a temporary executable, runs it and prints `Hello, Goodboy!`. A program starts in `main`. The compiler infers the type of `name` from the string literal. A `let` binding keeps the same value. Use `var` for a binding you intend to reassign.
 
-## First program
-
-The full test suite also uses Python 3.11 or later. From the unpacked directory, run
-
-```sh
-make -j2
-export PATH="$PWD/build:$PATH"
-printf '2 + 3 * (9 - 4)\n1 / 0\n2 + 2\n' | goodboy run examples/calc.boy
-goodboy check examples/ledger.boy examples/ledger_lib.boy
-goodboy run examples/summary.boy -- 2 4 4 4 5 5 7 9
-goodboy release build/ledger examples/ledger.boy examples/ledger_lib.boy
-build/ledger 'green tea' 125 3 cake 405 2
-make -j2 test
-```
-
-The [calculator](examples/calc.boy) implements a recursive expression parser. It prints `17`, reports an error at byte 2, and continues with `4`. The [ledger](examples/ledger.boy) reads name, cents and quantity triples. This order totals 11.85. Try [counting words](examples/tally.boy), [ranking scores with stable ties](examples/standings.boy), or [converting digits from another base](examples/numeral.boy).
-
-The [statistics example](examples/summary.boy) prints `mean 5, stddev 2`. It computes both values in one pass. Try changing one input or adding another. A method call like `s.observe(x)` passes `s` as the first argument to `observe`. An append-only `Buffer` exposes immutable byte strings via `contents()`. A later append preserves earlier snapshots.
-
-## Checked programs
+Replace the body of `main` to read lines until the end of the input stream.
 
 ```text
 fn main() {
@@ -76,120 +42,110 @@ fn main() {
 }
 ```
 
-`goodboy check` resolves declarations across files, then checks the body of every function, even dead branches. This step needs no C compiler. `build` and `release` run the same checks before producing a native executable. Functions and records may appear in any order. A `main` program takes its arguments from `argc()` and `arg(i)`. Pass arguments to the build-and-run command after `--`.
-
 ```sh
-goodboy run examples/standings.boy -- Moe 9 Rae 17 Cal 9
-goodboy run examples/numeral.boy -- 2 110101
+build/goodboy release build/line-size hello.boy
+printf 'dog\n\n' | build/line-size
 ```
 
-`let` fixes a binding and `var` allows reassignment. Types include `int` (signed 64 bits), `u32`, `f64`, `bool`, `str`, named records, library handles and `[T]` arrays. Use `1u` for an unsigned literal. Numeric conversions are explicit. Integer arithmetic wraps. Expressions evaluate left to right, with short-circuit logic. Strings are immutable byte sequences. All indexed accesses are checked, including accesses through copied array handles, record fields and function arguments. Records copy by value. Arrays share mutable storage, including through a `let` binding.
+The output is `3 bytes` followed by `0 bytes`. A blank line is valid input. Checking `eof()` after the read distinguishes it from the end of the stream. Strings store bytes, so `len` counts bytes.
 
-A checked job takes one to three u32 arguments and returns a u32. The two operations below are also available in regular functions.
+## Work with records and arrays
+
+A ledger records a price in cents and a signed quantity. A return has a negative quantity. The calculation belongs in [ledger_lib.boy](examples/ledger_lib.boy).
 
 ```text
-job sample(x: u32, n: u32) -> u32 {
-    rank keys, ids by i in n {
-        x = (x + 7u) * 15u - x - 2u;
-        yield x >> 21u;
+struct Row { name: str, price: int, quantity: int }
+
+fn cost(row: Row) -> int {
+    return row.price * row.quantity;
+}
+
+fn total(rows: [Row]) -> int {
+    var amount = 0;
+    each i in len(rows) {
+        amount = amount + cost(rows[i]);
     }
-    fold value from 11u by j in n times 37u {
-        yield keys[ids[j]] + j;
-    }
-    return value;
+    return amount;
 }
 ```
 
-`rank` produces every key and the full stable permutation. The compiler can recognize a pure affine state update through parentheses, constant arithmetic and reordered operands. It computes four consecutive states with independent recurrences. Extra effects force the general path. `fold` has the semantics of updating a hidden accumulator with `acc * factor + term` modulo 2^32. Each producer runs once per index in order, even when the arithmetic is split across four lanes. See [the optimizer](compiler/affine.h), [the runtime](runtime/proven_rank.h) and [end-to-end tests](tests/recurrences.py).
+`[Row]` denotes an array. The loop visits each valid index, starting at zero. Passing a row copies its fields. Passing the array shares its storage. A function can change elements of a shared array even when the binding is immutable.
 
-Allocations live in regions. Checked loops can reuse scratch space when temporary values cannot escape an iteration. The compiler retains storage conservatively in other cases. Long-running programs that retain data should plan their memory usage. There is no tracing garbage collector. Programs run on a single thread.
+[ledger.boy](examples/ledger.boy) reads arguments in triples, builds the array and formats the amounts. Pass both files to the compiler and put the program arguments after `--`.
 
-## Constructing byte strings
-
-When the length is known, `bytes` takes a snapshot of the length and allocates the final string once. Each iteration yields a checked byte from 0 to 255. The result is immutable. This example reverses bytes in order, including embedded zeroes.
+```sh
+build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- tea 125 3 cake 405 2 tea 125 -1
+```
 
 ```text
-fn reverse_bytes(s: str) -> str {
-    bytes output by i in len(s) { yield s[len(s) - 1u - i]; }
-    return output;
+tea x 3 = 3.75
+cake x 2 = 8.10
+tea x -1 = -1.25
+Total = 10.60
+```
+
+Try changing the last quantity to `-3`. Both tea entries then cancel and the total is `8.10`. The compiler checks declarations across files before checking bodies. You can list the library first or last.
+
+## Describe a bounded search
+
+In [cartons.boy](examples/cartons.boy), each box holds up to 12 items. The function returns the first count that fits the order.
+
+```text
+discover fn cartons(units: u32) -> u32 over (257u) {
+    first boxes in 23u { boxes * 12u >= units }
 }
 ```
 
-Run `printf 'Hello!\n' | goodboy run examples/upper.boy` for a complete [ASCII filter](examples/upper.boy).
-
-## Running jobs
-
-The [median example](examples/median.boy) selects the middle of three readings using stable ranking. Try it alongside the [record counter](examples/records.boy).
+Both upper bounds are exclusive. `257u` specifies the inputs on which the compiler can install a verified replacement. `23u` limits the original search to 0 through 22 boxes. The suffix `u` denotes an unsigned 32-bit value.
 
 ```sh
-goodboy build build/demo examples/median.boy examples/records.boy
-printf 'median 19 200 21\nrecords 0 10 3\n' | build/demo
-build/demo --test examples/median.test examples/records.test
+build/goodboy run --explain examples/cartons.boy
+build/goodboy run --discovery=source examples/cartons.boy
 ```
 
-The demo prints `00000015` and `00000004` on separate lines. Each request is a job name and one to three unsigned decimal arguments. The runtime prints eight lowercase hex digits and flushes after every answer. End the stream with EOF. Keep each line within 511 bytes including the newline.
+Both runs print the same four answers. The first also traces a failed guess and the verification of a replacement on all 257 inputs. The second uses the search directly. A replacement must give the same result as the search, even when more than one count fits.
 
-In a [test file](examples/records.test), append the expected result in decimal without leading zeros or in `0x` hexadecimal. A leading zero selects octal. The executable accepts multiple files after `--test` and exits with a nonzero status on the first failure. Each file must contain at least one case.
+For a compile-time error you can investigate, change `12u` to `10u` in a copy. The compiler finds that 221 items no longer fit. Raising the candidate bound to `27u` makes room for 26 boxes. See [declaration semantics](LANGUAGE.md#declaration-semantics) for the out-of-domain behavior.
 
-## Derive a function from a running program
+## Maintain a result as data changes
 
-Use a trusted program with a deterministic integer observation. This example infers the fourth observation of a bike dispatch application, compiles a new Goodboy file and checks all 3,249 input pairs in the square from −28 to 28. The last command prints 8 and 10. Inputs outside the checked square raise an error. See [the language reference](LANGUAGE.md) for the sampling and full-grid search limits.
+For every arriving parcel, charge the sum of the earlier weights times one plus the arriving weight. [parcels.boy](examples/parcels.boy) specifies the total over the whole history.
 
-```sh
-make -s kit
-D=$(mktemp -d)
-build/goodboy derive "$D/legs.boy" 28 4 tests/native43/apps/first.boy
-printf '%s\n' -5 3 6 -2 | build/goodboy run "$D/legs.boy"
+```text
+fn fees(items: [u32]) -> u32 {
+    return sum b in items {
+        sum a in before b { a * (b + 1u) }
+    };
+}
 ```
 
-## Build modes
-
-`make` builds the host kit in `build/`. Keep its files together. The [driver](compiler/goodboy) uses the host C compiler selected by `CC` (default `cc`). `build` compiles the generated module at `-O0` and `release` uses `-O3`. Both link the precompiled standard library. `run` builds a temporary development executable and removes it on exit. `emit` prints the generated C before backend type checking.
-
-An optional [Linux ARM64 kit](tools/kit-linux.sh) targets Debian trixie on AArch64 with the ARMv8 crypto extensions. Install the following build dependencies and choose a fresh destination. A packed kit needs about 45 MiB of temporary space during a release build.
+Inside `main`, the declaration `watch bill = fees with undo;` creates an initially empty history. The example accepts a digit to append a weight, `?` to print the total and `-` to undo the last append. It prints the total once more at the end of the line.
 
 ```sh
-apt-get install gcc libc6-dev binutils musl-tools musl-dev tcc libtcc-dev xz-utils xzdec tar
-sh tools/kit-linux.sh "$PWD/build/arm-kit"
-build/arm-kit/goodboy build build/dev examples/records.boy
-build/dev --test examples/records.test
-build/arm-kit/goodboy release build/static examples/records.boy
-build/static --test examples/records.test
+printf '132?-?1\n' | build/goodboy run --explain examples/parcels.boy
 ```
 
-The [native driver](compiler/native.c) type-checks the full source on each development build and separates integer data from generated code. The driver saves a linked layout in `OUTPUT.gbo` and omits the integer pool contents. Programs without integer literals can also reuse a layout. When the generated code, pool size, installation path and toolchain identity match, the driver writes a complete executable with the current pool. Keep the installation fixed and use a trusted project directory. Reserve `OUTPUT.gbo` for the compiler. Use separate output names for concurrent builds. If you change a toolchain in place or suspect a damaged layout, remove the sidecar to force a fresh link. Release builds compile the full program independently.
+| History | What just happened | Total |
+| --- | --- | ---: |
+| 1, 3, 2 | The second parcel adds 4. The third adds 12. | 16 |
+| 1, 3 | Undo removes the third parcel and its charge. | 4 |
+| 1, 3, 1 | The replacement adds 8. | 12 |
 
-The driver needs /proc and an installation path without commas, colons, double quotes, backslashes or line breaks. Development executables depend on the kit's musl loader and shared library at their installed paths. Release builds use GCC's C backend, GNU assembler and linker, and static musl. By default, each release build unpacks the XZ-compressed optimizer archive into a temporary directory beside the output and cleans it up on exit. Set `GOODBOY_PACK=0` when creating the kit to keep these tools unpacked.
+The compiler derives two running values, the sum of prior weights and the bill. It also logs one word per event to support undo. The sum is necessary even when the current bill is zero. Histories containing only 1 or only 2 both cost zero, but appending 1 produces different bills. The explanation prints this counterexample.
 
-The optional `study`, `reflect`, `questions` and `infer` commands work offline. They explore two-input integer programs in a small finite domain. Predictions fit the supplied observations and still require independent checking. See the last section of [LANGUAGE.md](LANGUAGE.md) for the input format and limits. The offline source-kit test exercises these commands from a clean build.
+## Choose a question under a budget
 
-## A program that selects its own measurements
-
-The [instrument example](examples/instrument.boy) chooses up to 24 settings for eight binary switches. A deterministic device returns one digit from 0 to 3 at a time. Provided at most four switches matter, the program can certify that a single function agrees with all the measurements. It can also report ambiguity (`= ?`) or a contradiction (`= !`). An unobserved fifth dependency can invalidate a conditional certificate.
-
-```sh
-make -s -j1 kit
-build/goodboy release build/instrument examples/instrument.boy
-printf '%s\n' '?' 2 2 1 2 1 1 2 1 3 0 3 3 0 0 3 0 0 2 3 1 1 0 2 3 | build/instrument
-```
-
-This transcript ends with setting 164 followed by `= 165 2233001100112233`. For a new device send `?` on its own line, then answer each setting as it appears. The sixteen digits give the output on ascending submasks of the reported mask.
-
-## Learning without a limit on relevant switches
-
-[The second example](examples/inquire.boy) allows any deterministic response on the same eight switches. Compile it with `build/goodboy release build/inquire examples/inquire.boy`. Run `build/inquire`, send `?` and reply to each numeric setting with one digit as above. At 24, 48 and 96 readings it reports a provisional table. The flag after `=` indicates whether the program would use the table (1) or reserve judgment (0). Both can be wrong. The table is indexed by settings 0 through 255.
-
-`min` is the fewest switches any explanation consistent with the readings could use. `hide=m/p` gives an untested condition `(x & m) == p`. The program logs the first contradiction of the previous public table in `break`. Run `build/inquire verify` to check all remaining settings before accepting a result. Reports require no reply. A single dot ends the session for that device. See [LANGUAGE.md](LANGUAGE.md) for details.
-
-## Decide from partial knowledge
-
-A `decide` declaration lists the facts an action requires and the cost of asking about unknown facts. Goodboy uses the available evidence and the remaining budget to choose an action, ask a question or stop.
-
-The [observatory example](examples/observatory.boy) starts with one unavailable instrument. The three inputs differ only in how much time remains.
+The [observatory](examples/observatory.boy) can check the sky, tracking lock, transient signal and calibration lamp. A `decide` declaration lists the cost of each observation and the conditions for each action. The program supplies four readings followed by a time budget. A reading of 0 means unknown, 1 false, 2 true and 3 unavailable.
 
 ```sh
-make -s -j1 kit
 printf '0 0 0 3 2\n0 0 0 3 3\n0 0 0 3 6\n' | build/goodboy run examples/observatory.boy
 ```
 
-The program prints `?`, `?locked` and `?clear`. With two time units it stops. With three it checks the tracking lock first. With six it checks the sky first.
+The same lamp is unavailable in every row. With two time units the result is `?`, so the caller should stop. With three units it gets `?locked`, because an unlocked telescope may still be aligned after checking the sky. With six units it gets `?clear`. The caller must perform the measurement and supply the new facts and remaining time on the next call.
+
+## Where to go next
+
+- [Language reference](LANGUAGE.md) covers types, evaluation order, memory and limits.
+- [Correcting historical records](design/EDITS.md) shows how to change or remove earlier events.
+- [Planning under uncertainty](design/ACTION.md) builds a controller for a sequence of actions.
+- [Learning from prior searches](design/PRACTICE.md) describes optional search memory and its costs.

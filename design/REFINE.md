@@ -1,40 +1,42 @@
-# 让 Goodboy 拿自己的经验做实验
+# Testing a learned search rule
 
-[从旧题学习怎样搜索](PRACTICE.md)中的程序有一个弱点。它看见 9 个动作会选一种搜索方法，删到 7 个又会选另一种。怎样知道它学到了有用的规律，还是刚好记住了各类练习通常有几个按钮？
+The [search method selector](PRACTICE.md) has a weakness. It can choose one method when it sees nine actions and another when only seven remain. Has it learned something useful, or has it memorized how many buttons each kind of exercise usually has?
 
-这次把问题交给程序。它先在会解的题上找出能删什么，再问旧经验会不会改选方法，最后用实测费用重新学习。**每一个提议都可以被实际求解推翻。** 实验工具独立于默认编译器。先从仓库根目录试完整的小例子。
+The program first finds actions it can remove from a problem it already knows how to solve. It then checks whether the old rule changes its choice, measures the cost and learns again. **A fresh solve can disprove any proposed edit.** These experimental tools run separately from the default compiler. Try the complete small example from the repository root.
 
 ```sh
 make -s -j1 kit
 nice -n 16 sh tests/refine43/demo.sh
 ```
 
-[演示代码](../tests/refine43/demo.sh)从没有答案的规则表开始，在本机重新学删除条件。随后用归档的练习记录重新拟合选择器，实际寻找两次反例，编译并运行一份独立行动方案。这个过程用 Goodboy 和本地工具链，不需要 Python、联网或实时模型。更慢的[完整复验](../tools/verify-refine.sh)还会重新生成练习和考试记录，用 Python 标准库组织批次、实现独立求解器和核对结果。
+The [demo](../tests/refine43/demo.sh) starts with rule tables containing no answers and learns a deletion criterion locally. It then fits the selector again from archived practice records, searches for counterexamples in two rounds, and compiles and runs a standalone action plan. This takes only Goodboy and the local toolchain. No Python, network connection or live model is needed. The slower [full verification](../tools/verify-refine.sh) also regenerates the practice and test records. It uses the Python standard library to run batches, implement an independent solver and check the results.
 
-## 先让它推翻一个太简单的想法
+## What counts as the same answer?
 
-原计划先走第 0 步，接着用按钮 2。删掉按钮 2，还可以改按 3。两版都不用询问，第一步也相同。如果把这两个数字当作答案，就漏掉了真实变化。
+Suppose the original plan starts with action 0 and then uses button 2. After removing button 2, the solver can use button 3 instead. Both plans ask zero questions and start with the same action. Those two numbers alone miss the change.
 
-这里要求每个初始情境下的**完整行动、每一次询问及回答、终止和最坏询问次数**相同。同分时逐步取原编号小的行动。对一个固定的确定性模型，从相同起点按同样的原编号序列执行，所有回答、耗时和后继都唯一。因此可以为每个起点记录一串真实编号并逐字比较。仅当两边都证明无法保证完成时才算同一种拒绝，拒绝的改写不进入配对训练。资源耗尽一律算未知。
+For every starting scenario we require **the complete action sequence, every question and reply, termination and the worst-case question count** to match. Ties at each step favor the lowest original action ID. In a fixed deterministic model, the initial state and sequence of original IDs uniquely determine the replies, elapsed times and successors. The checker can therefore compare the actual ID sequences for each start, one entry at a time.
 
-[原生出题程序](../tools/refine43/probe.boy)把原题和删动作后的题分开求解，自己判相同或不同。[学习器](../tests/refine43/law/law.boy)在 512 种短程序里从简单的开始试。程序可以检查静默动作或询问，可以只追第一个回答、追其他回答，也可以都不追。某次它漏掉了第二个回答。偏偏那条路必须用刚删的按钮，原来的必胜题变成了无保证。八次反例之后，剩下程序 287。
+Two refusals match only when both solves prove that success cannot be guaranteed. Edits producing this result stay out of paired training. Exhausting resources always leaves the result unknown.
 
-> 查看实际计划中做过的事和提出的询问，跟到每一种回答的最后一步。如果没用到任何被删的动作，答案就保留。
+The [native probe](../tools/refine43/probe.boy) solves the original problem and the one with actions removed separately, then checks whether the answers match. The [learner](../tests/refine43/law/law.boy) tries 512 short programs in order of increasing complexity. They can inspect silent actions or questions and follow the first reply, the other replies, both or neither. One candidate missed the second reply. That branch required the deleted button, so a previously guaranteed solution ceased to be guaranteed. After eight counterexamples, program 287 remained.
 
-这是在研究者提供的候选空间里学出的条件。研究者另给出了[证明与适用边界](../tests/refine43/law/README.md)。实际应用仍会冷启动重求联合删除后的题。若预测删多了，就退回逐项试删。若删少了，只会错过机会。
+> Check the actions and questions in the actual plan. Follow every possible reply through the last step. If no branch uses a deleted action, the answer is preserved.
 
-## 第一次质疑旧选择器
+The learner found this condition in a candidate space supplied by the developers. The developers also provided a [proof and limits of applicability](../tests/refine43/law/README.md). In use, the program still solves the joint deletion from scratch. If it predicted too many safe deletions, it tries them one at a time. Predicting too few merely misses an opportunity.
 
-在[展会收箱](../tests/practice43/confirm/confirm3/README.md)里，巡场员有 23 拍，每箱耗时 2 拍，按倒序给按钮编号。程序发现不管哪两处有讲解器，直接按计划收箱即可。拿掉两项查询，连最后一步都没有变化。
+## First challenge to the old selector
 
-| 实测的表示 | 方法 15 的费用 | 方法 21 的费用 | 旧经验选了谁 |
-|---|---:|---:|---|
-| 全部 9 个按钮 | **9,502** | 51,164 | 15 |
-| 同一时限，删掉编号 1、2 | **10,122** | 40,978 | 21 |
+In the [exhibition collection problem](../tests/practice43/confirm/confirm3/README.md), an attendant has 23 ticks. Each box takes two ticks to pack, and the buttons are numbered in reverse order. The solver finds that the attendant can collect the boxes on a fixed route regardless of which two sites have audio guides. Removing two queries leaves every action unchanged, right down to the last step.
 
-15 会先试一个已知起点的简化问题，21 会先建图计算到目标的最短时间。这个例子里两种方法都完整求出了同一方案。删按钮确实改变了搜索费用，但两行都是 15 更省。换方法反倒多花 30,856。
+| Problem as presented | Method 15 cost | Method 21 cost | Old choice |
+|---|---:|---:|---:|
+| All nine buttons | **9,502** | 51,164 | 15 |
+| Same deadline, remove IDs 1 and 2 | **10,122** | 40,978 | 21 |
 
-下列 `explore` 程序适用于同格式的行动模型。它从标准输入读取经过验证的 93 版记忆，作者的模型与公开参数保持原样。
+Method 15 first tries an easier problem with a known starting state. Method 21 builds a graph to compute the shortest time to the goal. Both found the same complete plan. Removing buttons changed the search costs, but method 15 remained cheaper in both rows. Switching methods added 30,856 units on the edited problem.
+
+The following `explore` program works with other action models of the same format. It reads a validated version 93 memory from standard input and leaves the author's model and public arguments unchanged.
 
 ```sh
 (
@@ -46,20 +48,22 @@ nice -n 16 sh tests/refine43/demo.sh
 )
 ```
 
-`box` 给出原问题和找到的已核实限制。若 `pair` 末两列的编号不同，它指出了触发换法的具体改动。编号相同表示在这个范围内没找到换法，这时显示的是限制端点。`before` 和 `edited` 的两列沿用这个顺序。保留表从左到右对应原编号 0、1、2……，1 表示保留。加 `--exact` 在 `explore` 前可以关闭预测。
+The `box` record gives the original problem and the verified restrictions the program found. If the last two IDs in `pair` differ, that record identifies a specific edit that triggered a switch. Equal IDs mean the program found no switch in the range and is reporting its endpoints. The two columns of `before` and `edited` use the same order. Read the retention mask from left to right in original ID order, starting at zero. A 1 keeps the action. To disable prediction, put `--exact` before `explore`.
 
-## 第二次质疑程序自己改出的规则
+## Challenging the revised rule
 
-给程序看过等答案改写，并提供 16 项需要试算一步才能知道的[候选特征](../tools/refine43/FEATURES.md)后，它最先看各起点与动作搭配中，合法且付得起的占几成。只给原题时，同一个学习器仍然先看按钮数。
+Next, the program saw edits that preserved the answer and had access to 16 [candidate features](../tools/refine43/FEATURES.md) requiring a one-step probe. Its first decision now used the fraction of initial state and action pairs that were legal and affordable. With only the original problems, the same learner still checked the button count first.
 
-于是又换了一种考法。让删减后的两个版本**连按钮数和时限都一样**。在[十分钟送件](../examples/action_ferry.boy)这题，程序自行找到了这两版。
+To test the new rule, the program searched for two reduced versions with **the same button count and deadline**. It found the following pair for the [ten-minute delivery](../examples/action_ferry.boy).
 
-| 剩下的按钮 | 起点与按钮的组合中可用的比例 | 实际方案 | 所选方法的费用 | 另一方法的费用 |
+| Remaining buttons | Usable state and action pairs | Actual plan | Selected method and cost | Alternative and cost |
 |---|---:|---|---:|---:|
-| 看潮位、走代收点 | 4/4 | 直接走代收点 | 21 花 28 | 15 花 13 |
-| 走东码头、走代收点 | 3/4 | 直接走代收点 | 15 花 11 | 21 花 33 |
+| Check the tide, use the depot | 4/4 | Go straight to the depot | 21 costs 28 | 15 costs 13 |
+| Go to the east pier, use the depot | 3/4 | Go straight to the depot | 15 costs 11 | 21 costs 33 |
 
-两行都还要付同样的试算费，4 次规则调用和 4 次检查。新规则在第一行又被骗了。可以让[挑战程序](../tools/refine43/siblings.boy)自行寻找这组反例，输出中 `view` 末两列是所选与另一方法的费用。后面以 `94` 开头的三行记录同题三种写法的特征、试算次数和 25 种搜索费用。交给 `fit.boy` 时须从 `box` 一直到 `end` 取完整的一组，包括中间的 `pair` 行。
+Each row also pays the same probe cost of four rule calls and four checks. The new rule made the more expensive choice in the first row.
+
+Run the [challenge program](../tools/refine43/siblings.boy) to find this counterexample. The last two fields of `view` give the costs of the selected method and its alternative. The three subsequent rows starting with `94` record features, probe counts and 25 search costs for three presentations of the same problem. When passing a group to `fit.boy`, include every line from `box` through `end`, including the intervening `pair` record.
 
 ```sh
 (
@@ -71,11 +75,13 @@ nice -n 16 sh tests/refine43/demo.sh
 )
 ```
 
-在 622 个旧输入里找出 87 组这样有明确胜负的例子后，程序重学了。它转而先看试一步能到达多少原先没见过的状态。**把同样 87 组旧课原样再练一次，第一问也换成了这个。** 这是很重要的对照，提示反例的价值可能在于指出哪些练习值得重看。事后按相同题型配额随机抽了 32 次，同一批考试里，重练程序点名的旧题赢了 28 次，另 4 次随机抽到的题更好。三轮新题的[成绩与限制](../evidence/refine43/README.md)保留了所有失败。
+The program found 87 pairs with a clear winner among 622 old inputs. After retraining, it first checked how often a single step reached a previously unseen state. **Repeating the same 87 original exercises without edits also produced this first question.** This control suggests that a counterexample may be useful because it identifies exercises worth revisiting.
 
-## 实际用上学出的经验
+A later analysis drew 32 random samples with the same quotas per problem family. On the same test set, repeating the original exercises singled out by the program beat 28 random draws. Four random draws did better. The [results and limitations for all three rounds of new problems](../evidence/refine43/README.md) include the failures.
 
-只有显式传入 94 版记忆时，下面的实验入口才使用新增的选择器。它会先从规则判断搜索方式，再照常求证。独立生成的程序只接收当下观测，拿不到隐藏起点，也不用带记忆文件。
+## Using the learned rule
+
+The experimental entry point below uses the new selector only when explicitly given a version 94 memory. It chooses how to search from the rules and then verifies the plan as usual. The standalone generated program receives only the observations available at execution time. It has no access to the hidden initial state and needs no memory file.
 
 ```sh
 (
@@ -92,4 +98,6 @@ nice -n 16 sh tests/refine43/demo.sh
 )
 ```
 
-九分钟要问潮位，涨潮去东、落潮去西。十分钟可以直接走代收点。八分钟无法保证，返回 3。搜索容量不足时重试原方法，仍未决则返回 4。输入中断或非法回答返回 2。既有输出文件不会被覆盖。实验沿用[行动模型的边界](ACTION.md)，初始世界和动作各 1 至 64 个，时限 0 至 64，动作耗时必须为正。普通 `build/goodboy` 与旧记忆格式保持原状。
+With nine minutes the controller must check the tide, then go east on a rising tide and west on a falling tide. With ten minutes it can go straight to the depot. With eight it cannot guarantee delivery and returns status 3. If the search runs out of capacity, it retries with the original method. An unresolved search returns status 4. Missing input or an invalid reply returns status 2. Existing output files are never overwritten.
+
+The experiment keeps the [action model's bounds](ACTION.md) of 1..64 initial worlds, 1..64 actions, a deadline of 0..64 and positive action durations. The standard `build/goodboy` command and previous memory formats remain unchanged.

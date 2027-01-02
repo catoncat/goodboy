@@ -1,29 +1,14 @@
-<img src="logo.svg" width="112" alt="Goodboy">
+<img src="logo.svg" width="104" alt="Goodboy">
 
 # Goodboy
 
-**Intelligence, compiled.**
+Goodboy is an experimental, statically typed language that compiles to native executables through C11. It explores how much of an algorithm a compiler can derive from a description of the result.
 
-Goodboy is a statically typed programming language that compiles to native executables through C11. You can write functions, records and loops, or describe the result you want and let the compiler derive an implementation for a bounded set of inputs.
+[Get started](GUIDE.md) · [Language reference](LANGUAGE.md) · [Examples](examples/) · [Research](DISCOVERY.md) · [Contributing](CONTRIBUTING.md)
 
-[Language reference](LANGUAGE.md) · [Programming guide](GUIDE.md) · [Examples](examples/) · [Contributing](CONTRIBUTING.md)
+## A function with a search space
 
-## Get started
-
-The current development version is `0.4.3-dev`. Building the toolchain requires a POSIX shell, Make and a C11 compiler with 128-bit integer support. The compiler and generated programs run offline.
-
-```sh
-git clone https://github.com/catoncat/goodboy.git
-cd goodboy
-make -s -j1 kit
-printf '2 + 3 * 4\n' | build/goodboy run examples/calc.boy
-```
-
-The [calculator](examples/calc.boy) prints `14`. To build a standalone executable, run `build/goodboy release build/calc examples/calc.boy`.
-
-## From a specification to a function
-
-How many boxes do you need if each holds twelve items? This function asks for the smallest count that fits the order.
+How many boxes do you need for an order if each box holds twelve items? In Goodboy you can ask for the smallest count that fits.
 
 ```text
 discover fn cartons(units: u32) -> u32 over (257u) {
@@ -31,10 +16,25 @@ discover fn cartons(units: u32) -> u32 over (257u) {
 }
 ```
 
-For this example, Goodboy derives `(units + 11u) / 12u` and checks it against the specification for every input from 0 through 256. Outside that range, it executes the original search.
+The first guess, one box per item, fails at two items. The compiler tries `(units + 11u) / 12u` and checks it against the original search for every input from 0 through 256. Outside that range, the program runs the original search.
+
+## Build and run
+
+The current development version is **0.4.3-dev**. You need a POSIX shell, Make and a C11 compiler with 128-bit integer support. Compilation and execution work offline.
 
 ```sh
+git clone https://github.com/catoncat/goodboy.git
+cd goodboy
+make kit
 build/goodboy run --explain examples/cartons.boy
 ```
 
-See the [complete program](examples/cartons.boy), [incremental updates](examples/event_charges.boy) and [decisions under uncertainty](examples/observatory.boy). The [language reference](LANGUAGE.md) describes the limits of each feature.
+The [complete example](examples/cartons.boy) prints `0`, `2`, `22` and `22`, one per line. The last call passes 263 items and exercises the fallback. The compiler writes its search and verification trace to standard error.
+
+## What else can you write?
+
+- [A command-line ledger](GUIDE.md#work-with-records-and-arrays) uses ordinary functions, records, arrays and integer arithmetic across two files.
+- [A running total](GUIDE.md#maintain-a-result-as-data-changes) starts as a batch calculation. The compiler derives the state needed to handle appends and undo.
+- [A telescope controller](GUIDE.md#choose-a-question-under-a-budget) specifies which facts justify an action and how much each measurement costs. The compiler determines what to ask next.
+
+The [language reference](LANGUAGE.md) describes the supported fragments and their limits. The [experiment index](RESEARCH.md) separates shipped features from research prototypes and records cases where a verified implementation was slower.

@@ -1,31 +1,41 @@
-# Goodboy 的可编辑计算
+# Maintaining a result as a sequence changes
 
-作者只写一个从头计算的纯批量函数 `fn f(xs: [u32]) -> u32`。在普通函数里声明 `watch score = f with edits;`。空时先返回 f([])。`append score, x;` 在末尾追加，`replace score, i, x;` 替换从零开始的第 i 项，`undo score;` 删除当前最后一项（空时不做事）。所有下标和输入都是 u32，溢出回绕。越界是运行时错误。读 score 必须等于对当前序列从头计算 f。每一次更新都生效，不延迟到下次读。undo 不回滚最近一次替换。没有修改历史需要时，原有的 append 和 with undo 继续适用。
+Write one pure batch function, `fn f(xs: [u32]) -> u32`, that computes the result from scratch. Inside an ordinary function, declare `watch score = f with edits;`. The initial value is `f([])`. At every read, `score` must equal a fresh evaluation of `f` on the current sequence.
 
-作者正常编译运行 `build/goodboy run program.boy`。可用 `build/goodboy check --explain program.boy` 看采用了哪种方法。`build/goodboy run --history=batch program.boy` 是相同源码每步从头求值的对照，`--history=tree` 只对可编辑的聚合式禁用两项高级优化。用 `build/goodboy release app program.boy` 生成独立可执行文件。
+| Operation | Effect |
+|---|---|
+| `append score, x;` | Add `x` to the end. |
+| `replace score, i, x;` | Set the element at zero-based index `i` to `x`. |
+| `undo score;` | Remove the current last element. Do nothing if the sequence is empty. Earlier replacements stand. |
 
-第一版支持的子集包括以下几类。没有承诺为任意程序找到高效算法。
+Indices and inputs are `u32`. Arithmetic wraps on overflow. An out-of-range index is a runtime error. Updates take effect immediately, even when no read follows. For programs that never replace a past element, the existing append-only and `with undo` forms remain available.
 
-- 纯聚合式或等价简单循环，尤其是以 sum 为主、按 before 绑定严格前缀的有序组合。支持 +、-、* 和单事件的按位运算。允许多个独立前缀和相乘。另有单层 product、maximum、parity。已知纯但没有紧凑表示的聚合式会自动使用原函数重算。
-- 常规递推。一个或多个初始为 u32 常量的 var，单遍 each i in len(xs) 循环，允许 let 和按源码顺序给各 var 赋值。每次更新必须对上一步状态和位置是仿射的，可以乘以仅由 xs[i] 决定的量。支持加减乘、按位运算、以非零常量除或取余。最多 10 个寄存器，访问位置本身时占用一个。最后可以返回这些量组合而成的 u32 表达式。
-- 一个从零开始的计数器按单一事件条件递增、保持或重置。可以另设从零开始的峰值，每次增加后用 if 比较并更新它，最后返回峰值。取峰值时递增只能为 0 或 1。只求最终计数时允许更一般的事件权重。
+Compile and run with `build/goodboy run program.boy`. To inspect the method the compiler selected, use `build/goodboy check --explain program.boy`. For a baseline that recomputes the same source from scratch at each step, use `build/goodboy run --history=batch program.boy`. The `--history=tree` option disables two advanced optimizations for editable aggregates only. Build a standalone executable with `build/goodboy release app program.boy`.
 
-无法证明上述语义的普通函数会在编译时被拒绝。请用原始批量程序独立核对。完整的 Goodboy 基础语法见[语言说明](../LANGUAGE.md)。
+## Supported computations
 
-## 如何决定改一项时要更新什么
+This first version handles the following cases. Efficient updates are not guaranteed for every program.
 
-[包裹](../tests/edits43/measure.boy)的计费式把较早的重量 a 与较晚的 b 配对，每对增加 a × (b + 1)。若位置 i 从 x 改成 y，计费差额等于
+- **Pure aggregates and equivalent simple loops.** These include ordered combinations built around `sum`, where `before` binds a strict prefix. Expressions can use addition, subtraction, multiplication and bitwise operations on individual events. Multiple independent prefix sums may be multiplied together. Single-level `product`, `maximum` and `parity` are also supported. If an aggregate is known to be pure but has no compact representation, the compiler falls back to recomputing the original function.
+- **Recurrences.** Initialize one or more `var` bindings to `u32` constants, then make one pass with `each i in len(xs)`. The loop may use `let` and assign to the variables in source order. Each update must be affine in the previous state and the position. Multipliers can depend solely on `xs[i]`. Expressions support addition, subtraction, multiplication, bitwise operations, division and remainder by a nonzero constant. Up to ten registers are available. Reading the position itself uses one. The final result may be a `u32` expression combining these quantities.
+- **Counters with resets.** A counter starts at zero. A condition on a single event determines whether to increment, hold or reset it. An optional peak value also starts at zero. After each increment, compare and update the peak with `if`, then return the peak at the end. When tracking a peak, increments must be 0 or 1. A function returning just the final counter may use more general event weights.
+
+The compiler rejects ordinary functions for which it cannot establish the required semantics. Check the result independently against the original batch program. See the [language reference](../LANGUAGE.md) for the basic syntax.
+
+## What changes when one element is replaced?
+
+In the [parcel example](../tests/edits43/measure.boy), each pair of an earlier weight `a` and a later weight `b` adds `a × (b + 1)` to the bill. Changing position `i` from `x` to `y` changes the bill by
 
 ```text
-(y - x) × (所有其他重量之和 + i 之后的包裹数)
+(y - x) × (sum of all other weights + number of parcels after i)
 ```
 
-编译器把每对的费用拆成 a × b 和 a。前者交换两项后相同，后者只需要知道后面还有几项。于是除原始记录和当前读数外只多维护一个重量和。一般情形下，它检查混合项与交换位置后的项是否拥有相同的系数，保留单侧项的位置影响。全程使用 u32 加减乘，无需求逆或除以 2。追加、撤尾时还要单独计算前面各项因此新增或失去的贡献。替换的工作量与历史长度无关。
+The compiler splits each contribution into `a × b` and `a`. The first term is symmetric. The second depends on how many parcels follow `a`. In addition to the original records and current result, the program needs only the sum of the weights. In general the compiler checks that each mixed term has the same coefficient after swapping positions, while preserving the positional effect of terms that use only one side. All arithmetic uses `u32` addition, subtraction and multiplication. No inverse or division by two is needed. Appending or removing the last element also changes contributions from earlier elements, which are accounted for separately. Replacement takes constant work regardless of history length.
 
-若不能证明这个条件，就尝试为每个连续区间推导可以按顺序合并的摘要。多个独立的前缀和相乘时，同一事件可能被选择多次。[能量例子](../examples/edit_energy.boy)可以直接把前缀分成左右两段，保留 4 个数。关闭这项优化，改为展开各位置的先后与重合关系，需要 7 个数。两种方法都返回 29、85、4。
+When it cannot prove that symmetry, the compiler tries to derive a summary for each contiguous segment that can be merged in order. Products of independent prefix sums can select the same event multiple times. In the [energy example](../examples/edit_energy.boy), splitting the prefix directly into left and right parts takes four numbers. Disabling this optimization and expanding all relative orders and coincidences of positions takes seven. Both approaches return 29, 85 and 4.
 
-普通循环也能得到摘要。[周转筐结算](../tests/edits43/independent/2/crates.boy)把一段操作表示为对外来状态的线性变换加偏移。先检查每次赋值能否满足这个条件，再用零向量和单位向量算出系数。合并时右段接在左段之后。只检查零和一会让平方误通过，[这个反例](../tests/edits43/edit_affine_nonlinear.boy)应当被拒绝。
+Ordinary loops can also produce summaries. The [crate settlement example](../tests/edits43/independent/2/crates.boy) represents a segment as a linear transformation of the incoming state plus an offset. The compiler first checks that each assignment preserves this form, then evaluates the zero vector and unit vectors to obtain the coefficients. Merging applies the right segment after the left. Sampling only zero and one would mistakenly accept squaring. The compiler must reject [this counterexample](../tests/edits43/edit_affine_nonlinear.boy).
 
-[档案扫描](../tests/edits43/independent/3/transcription.boy)需要知道一段中有无截断、段首和段尾各能延续多少页、内部最长几页。合并时考虑左尾接右首。只存两侧的最大值会漏掉跨界的一段。
+The [archive scan](../tests/edits43/independent/3/transcription.boy) needs to know whether a segment contains a break, how many consecutive pages it can extend at either end, and the longest run inside it. A merge also considers the left suffix joined to the right prefix. Keeping only the two maxima would miss runs across the boundary.
 
-按区间更新会保存每项原值及各分段的摘要。容量随历史的最大长度增长，撤尾后可复用。改变一项只重算通向根的路径，固定程序下合并次数为 O(log n)，读取根为 O(1)。追加扩容可能搬移整个数组。若走位置差额路径则仍要保留所有原值。这些结构都不会恢复作者从未记录过的事实。
+Segment updates store the original elements and a summary for each segment. Capacity grows with the largest history seen so far and can be reused after removing elements. A replacement recomputes only the path to the root. For a fixed program this takes O(log n) merges, and reading the root takes O(1). Growing the array during an append may move the entire array. The constant-time difference method also retains all original values. None of these structures recover facts that were never recorded.

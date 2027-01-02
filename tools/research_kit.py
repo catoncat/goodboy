@@ -10,7 +10,8 @@ import tempfile
 from bundle import NAME, ROOT
 
 def sources():
-    paths = [ROOT / name for name in ('README.md','LANGUAGE.md','DISCOVERY.md','Makefile','.gitignore')]
+    paths = [ROOT / name for name in ('README.md','GUIDE.md','LANGUAGE.md','DISCOVERY.md','RESEARCH.md',
+                                      'CONTRIBUTING.md','logo.svg','Makefile','.gitignore')]
     for directory in 'compiler design evidence examples fighters packaging runtime stdlib tests tools'.split():
         for path in (ROOT / directory).rglob('*'):
             if '__pycache__' in path.parts or path.name == '.DS_Store':

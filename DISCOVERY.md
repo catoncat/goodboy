@@ -1,64 +1,66 @@
-# Goodboy · Intelligence, compiled.
+# What can a compiler discover?
 
-**将智慧编译下来。** 让普通程序员用简单的代码得到超越自身算法直觉的实现。即使参与研发的模型有一天消失，每个用户仍能在本地使用它找到的计算方法。
+Goodboy aims to let programmers describe a computation simply and use implementations they might never have thought to write. A derived implementation must run on an ordinary computer with no dependency on the system that proposed it.
 
-**保存人类的意图，积累机器的智慧。** 研究阶段允许模型推翻表示、观察方法和搜索方法。希望留下的是能独立使用的计算规律、适用条件、可执行实现和反例。如果找到一条简单的确定性规律，删掉搜索后仍然奏效，就保留这条规律。后来的人可以用新问题推翻或改进它。
+**Preserve the programmer’s intent. Keep what the machine learns.** During development, a model can change the representation, the observations and the search procedure itself. A useful result includes an executable implementation, the conditions under which it works, evidence and counterexamples. If a deterministic rule still works after we remove the search that found it, we keep the rule. Future experiments can challenge it with new problems.
 
-## 当前可以重放的发现
+The [experiment index](RESEARCH.md) lists reproduction commands, toolchain versions and historical benchmarks. The [language reference](LANGUAGE.md) specifies which features are available to ordinary programs.
 
-[从源程序重建假设](evidence/find43/README.md)把这一过程放进普通编译。结算日程序先推翻直接公式，再发现折半查找会跳过正确答案。编译器从残差推导步长，逐点证明仍能找到最早日期。另一条路径从三层和四层普通循环推导需要记住的量，并在按类别计数超出预算时尝试用若干个量的加权组合。两条路径均能用新源码离线重跑。
+## Experiments you can replay
 
-[原生实验](evidence/native43/README.md)从两条入口检验这种能力。给出完整的批量定义时，编译器可以证明一部分增量实现。只有读数和操作时，编译器可以改变探测方式，从反例中提出候选状态，再交给独立裁判。两种结论的适用范围不同。实验还记录了引入经验以后丢掉的解、短引导策略与识别网络的同题对照，以及重新设计整个搜索器的独立试验。
+In the [compiler experiments](evidence/find43/README.md), a settlement program refutes a direct formula. A second counterexample shows that binary search can skip the correct answer. The compiler infers a step size from the residuals and checks every point in the declared domain to prove that the search still finds the earliest date. A separate pass infers what to remember from ordinary three- and four-level loops. When counting by category exceeds the budget, it tries weighted combinations of a smaller set of quantities. Both paths can run offline on new source programs.
 
-## 七条设计哲学
+The [native experiments](evidence/native43/README.md) explore two kinds of evidence. Given a full batch definition, the compiler can prove some incremental implementations equivalent. Given only readings and available operations, it can change its probes, propose hidden state in response to counterexamples and submit the result to an independent judge. The second setting limits what the observations can prove. The report also lists tasks lost after learning, compares short search policies with a recognition network on the same tasks and records independent attempts to redesign the search procedure.
 
-1. **意图优先。** 让程序员说明要什么结果，以及哪些顺序、副作用和数值语义必须保留。编译器负责探索实现方式。
-2. **将复杂性留给机器。** 保持语法简单。内部的实现可以反直觉，但应当可以验证、维护，并给用户带来实益。
-3. **不迷信历史。** 从数学性质、硬件代价和计算本身重新审视约束。每次都允许推翻 Goodboy 过去做过的选择。
-4. **允许超越人类直觉。** 给模型探索新算法的自由。每个变换都要回答何时等价，并保留可检验的证据。
-5. **将智慧永久保存。** 把有效发现落实到编译器、标准库、验证工具和复现实验中。用户运行已交付的工具链和程序，无需模型、订阅或云服务。
-6. **让语言持续进化。** 用失败样本改变观察方式、可选算法、优化器，必要时再设计语言抽象。
-7. **用真实世界证明价值。** CompilerBench 是第一场考试。还要用 Web 服务、数据库、GUI、游戏、科学计算和编译器自身检验设计。
+## Seven design principles
 
-## 三条并行路线
+1. **Start with intent.** Authors specify results and the ordering, side effects and numerical behavior that must survive a transformation. The compiler explores implementations.
+2. **Leave complexity to the machine.** Keep source programs simple. Unconventional implementations are welcome when they can be checked, maintained and shown to benefit users.
+3. **Revisit assumptions.** Test constraints against mathematical properties, the cost of the hardware operations and the computation itself. Goodboy’s own past decisions are open to revision.
+4. **Explore beyond intuition.** Give models room to invent algorithms. State when each transformation preserves behavior and keep evidence that others can check.
+5. **Make discoveries last.** Put successful methods into the compiler, standard library, verification tools and reproducible experiments. The shipped toolchain and generated programs should work without a model, subscription or cloud service.
+6. **Let the language evolve.** Use failures to reconsider what the compiler observes, which algorithms it can choose and which abstractions the language offers.
+7. **Test against real applications.** CompilerBench was the first test. Web services, databases, graphical interfaces, games, scientific computing and the compiler itself should exercise different parts of the design.
 
-| 路线 | 目标 | 当前可复验的起点 |
+## Parallel research directions
+
+| Area | Goal | Reproducible starting point |
 |---|---|---|
-| Performance | 继续挑战排名和微秒级性能。记录端到端时间、开发循环、内存与代码成本。 | [0.4.2 三方对局](evidence/v42/README.md) |
-| Language | 发展通用语言能力，探索泛型、并发、自举、Web 和 GUI。 | [现有语法与边界](LANGUAGE.md) |
-| Discovery | 用 Astra Max 从反例中发明算法、策略、表示和抽象。保存普通程序能离线使用的结果。 | [八条包装线的派单程序](tests/dispatch42.boy)与[对照工具](tools/dispatch42.py) |
+| Performance | Improve benchmark results and pursue microsecond execution times. Measure end-to-end latency, the edit–build–run cycle, memory and code size. | [Three-way comparison for 0.4.2](evidence/v42/README.md) |
+| Language | Extend the general-purpose language and explore generics, concurrency, self-hosting, web applications and graphical interfaces. | [Current syntax and limits](LANGUAGE.md) |
+| Discovery | Use counterexamples to develop new algorithms, strategies, representations and abstractions. Preserve results that ordinary programs can use offline. | [Scheduler for eight packaging lines](tests/dispatch42.boy) and [comparison tool](tools/dispatch42.py) |
 
-## 每轮实验
+## How we run an experiment
 
-先问自己，换一种表示能否消除计算？这个发现能否推广到独立程序？如果模型今天消失，留下的工具还能做什么？
+Could another representation eliminate work? Does the result transfer to an independently written program? What could the tools still do if the model disappeared today?
 
-1. 先跑通一个完整的小程序。用等价的慢实现或独立模型核对每项可观察的行为，包括失败、空输入、别名和求值顺序。
-2. 找出旧策略当成一样、最优做法却相反的两个输入。写出相互竞争的解释，设计最便宜的区分实验。若连续两次只改了参数，就回头检查共同假设。
-3. 由模型改写策略的代码，允许改变能看见的特征、数据表示和可采取的操作。普通程序批量运行反例和计时。不能用题名、种子或固定规模选择捷径。
-4. 交替运行基线和候选，把判断、分配、转换和回退都计入成本。取得突破后，试着移除旧规则。若差异仅在局部成立，先保留证据。
-5. 冻结候选，用新程序和新分布盲测。记录前提、反例、失败样本、回退依据和复验命令，区分已交付的能力与研究原型。
+1. Run a small program end to end. Compare every observable behavior with a slow equivalent implementation or an independent reference. Include failures, empty inputs, aliases and evaluation order.
+2. Find two inputs the current policy treats alike that favor opposite choices. Propose competing explanations and run the cheapest test that separates them. After two rounds of parameter tuning, revisit the assumptions shared by both versions.
+3. Change one aspect of the policy at a time, including its observations, representation or available transformations. Use ordinary programs to replay counterexamples and collect timings. Exclude shortcuts keyed to task names, seeds or fixed sizes.
+4. Alternate the baseline and candidate. Charge for decisions, allocation, conversion and fallback. After a breakthrough, remove older rules one at a time. Record any limit on where the benefit holds.
+5. Freeze the candidate before testing on unfamiliar programs and distributions. Record assumptions, counterexamples, failures, reasons for falling back and reproduction commands. Make clear which features ship and which are prototypes.
 
-方法参考 [Beating Neural Nets](https://trinkle23897.github.io/beating-neural-nets/#zh) 和作者公开的 [探索策略说明](https://trinkle23897.github.io/beating-neural-nets/prompts/imagenet/6.3/revised/explore-policy/SKILL.md)。
+The method draws on [Beating Neural Nets](https://trinkle23897.github.io/beating-neural-nets/) and the author’s [guide to exploring policies](https://trinkle23897.github.io/beating-neural-nets/prompts/imagenet/6.3/revised/explore-policy/SKILL.md).
 
-## 这次留下了什么
+## What the experiments produced
 
-- [从论文到内核](evidence/v42/magellan.md)记录了如何用 [Magellan](https://arxiv.org/pdf/2601.21096) 的对照实验区分策略、合法性证明和实际生成的代码。
-- [反例和机器生成的排序步骤](evidence/v42/discovery.md)保留了原始指令、可写位阵列和动态生成的排序步骤。[流式实验](evidence/v42/live.md)进一步验证了换路线时保留直方图的条件。
-- [离线发现工具](evidence/v42/offline.md)可以接收新的 Goodboy 费用函数，合成、验证和计时多种程序。第四个保留问题触发了更简单的直接构造。
-- [语言原型](evidence/v42/intent.md)让作者用有限记录、先后关系与输出时机描述意图，编译器自行决定可以探索哪些程序。
-- [只记住未来能区分的部分](evidence/v42/future.md)让允许的操作和观察决定何时能遗忘，并能给出规则变更时丢失信息的具体反例。
-- [从未来的差异发明记忆](evidence/memory/README.md)记录了一项双向整数变换、分支上的区分实验与六格递推，包含多种数学问题的盲测和失败。用 [goodboy-solve](tools/goodboy-solve) 可以对新的本地规格执行同一流程。
+- [From paper to kernel](evidence/v42/magellan.md) applies the experimental controls in [Magellan](https://arxiv.org/pdf/2601.21096) to separate the choice of a policy, the proof that a transformation is legal and the code it produces.
+- [Counterexamples and generated sorting operations](evidence/v42/discovery.md) preserves the original instructions, writable bit arrays and dynamically generated sorting steps. The [streaming experiment](evidence/v42/live.md) checks when a change of strategy can reuse a histogram.
+- The [offline synthesizer](evidence/v42/offline.md) accepts new Goodboy cost functions, generates alternative programs, checks them and measures their running times. The fourth held-out problem led to a simpler direct construction.
+- The [language prototype](evidence/v42/intent.md) lets authors specify finite records, ordering constraints and when to emit results. The compiler determines which programs are legal candidates.
+- [What the future can distinguish](evidence/v42/future.md) uses permitted operations and observations to determine when the program can forget information. It can exhibit a pair of histories that a later rule change makes impossible to distinguish from the retained state.
+- [Deriving memory from future differences](evidence/memory/README.md) documents a reversible integer transformation, tests that distinguish alternatives on separate branches and a six-cell recurrence. It includes blind tests and failures across several mathematical domains. Run [goodboy-solve](tools/goodboy-solve) to try the same procedure on a new local specification.
 
-这些工具随研究包保存。已发布的编译器和参赛程序不依赖它们。
+These tools belong to the research distribution. The released compiler and competition entry run independently of them.
 
-## 第 101 题
+## The 101st problem
 
-[新一轮研究](evidence/learn43/README.md)尝试保存三种经验。第一种记录过去哪些结构值得先试。第二种核验搜索中两次计算是否真的重复，并记住可以跳过哪一步。第三种只从匿名选择中生成新的排序程序。每条路线都保留学后丢失的解、撤回实验和成本。新命令由 Goodboy 工具链在本地执行，行为信号的接收器仍是独立实验。
+The [cross-task learning study](evidence/learn43/README.md) tests three ways of retaining experience. One records which structures were worth trying first. Another verifies whether two computations in a search duplicate each other and records the step it can skip. The third synthesizes a ranking program from anonymous choices alone. Each experiment reports solutions lost after learning, the effect of removing the learned information and the costs. The Goodboy toolchain runs the new commands locally. The program that interprets anonymous choices remains a separate experiment.
 
-## 怎样知道一个发现值得保留
+## Which discoveries survive a change of setting?
 
-[陌生世界](evidence/outer43/README.md)把过去默认可用的坐标和动作都变成待检验的假设。[跨代实验](evidence/culture43/README.md)再拿走上一代的代码，只传递片段。完整观察有收益，零散片段的收益很小，尚无可组合语言的证据。
+In [unfamiliar worlds](evidence/outer43/README.md), the coordinates and actions available to the solver become hypotheses to test. In [learning across generations](evidence/culture43/README.md), a learner sees fragments of its predecessor’s behavior without receiving its code. Full observation helped. Fragments provided little benefit, and the evidence does not establish a compositional language.
 
-研究中多加一道检验。先让独立裁判确认答案在所有输入上正确，再单问一件事，已经取得的证据能不能排除另一个合法且答案不同的世界？[独立发现实验](evidence/cert43/README.md)找到了原先打分会掩盖的歧义，又把这个检验变成了[选择下一次测量的 Goodboy 程序](examples/instrument.boy)。少数前提决定证明的效力，必须对违反前提的输入另做试验。
+A correct prediction can still be a lucky guess. Once an independent judge confirms the answer on every input, ask whether the observations also rule out every other legal world with a different answer. The [identifiability study](evidence/cert43/README.md) uncovered ambiguities hidden by the original scoring rule. Its test now drives a [Goodboy program that selects the next measurement](examples/instrument.boy). The proof depends on a small set of assumptions. Test inputs that violate them separately.
 
-[拿掉四开关上限](evidence/open43/README.md)后，[程序](examples/inquire.boy)同时维护两种信息。已见读数能迫使任何解释至少使用几个开关，未见条件还能藏住多简单的例外。两者都能用独立算法核验。中间的完整函数仍是猜测。测量预算够用时，主动寻找能推翻它的下一次读数。
+After [removing the four-switch limit](evidence/open43/README.md), the [measurement program](examples/inquire.boy) tracks two quantities. Observed readings imply a lower bound on the number of relevant switches. Unobserved settings determine how simple a hidden exception could still be. Independent algorithms can check both bounds. The full function remains a hypothesis, so the program uses any remaining measurement budget to look for a reading that could refute it.

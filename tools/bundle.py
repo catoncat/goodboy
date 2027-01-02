@@ -22,6 +22,7 @@ def source_files():
         yield name, ROOT/'packaging'/name
     yield 'logo.svg', ROOT/'design/goodboy.svg'
     yield 'LANGUAGE.md', ROOT/'LANGUAGE.md'
+    yield 'GUIDE.md', ROOT/'GUIDE.md'
     for name in ('ACTION.md', 'EDITS.md', 'PRACTICE.md', 'QUAY.md'):
         yield f'design/{name}', ROOT/'design'/name
     # Small, passive practice fixtures for the offline demonstration and judges.
@@ -73,6 +74,9 @@ def main():
                     if src.is_symlink() or not src.is_file():
                         raise ValueError(f'unexpected source {src}')
                     data = src.read_bytes()
+                    # The kit places its introduction one level above packaging/.
+                    if name == 'README.md':
+                        data = data.replace(b'](../', b'](').replace(b'src="../', b'src="')
                     # Preserve the byte-for-byte research snapshots. Omit
                     # indentation on otherwise blank lines in public headers.
                     if src.suffix == '.h':

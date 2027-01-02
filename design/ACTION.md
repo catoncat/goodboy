@@ -1,6 +1,8 @@
-# Goodboy 从规则生成行动程序
+# Generating an action program from rules
 
-从仓库根目录执行以下命令，输出路径须不存在。动作方案有两种交付方式。规则不再变化时，`plan` 可以把某组公开参数的答案编成独立源码，运行时完全移除搜索器。
+Run these commands from the repository root. Choose output paths that do not exist yet.
+
+There are two ways to deliver a plan. If the rules and public parameters are fixed, `plan` generates standalone source for that particular problem. The resulting program runs without the search engine.
 
 ```sh
 make -s -j1 kit
@@ -11,7 +13,7 @@ printf 'rising\n' | "$d/go"
 printf 'falling\n' | "$d/go"
 ```
 
-若每天的时限或历史记录会变化，`controller` 把规则和求解器编成一个可执行文件。每次启动时从公开参数读取本次条件，先求出覆盖所有可能回答的策略，再按实际回答行动。以下三次调用复用同一份二进制。
+If the deadline or history changes from day to day, `controller` compiles the rules and solver into one executable. At startup it reads the current public parameters and computes a policy that covers every possible reply. It then follows the branch for each reply it actually receives. All three runs below use the same binary.
 
 ```sh
 build/goodboy controller "$d/ferry" examples/action_ferry.boy
@@ -20,9 +22,11 @@ printf 'falling\n' | "$d/ferry" 9
 "$d/ferry" 8 || test "$?" -eq 3
 ```
 
-两种产物都能脱离编译器和在线模型运行。`controller` 需要在启动时重新搜索，保留模型和搜索占用。规则源码变化仍要编译。印刷店的[完整示例](../examples/printshop.boy)还把输入记录的更正与规划放在同一个程序里。
+Both products run without a compiler or an online model. A controller retains the problem model and search data and pays the cost of searching at each startup. Changes to the rules still require recompilation. The [print shop example](../examples/printshop.boy) combines corrections to input records and planning in one program.
 
-每个问题用一个或多个普通 .boy 文件提供以下记录和五个函数，无需 main。公开参数在 `plan` 命令的 `--` 后给出，或在调用编译好的控制器时直接给出。两者都用 arg 和 argc 读取。输出程序不接收隐藏情境编号。
+## Defining a problem
+
+Supply the following record and five functions in one or more ordinary `.boy` files. Omit `main`. Pass public parameters after `--` to `plan`, or directly to the compiled controller. Both interfaces expose them through `arg` and `argc`. The generated program never receives the hidden scenario ID.
 
 ```text
 struct State { ... }
@@ -33,16 +37,20 @@ fn label(a: u32) -> str
 fn step(s: State, a: u32) -> Move
 ```
 
-- `State` 自定平坦记录，只含 u32、int、bool、str。所有影响后续的事实均要放入其中，包括尚未观察的事实。可写普通辅助函数。规则是确定且总能终止的纯计算，禁止读写文件和标准输入输出，不可调用 main 或使用保留前缀 ap_。
-- 返回 `Problem(情境个数, 动作个数, 时间上限)`，三个参数都是 u32，范围分别为 1..64、1..64、0..64。枚举从 0 起。initial 产生每个可能的初始状态。要求所有情境都能在时限内达到 goal，等于时限也算。达成目标时允许停下，只有所有仍可能的情境都达到时才可宣布成功。
-- label 为每个动作返回不同的非空单行名称。step 只描述执行一次动作的结果，返回 `blocked(s)` 表示禁用，`act(新状态, 用时)` 表示没有观察，`observe(新状态, 用时, 回答字符串)` 表示得到一条非空观察。用时为正 u32，回答与名称均限 1..160 字节且不可含 ASCII 控制字符。构造函数由工具链提供。
-- 同一行动须对所有当前可能的情境合法且不超时，并且要么都观察、要么都不观察。只有 observe 的回答可以区分情境。时间不会隐式透露，若时间可见请显式编码到回答中。需要等待、拒绝或故障时请在规则里描述。全程最小化最坏路径上的 observe 次数，同分按动作编号取先。
-- 生成命令成功写入普通 .boy，退出 0。已证无保证方案时退出 3，内部搜索容量耗尽时退出 4，二者都不写产物。其它错误为模型、工具或输入问题。产物逐行输出 `do 名称` 或 `ask 名称`，只有 ask 会从标准输入读一行回答。最后输出 `done`。未知回答或缺失输入时退出 2。真实外部动作由调用者执行。
+- Define `State` as a flat record containing only `u32`, `int`, `bool` and `str` fields. Include every fact that can affect future behavior, even facts the controller has yet to observe. You may write ordinary helper functions. Rules must be pure and deterministic and must terminate. They cannot read or write files or standard streams, call `main` or use the reserved prefix `ap_`.
+- Return `Problem(scenarios, actions, deadline)`. The three arguments are `u32` values in the ranges 1..64, 1..64 and 0..64, respectively. Number scenarios and actions from zero. `initial` constructs each possible starting state. The policy must reach `goal` in every scenario by the deadline, including the final tick. It can stop once the goal holds in all scenarios still possible.
+- Give each action a distinct, nonempty, single-line name with `label`. Define the effect of one action with `step`. Return `blocked(s)` for a disabled action, `act(next_state, elapsed)` for a silent transition or `observe(next_state, elapsed, reply)` for a transition with a nonempty observation. Elapsed time must be a positive `u32`. Both replies and labels must be 1..160 bytes long and contain no ASCII control characters. The toolchain supplies these constructors.
+- The chosen action must be legal and finish on time in every remaining scenario. Either all scenarios produce an observation or all remain silent. Only replies from `observe` can distinguish scenarios. To make elapsed time visible, encode it in a reply. Describe any waiting, refusals or failures in the rules. The solver minimizes the worst-case number of observations over the whole plan. Ties favor the lowest action ID.
+- On success, `plan` writes ordinary `.boy` source and exits with status 0. A proof that no policy guarantees success gives status 3. Exhausted search capacity gives status 4. Neither failure writes an output file. Other errors indicate problems with the rules, tools or input. At execution time the program prints one `do name` or `ask name` per line. Only `ask` reads a reply line from standard input. A successful run ends with `done`. Missing or unrecognized replies give status 2. The caller performs the actual external actions.
 
-### 本版能力边界
+## Scope and limits
 
-输入情境是穷举的、封闭的。每种初始情境在确定的动作序列下转移到一个状态。新的随机性必须在有限初始情境中有表示。未声明的现实变化不在保证范围内。每一步必须有正用时，无法执行用 blocked，不可用零时间代替。观察即使只能得到同一个答案也计费。对同一组候选状态观察和静默混用视为该动作不可选。goal 是停止条件，已满足时仍可能与其他未满足的可能情境一起行动，持续不变量需由 step 自行拒绝违反它们的行动。
+The initial scenarios form a closed, exhaustive list. Given a fixed sequence of actions, each starting scenario leads to a single state. Any randomness must be representable in the finite set of starting scenarios. The guarantee excludes changes outside the model.
 
-本版最多容纳 4,096 个不同具体状态、16,384 个不同可能状态集合、累计 2,000,000 个候选动作涉及的情境（每次尝试按当时集合的大小收费）。任一额度用尽且仍需继续则退出 4，不能据此判断无解。`plan` 会合并同一次询问下通向相同后续状态集合和时限的回答。若展开后仍超过单源文件的 1 MiB 容量，也会退出 4。控制器直接运行决策图，无需展开源码。只接受可信源程序，和其它 Goodboy 命令一样，作者自己的死循环或超量分配不受上述额度保护。
+Every action must take positive time. Use `blocked` for an unavailable action. An observation counts even if every scenario produces the same reply. An action is unavailable if some possible states produce an observation and others remain silent. The `goal` predicate specifies when to stop. A state that already satisfies it can still take an action alongside other states that have yet to reach it. To enforce an invariant throughout the run, have `step` reject actions that would break it.
 
-前端对规则里的标识符做保守限制。除 `ap_` 前缀、`main` 和 `job` 外，输入输出相关的名称 `print`、`write`、`read_line`、`eof`、`temp_file`、`file_write`、`file_rewind`、`file_read_line`、`file_eof` 和 `file_close` 也不能用作字段或变量。普通的 `file_count` 等名称可用。参见[测试与推导](../tests/action43/README.md)。
+The solver supports up to 4,096 distinct concrete states, 16,384 distinct sets of possible states and 2,000,000 cumulative scenario checks for candidate actions. Each attempted action consumes as many checks as there are scenarios in the current set. If further search would exceed a limit, status 4 means the result is unknown.
+
+For a given question, `plan` merges replies that lead to the same set of successor states and time limits. If the expanded source still exceeds the 1 MiB single-file limit, it exits with status 4. Controllers run the decision graph directly and avoid source expansion. Use trusted source programs only. As with other Goodboy commands, these quotas do not bound infinite loops or excessive allocations inside user code.
+
+The front end conservatively restricts identifiers in rules. In addition to the prefix `ap_`, `main` and `job`, the I/O names `print`, `write`, `read_line`, `eof`, `temp_file`, `file_write`, `file_rewind`, `file_read_line`, `file_eof` and `file_close` are unavailable even as field or variable names. Ordinary identifiers such as `file_count` are fine. See the [tests and derivation](../tests/action43/README.md).

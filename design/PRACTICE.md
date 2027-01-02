@@ -1,34 +1,34 @@
-# 让 Goodboy 从做过的题里学习怎样搜索
+# Learning how to search from prior problems
 
-学过的东西可以带到另一份 `.boy` 程序里。作者仍然只写[规则、观察和目标](ACTION.md)。经验告诉求解器先用哪一种方法，绝不能用来宣称自己已经知道答案。
+Goodboy can carry experience from one `.boy` program to another. The author still supplies only the [rules, observations and goal](ACTION.md). Experience helps the solver choose a search method. The solver must still establish the answer for the new problem.
 
-## 两分钟试一次
+## A two-minute example
 
-在仓库或解压的源码包根目录运行。只需本地 Goodboy 工具链和 shell。
+Run the following from the root of the repository or an unpacked source distribution. You need only the local Goodboy toolchain and a shell.
 
 ```sh
 make -s -j1 kit
 sh tests/practice43/demo.sh
 ```
 
-[四块展签](../tests/practice43/final/final2/model.boy)接错了线。只能交换相邻两路或向现场要读数。每块展签原来可能接在任意一路，共 24 种初始排列。目标是在十二拍内保证全部接对，并尽量少问。交换和读正确总数各占一拍，读灯板占四拍，读缩略图占七拍。
+[Four exhibition displays](../tests/practice43/final/final2/model.boy) are wired incorrectly. The operator can swap adjacent connections or request a reading from the site. All 24 initial permutations are possible. The goal is to guarantee correct wiring within twelve ticks while asking as few questions as possible. A swap or a count of correct connections takes one tick. Reading the indicator panel takes four ticks, and a thumbnail preview takes seven.
 
-演示从旧题记录重新学习，展签从未出现在练习里。另有一行仅作对照，让所有新问题都用旧题总费用最低的同一种方法。每行只跑自己选择的方法。
+The demo learns again from archived practice records. The display problem was absent from practice. One control uses the same method for every new problem, choosing the one with the lowest total cost on the practice set. Each row runs only its selected method.
 
-| 用什么经验 | 选择的方法 | 最坏询问 | 逐状态检查 | 展开节点 | 实际调用 step |
+| Experience | Selected method | Worst-case questions | State checks | Nodes expanded | Actual `step` calls |
 |---|---|---:|---:|---:|---:|
-| 前 435 条 | 5，给分支设置询问上限 | 4 | 18,165 | 3,123 | 144 |
-| 只删去 9 条幻灯片练习，余下 544 条 | 15 | 4 | 15,942 | 2,433 | 144 |
-| 全部 553 条只挑一个固定方法 | 15，先试一个已知初态的子问题 | 4 | 15,942 | 2,433 | 144 |
-| 全部 553 条学习选择规则 | 21，先算单个状态到目标的最短时间 | 4 | 10,747 | 1,226 | 144 |
+| First 435 records | 5, bound the question count in each branch | 4 | 18,165 | 3,123 | 144 |
+| Remove only nine slide exercises, leaving 544 records | 15 | 4 | 15,942 | 2,433 | 144 |
+| Choose one fixed method from all 553 records | 15, try a subproblem with a known initial state first | 4 | 15,942 | 2,433 | 144 |
+| Learn a selection rule from all 553 records | 21, precompute the shortest time from each individual state to the goal | 4 | 10,747 | 1,226 | 144 |
 
-两次现场回放都先读到 0，交换第 1、2 路，再交换第 2、3 路，然后读到 1。控制器再交换第 3、4 路，询问灯板，看到 `NNNN` 或 `NYNY` 后采取不同的后续行动。两条都问三次。表中的四次是覆盖所有初始排列的最坏情况。
+In both live replays, the controller first reads 0, swaps connections 1 and 2, swaps 2 and 3, then reads 1. It swaps 3 and 4 and requests the indicator panel. The replies `NNNN` and `NYNY` lead to different actions. Each replay asks three questions. The four in the table is the worst case over all starting permutations.
 
-最后看一个反例。[裁带机](../tests/practice43/final/final4/model.boy)要裁五条带子，合计 15 格。两卷分别只有 8、11 格，必换卷一次。五拍裁切加两拍换卷，六拍一定来不及。方法 15 只检查 45 次就找到了反证。经验选了 21，花 1,010 次检查先建图。两种方法都答对。相对固定方法 15，全部滑台题和全部裁带机题的估算费用分别多 1,283 和 6,918。
+The [ribbon cutter](../tests/practice43/final/final4/model.boy) provides a counterexample. Five pieces require 15 units of ribbon in total. The rolls contain 8 and 11 units, so the operator must change rolls once. Five ticks of cutting plus two ticks to change rolls cannot fit in a deadline of six. Method 15 proves this in just 45 checks. The learned rule chooses method 21, which spends 1,010 checks building the graph first. Both return the correct answer. Across the full sets of sliding-stage and ribbon-cutter problems, the learned rule costs an estimated 1,283 and 6,918 units more than fixed method 15, respectively.
 
-这份经验也容易受无关信息影响。在展签题上附加两个从来不能用的按钮，最终行动完全相同，经验却改选了 15。用 `python3 -B tests/practice43/padding.py` 可以复验。
+An irrelevant detail can change the selection. Add two permanently disabled buttons to the display problem and the resulting actions stay identical, but the learned rule switches to method 15. Reproduce this with `python3 -B tests/practice43/padding.py`.
 
-## 让程序检查自己学到的判断
+## Challenge a learned rule
 
 ```sh
 p=tests/practice43
@@ -37,11 +37,13 @@ sh "$p/challenge.sh" "$m" "$p/final/final2/model.boy" 4 7 12 local
 sh "$p/challenge.sh" "$m" "$p/final/final4/model.boy" 8 11 6 2
 ```
 
-把第三个路径换成自己的单文件规则，后面跟它需要的参数即可。这个[检查程序](../tests/practice43/challenge.boy)只针对默认版 93。它从当前动作数向上试到 64，找到最少追加几个永久禁用的动作会让记忆改选方法。新增动作排在最后，不影响任何可行方案或平局。在这个版本里，它们只改变选择器输入的第二项，所以检查时不用构建新题或调用不存在的动作。
+Replace the third path in each command with your own single-file rules, followed by their arguments. The [checker](../tests/practice43/challenge.boy) targets only the default format, version 93. It raises the action count from its current value to at most 64 to find the smallest number of permanently disabled actions that would change the selected method.
 
-一旦改选，程序会把两种方法**分别在原题上执行一次**，核对最坏询问次数并列出估算费用。这项检查既不改写记忆，也不让原来的控制器多跑一次。展签加两个动作就会改选，备选方法更贵。裁带机加三个就会改选，备选方法却更便宜。发现切换本身只能说明经验依赖这个细节。没有切换也只说明通过了这一种检查。
+The new actions come last, so they cannot affect a feasible plan or a tie. In this version they affect only the second input to the selector. The checker can therefore perform the test without constructing a new problem or calling nonexistent actions.
 
-## 从自己的练习开始
+When the selection changes, the checker **runs each method once on the original problem**, verifies the worst-case question count and reports the estimated costs. It leaves the memory file and normal controller execution unchanged. The display problem needs two extra actions to trigger a switch to a more expensive method. The ribbon cutter needs three to switch to a cheaper one. A switch establishes that this detail matters to the selector. An unchanged choice establishes only that the rule passed this particular test.
+
+## Build your own practice set
 
 ```sh
 (
@@ -61,47 +63,61 @@ sh "$p/challenge.sh" "$m" "$p/final/final4/model.boy" 8 11 6 2
 )
 ```
 
-可以再编译另一套规则的练习程序，把它的记录追加到同一份 `lessons`，重新运行 `remember`。保留原始记录才能继续学习。短记忆只供使用，无法从中恢复先前的成绩。程序不会自动收集用户输入或在后台训练。
+You can compile a practice program for another set of rules, append its records to the same `lessons` file and rerun `remember`. Keep the raw records for further learning. The compact memory file cannot reconstruct the original measurements. The program does not automatically collect user input or train in the background.
 
-- `practice OUT SPEC.boy...` 生成练习程序。每次运行用相同规则和同一组参数做 26 次独立求解，含原版与 25 个候选。输出一行旧题特征及各候选的实测费用。已证明无法保证的题也有学习价值。全体超限时退出 4 且不输出记录。
-- `practice --report OUT SPEC.boy...` 生成逐方法报告程序。输出 26 行原始测量，不供 `remember` 读取。只要完成报告就退出 0，单个方法的超限在结果列表示。
-- `remember` 从标准输入读 1 至 8,192 行同版记录。每行最多 320 字节，每个数最多 8 位，只接受以空格或制表符分隔的非负十进制整数。默认记录依次为 93、5 个特征、25 个费用，按编号跳过参照方法 20。整行读入后检查长度。输出一行 30 位数字加换行。没有题名、答案、行动标签或可执行源码。重复练习同一个输入会增加它的权重。
-- `controller --memory FILE OUT SPEC.boy...` 在编译时检查并绑定记忆，启动时按本次参数做选择。`plan --memory FILE OUT.boy SPEC.boy... -- ARGS...` 在生成时做选择，交付的是独立行动程序。产生的两个成品都无需再读记忆文件。省略 `--memory FILE` 就使用原来的算法。
+- `practice OUT SPEC.boy...` generates a practice program. Each invocation performs 26 independent solves with the same rules and arguments, covering the original solver and 25 candidates. It emits one line of problem features and measured candidate costs. A proof that success cannot be guaranteed is also useful for learning. If every method exceeds its limits, the program exits with status 4 and emits no record.
+- `practice --report OUT SPEC.boy...` generates a reporting program. It emits 26 lines of raw measurements, one per method. These lines are unsuitable as input to `remember`. A completed report exits with status 0. Per-method resource limits appear in the result column.
+- `remember` reads 1 to 8,192 lines of the same format version from standard input. Each line may contain at most 320 bytes. Use nonnegative decimal integers of up to eight digits, separated by spaces or tabs. The default record contains 93, five features and 25 costs in method ID order, skipping reference method 20. Length is checked after the entire line is read. Output is 30 digits followed by a newline. It contains no task names, answers, action labels or executable source. Repeating an input increases its weight.
+- `controller --memory FILE OUT SPEC.boy...` validates and embeds the memory at compile time. The controller selects a method at startup using the current arguments. `plan --memory FILE OUT.boy SPEC.boy... -- ARGS...` selects the method at generation time and delivers a standalone action program. Neither product needs to read the memory file again. Omitting `--memory FILE` selects the original algorithm.
 
-## 这 30 位数怎样用
+## Reading the 30 digits
 
-[学习器](../compiler/remember.boy)在每个节点比较所有特征的所有可分阈值，累加两侧各自最省的方法费用。每侧至少两条记录，分开后总费用还要比固定方法少出复杂度惩罚。默认版每条记录的惩罚折算为 0.1 个费用单位。递归至多两层，平局保留先遇到的选项。这个过程是贪心的。
+At each node, the [learner](../compiler/remember.boy) tries every threshold that separates the records for each feature. For each split it adds the costs of the cheapest methods on the two sides. Each side must have at least two records. The savings over using one fixed method must exceed a complexity penalty, set by default to 0.1 cost units per record. The procedure is greedy, recurses to a maximum depth of two, and keeps the first option encountered in a tie.
 
-首两位是课程版本。随后七个四位指令按层排列。前两位为特征号，后两位为阈值，小于等于走左侧。特征号 99 表示直接选择后两位的方法。包括未执行的分支在内，整个文件都会校验。默认版 93 的特征依次为去重后的初态数、动作数、时限、已经达标的初态数、`时限 / (去重初态数 + 1)` 的整数商。
+The first two digits identify the course version. Seven four-digit instructions follow in breadth-first order. In each instruction the first two digits identify the feature and the last two give a threshold. Values at or below the threshold go left. Feature 99 selects the method specified by the last two digits immediately. The entire file is validated, including branches that never execute.
 
-这份[553 条练习学出的记忆](../evidence/practice43/final/course.mem)可直接读作以下规则。
+Version 93 uses five features in order. They are the number of distinct initial states, the action count, the deadline, the number of initial states already at the goal, and the integer quotient `deadline / (distinct initial states + 1)`.
 
-| 新问题的条件 | 方法 |
+The [memory learned from 553 records](../evidence/practice43/final/course.mem) implements these rules.
+
+| Conditions on the new problem | Method |
+|---|---:|
+| At most 7 actions, deadline at most 5 ticks | 15 |
+| At most 7 actions, deadline over 5 ticks | 21 |
+| More than 7 actions, at most 8 distinct initial states | 21 |
+| More than 7 actions, more than 8 distinct initial states | 15 |
+
+Practice selected the thresholds and method IDs. The methods themselves come from the [search implementation](../compiler/experience.boy). They share a caching scheme. Each solve starts with a fresh cache and nothing carries over between runs. When two sets of possible states are identical and all corresponding time budgets differ by the same offset, the solver can reuse the successor relations for an action. It still establishes the answer separately for each actual deadline.
+
+| IDs | Method |
 |---|---|
-| 动作至多 7 种，时限至多 5 拍 | 15 |
-| 动作至多 7 种，时限超过 5 拍 | 21 |
-| 动作超过 7 种，去重后初态至多 8 个 | 21 |
-| 动作超过 7 种，去重后初态超过 8 个 | 15 |
+| 0–4 | Share transitions and solve for the original objective. |
+| 5–9 | Once a good candidate exists, pass a strict upper bound on the number of questions to each subproblem. |
+| 10–14 | Test whether zero questions suffice before running the full search. |
+| 15–19 | First test the easier subproblem in which the unfinished state with the tightest time budget is known. |
+| 20 | Original reference solver, excluded from the learned choices. |
+| 21–25 | Enumerate reachable transitions for individual states, then compute shortest times backwards. Only a complete calculation can justify pruning. |
 
-这些数字是从旧记录里选出的。方法本身来自[搜索程序](../compiler/experience.boy)。它们使用相同的缓存机制，每次求解重新开始，缓存内容不跨运行保留。若一组可能状态完全相同，各自的剩余时间只相差同一个平移量，可以复用行动的后继关系。每个实际时限的答案仍分别求证。
+Each group of five uses the following orders for checking possible replies.
 
-| 编号 | 做法 |
-|---|---|
-| 0 至 4 | 共享转移，按原目标求解 |
-| 5 至 9 | 已经有较好的候选时，把询问次数必须严格低于的上界传给子问题 |
-| 10 至 14 | 先试能否零询问，再做完整搜索 |
-| 15 至 19 | 假设知道时间最紧的未完成状态，先检验这个更容易的子问题 |
-| 20 | 原版参照，不作为可学习选项 |
-| 21 至 25 | 枚举各单独状态的可达转移，反向计算最短时间，完整算完才能拿来排除不可能的分支 |
+1. Original order.
+2. Smallest minimum remaining time in the group first.
+3. Largest minimum remaining time first.
+4. Fewest scenarios before merging first.
+5. Most scenarios before merging first.
 
-每组五种顺序依次是原顺序、按组内最小剩余时间选最小或最大的一组优先、按合并前的情境数选最小或最大的一组优先。只调整证明时先检查哪个可能回答，不会替现场人员选择回答。证明只允许排除确实不可能胜过当前候选的分支。相同最坏询问数仍选编号最小的行动。生成源码中回答分支的排列可不同。
+The order changes which reply the solver examines first during proof. The operator still supplies the actual reply. The solver may prune only branches it can prove cannot beat the current candidate. Among actions with equal worst-case question counts, it still chooses the lowest ID. The order of reply branches in the generated source can differ.
 
-## 怎么算代价
+## Accounting for work
 
-默认 `--report` 列依次为方法、结果、逐状态检查、展开、实际调用 `step`、分配的搜索节点、预算计数、参与排序的情境数、已算转移命中、图种子检查、前向展开、前向扫描、前向规则调用、反向展开、反向扫描。结果 0 至 64 是最少最坏询问次数，65 表示已证明无法保证，66 表示未决。展开包含实际处理的前向与反向图节点，检查包含两遍扫过的转移。末五列用于核账，不能重复相加。
+The default `--report` columns, in order, are method, result, state checks, expansions, actual calls to `step`, allocated search nodes, budget consumed, scenarios considered in sorting, cached transition hits, graph seed checks, forward expansions, forward scans, forward rule calls, reverse expansions and reverse scans.
 
-默认练习费用把检查、展开、规则调用、排序检查、命中和图种子检查各算一单位。超限记 10,000,001，原版参照不进入树。这是便于分析的近似量，和时间并不等价。实际运行若选中方法超限，尚未输出任何行动时，以全新的搜索空间按原版重试一次。每次各有 4,096 个具体状态、16,384 个可能状态集合与 2,000,000 预算单位的上限。最坏可付两次代价。退出 3 表示无法保证，搜索退出 4 表示仍然未知。另有一种退出 4 的情况是 `plan` 已求解，但生成源码超过 1 MiB 上限，此时不会交付文件或重试。执行时输入中断或未知回答退出 2。
+Results 0 through 64 give the minimum worst-case number of questions. Result 65 means the solver proved that no guarantee is possible. Result 66 means the search is inconclusive. Expansions include the forward and reverse graph nodes actually processed. Checks include transitions scanned in both passes. The last five columns break down work already counted in the earlier columns. Do not count it twice.
 
-为了重放早期实验，`practice --size` 保留 91 版的 20 个候选及逐题相对费用，`practice --behavior` 保留 92 版的 20 个候选、初态动作试算和最少展开目标。两者可在版本参数后加 `--report`，共 21 行，保留首九列。不同版本的记录不能混用。默认 93 版在选择前无须试算动作。
+The default practice cost assigns one unit each to checks, expansions, rule calls, sorting checks, cache hits and graph seed checks. Running out of resources costs 10,000,001. The reference solver never enters the tree. This estimate is useful for analysis but does not measure elapsed time.
 
-运行 `make -s -j1 practice-test` 可检查两种交付方式、错误输入、无解和超限重试。最小演示、练习、学习和实际执行均不需要 Python、网络或实时模型。独立裁判和批量复验使用 Python 标准库。
+If the selected method reaches a search limit before emitting any actions, execution retries once with the original solver and fresh search storage. Each attempt has limits of 4,096 concrete states, 16,384 sets of possible states and 2,000,000 budget units. The worst case incurs the cost of both attempts. Status 3 means no guarantee is possible. Search status 4 means the outcome remains unknown. A separate status 4 occurs when `plan` has found a solution but the generated source exceeds 1 MiB. In that case it delivers no file and does not retry. Missing or unrecognized input during execution gives status 2.
+
+To replay earlier experiments, `practice --size` retains the 20 candidates and per-problem relative cost of version 91. The `practice --behavior` option retains the 20 candidates, initial action probes and minimum-expansion objective of version 92. Both accept `--report` after the version option and emit 21 rows with the first nine columns. Do not mix records from different versions. Default version 93 needs no action probes before selection.
+
+Run `make -s -j1 practice-test` to check both delivery modes, invalid input, impossible problems and retries after resource limits. The minimal demo, practice, learning and execution require no Python, network access or live model. Independent judges and batch reproduction use the Python standard library.

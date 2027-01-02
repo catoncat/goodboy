@@ -1,10 +1,12 @@
-# 让一条经验主动找自己的反例
+# Testing a search policy against its own counterexamples
 
-这是用 Goodboy 0.4.3-dev 编写的研究程序。它接收完整、确定的有限状态表。每个按钮都会改变状态。给出若干起点和各自的目标，求一串能同时满足要求的最短按键，等长按按钮字母顺序优先。它要学习先问哪个条件、选择哪种表示、证据不足时要不要退回简单路线。没有题名输入。
+This Goodboy 0.4.3-dev experiment takes a complete, deterministic state transition table. Each button maps every state to its successor. Several starting states have required destinations. A solution is a single sequence of buttons that takes **every** constrained start to its destination. The solver returns the shortest solution, breaking ties in alphabetical button order.
 
-## 给自己的课本用
+The learner decides which constraint to check first, how to represent the states and when to fall back to a simpler method. It never receives a task name. To challenge a policy it can change the representation or add a requirement implied by the original problem, then measure how much work the policy does on the new input.
 
-在完整仓库根目录执行。依赖现有 Goodboy 工具链、shell、awk、sort 和 sed。学习、改写、重建与执行都在本机进行。模型与 Python 都不参与这些命令。
+## Run a course
+
+Run these commands in the repository root with the Goodboy toolchain, a shell, `awk`, `sort` and `sed`. Training, rewriting, rebuilding and solving all run locally without Python or a model service.
 
 ```sh
 make -s -j1 kit
@@ -16,28 +18,53 @@ sh "$lab" challenge "$work/book" keep < tests/invariant43/finalC/cases.txt > "$w
 sh "$lab" solve "$work/book" keep 50000 < "$work/variants.txt"
 ```
 
-传入一个尚不存在的学习目录。16 至 128 道练习，每题一行，以换行结束。首两个整数是状态数 n（2 到 64）和按钮数 m（2 到 12）。其后是 m 行长度为 n 的后继表摊平，再加长度为 n 的目标表。编号从 0 开始。目标 n 表示该起点没有要求。所有整数均以空格分隔。比如 `2 2 1 0 0 0 0 0` 表示按钮 a 交换状态，b 一律归零，要求两个起点均归零。最短答案为 b。训练时不提供答案文件。课程下限来自分支两边各需要 8 题的实验约定。
+Use a new directory for the learned rules. The course must contain 16 to 128 exercises, one per line, including a newline after the final exercise. The minimum leaves at least eight examples on each side of a candidate split. Training takes no answer file.
 
-每次作答输出六列，依次为实际采用的方法编号、按键串、转移查表次数、搜索扩展尝试次数、投影求解轮数、所选失败起点。轨迹中的数字按当前内部表示编号，改了编号或合并状态就不能逐数字直接比较。空串写作 `_`，穷尽后无解写作 `-`，超过 16 步、单次投影容量或查询上限时写作 `?`。默认 50,000 次，支持 16,384 到 100,000,000。读数只计转移单元，对比实际耗时请另计解析、分组、排序与进程开销。
+## Encode a problem
 
-| 名称 | 如何选方法 |
+Put these space-separated integers on a single line, in order.
+
+| Field | Meaning |
 |---|---|
-| plain | 看原始练习，取总成本最低的固定方法 |
-| first | 第一轮先追求稳定，再比较成本 |
-| second | 用第一次学出的规则主动造题，比较实际节省 |
-| keep | 原始练习、结构改写、重编号，再加最多八轮针对自身的新挑战，累计保留最差净收益 |
-| forget | 相同起点，每轮挑战后只信最近一次反馈 |
+| `n` | Number of states, from 2 to 64 |
+| `m` | Number of buttons, from 2 to 12 |
+| `m × n` successors | One row of `n` states per button, flattened in button order |
+| `n` destinations | One target per starting state. Use `n` for an unconstrained start. |
 
-输出目录里不带后续题的答案。可重复读取其中的规则、日志和本机二进制。需要迁移机器时用同版本源码重建。研究版建议只在小资料上运行。作答额度按题结算，训练会重复解题，消耗远高于单次作答。若每个任务的候选都在上限前失败，现有反馈会很少，系统无法保证学到有用的偏好。
+State numbers start at zero. In `2 2 1 0 0 0 0 0`, button `a` swaps the two states and `b` sends both to state zero. Both starts must finish at zero, so the shortest solution is `b`.
 
-## 代码中谁负责什么
+## Read the result
 
-- [wire.boy](wire.boy) 在二态小实验合成原始接线，通过验证后复用。跨规模扩展要求一个重复的局部双射，并在每个实例核验转换和目标。
-- [edit.boy](edit.boy) 以未来能否区分来划分状态，改变允许的后继或构造合并后的求解图。改写出的副本没有新的目标义务。部分划分深度仅用于反例实验。
-- [order.boy](order.boy) 给失败起点排序。投影队列取自先前冻结的 [queue.boy](../experience43/questions/queue.boy)。顺序和表示可以改变，求解仍会检查全部必要条件。若投影无解，原题也无解。若投影的最短字典序首词已通过所有条件，则不可能有更优的全题答案。
-- [gate.boy](gate.boy) 和 [learn.boy](learn.boy) 枚举单规则或条件分支。程序编号为 `289 × 是否合并 + 17 × 第一项 + 第二项`。每项 0 表示忽略，1 到 16 按奇数降序、偶数升序成对编码。依次为目标频次、目标入边数、后继种类、自环数、独自达标的最短距离、最短路径首键种类、首键集合的位图、各层可达首键集合的混合值。距离搜索最多 16 层。最后一项只作排序，碰撞不用于证明。相同观察项不重复选择，每种表示 241 种不同排列语法。
-- [forge.boy](rebuild/forge.boy) 合成新的小机器，从某条旧要求和新机器的联合未来求出被迫成立的新要求。只有全部可达对检查完毕且新目标唯一，才允许添上这一条。超限放弃提案。
-- [profit.boy](rebuild/profit.boy) 比较同一输入改选和不改选的真实成本。一次走访同时算四种消融。
-- [circle.boy](session/circle.boy) 在早先学出的叶方法里主动攻击、比较、记忆和重写选择规则。每一轮的命题者都瞄准当前公式，直至规则重复或用完轮数。
+Each output row gives the chosen method ID, the button sequence, the number of transition-table reads, the number of attempted search expansions, the number of projection rounds and a trace of the failing starts selected for further checks. Trace IDs refer to the current representation. Map them back before comparing runs that relabel or merge states.
 
-如需完整演示和离线研究包入口，见[实验报告](../../evidence/invariant43/README.md)。
+| Sequence | Meaning |
+|---|---|
+| `_` | The empty sequence satisfies the requirements. |
+| `-` | Exhaustive search proved that no solution exists. |
+| `?` | The search reached its 16-step bound, the capacity of a projection or the read budget. The result is unknown. |
+
+The default budget is 50,000 reads per problem. The supported range is 16,384 to 100,000,000. A read counts one transition-table cell. For elapsed-time comparisons, also measure parsing, grouping, sorting and process startup.
+
+## Choose a policy
+
+| Name | Selection rule |
+|---|---|
+| `plain` | Choose the fixed method with the lowest total cost on the original course. |
+| `first` | Prioritize stability in the first round, then compare costs. |
+| `second` | Generate challenges for the first learned rule and measure the actual savings from changing methods. |
+| `keep` | Start with the original course, structural rewrites and relabelings. Run up to eight further rounds against the current rule and retain the worst net savings seen for each branch and method. |
+| `forget` | Use the same starting evidence. After each challenge round, retain only the latest feedback. |
+
+The output directory contains reusable rules, logs and local binaries. It contains no answers for subsequent problems. Rebuild from the same source version when moving to another machine. Start with a small course. Training solves each exercise many times and can cost far more than a single query. If every candidate runs out of budget, the learner gets little information about which method to prefer.
+
+## Implementation and guarantees
+
+- [wire.boy](wire.boy) synthesizes and checks a wiring transformation on two-state machines. Extending it to larger machines requires a repeated local bijection. Each instance gets a separate check of its transitions and targets.
+- [edit.boy](edit.boy) groups states by whether a future sequence can distinguish them. It can redirect transitions within the permitted classes or construct a smaller search graph by merging states. Copies acquire no new target obligations. The experiments use partial refinement only to find counterexamples.
+- [order.boy](order.boy) ranks starting states that fail the current candidate. The projection queue comes from the frozen [queue.boy](../experience43/questions/queue.boy). A projection enforces a subset of the requirements. If that subset is impossible, the full problem is impossible. If the lexicographically first shortest solution to the subset passes every remaining check, no full solution can beat it.
+- [gate.boy](gate.boy) and [learn.boy](learn.boy) enumerate fixed methods and conditional choices. A method ID is `289 × merge + 17 × first + second`, where `merge` is zero or one. Each key is zero for unused, or 1 through 16 in pairs, odd for descending order and even for ascending order. The eight features are target frequency, target in-degree, distinct successors, self-loops, shortest distance to the target in isolation, number of possible first buttons on shortest paths, a bitmap of those buttons and a mixed value of the reachable first-button sets across depths. Distance search stops at depth 16. The mixed value ranks candidates only. A collision carries no weight in a proof. A method cannot select the same feature twice, leaving 241 syntactic orderings per representation.
+- [forge.boy](rebuild/forge.boy) synthesizes a small auxiliary machine and follows it together with an existing requirement. It adds an implied requirement only after visiting every reachable pair and finding a unique forced destination. If the check runs out of resources, it drops the proposal.
+- [profit.boy](rebuild/profit.boy) measures the cost of switching methods and keeping the previous choice on the same input. It evaluates four ablations in one pass.
+- [circle.boy](session/circle.boy) challenges the current formula, compares the methods learned in earlier stages and rewrites the selection rule. It stops when a rule repeats or the round budget runs out.
+
+See the [experiment report](../../evidence/invariant43/README.md) for the complete demonstration, results and offline reproduction instructions.
