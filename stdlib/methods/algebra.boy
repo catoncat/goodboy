@@ -1,0 +1,168 @@
+// A Reader consumes a sequence of input symbols. Only its output at a
+// boundary is visible. A Product may join summaries at any boundary.
+struct Reader { start:u32, width:u32, output:[u32], edge:[u32] }
+struct Product { size:u32, symbol:[u32], output:[u32], join:[u32] }
+
+// Append letter to an earlier probe to obtain the next probe. The two
+// words agreed at every earlier probe but differ at this one.
+struct Split { source:u32, letter:u32, first:[u32], second:[u32] }
+struct Derivation {
+    complete:bool, product:Product, states:u32, probes:[u32], splits:[Split],
+    attempts:u32, examined:int, previous:[u32], last:[u32]
+}
+
+fn reduced_reader(r:Reader) -> Reader {
+    let n=len(r.output);
+    if r.start>=n || (n!=0u && r.width>4294967295u/n) ||
+       len(r.edge)!=n*r.width { panic("invalid reader"); }
+    distinguish code, rep, transitions from r.output by s, a in r.width {
+        yield r.edge[s*r.width+a];
+    }
+    let out=new u32[len(rep)];
+    each i in len(rep) { out[i]=r.output[rep[i]]; }
+    return Reader(code[r.start],r.width,out,transitions);
+}
+
+fn join(p:Product, x:u32, y:u32) -> u32 {
+    if x>=p.size || y>=p.size { panic("invalid summary"); }
+    return p.join[x*p.size+y];
+}
+
+// A probe names a possible starting state. Each key contains only the
+// outcomes on the current probes. Extend representatives on the right.
+struct Index {
+    cap:u32, previous:[u32], last:[u32], right:[u32],
+    slots:[u32], keys:[[u32]]
+}
+fn intern(t:Index, size:u32, probes:u32, parent:u32, symbol:u32) -> u32 {
+    var h=0u;
+    each j in probes { h=(h^t.keys[j][size])*16777619u; }
+    var b=h%len(t.slots);
+    while t.slots[b]!=0u {
+        let i=t.slots[b]-1u;
+        var j=0u;
+        while j<probes && t.keys[j][i]==t.keys[j][size] { j=j+1u; }
+        if j==probes { return i; }
+        b=(b+1u)%len(t.slots);
+    }
+    if size<t.cap {
+        t.previous[size]=parent;
+        t.last[size]=symbol;
+        t.slots[b]=size+1u;
+    }
+    return size;
+}
+
+fn spelling(parent:[u32],last:[u32],code:u32,extra:u32) -> [u32] {
+    var n=0u;
+    var i=code;
+    while i!=0u { n=n+1u; i=parent[i]; }
+    let word=new u32[n+extra];
+    each j in n { word[n-1u-j]=last[code]; code=parent[code]; }
+    return word;
+}
+
+fn close_right(r:Reader,t:Index,probe:[u32],k:u32) -> u32 {
+    each i in len(t.slots) { t.slots[i]=0u; }
+    each j in k { t.keys[j][0u]=probe[j]; }
+    let zero=intern(t,0u,k,0u,0u);
+    var n=1u;
+    var i=0u;
+    while i<n {
+        each a in r.width {
+            each j in k { t.keys[j][n]=r.edge[t.keys[j][i]*r.width+a]; }
+            let z=intern(t,n,k,i,a);
+            if z==t.cap { return 0u; }
+            t.right[i*r.width+a]=z;
+            if z==n { n=n+1u; }
+        }
+        i=i+1u;
+    }
+    return n;
+}
+
+// A proposed equality must survive prefixing a letter. One witness
+// changes the key used for every word on the next pass.
+fn test_context(r:Reader,t:Index,n:u32,q:u32,values:[u32]) -> u32 {
+    values[0u]=q;
+    each j in n-1u {
+        let i=j+1u;
+        values[i]=r.edge[values[t.previous[i]]*r.width+t.last[i]];
+    }
+    each i in n {
+        each a in r.width {
+            let old=t.right[i*r.width+a];
+            if r.edge[values[i]*r.width+a]!=values[old] {
+                return i*r.width+a;
+            }
+        }
+    }
+    return n*r.width;
+}
+
+fn action_product(r:Reader,t:Index,n:u32) -> Product {
+    let p=Product(n,new u32[r.width],new u32[n],new u32[n*n]);
+    each a in r.width { p.symbol[a]=t.right[a]; }
+    each x in n {
+        p.output[x]=r.output[t.keys[0u][x]];
+        p.join[x*n]=x;
+        each j in n-1u {
+            let y=j+1u;
+            p.join[x*n+y]=t.right[p.join[x*n+t.previous[y]]*r.width+t.last[y]];
+        }
+    }
+    return p;
+}
+
+// Cap limits the action vocabulary. Returning complete=false exports no
+// partial law. The largest product has cap*cap entries.
+fn derive_actions(input:Reader, cap:u32) -> Derivation {
+    let r=reduced_reader(input);
+    let n=len(r.output);
+    if cap==0u || cap>65535u || r.width>4294967295u/cap { panic("invalid action capacity"); }
+    let probe=new u32[n];
+    probe[0u]=r.start;
+    let splits=new Split[n];
+    let t=Index(cap,new u32[cap],new u32[cap],new u32[cap*r.width],
+                new u32[2u*cap+1u],new [u32][n]);
+    let seen=new u32[n];
+    let values=new u32[cap];
+    var work=0;
+    var passes=0u;
+    each pass in n {
+        let k=pass+1u;
+        passes=k;
+        t.keys[pass]=new u32[cap+1u];
+        let size=close_right(r,t,probe,k);
+        if size==0u { break; }
+        work=work+int(size)*int(r.width)*int(k);
+        each i in k { seen[probe[i]]=k; }
+        var found=false;
+        each i in k {
+            each a in r.width {
+                let q=r.edge[probe[i]*r.width+a];
+                if seen[q]==k { continue; }
+                seen[q]=k;
+                let fail=test_context(r,t,size,q,values);
+                work=work+int(size)-1;
+                if fail!=size*r.width {
+                    work=work+int(fail)+1;
+                    let first=spelling(t.previous,t.last,fail/r.width,1u);
+                    first[len(first)-1u]=fail%r.width;
+                    let second=spelling(t.previous,t.last,t.right[fail],0u);
+                    splits[pass]=Split(i,a,first,second);
+                    probe[k]=q;
+                    found=true;
+                    break;
+                }
+                work=work+int(size)*int(r.width);
+            }
+            if found { break; }
+        }
+        if !found {
+            return Derivation(true,action_product(r,t,size),n,probe,splits,k,work,t.previous,t.last);
+        }
+    }
+    let empty=Product(0u,new u32[0u],new u32[0u],new u32[0u]);
+    return Derivation(false,empty,n,probe,splits,passes,work,t.previous,t.last);
+}

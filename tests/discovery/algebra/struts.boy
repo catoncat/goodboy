@@ -1,0 +1,37 @@
+// A service robot follows the struts of a prism-shaped lighting rig.
+// It takes the left or right fork at each joint. Some models can reverse.
+// A contact lights up at powered joints on the two rims.
+fn sample(i:u32) -> Reader {
+    let sides = 3u + i % 3u;
+    let layout = (i / 3u) % 4u;
+    let width = 2u + i / 12u;
+    let n = 6u * sides;
+    let output = new u32[n];
+    let edge = new u32[n * width];
+
+    each s in n {
+        let joint = s / 3u;
+        let rim = joint / sides;
+        let corner = joint % sides;
+        let entry = s % 3u;
+        if joint == 0u || (layout == 1u && joint == sides)
+            || (layout == 2u && joint == sides + 1u)
+            || (layout == 3u && (joint == 1u || joint == sides)) {
+            output[s] = 1u;
+        }
+
+        // Port zero is the post. The two rims have opposite winding.
+        each a in width {
+            let port = (entry + 1u + a) % 3u;
+            if port == 0u {
+                edge[s * width + a] = 3u * ((1u - rim) * sides + corner);
+            } else {
+                var step = sides - 1u;
+                if port == 1u + rim { step = 1u; }
+                let next = rim * sides + (corner + step) % sides;
+                edge[s * width + a] = 3u * next + (3u - port);
+            }
+        }
+    }
+    return Reader(2u, width, output, edge);
+}

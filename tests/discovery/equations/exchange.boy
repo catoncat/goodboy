@@ -1,0 +1,52 @@
+// A word is a list of jobs. Each group reads its assigned subsequence.
+// Adjacent jobs going to different groups are independent. When they go
+// to one group, product equality decides whether their order can matter.
+fn swappable(p:Product) -> [bool] {
+    let n=len(p.symbol);
+    let ok=new bool[n*n];
+    each a in n {
+        each b in n {
+            let x=p.symbol[a];
+            let y=p.symbol[b];
+            ok[a*n+b]=p.join(x,y)==p.join(y,x);
+        }
+    }
+    return ok;
+}
+
+fn root(parent:[u32],i:u32) -> u32 {
+    while parent[i]!=i { parent[i]=parent[parent[i]]; i=parent[i]; }
+    return i;
+}
+
+// Index every word of the requested length, least significant letter first.
+// Connect words by certified exchanges. Take the transitive closure even
+// when a single left-to-right pass would not find a common sorting order.
+fn lessons(k:u32,n:u32,safe:[bool]) -> [u32] {
+    var size=1u;
+    each i in n {
+        if k==0u || size>1000000u/k { panic("lesson domain too large"); }
+        size=size*k;
+    }
+    let parent=new u32[size];
+    each z in size {
+        parent[z]=z;
+        var step=1u;
+        var v=z;
+        each i in n {
+            if i+1u==n { break; }
+            let a=v%k;
+            v=v/k;
+            let b=v%k;
+            if b>a && safe[a*k+b] {
+                let other=z-(b-a)*(k-1u)*step;
+                let x=root(parent,z);
+                let y=root(parent,other);
+                if x<y { parent[y]=x; } else { parent[x]=y; }
+            }
+            step=step*k;
+        }
+    }
+    each z in size { parent[z]=root(parent,z); }
+    return parent;
+}

@@ -14,9 +14,15 @@ compile() {
     shift
     "$gb" release "$d/$output" "$lib/relation.boy" "$v/groups.boy" "$v/joint.boy" "$src/field.boy" "$@"
 }
-compile learn "$src/learn.boy"
+compile learn "$lib/algebra.boy" "$src/workshop.boy" "$src/exchange.boy" "$src/learn.boy"
 "$d/learn" > "$d/frozen.boy"
 "$d/learn" isolated > "$d/isolated.boy"
+"$d/learn" audit > "$d/audit.boy"
+cmp "$d/audit.boy" "$d/isolated.boy"
+"$gb" release "$d/contrast" "$lib/algebra.boy" "$src/workshop.boy" "$src/exchange.boy" "$src/contrast.boy"
+"$d/contrast" > "$d/contrast.log"
+cat "$d/contrast.log"
+cmp "$d/contrast.log" "$src/exchanges.csv"
 cmp "$src/frozen.boy" "$d/frozen.boy"
 cmp "$src/isolated.boy" "$d/isolated.boy"
 cat "$d/frozen.boy"
@@ -37,7 +43,8 @@ echo 'family,cases,three_rows,isolated,original,learned,learned_steps,original_s
 default=no
 if [ "$#" = 0 ]; then
     default=yes
-    set -- "$q/ash.boy" "$q/fern.boy" "$v/holdout/bylines.boy" "$v/holdout/trains.boy"
+    set -- "$q/ash.boy" "$q/fern.boy" "$v/holdout/bylines.boy" "$v/holdout/trains.boy" \
+        "$src/grants.boy" "$src/shows.boy"
 fi
 for source do
     "$gb" release "$d/family" "$lib/relation.boy" "$q/family.boy" "$source"

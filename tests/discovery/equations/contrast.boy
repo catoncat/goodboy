@@ -1,0 +1,106 @@
+// A followed immediately by B disallows that group. C interrupts the
+// pair and D is ignored. The test computes the price by direct assignment.
+fn protocol() -> Reader {
+    let out=new u32[3u];
+    out[0u]=1u; out[1u]=1u;
+    let e=new u32[12u];
+    each s in 3u {
+        each a in 4u {
+            var t=0u;
+            if a==0u { t=1u; }
+            if a==3u { t=s; }
+            if s==2u || s==1u && a==1u { t=2u; }
+            e[4u*s+a]=t;
+        }
+    }
+    return Reader(0u,4u,out,e);
+}
+
+fn assign(r:Reader,n:u32,word:u32) -> u32 {
+    let t=new u32[n];
+    each j in n {
+        let k=j+1u;
+        var total=1u;
+        each i in n { total=total*k; }
+        each a in total {
+            each g in k { t[g]=r.start; }
+            var w=word;
+            var v=a;
+            var touched=0u;
+            each i in n {
+                let g=v%k;
+                v=v/k;
+                t[g]=r.edge[t[g]*r.width+w%r.width];
+                w=w/r.width;
+                touched=touched|(1u<<g);
+            }
+            var good=true;
+            each g in k {
+                if (touched & (1u<<g))!=0u && r.output[t[g]]==0u { good=false; }
+            }
+            if good { return k; }
+        }
+    }
+    panic("no assignment");
+    return 0u;
+}
+
+fn check_sharing(n:u32) {
+    let r=protocol();
+    let d=derive_actions(r,64u);
+    if !d.complete { panic("capacity"); }
+    let ok=swappable(d.product);
+    let reset=new bool[16u];
+    let all=new bool[16u];
+    each a in 4u {
+        each b in 4u {
+            let i=a*4u+b;
+            all[i]=true;
+            reset[i]=r.edge[4u*r.edge[a]+b]==r.edge[4u*r.edge[b]+a];
+        }
+    }
+    let rows=new [u32][3u];
+    rows[0u]=lessons(4u,n,all);
+    rows[1u]=lessons(4u,n,reset);
+    rows[2u]=lessons(4u,n,ok);
+    let prices=new u32[len(rows[0u])];
+    each i in len(prices) { prices[i]=assign(r,n,i); }
+    // ABC and ACB. Looking only from reset merges BC and CB.
+    if prices[36u]!=2u || prices[24u]!=1u || !reset[6u] || ok[6u] || !ok[7u] {
+        panic("lost exchange witness");
+    }
+    each j in 3u {
+        let keys=rows[j];
+        let best=new u32[len(keys)];
+        var count=0u;
+        each i in len(keys) {
+            let k=keys[i];
+            if best[k]==0u { count=count+1u; }
+            if best[k]==0u || best[k]>prices[i] { best[k]=prices[i]; }
+        }
+        var bad=0u;
+        each i in len(keys) { if best[keys[i]]<prices[i] { bad=bad+1u; } }
+        if (bad==0u)!=(j==2u) { panic("unreliable transfer"); }
+        print("orders,"+show(n)+","+show(j)+","+show(len(keys))+","+show(count)+","+show(bad)+",,,");
+    }
+}
+
+fn main() {
+    print("study,length,control,inputs,accounts,impossible,states,actions,swaps");
+    check_sharing(3u);
+    check_sharing(4u);
+    each audit in 2u {
+        let d=derive_actions(workshop(audit!=0u),128u);
+        if !d.complete { panic("capacity"); }
+        let ok=swappable(d.product);
+        var pairs=0u;
+        each a in 7u { each b in a { if ok[7u*a+b] { pairs=pairs+1u; } } }
+        var accounts=0u;
+        each k in 4u {
+            let keys=lessons(7u,k+1u,ok);
+            each z in len(keys) { if keys[z]==z { accounts=accounts+1u; } }
+        }
+        print("workshop,1-4,"+show(audit)+",2800,"+show(accounts)+",,"+show(d.states)+","+show(d.product.size)+
+            ","+show(pairs));
+    }
+}

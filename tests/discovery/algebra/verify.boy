@@ -1,0 +1,75 @@
+// Validate the entire product by replaying representative words from
+// each reachable state. Equality here is equality as transformations.
+fn follow(r:Reader,s:u32,w:[u32]) -> u32 {
+    each i in len(w) { s=r.edge[s*r.width+w[i]]; }
+    return s;
+}
+
+fn certify(input:Reader,d:Derivation) -> u32 {
+    if !d.complete { panic("missing product"); }
+    let r=reduced_reader(input);
+    let p=d.product;
+    let n=len(r.output);
+    let count=p.size;
+    if count==0u || count>65535u || len(p.join)!=count*count ||
+       len(p.output)!=count || len(p.symbol)!=r.width { panic("invalid product shape"); }
+    if d.states!=n || d.attempts==0u || d.attempts>n || d.probes[0u]!=r.start {
+        panic("invalid derivation");
+    }
+    let reached=new bool[n];
+    reached[r.start]=true;
+    each pass in n {
+        var changed=false;
+        each s in n {
+            if !reached[s] { continue; }
+            each a in r.width {
+                let z=r.edge[s*r.width+a];
+                if !reached[z] { reached[z]=true; changed=true; }
+            }
+        }
+        if !changed { break; }
+    }
+    let images=new u32[n*count];
+    let seen=new bool[n];
+    var prefixes=0u;
+    each x in count {
+        if x!=0u && d.previous[x]>=x { panic("cyclic spelling"); }
+        let w=spelling(d.previous,d.last,x,0u);
+        if x==0u && len(w)!=0u { panic("empty"); }
+        if input.output[follow(input,input.start,w)]!=p.output[x] { panic("display"); }
+        each s in n {
+            if reached[s] { images[x*n+s]=follow(r,s,w); }
+        }
+        let q=images[x*n+r.start];
+        if !seen[q] { seen[q]=true; prefixes=prefixes+1u; }
+        each y in x {
+            var different=false;
+            each s in n {
+                if images[x*n+s]!=images[y*n+s] { different=true; break; }
+            }
+            if !different { panic("redundant action"); }
+        }
+    }
+    each s in n {
+        if !reached[s] { continue; }
+        each a in r.width {
+            if images[p.symbol[a]*n+s]!=r.edge[s*r.width+a] { panic("letter"); }
+        }
+        each x in count {
+            each y in count {
+                if images[p.join(x,y)*n+s]!=images[y*n+images[x*n+s]] { panic("composition"); }
+            }
+        }
+    }
+    each i in d.attempts-1u {
+        let f=d.splits[i];
+        if f.source>i || r.edge[d.probes[f.source]*r.width+f.letter]!=d.probes[i+1u] {
+            panic("invalid context");
+        }
+        each j in i+2u {
+            let q=d.probes[j];
+            if (follow(r,q,f.first)==follow(r,q,f.second))!=(j<=i) { panic("false split"); }
+        }
+    }
+    return prefixes;
+}

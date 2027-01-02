@@ -1,0 +1,16 @@
+// One group is a reader. Each job supplies a nonempty set of acceptable
+// choices. Keep its last ticket alongside the remaining common choices.
+// The audit control exposes this extra ticket to prevent forgetting it.
+fn workshop(audit:bool) -> Reader {
+    let output=new u32[64u];
+    let edge=new u32[64u*7u];
+    each s in 64u {
+        output[s]=u32(s%8u!=0u);
+        if audit { output[s]=s; }
+        each a in 7u {
+            let ticket=a+1u;
+            edge[s*7u+a]=8u*ticket+(s%8u & ticket);
+        }
+    }
+    return Reader(7u,7u,output,edge);
+}

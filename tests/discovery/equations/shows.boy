@@ -1,0 +1,61 @@
+// Each row is a show. A transfer batch uses one adapter kit (bit) per act.
+// Each act gets a crew. The previous crew may leave a backup
+// or record sound separately, so the kit needs either format or both.
+fn generate(i:u32) -> Relation {
+    let series = i / 20u;
+    let rows = 8u + i % 5u;
+    var cols = 5u + (i * 7u) % 11u;
+    var formats = 5u + (i / 2u) % 2u;
+    var slots = 2u;
+    if series == 0u {
+        formats = 5u - i % 3u;
+        cols = 2u + i % 6u + (rows - 8u) / 2u;
+    } else if series == 1u {
+        slots = 3u;
+        formats = 4u + i % 2u;
+    } else if series == 3u {
+        slots = 4u;
+    } else if series == 4u {
+        slots = 3u;
+        formats = 5u;
+    }
+
+    let kits = new u32[16u];
+    var answers = 0u;
+    each kit in (1u << formats) {
+        var size = 0u;
+        each f in formats { size = size + ((kit >> f) & 1u); }
+        if size == slots {
+            kits[answers] = kit;
+            answers = answers + 1u;
+        }
+    }
+
+    let mask = new int[rows * cols];
+    let crew = new u32[rows];
+    let prior = new u32[rows];
+    each r in rows { crew[r] = r; }
+    var seed = 479u + i * 7919u;
+    each c in cols {
+        each r in rows { prior[r] = crew[r]; }
+        each j in rows {
+            seed = seed * 1664525u + 1013904223u;
+            let k = (seed >> 8u) % (j + 1u);
+            let old = crew[k];
+            crew[k] = crew[j];
+            crew[j] = old;
+        }
+        each r in rows {
+            var tapes = 1u << (crew[r] % formats);
+            if series >= 2u { tapes = tapes | (1u << (prior[r] % formats)); }
+            let split = series == 3u || (series == 4u && prior[r] < 2u);
+            each b in answers {
+                let covered = kits[b] & tapes;
+                if covered != 0u && (!split || covered == tapes) {
+                    mask[r * cols + c] = mask[r * cols + c] | int(1u << b);
+                }
+            }
+        }
+    }
+    return Relation(rows, cols, answers, mask);
+}

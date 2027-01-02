@@ -1,0 +1,30 @@
+fn test(index:u32) -> bool {
+    let light=new u32[3u];
+    each s in 3u { light[s]=(index>>s)&1u; }
+    var v=index>>3u;
+    let edge=new u32[6u];
+    each i in 6u { edge[i]=v%3u; v=v/3u; }
+    let r=Reader(0u,2u,light,edge);
+    let d=derive_actions(r,27u);
+    let prefixes=certify(r,d);
+    audit(r,d.product);
+    if (prefixes==d.product.size)!=(d.attempts==1u) { panic("wrong probe count"); }
+    let cap=d.product.size;
+    if cap>1u {
+        let small=derive_actions(r,cap-1u);
+        if small.complete || small.product.size!=0u { panic("partial result"); }
+    }
+    let exact=derive_actions(r,cap);
+    if !exact.complete || exact.product.size!=cap { panic("exact capacity"); }
+    return prefixes<cap;
+}
+fn main() {
+    delayed(false);
+    delayed(true);
+    var more=0u;
+    each i in 5832u { if test(i) { more=more+1u; } }
+    let empty=Reader(0u,0u,new u32[1u],new u32[0u]);
+    if certify(empty,derive_actions(empty,1u))!=1u { panic("no letters"); }
+    if more!=2580u { panic("unexpected census"); }
+    print("machines 5832, need a finer representation "+show(more));
+}

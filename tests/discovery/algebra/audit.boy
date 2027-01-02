@@ -1,0 +1,87 @@
+// Independent check on binary readers with at most six states.
+// A shortest path to a reachable state is simple. With two output
+// colors each strict refinement adds a class, so suffixes through
+// length n-2 suffice. One color needs no refinement.
+fn read_word(r:Reader, s:u32, bits:u32) -> u32 {
+    while bits>1u {
+        s=r.edge[2u*s+(bits&1u)];
+        bits=bits>>1u;
+    }
+    return s;
+}
+
+fn audit(r:Reader, p:Product) {
+    let n=len(r.output);
+    if n<2u || n>6u || r.width!=2u || p.size==0u { panic("domain"); }
+    let reachable=new bool[n];
+    each i in (1u<<n)-1u { reachable[read_word(r,r.start,i+1u)]=true; }
+    let color=new u32[n];
+    each s in n {
+        if r.output[s]>1u { panic("color"); }
+        each i in (1u<<(n-1u))-1u {
+            color[s]=color[s]|(r.output[read_word(r,s,i+1u)]<<i);
+        }
+    }
+    // Choose words using the exported tables alone. Track their actual
+    // effects before any state reduction, even on unreachable states.
+    let image=new u32[p.size*n];
+    let known=new bool[p.size];
+    let queue=new u32[p.size];
+    known[0u]=true;
+    each s in n { image[s]=s; }
+    var count=1u;
+    each i in p.size {
+        if i>=count { panic("unused code"); }
+        let x=queue[i];
+        if p.output[x]!=r.output[image[x*n+r.start]] { panic("output"); }
+        each a in 2u {
+            let z=p.join[x*p.size+p.symbol[a]];
+            if !known[z] {
+                known[z]=true;
+                queue[count]=z;
+                count=count+1u;
+                each s in n { image[z*n+s]=r.edge[image[x*n+s]*2u+a]; }
+            }
+        }
+    }
+    each s in n {
+        if !reachable[s] { continue; }
+        each a in 2u {
+            if color[image[p.symbol[a]*n+s]]!=color[r.edge[2u*s+a]] { panic("letter"); }
+        }
+    }
+    each x in p.size {
+        each y in p.size {
+            let z=p.join[x*p.size+y];
+            var separate=false;
+            each s in n {
+                if !reachable[s] { continue; }
+                let q=image[x*n+s];
+                if color[q]!=color[image[y*n+s]] { separate=true; }
+                if color[image[z*n+s]]!=color[image[y*n+q]] { panic("join"); }
+            }
+            if !separate && x!=y { panic("mergeable summaries"); }
+        }
+    }
+}
+
+
+// Letter a increments up to five. Letter b is either inert or moves
+// only state three back to two. Only five lights the lamp.
+fn delayed(active:bool) {
+    let out=new u32[6u];
+    out[5u]=1u;
+    let edge=new u32[12u];
+    each s in 6u { edge[2u*s]=s+1u; edge[2u*s+1u]=s; }
+    edge[10u]=5u;
+    if active { edge[7u]=2u; }
+    let r=Reader(0u,2u,out,edge);
+    let d=derive_actions(r,128u);
+    if !d.complete { panic("capacity"); }
+    audit(r,d.product);
+    let prefixes=certify(r,d);
+    if (d.product.symbol[1u]!=0u)!=active { panic("hidden action"); }
+    if active && d.attempts!=4u { panic("missing refinement"); }
+    if !active && d.attempts!=1u { panic("redundant refinement"); }
+    print("prefixes "+show(prefixes)+", probes "+show(d.attempts)+", summaries "+show(d.product.size));
+}

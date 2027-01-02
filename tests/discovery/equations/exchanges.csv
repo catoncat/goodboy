@@ -1,0 +1,9 @@
+study,length,control,inputs,accounts,impossible,states,actions,swaps
+orders,3,0,64,20,9,,,
+orders,3,1,64,33,1,,,
+orders,3,2,64,40,0,,,
+orders,4,0,256,35,56,,,
+orders,4,1,256,88,11,,,
+orders,4,2,256,121,0,,,
+workshop,1-4,0,2800,329,,8,8,21
+workshop,1-4,1,2800,2800,,64,27,0

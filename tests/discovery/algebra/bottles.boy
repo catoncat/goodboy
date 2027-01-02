@@ -1,0 +1,28 @@
+// Bottling line inspection. Each cycle reports one or two bottles in belt
+// order, high bit first. A set bit means a pass. The warning lamp comes on
+// when enough bottles in the most recent window have failed inspection.
+fn sample(i: u32) -> Reader {
+    let batch = 1u + i % 2u;
+    var window = 3u;
+    var limit = 1u + i / 2u;
+    while limit > window {
+        limit = limit - window;
+        window = window + 1u;
+    }
+
+    let width = 1u << batch;
+    let n = 1u << window;
+    let lamp = new u32[n];
+    let edge = new u32[n * width];
+    each s in n {
+        var failures = 0u;
+        each age in window {
+            if ((s >> age) & 1u) == 0u { failures = failures + 1u; }
+        }
+        if failures >= limit { lamp[s] = 1u; }
+        each report in width {
+            edge[s * width + report] = ((s << batch) | report) & (n - 1u);
+        }
+    }
+    return Reader(n - 1u, width, lamp, edge);
+}

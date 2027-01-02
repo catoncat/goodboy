@@ -1,0 +1,58 @@
+// Each arts grant credits two guilds. Each review topic assigns guilds to desks.
+// A desk recuses itself from any grant that credits one of its guilds.
+// A batch shares one panel per topic. Each bit offers a single desk, a pair,
+// or a lead and a deputy drawn from separate lists.
+fn panel_shuffle(deck:[u32], seed:u32) -> u32 {
+    each j in len(deck) {
+        seed = seed * 1664525u + 1013904223u;
+        let k = (seed >> 8u) % (j + 1u);
+        let tmp = deck[j];
+        deck[j] = deck[k];
+        deck[k] = tmp;
+    }
+    return seed;
+}
+
+fn generate(i:u32) -> Relation {
+    let rows = 8u + i % 5u;
+    let cols = 2u + (11u * i + i / 8u) % 14u;
+    let guilds = rows + 2u + i / 7u % 5u;
+    let grants = new u32[guilds * (guilds - 1u) / 2u];
+    each g in guilds {
+        each h in g { grants[g * (g - 1u) / 2u + h] = g * guilds + h; }
+    }
+    var seed = panel_shuffle(grants, (i + 1u) * 2654435761u);
+
+    let rule = i % 8u;
+    var desks = 5u;
+    if rule == 0u { desks = 7u; }
+    if i == 0u { desks = 3u; }
+    if rule == 1u { desks = 4u; }
+    if rule == 3u || rule == 5u || rule == 6u { desks = 6u; }
+    if rule == 7u { desks = 8u; }
+    let veto = new u32[desks];
+    var answers = 0u;
+    each a in desks {
+        each b in desks {
+            if rule < 4u && a != b { continue; }
+            if rule >= 4u && a >= b { continue; }
+            if rule == 7u && (a >= 4u || b < 4u) { continue; }
+            veto[a] = veto[a] | (1u << answers);
+            veto[b] = veto[b] | (1u << answers);
+            answers = answers + 1u;
+        }
+    }
+
+    let desk = new u32[guilds];
+    each g in guilds { desk[g] = g % desks; }
+    let mask = new int[rows * cols];
+    each c in cols {
+        seed = panel_shuffle(desk, seed);
+        each r in rows {
+            let a = desk[grants[r] / guilds];
+            let b = desk[grants[r] % guilds];
+            mask[r * cols + c] = int(((1u << answers) - 1u) & ~(veto[a] | veto[b]));
+        }
+    }
+    return Relation(rows, cols, answers, mask);
+}

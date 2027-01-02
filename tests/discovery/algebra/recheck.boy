@@ -1,0 +1,33 @@
+// A conveyor alarm counts rejects in the last few items, initially all passes.
+// Pass and reject advance the belt. A recheck station can also revise
+// the newest verdict to pass or reject without moving the belt.
+fn sample(i:u32) -> Reader {
+    let profile = i % 12u;
+    var lot = 3u;
+    var limit = profile + 1u;
+    while limit > lot {
+        limit = limit - lot;
+        lot = lot + 1u;
+    }
+    let width = 2u + 2u * (i / 12u);
+    let n = 1u << lot;
+    let alarm = new u32[n];
+    let edge = new u32[n * width];
+    each s in n {
+        var rejects = 0u;
+        each bit in lot {
+            rejects = rejects + ((s >> bit) & 1u);
+        }
+        if rejects >= limit { alarm[s] = 1u; }
+
+        let row = s * width;
+        let advance = (s << 1u) & (n - 1u);
+        edge[row] = advance;
+        edge[row + 1u] = advance | 1u;
+        if width == 4u {
+            edge[row + 2u] = s & ~1u;
+            edge[row + 3u] = s | 1u;
+        }
+    }
+    return Reader(0u, width, alarm, edge);
+}

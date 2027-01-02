@@ -288,6 +288,35 @@ sh tests/discovery/equations/check.sh
 sh tests/discovery/equations/run.sh tests/discovery/inquiry/ash.boy
 ```
 
+### When can a result teach another ordering?
+
+The [first experiment](https://github.com/catoncat/goodboy/commit/075d16df03033a729900e2a449c453ef27022227) assumed a permutation preserves the cost. The current trainer instead asks which adjacent exchanges preserve every feasible grouping. It learns the effect of a sequence on one group, then tests whether two effects commute. If two adjacent jobs go to different groups, their local sequences stay unchanged. If they go to the same group, the test covers every earlier and later job in that group. These are sufficient conditions. The experiment designer supplied the proposal to try swaps.
+
+In the [workshop](tests/discovery/equations/workshop.boy), the reader keeps the current common answers and the last ticket. Only the existence of a common answer matters. [Learning the effects](stdlib/methods/algebra.boy) gives 8 states, 8 actions and 21 interchangeable pairs. The 2,800 inputs now share 329 accounts. Asking the reader to preserve the last ticket as well blocks every nontrivial exchange. That control reproduces the isolated controller byte for byte. The automatically shared accounts reconstruct the original winning equations exactly.
+
+On [arts grants](tests/discovery/equations/grants.boy) and [show transfers](tests/discovery/equations/shows.boy) the frozen shared controller reached 200/200 optima. The isolated one reached 106. Independent sessions supplied these synthetic tasks after the equations were frozen. The experiment replacing the hand-supplied grouping key reused those tasks as regressions.
+
+An [order-sensitive control](tests/discovery/equations/contrast.boy) forbids B immediately after A, allows C to interrupt the pair and ignores D. From a fresh start BC and CB end in the same state. ABC needs two groups while ACB fits one. On all 256 length-four inputs, sharing all orderings gives 56 impossible targets. Checking only from reset gives 11. Checking contextual equality gives zero, retaining 121 accounts. See [the measurements](tests/discovery/equations/exchanges.csv) in order of increasing checks. In the workshop rows, control 1 preserves the audit ticket.
+
+### Deriving an operation on fragments
+
+A sequential state tells what to do next. A fragment placed after another fragment must also say how it acts on its **left** context. The [library](stdlib/methods/algebra.boy) takes a finite deterministic reader with a reset state, output vector and row-major transition table. It returns codes for single symbols, a binary multiplication table for joining arbitrary fragments, and the output for each code. Code zero represents the empty fragment. The product is the syntactic monoid of the reader's observation function.
+
+1. [Distinguish states](LANGUAGE.md#which-differences-can-matter-later) by every future observation. Start with a single probe at reset.
+2. Enumerate words in order of length, retaining one representative for each vector of outcomes on the probes. Append each letter to every representative.
+3. Check those same equalities one letter to the left. A failed equality supplies two words and a new starting state that tells them apart. Add this probe and rebuild the representation.
+4. At closure, compose representatives to generate the multiplication table. A capacity failure returns no law.
+
+Why is one letter enough? For each successor of a probe, the checks establish by induction that every word has the same effect there as its representative. Equality on probes therefore survives prepending any letter, hence any prefix. Appending letters is already well defined by deterministic transitions. Conversely, two different codes disagree at some reachable probe. A prefix reaches it and a suffix exposes the difference. Every exact composable representation must separate the two codes.
+
+The [independent audit](tests/discovery/algebra/audit.boy) uses the original transitions. Of 5,832 three-state binary readers, 2,580 needed more codes than the sequential reader. A six-state example increments up to five and lights a lamp there. A second button does nothing. Making it move only state three back to two leaves the six sequential states intact but changes the required fragment vocabulary from 6 to 31.
+
+The [fixed-cap experiment](tests/discovery/algebra/expected.csv) used four independent sets of 24 readers. The first two both involved inspection belts. Two further authors were asked to avoid windows and counters. With room for 256 codes, 62 readers produced verified products. The other 34 exhausted capacity, 16 on robot struts and 18 on optical switches. Zero actions in this file indicates exhaustion. The representation can grow much faster than the state count. The explicit multiplication table alone uses the square of the vocabulary size.
+
+```sh
+sh tests/discovery/algebra/check.sh
+```
+
 ## Carry a conjecture into another program
 
 ```sh

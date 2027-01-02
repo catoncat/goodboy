@@ -1,0 +1,13 @@
+// A zero-letter reader still admits the empty word. An empty product
+// cannot summarize it. A sound verifier must reject this certificate.
+fn main() {
+    let none=new u32[0u];
+    let r=Reader(0u,0u,new u32[1u],none);
+    let d=derive_actions(r,1u);
+    if d.product.size!=1u || certify(r,d)!=1u { panic("valid control"); }
+    let missing=Product(0u,none,none,none);
+    let bad=Derivation(true,missing,d.states,d.probes,d.splits,
+                       d.attempts,d.examined,d.previous,d.last);
+    let n=certify(r,bad);
+    print(show(n));
+}

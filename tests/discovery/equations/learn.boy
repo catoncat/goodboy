@@ -113,19 +113,14 @@ fn search(lab:Lab,lenses:[Form],fixed:bool) -> Model {
     return Model(lenses[0u],new Rule[0u]);
 }
 
-// Equal multisets of rows have the same optimum. Keep only the cheapest
-// checked cost achieved so far for each multiset, never its partition.
-fn tiny(n:u32,z:u32) -> Case {
+// The account key comes from the reader's learned product. A lesson
+// contributes only its checked cost to the account.
+fn tiny(n:u32,z:u32,key:u32) -> Case {
     let a=new int[n];
-    let counts=new u32[7u];
     each i in n {
-        let j=z%7u;
+        a[i]=int(z%7u)+1;
         z=z/7u;
-        a[i]=int(j)+1;
-        counts[j]=counts[j]+1u;
     }
-    var key=0u;
-    each j in 7u { key=key*5u+counts[j]; }
     return Case(machine(Relation(n,1u,3u,a)),key);
 }
 
@@ -148,21 +143,28 @@ fn main() -> int {
     let a=forms();
     let fixed=argc()>0u && arg(0u)=="fixed";
     let single=argc()>0u && arg(0u)=="single";
-    var lab=Lab(new Case[32u],0u,new u32[78125u],catalog(a,single),new int[3u],false);
+    var lab=Lab(new Case[32u],0u,new u32[2800u],catalog(a,single),new int[3u],false);
     let rules=new Rule[5u];
     let isolated=argc()>0u && arg(0u)=="isolated";
-    if argc()>1u || argc()==1u && !fixed && !single && !isolated { panic("unknown control"); }
+    let audit=argc()>0u && arg(0u)=="audit";
+    if argc()>1u || argc()==1u && !fixed && !single && !isolated && !audit { panic("unknown control"); }
+    let d=derive_actions(workshop(audit),128u);
+    if !d.complete { panic("no action product"); }
+    let share=swappable(d.product);
     var p=Model(a[0u],rules);
     var count=1u;
+    var base=0u;
     each length in 4u {
         let n=length+1u;
         count=count*7u;
+        let account=lessons(7u,n,share);
         var done=false;
         each pass in 32u {
             var changed=false;
             each z in count {
-                var e=tiny(n,z);
-                if isolated { e.key=n*3000u+z; }
+                var key=account[z];
+                if isolated { key=z; }
+                let e=tiny(n,z,base+key);
                 let r=evolve(e.m,p,96u);
                 if lab.records[e.key]==0u { lab.records[e.key]=n; }
                 if r.status==5u && r.cost<=lab.records[e.key] {
@@ -188,9 +190,10 @@ fn main() -> int {
         }
         if !done { panic("unstable records"); }
         if n==3u && argc()==0u { emit(p,"short_model"); }
+        base=base+count;
     }
     print("// Revisions "+show(lab.size)+", tables "+show(lab.stats[0u])+", steps "+show(lab.stats[1u]));
-    if isolated { emit(p,"isolated_model"); } else {
+    if isolated || audit { emit(p,"isolated_model"); } else {
         emit(p,"model");
         if argc()==0u { census(lab,a,p); }
     }

@@ -1,0 +1,23 @@
+// Keep a cap fixed across families. A mismatch is an error. An exhausted
+// vocabulary is a recorded outcome, not a prediction.
+fn main() {
+    each i in 24u {
+        let r=sample(i);
+        let d=derive_actions(r,256u);
+        var prefix=0u;
+        var commute=0u;
+        if d.complete {
+            prefix=certify(r,d);
+            let p=d.product;
+            each a in r.width {
+                each b in a {
+                    let x=p.symbol[a];
+                    let y=p.symbol[b];
+                    if p.join(x,y)==p.join(y,x) { commute=commute+1u; }
+                }
+            }
+        }
+        print(arg(0u)+","+show(i)+","+show(len(r.output))+","+show(d.states)+","+
+            show(prefix)+","+show(d.attempts)+","+show(d.product.size)+","+show(commute));
+    }
+}

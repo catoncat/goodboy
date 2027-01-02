@@ -1,0 +1,48 @@
+// Two pilot beams enter an optical switch fabric on adjacent ports.
+// Commands flip either staggered bank, the input pair, or an optional bypass.
+// The alarm needs light at the far port or, on dual heads, at both ends.
+fn pilotPort(port:u32, ports:u32, command:u32, bypass:u32) -> u32 {
+    if command < 2u {
+        if port % 2u == command {
+            if port + 1u < ports { return port + 1u; }
+        } else if port > 0u { return port - 1u; }
+    } else {
+        var left = 0u;
+        var right = 1u;
+        if command == 3u {
+            right = ports - 1u;
+            if bypass == 1u { left = right - 1u; }
+        }
+        if port == left { return right; }
+        if port == right { return left; }
+    }
+    return port;
+}
+
+fn pilotPair(a:u32, b:u32) -> u32 {
+    if a > b { return b + a * (a - 1u) / 2u; }
+    return a + b * (b - 1u) / 2u;
+}
+
+fn sample(i:u32) -> Reader {
+    let ports = 5u + i % 4u;
+    let bypass = (i / 4u) % 3u;
+    let dual = i >= 12u;
+    var width = 3u;
+    if bypass != 0u { width = 4u; }
+    let n = ports * (ports - 1u) / 2u;
+    let output = new u32[n];
+    let edge = new u32[n * width];
+    each high in ports {
+        each low in high {
+            let s = pilotPair(low, high);
+            if high == ports - 1u && (!dual || low == 0u) { output[s] = 1u; }
+            each action in width {
+                let a = pilotPort(low, ports, action, bypass);
+                let b = pilotPort(high, ports, action, bypass);
+                edge[s * width + action] = pilotPair(a, b);
+            }
+        }
+    }
+    return Reader(pilotPair(0u, 1u), width, output, edge);
+}
