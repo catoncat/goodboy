@@ -1,0 +1,32 @@
+// Five relay huts. Each link has a distinct channel. All broadcasts in
+// a slot use the copies of the notice that existed at the start of the slot.
+struct State { book:str, reached:u32 }
+fn number(i:u32) -> u32 { return u32(parse(arg(i))); }
+fn problem() -> Problem { if arg(4u)=="all" { return Problem(24u,9u,number(0u)); }
+    return Problem(12u,9u,number(0u)); }
+fn initial(i:u32) -> State {
+    let books="012301320213023103120321102310321203123013021320201320312103213023012310301230213102312032013210";
+    var which=i;
+    if arg(4u)=="02" && i>=6u { which=i+6u; }
+    return State(slice(books,4u*which,4u*which+4u),0u);
+}
+fn goal(s:State) -> bool { return s.reached==4u; }
+fn opcode(i:u32) -> u32 { return arg(3u)[i]-48u; }
+fn label(i:u32) -> str {
+    let k=opcode(i);
+    if k<4u { return "relay-"+show(k); }
+    if k<8u { return "lookup-"+show(k-4u); }
+    return "dual-01";
+}
+fn step(s:State,i:u32) -> Move {
+    let k=opcode(i);
+    if k>=4u && k<8u {
+        return observe(s,number(2u),show(s.book[k-4u]-48u));
+    }
+    if s.reached<4u {
+        let next=s.book[s.reached]-48u;
+        if next==k || (k==8u && next<2u) { s.reached=s.reached+1u; }
+    }
+    if k==8u { return act(s,number(1u)); }
+    return act(s,1u);
+}

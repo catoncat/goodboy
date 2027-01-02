@@ -1,0 +1,11 @@
+(4, 7, 8, 1) worlds 9 deadlines at 0/1/2 reads, unrestricted [16, 15, 13] 13
+(4, 6, 8, 1) worlds 6 deadlines at 0/1/2 reads, unrestricted [inf, inf, inf] inf
+(4, 6, 8, 2) worlds 6 deadlines at 0/1/2 reads, unrestricted [10, 10, 10] 10
+(4, 7, 8, 2) worlds 9 deadlines at 0/1/2 reads, unrestricted [10, 10, 10] 10
+(3, 5, 2, 4) worlds 11 deadlines at 0/1/2 reads, unrestricted [11, 11, 10] 10
+(3, 5, 2, 3) worlds 11 deadlines at 0/1/2 reads, unrestricted [6, 5, 5] 5
+(5, 8, 2, 6) worlds 12 deadlines at 0/1/2 reads, unrestricted [13, 13, 12] 12
+cases 24 min worst reads {None: 6, 2: 4, 1: 2, 0: 12}
+controller full replays 178 EOF or invalid replies 20
+plan products 18 refusals 6 full replays 178 EOF or invalid replies 20
+memory sha256 2a039bc6a5917ee5eb251a1dc5db42d99e0fa2b869ec7d7dfa81719d6032b8e7

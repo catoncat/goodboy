@@ -1,0 +1,66 @@
+// Seek two distinct presentations that the old scale features cannot
+// distinguish. This is a diagnostic. It never updates the frozen memories.
+struct ap_Sibling { mask:str, method:u32, feature:u32, split:u32 }
+fn ap_profile(mask:str,t:u32,memory:str) -> ap_Sibling {
+    let c=ap_edit(mask,t);
+    let root=ap_initial(c);
+    let x=ap_enrich(c,root);
+    let method=ap_choose(x,"93"+slice(memory,2u,30u));
+    return ap_Sibling(mask,method,x[5u],x[16u]);
+}
+fn ap_line(r:ap_Sibling,other:u32,t:u32,q:u32) -> int {
+    let a=ap_price(r.mask,t,r.method,q,false);
+    let b=ap_price(r.mask,t,other,q,false);
+    if a>10000000u || b>10000000u { panic("unresolved cold candidate"); }
+    print("view "+r.mask+" "+show(r.feature)+" "+show(r.split)+" "+show(r.method)+" "+show(a)+" "+show(b));
+    return int(a)-int(b);
+}
+fn main() -> int {
+    let mem=read_line();
+    if eof() || len(mem)!=30u || slice(mem,0u,2u)!="94" { panic("expected 94 memory"); }
+    let p=problem();
+    let c=ap_new(p);
+    let root=ap_initial(c);
+    let q=ap_solve(c,root,0u);
+    if q==66u { return 4; }
+    if q==65u { print("infeasible"); return 0; }
+    let trace=ap_trace(c,root,q);
+    let box=ap_restrict(c,root,trace,false,ap_hypothesis());
+    if ap_check(box.keep,box.lo,trace,false)!=1 { return 4; }
+    let all=ap_all(p.actions);
+    let dropped=p.actions-ap_size(box.keep);
+    if dropped>=2u {
+        // Look from both extremes. All-but-one, and just-one-restored.
+        each side in 2u {
+            if side==1u && dropped==2u { break; }
+            var seen=ap_Sibling("",0u,0u,0u);
+            each a in p.actions {
+                if box.keep[a]==49u { continue; }
+                var mask=slice(all,0u,a)+"0"+slice(all,a+1u,p.actions);
+                if side==1u { mask=slice(box.keep,0u,a)+"1"+slice(box.keep,a+1u,p.actions); }
+                let v=ap_profile(mask,p.deadline,mem);
+                if seen.mask=="" { seen=v; continue; }
+                if v.method==seen.method { continue; }
+                if ap_check(seen.mask,p.deadline,trace,false)!=1 || ap_check(mask,p.deadline,trace,false)!=1 { return 4; }
+                print("switch "+show(q)+" "+show(p.deadline)+" "+box.keep+" "+show(side));
+                let first=ap_line(seen,v.method,p.deadline,q);
+                let second=ap_line(v,seen.method,p.deadline,q);
+                // Teach exactly when one of the two proposed methods wins on
+                // BOTH. Re-measure all 25 methods on both actual presentations.
+                // The equal dimensions imply the same probe fee for this card.
+                if (first<0 && second>0) || (first>0 && second<0) {
+                    print("box "+show(q)+" "+all+" "+show(p.deadline)+" "+box.keep+" "+show(box.lo)+" "+
+                          show(box.calls)+" "+show(box.refused)+" "+show(box.limits));
+                    print("pair "+seen.mask+" "+show(p.deadline)+" "+show(seen.method)+" "+show(v.method));
+                    ap_illustrate(all,p.deadline,q);
+                    ap_illustrate(seen.mask,p.deadline,q);
+                    ap_illustrate(v.mask,p.deadline,q);
+                    print("end");
+                }
+                return 0;
+            }
+        }
+    }
+    print("none "+show(dropped));
+    return 0;
+}

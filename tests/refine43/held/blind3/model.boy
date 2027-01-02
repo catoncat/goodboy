@@ -1,0 +1,67 @@
+// Paired reservoirs at the set workshop.
+// CLI: supply tank, delivery tank, low end of the initial band, target, ticks.
+struct State { a:u32, b:u32 }
+
+fn setting(i:u32) -> u32 { return u32(parse(arg(i))); }
+
+fn included(a:u32,b:u32) -> bool {
+    let low=setting(2u);
+    return low<=a+b && a+b<=low+2u;
+}
+
+fn problem() -> Problem {
+    var worlds=0u;
+    each a in setting(0u)+1u {
+        each b in setting(1u)+1u {
+            if included(a,b) { worlds=worlds+1u; }
+        }
+    }
+    return Problem(worlds,6u,setting(4u));
+}
+
+fn initial(i:u32) -> State {
+    each a in setting(0u)+1u {
+        each b in setting(1u)+1u {
+            if included(a,b) {
+                if i==0u { return State(a,b); }
+                i=i-1u;
+            }
+        }
+    }
+    panic("bad initial index"); return State(0u,0u);
+}
+
+fn goal(s:State) -> bool { return s.a==0u && s.b==setting(3u); }
+
+fn label(k:u32) -> str {
+    if k==0u { return "balance"; }
+    if k==1u { return "weigh"; }
+    if k==2u { return "feed"; }
+    if k==3u { return "drain"; }
+    if k==4u { return "deliver"; }
+    return "return";
+}
+
+fn reading(x:u32,y:u32) -> str {
+    if x<y { return "below"; }
+    if x>y { return "above"; }
+    return "equal";
+}
+
+fn smaller(x:u32,y:u32) -> u32 {
+    if x<y { return x; }
+    return y;
+}
+
+fn step(s:State,k:u32) -> Move {
+    if k==0u { return observe(s,1u,reading(s.a,s.b)); }
+    if k==1u { return observe(s,1u,reading(s.a+s.b,setting(3u))); }
+    if k==2u { return act(State(smaller(setting(0u),s.a+2u),s.b),2u); }
+    if k==3u { return act(State(s.a,s.b-smaller(s.b,2u)),2u); }
+    if k==4u {
+        let n=smaller(s.a,setting(1u)-s.b);
+        return act(State(s.a-n,s.b+n),1u);
+    }
+    let n=smaller(s.b,setting(0u)-s.a);
+    return act(State(s.a+n,s.b-n),1u);
+}

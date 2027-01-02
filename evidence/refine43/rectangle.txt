@@ -1,0 +1,1 @@
+{"comparisons": 646015, "feasible_rectangles_with_interior": 435, "interior_checks": 1980, "larger": 163, "solves": 78428, "tiny": 4096}

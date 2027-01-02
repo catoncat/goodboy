@@ -1,0 +1,203 @@
+// Fit a probe-aware v94 card. Each bundle contains the old problem followed
+// by edits whose complete canonical policy was checked independently.
+// Objective: for each bundle pay its largest regret over the best procedure
+// on each presentation. Switching itself carries NO penalty.
+struct Example { x:[u32], extra:[int], group:u32, fee:int }
+struct Study { rows:[Example], n:u32, groups:u32 }
+struct Node { code:u32, arg:u32 }
+struct Choice { score:int, feature:u32, cut:u32, lhs:u32, rhs:u32 }
+
+fn decimal(s:Scanner,limit:u32) -> u32 {
+    if s.next_token()!=256u || s.token_value()>limit { panic("bad field"); }
+    return s.token_value();
+}
+fn read_example(line:str,group:u32,limit:bool) -> Example {
+    if len(line)>400u { panic("record too long"); }
+    var digits=0u;
+    each i in len(line) {
+        let b=line[i];
+        if b>=48u && b<=57u {
+            digits=digits+1u;
+            if digits>8u { panic("number too long"); }
+        } else { if b!=32u { panic("non decimal record"); } digits=0u; }
+    }
+    let s=scanner(line);
+    if decimal(s,94u)!=94u { panic("expected v94"); }
+    let x=new u32[21u];
+    each j in 21u {
+        x[j]=decimal(s,64u);
+        if limit && j>=5u { x[j]=0u; }
+    }
+    let seen=decimal(s,4096u);
+    if x[0u]==0u || x[1u]==0u || x[3u]>x[0u] || x[4u]!=x[2u]/(x[0u]+1u) { panic("bad features"); }
+    let cost=new int[25u];
+    var least=10000001;
+    each j in 25u {
+        cost[j]=int(decimal(s,10000001u));
+        if cost[j]<least { least=cost[j]; }
+    }
+    if s.next_token()!=257u || least>=10000001 { panic("bad prices"); }
+    each j in 25u { cost[j]=cost[j]-least; }
+    return Example(x,cost,group,2*int(seen));
+}
+fn read_study(single:bool,limit:bool,flat:bool) -> Study {
+    let rows=new Example[8192u];
+    var n=0u; var groups=0u;
+    while true {
+        let head=read_line();
+        if eof() { break; }
+        if len(head)<9u || slice(head,0u,4u)!="box " { panic("expected a group"); }
+        let s=scanner(slice(head,4u,len(head)));
+        let impossible=decimal(s,65u)==65u;
+        let pair=read_line();
+        if eof() || len(pair)<8u || slice(pair,0u,5u)!="pair " { panic("missing proposed edit"); }
+        var count=0u;
+        while true {
+            let line=read_line();
+            if eof() { panic("missing end of group"); }
+            if line=="end" { break; }
+            if count==3u || n>=len(rows) { panic("study capacity"); }
+            var r=read_example(line,groups,limit);
+            if count==0u || (!single && !impossible) {
+                if count>0u {
+                    let base=rows[n-1u].x;
+                    if r.x[0u]!=base[0u] || r.x[3u]!=base[3u] ||
+                       r.x[1u]>base[1u] || r.x[2u]>base[2u] { panic("not a restriction"); }
+                }
+                if flat { r.group=n; }
+                rows[n]=r; n=n+1u;
+            }
+            count=count+1u;
+        }
+        if count==0u { panic("empty group"); }
+        groups=groups+1u;
+    }
+    if n==0u { panic("empty study"); }
+    if flat { groups=n; }
+    return Study(rows,n,groups);
+}
+fn leaf(nodes:[Node],x:[u32],paid:[bool],i:u32) -> u32 {
+    paid[i]=false;
+    var current=0u;
+    while nodes[current].code!=99u {
+        let r=nodes[current];
+        if r.code>=5u { paid[i]=true; }
+        current=2u*current+1u;
+        if x[r.code]>r.arg { current=current+1u; }
+    }
+    return current;
+}
+fn num2(v:u32) -> str {
+    if v<10u { return "0"+show(v); }
+    return show(v);
+}
+fn card(nodes:[Node]) -> str {
+    var s="94";
+    each j in 7u {
+        let r=nodes[j];
+        var a=r.arg;
+        if r.code==99u && a>=20u { a=a+1u; }
+        s=s+num2(r.code)+num2(a);
+    }
+    return s;
+}
+fn seed(s:Study) -> Choice {
+    let total=new int[25u];
+    var i=0u;
+    each g in s.groups {
+        let high=new int[25u];
+        while i<s.n && s.rows[i].group==g {
+            let row=s.rows[i];
+            each k in 25u { if row.extra[k]>high[k] { high[k]=row.extra[k]; } }
+            i=i+1u;
+        }
+        each k in 25u { total[k]=total[k]+high[k]; }
+    }
+    var pick=0u;
+    each k in 25u { if total[k]<total[pick] { pick=k; } }
+    return Choice(total[pick],99u,0u,pick,pick);
+}
+// Jointly test every pair of leaf methods. When a group straddles a split,
+// retain the worst of both leaves AND any other, already assigned branch.
+fn divide(s:Study,nodes:[Node],dest:[u32],paid:[bool],id:u32,f:u32,t:u32,best:Choice) -> Choice {
+    let totals=new int[625u];
+    var i=0u; var ln=0u; var rn=0u;
+    each g in s.groups {
+        let l=new int[25u]; let r=new int[25u];
+        var hasl=false; var hasr=false; var outside=0;
+        while i<s.n && s.rows[i].group==g {
+            let row=s.rows[i];
+            if dest[i]!=id {
+                var prev=row.extra[nodes[dest[i]].arg];
+                if paid[i] { prev=prev+row.fee; }
+                if prev>outside { outside=prev; }
+            } else {
+                var fee=0;
+                if paid[i] || f>=5u { fee=row.fee; }
+                if row.x[f]<=t {
+                    hasl=true;
+                    each k in 25u { if row.extra[k]+fee>l[k] { l[k]=row.extra[k]+fee; } }
+                } else {
+                    hasr=true;
+                    each k in 25u { if row.extra[k]+fee>r[k] { r[k]=row.extra[k]+fee; } }
+                }
+            }
+            i=i+1u;
+        }
+        if hasl { ln=ln+1u; }
+        if hasr { rn=rn+1u; }
+        each a in 25u {
+            var floor=outside;
+            if l[a]>floor { floor=l[a]; }
+            each b in 25u {
+                var high=floor;
+                if r[b]>high { high=r[b]; }
+                let k=a*25u+b;
+                totals[k]=totals[k]+high;
+            }
+        }
+    }
+    if ln<2u || rn<2u { return best; }
+    var pick=0u;
+    each j in 625u { if totals[j]<totals[pick] { pick=j; } }
+    if totals[pick]<best.score { return Choice(totals[pick],f,t,pick/25u,pick%25u); }
+    return best;
+}
+fn main() {
+    var single=false; var log=false; var limit=false; var flat=false;
+    each i in argc() {
+        if arg(i)=="--scale-only" { limit=true; continue; }
+        if arg(i)=="--ungrouped" { flat=true; continue; }
+        if arg(i)=="--originals" { single=true; }
+        else { if arg(i)=="--trace" { log=true; } else { panic("unknown switch"); } }
+    }
+    let s=read_study(single,limit,flat);
+    let nodes=new Node[7u];
+    each i in 7u { nodes[i]=Node(99u,0u); }
+    let initial=seed(s);
+    nodes[0u]=Node(99u,initial.lhs);
+    var score=initial.score;
+    if log { print("seed "+show(s.groups)+" "+show(s.n)+" "+show(score)+" "+card(nodes)); }
+    let dest=new u32[s.n];
+    let paid=new bool[s.n];
+    each id in 3u {
+        if id>0u && nodes[0u].code==99u { break; }
+        each i in s.n { dest[i]=leaf(nodes,s.rows[i].x,paid,i); }
+        var best=Choice(score,99u,0u,0u,0u);
+        each f in 21u {
+            let occupied=new bool[65u];
+            each i in s.n { if dest[i]==id { occupied[s.rows[i].x[f]]=true; } }
+            each t in 64u {
+                if occupied[t] { best=divide(s,nodes,dest,paid,id,f,t,best); }
+            }
+        }
+        if best.score<score {
+            score=best.score;
+            nodes[id]=Node(best.feature,best.cut);
+            nodes[2u*id+1u]=Node(99u,best.lhs);
+            nodes[2u*id+2u]=Node(99u,best.rhs);
+        }
+        if log { print("node "+show(id)+" "+show(score)+" "+card(nodes)); }
+    }
+    print(card(nodes));
+}

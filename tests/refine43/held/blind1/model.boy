@@ -1,0 +1,64 @@
+// Four interchangeable flash units. A test pulse costs one unit of power
+// if available. Real exposures are silent and may never fail.
+struct State { levels:u32, taken:u32 }
+fn number(i:u32) -> u32 { return u32(parse(arg(i))); }
+fn level(code:u32,k:u32) -> u32 { return (code>>(2u*k))&3u; }
+fn signature(code:u32) -> u32 {
+    var bag=0u;
+    each k in 4u { bag=bag+(1u<<(3u*level(code,k))); }
+    return bag;
+}
+fn requested() -> u32 {
+    let text=arg(0u);
+    var h=0u;
+    each i in 4u { h=h+(1u<<(3u*(text[i]-48u))); }
+    return h;
+}
+fn problem() -> Problem {
+    let bag=requested();
+    var n=0u;
+    each code in 256u { if signature(code)==bag { n=n+1u; } }
+    return Problem(n,10u,number(2u));
+}
+fn initial(i:u32) -> State {
+    let bag=requested();
+    var n=0u;
+    each code in 256u {
+        if signature(code)==bag {
+            if i==n { return State(code,0u); }
+            n=n+1u;
+        }
+    }
+    panic("no such flash kit");
+    return State(0u,0u);
+}
+fn goal(s:State) -> bool { return s.taken==number(1u); }
+fn action_id(a:u32) -> u32 { return arg(5u)[a]-48u; }
+fn label(a:u32) -> str {
+    let op=action_id(a);
+    if op<4u { return "test-"+show(op); }
+    if op<8u { return "expose-"+show(op-4u); }
+    if op==8u { return "charge-tray"; }
+    return "studio-exposure";
+}
+fn step(s:State,a:u32) -> Move {
+    let op=action_id(a);
+    if op==9u { return act(State(s.levels,s.taken+1u),number(4u)); }
+    if op==8u {
+        var levels=s.levels;
+        each i in 4u {
+            if level(levels,i)<3u { levels=levels+(1u<<(2u*i)); }
+        }
+        return act(State(levels,s.taken),number(3u));
+    }
+    let k=op%4u;
+    let before=level(s.levels,k);
+    if before==0u {
+        if op>=4u { return blocked(s); }
+        return observe(s,1u,"dark");
+    }
+    s.levels=s.levels-(1u<<(2u*k));
+    if op>=4u { return act(State(s.levels,s.taken+1u),1u); }
+    if before==1u { return observe(s,1u,"spent"); }
+    return observe(s,1u,"ready");
+}

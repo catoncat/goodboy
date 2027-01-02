@@ -1,0 +1,7 @@
+rows 21 minimum worst reads {'0': 3, '1': 5, '2': 4, '3': 6, 'None': 3}
+controller complete histories 288 invalid replies or EOF rejected 118
+plan complete histories 288 invalid replies or EOF rejected 118
+No-guarantee exit 3, local optima, action ties, deadlines and final treatments passed.
+29238ce0171143edfaa0ea00ab97757a850db9db9a82096a52bc3cd656c8514b  cases.tsv
+eb92dcc31c1d2f529bdb91716fb3a213b0d09349b33a9b743a68465982ed0927  model.boy
+2a039bc6a5917ee5eb251a1dc5db42d99e0fa2b869ec7d7dfa81719d6032b8e7  evidence/refine43/study/rebuild.mem

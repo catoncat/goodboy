@@ -1,0 +1,8 @@
+Trolley, 20 cases. Numbers below count each test once per mode.
+baseline, no memory
+controller trolley: worst observations {'0': 3, '1': 2, '2': 5, '3': 1, '4': 1, 'None': 8} starts 120 bad/EOF prefixes 21 impossible parked replies 13
+controller + standalone trolley: worst observations {'0': 3, '1': 2, '2': 5, '3': 1, '4': 1, 'None': 8} starts 120 bad/EOF prefixes 21 impossible parked replies 13
+paired memory 940561011516409915991399219900
+controller trolley: worst observations {'0': 3, '1': 2, '2': 5, '3': 1, '4': 1, 'None': 8} starts 120 bad/EOF prefixes 21 impossible parked replies 13
+controller + standalone trolley: worst observations {'0': 3, '1': 2, '2': 5, '3': 1, '4': 1, 'None': 8} starts 120 bad/EOF prefixes 21 impossible parked replies 13
+PASS

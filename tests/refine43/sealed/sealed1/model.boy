@@ -1,0 +1,43 @@
+// Four crates on a packaging line. The signed work order lists possible
+// left-to-right load classes. Heavy crates belong at the discharge end.
+struct State { row:u32 }
+fn number(i:u32) -> u32 { return u32(parse(arg(i))); }
+fn problem() -> Problem { return Problem(len(arg(0u))/4u,9u,number(1u)); }
+fn initial(i:u32) -> State {
+    let list=arg(0u);
+    var row=0u;
+    each k in 4u {
+        let mass=list[4u*i+k]-49u;
+        if mass>3u { panic("invalid crate"); }
+        row=row+(mass<<(2u*k));
+    }
+    return State(row);
+}
+fn weight(s:State,i:u32) -> u32 { return (s.row>>(2u*i))&3u; }
+fn goal(s:State) -> bool {
+    each k in 3u { if weight(s,k)>weight(s,k+1u) { return false; } }
+    return true;
+}
+fn button(i:u32) -> u32 { return arg(4u)[i]-48u; }
+fn label(i:u32) -> str {
+    let k=button(i);
+    if k<3u { return "balance-"+show(k); }
+    if k<6u { return "swap-"+show(k-3u); }
+    return "settle-"+show(k-6u);
+}
+fn step(s:State,i:u32) -> Move {
+    let k=button(i);
+    let p=k%3u;
+    let x=weight(s,p);
+    let y=weight(s,p+1u);
+    if k<3u {
+        if x==y { return observe(s,number(2u),"equal"); }
+        if x>y { return observe(s,number(2u),"left"); }
+        return observe(s,number(2u),"right");
+    }
+    if k>=6u && x<=y { return act(s,number(3u)); }
+    let diff=x^y;
+    let changed=State(s.row^(diff<<(2u*p))^(diff<<(2u*(p+1u))));
+    if k<6u { return act(changed,1u); }
+    return act(changed,number(3u));
+}

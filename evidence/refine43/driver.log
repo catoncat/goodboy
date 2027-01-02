@@ -1,0 +1,6 @@
+invalid records blocked: 75
+accepted no newline, LF, CRLF. Live responses and errors passed.
+failure statuses 3 / 4 / oversized / invalid product publish nothing
+forbidden effects and reserved identifiers blocked, existing file/link/directory unchanged.
+legacy 91, 92 and 93 controllers passed.
+non-memory delegation, checked product, native release and cleanup passed.

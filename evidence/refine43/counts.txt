@@ -1,0 +1,74 @@
+STUDY   two teaching logs match outside the three counters
+lessons 553 source groups 13 price rows 1177 individual prices compared 29425
+box probes / refused / unknown, excluding original solve, final checks and pricing
+287 2006 973 0
+exact 5996 2638 0
+probe calls saved 3990
+feasible 391 changed corner 362 changed method 56 edit type {'mask': 56}
+group   choice-before -> after    cheaper-before -> after   count  (-1 means a tie)
+feasible 21->15 21->21 3
+feasible 21->15 15->15 8
+feasible 15->21 15->15 45
+impossible 21->15 21->21 9
+impossible 21->15 21->15 16
+impossible 21->15 15->21 1
+impossible 21->15 15->15 7
+impossible 15->21 15->15 21
+feasible switches {'after choice twice': 8, 'before choice twice': 48} strict reversals 0
+confirm3 index 11, zero-based lesson 524 answer 0 methods 15 21
+  111111111 time 23 costs 9502 51164 second minus first 41662
+  100111111 time 23 costs 10122 40978 second minus first 30856
+  000111111 time 22 costs 2490 17620 second minus first 15130
+
+SEALED   P=paired O=originals G=fixed method 21. Negative P-minus-X favors P.
+Leave-one-family sums only, no retraining. W/T/L compares actual billed estimates.
+All original inputs 64 impossible 18 feasible changed pairs 39
+
+Original presentations, all inputs
+group            n P O G P-free O-free P-O W/T/L P-G W/T/L
+all             64 437283 571212 419002 424075 571212 -133929 25/0/39 18281 0/0/64
+sealed1         22 366582 502652 357808 358590 502652 -136070 20/0/2 8774 0/0/22
+sealed2         20 41858 42853 39778 39778 42853 -995 5/0/15 2080 0/0/20
+sealed3         22 28843 25707 21416 25707 25707 3136 0/0/22 7427 0/0/22
+without-sealed1 42 70701 68560 61194 65485 68560 2141 5/0/37 9507 0/0/42
+without-sealed2 44 395425 528359 379224 384297 528359 -132934 20/0/24 16201 0/0/44
+without-sealed3 42 408440 545505 397586 398368 545505 -137065 25/0/17 10854 0/0/42
+pooled: method estimate checks expanded step probes retries
+paired 437283 367961 21252 15718 6604 0
+originals 571212 434033 35823 9075 0 0
+21 419002 358548 20481 9292 0 0
+without probe charges P minus originals -147137 W/T/L 25/36/3
+without probe charges P minus 21 5073 W/T/L 0/40/24
+P selections {0: 2, 15: 22, 21: 40}
+
+Edited endpoints, feasible changed pairs only
+group            n P O G P-free O-free P-O W/T/L P-G W/T/L
+all             39 155999 178130 151003 150455 178130 -22131 15/0/24 4996 8/0/31
+sealed1         13 135395 158708 131771 131771 158708 -23313 6/0/7 3624 0/0/13
+sealed2         10 15718 15296 15106 15106 15296 422 1/0/9 612 0/0/10
+sealed3         16 4886 4126 4126 3578 4126 760 8/0/8 760 8/0/8
+without-sealed1 26 20604 19422 19232 18684 19422 1182 9/0/17 1372 8/0/18
+without-sealed2 29 140281 162834 135897 135349 162834 -22553 14/0/15 4384 8/0/21
+without-sealed3 23 151113 174004 146877 146877 174004 -22891 7/0/16 4236 0/0/23
+pooled: method estimate checks expanded step probes retries
+paired 155999 127850 8774 6208 2772 0
+originals 178130 133686 12554 3609 0 0
+21 151003 125414 8787 3616 0 0
+without probe charges P minus originals -27675 W/T/L 21/15/3
+without probe charges P minus 21 -548 W/T/L 14/23/2
+P selections {15: 16, 21: 23}
+
+Endpoint regret: each endpoint minus its own best of 25, take worse per pair.
+group            n   P/O/G sum of maxima   P/O/G changed choices   P-O W/T/L   P-G W/T/L
+all             39 35758 96286 24998 0 23 0 15/0/24 0/0/39
+largest single-pair extra paired 10221 sealed1 8
+largest single-pair extra originals 22065 sealed1 8
+largest single-pair extra 21 9789 sealed1 8
+sealed1         13 24679 87550 20059 0 7 0 13/0/0 0/0/13
+sealed2         10 985 930 122 0 0 0 2/0/8 0/0/10
+sealed3         16 10094 7806 4817 0 16 0 0/0/16 0/0/16
+without-sealed1 26 11079 8736 4939 0 16 0 2/0/24 0/0/26
+without-sealed2 29 34773 95356 24876 0 23 0 13/0/16 0/0/29
+without-sealed3 23 25664 88480 20181 0 7 0 15/0/8 0/0/23
+Probes cost one check and one rule call. Free columns remove both hypothetically.
+The ledger counts work, not time. Variants within one family are related.

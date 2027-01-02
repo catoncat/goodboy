@@ -1,0 +1,77 @@
+// Archive proof station. A reversed holder mirrors the calibration scale.
+// The duration of a movement is private. Only meter and notch visibly reply.
+struct State { level:u32, reversed:bool, filed:bool }
+
+fn problem() -> Problem {
+    var count=10u;
+    if arg(0u)=="strip" { count=6u; }
+    return Problem(count,8u,u32(parse(arg(1u))));
+}
+fn initial(i:u32) -> State {
+    var level=i/2u;
+    if arg(0u)=="strip" { level=level+1u; }
+    return State(level,i%2u==1u,false);
+}
+fn goal(s:State) -> bool { return s.filed; }
+fn control(a:u32) -> u32 {
+    if arg(2u)=="bench" { return a; }
+    if a==0u { return 3u; }
+    if a==1u { return 4u; }
+    if a==2u { return 2u; }
+    if a==3u { return 6u; }
+    if a==4u { return 5u; }
+    if a==5u { return 1u; }
+    if a==6u { return 0u; }
+    return 7u;
+}
+fn label(a:u32) -> str {
+    let k=control(a);
+    if k==0u { return "meter strip"; }
+    if k==1u { return "read notch"; }
+    if k==2u { return "one brighter"; }
+    if k==3u { return "one darker"; }
+    if k==4u { return "turn holder"; }
+    if k==5u { return "auto level"; }
+    if k==6u { return "auto face"; }
+    return "file proof";
+}
+fn step(s:State,a:u32) -> Move {
+    if s.filed { return blocked(s); }
+    let k=control(a);
+    let x=s.level;
+    if k==0u {
+        if s.reversed { return observe(s,2u,"mark "+show(4u-x)); }
+        return observe(s,1u,"mark "+show(x));
+    }
+    if k==1u {
+        if arg(0u)=="hood" && (x==0u || x==4u) { return blocked(s); }
+        if arg(0u)=="strip" && x!=2u { return blocked(s); }
+        if s.reversed { return observe(s,1u,"back up"); }
+        return observe(s,1u,"front up");
+    }
+    if k==2u {
+        if x==4u { return blocked(s); }
+        return act(State(x+1u,s.reversed,false),1u);
+    }
+    if k==3u {
+        if x==0u { return blocked(s); }
+        return act(State(x-1u,s.reversed,false),1u);
+    }
+    if k==4u { return act(State(x,!s.reversed,false),1u); }
+    if k==5u {
+        var y=x;
+        if x<2u { y=x+1u; }
+        if x>2u { y=x-1u; }
+        return act(State(y,s.reversed,false),3u);
+    }
+    if k==6u {
+        var cost=2u;
+        if s.reversed {
+            cost=4u;
+            if arg(0u)=="hood" { cost=5u; }
+        }
+        return act(State(x,false,false),cost);
+    }
+    if x!=2u || s.reversed { return blocked(s); }
+    return act(State(x,false,true),1u);
+}

@@ -1,0 +1,19 @@
+predict 0111 1
+predict 0011 1
+predict 0001 1
+prediction refuted, retry exact deletions
+try 0111 9 0
+try 1011 9 0
+try 1101 9 0
+try 1110 9 1
+try 1110 4 0
+try 1110 7 0
+try 1110 8 0
+box 1 1111 9 1110 9 8 7 0
+pair 1110 9 21 21
+trial 21 1 66 33 11 16 41
+trial 21 1 66 33 11 16 41
+trial 21 1 57 28 11 12 35
+trial 21 1 57 28 11 12 35
+before 66 66
+edited 57 57

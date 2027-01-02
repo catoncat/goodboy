@@ -1,0 +1,7 @@
+Candidate controller with new.mem
+PASS 16 inputs, 121 world traces, 2 refusals, 32 bad/absent replies, 4 oracle deletion checks
+worst observations {0: 4, 1: 7, 2: 3}
+
+Plain original controller
+PASS 16 inputs, 121 world traces, 2 refusals, 32 bad/absent replies, 4 oracle deletion checks
+worst observations {0: 4, 1: 7, 2: 3}

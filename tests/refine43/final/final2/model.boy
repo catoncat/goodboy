@@ -1,0 +1,97 @@
+// A slide magazine has at most one displaced numbered frame. A mechanical
+// comparator exchanges a descending pair without reporting whether it moved.
+struct State { count:u32, word:u32 }
+
+fn problem() -> Problem {
+    if argc()!=3u { panic("expected frames displacement deadline"); }
+    let n=parse(arg(0u));
+    let k=parse(arg(1u));
+    let t=parse(arg(2u));
+    if n<3 || n>5 || k<1 || k>=n || t<0 || t>64 { panic("invalid magazine"); }
+    var worlds=n;
+    var d=2;
+    while d<=k {
+        worlds=worlds+2*(n-d);
+        d=d+1;
+    }
+    return Problem(u32(worlds),u32(n+1),u32(t));
+}
+
+// Low decimal digit is the first frame. Move one end of [lo,hi] to
+// the other end. The two orientations coincide for adjacent frames.
+fn pack(n:u32,lo:u32,hi:u32,forward:bool) -> u32 {
+    var j=0u;
+    var word=0u;
+    var scale=1u;
+    while j<n {
+        var v=j+1u;
+        if lo<=j && j<=hi {
+            if forward {
+                if j==hi { v=lo+1u; } else { v=j+2u; }
+            } else {
+                if j==lo { v=hi+1u; } else { v=j; }
+            }
+        }
+        word=word+v*scale;
+        scale=scale*10u;
+        j=j+1u;
+    }
+    return word;
+}
+
+fn initial(i:u32) -> State {
+    let n=u32(parse(arg(0u)));
+    if i==0u { return State(n,pack(n,0u,0u,true)); }
+    var k=i-1u;
+    var d=1u;
+    while d<n {
+        let span=n-d;
+        if k<span { return State(n,pack(n,k,k+d,true)); }
+        k=k-span;
+        if d>1u {
+            if k<span { return State(n,pack(n,k,k+d,false)); }
+            k=k-span;
+        }
+        d=d+1u;
+    }
+    panic("invalid frame index");
+    return State(n,0u);
+}
+fn goal(s:State) -> bool { return s.word==pack(s.count,0u,0u,true); }
+fn label(a:u32) -> str {
+    let n=u32(parse(arg(0u)));
+    if a==n-1u { return "crease"; }
+    if a==n { return "slant"; }
+    if a==0u { return "align-1"; }
+    if a==1u { return "align-2"; }
+    if a==2u { return "align-3"; }
+    return "align-4";
+}
+fn seam_name(j:u32) -> str {
+    if j==0u { return "s1"; }
+    if j==1u { return "s2"; }
+    if j==2u { return "s3"; }
+    return "s4";
+}
+fn step(s:State,a:u32) -> Move {
+    var j=0u;
+    var scale=1u;
+    while j+1u<s.count {
+        let pair=s.word/scale;
+        let left=pair%10u;
+        let right=pair/10u%10u;
+        if j==a {
+            if left>right { s.word=s.word+9u*scale*(left-right); }
+            return act(s,1u);
+        }
+        if a+1u>=s.count && left>right {
+            if a+1u==s.count { return observe(s,1u,seam_name(j)); }
+            if left==right+1u { return observe(s,1u,"pair"); }
+            if left>j+2u { return observe(s,1u,"late"); }
+            return observe(s,1u,"early");
+        }
+        scale=scale*10u;
+        j=j+1u;
+    }
+    return observe(s,1u,"clear");
+}

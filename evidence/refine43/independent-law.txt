@@ -1,0 +1,20 @@
+reject 0 88 256 same if any deleted
+ counterexample already-done 111 predicted 0 actual 1 worst questions 0 -> 0
+reject 256 430 64 same if none deleted
+ counterexample random-15 011 predicted 1 actual 0 worst questions 0 -> 3
+reject 257 257 32 same if none deleted inspect-do
+ counterexample random-6 011 predicted 1 actual 0 worst questions 2 -> 65
+reject 259 502 20 same if none deleted inspect-do inspect-ask
+ counterexample random-20 101 predicted 1 actual 0 worst questions 0 -> 65
+reject 451 429 12 same if none even inspect-do inspect-ask
+ counterexample random-15 111 predicted 0 actual 1 worst questions 0 -> 0
+reject 263 65 9 same if none deleted inspect-do inspect-ask follow-do
+ counterexample answer-alias 101 predicted 1 actual 0 worst questions 1 -> 1
+reject 271 1560 6 same if none deleted inspect-do inspect-ask follow-do follow-first
+ counterexample random-70 1101 predicted 1 actual 0 worst questions 1 -> 65
+reject 279 1558 3 same if none deleted inspect-do inspect-ask follow-do follow-later
+ counterexample random-70 1011 predicted 1 actual 0 worst questions 1 -> 65
+fit 287 1 1571 same if none deleted inspect-do inspect-ask follow-do follow-first follow-later
+training 80 tables 1571 queries {'same': 948, 'different': 623, 'same-cost-change': 93, 'nonempty-tree-and-drop-change': 623, 'same-cost-and-start-change': 55, 'nonempty-tree-and-drop-same': 167, 'initially-impossible': 733}
+inconsistent teacher and label leakage rejected
+development replay 240 tables 5511 queries {'same': 3456, 'different': 2055, 'same-cost-change': 226, 'nonempty-tree-and-drop-change': 2055, 'nonempty-tree-and-drop-same': 722, 'initially-impossible': 2612, 'same-cost-and-start-change': 142}

@@ -1,0 +1,1 @@
+{"cases": 320, "inside_checks": 41331, "native_trees": 42507, "no_switch": 215, "original_unsolved": 156, "outer_checks": 1176, "switches": 105}

@@ -1,0 +1,1 @@
+{"became_unsolved": 2087, "both_tests_fail": 197, "cases": 320, "different": 2678, "multiple": 4927, "original_feasible": 164, "original_unsolved": 156, "policies": 7082, "same": 4084, "same_cost_only_test_fails": 319, "same_root_only_test_fails": 332, "single": 1835}

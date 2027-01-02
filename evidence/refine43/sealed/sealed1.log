@@ -1,0 +1,3 @@
+crate rail: 22 cases, minimum worst checks {'0': 2, '1': 2, '2': 4, '3': 6, '4': 2, '5': 2, 'None': 4}
+controller: 384 complete replays, 88 EOF and 88 invalid-reply checks
+standalone plans: 18 compiled, 4 refused without output, 384 complete replays, 88 EOF and 88 invalid-reply checks

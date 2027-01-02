@@ -1,0 +1,10 @@
+guided with paired.mem
+cases 22 minimum worst questions {'0': 6, '1': 6, '2': 4, 'impossible': 6}
+layout pairs with changed canonical traces 6
+controller and standalone plans, each: complete histories 144 EOF 16 invalid replies 16 refusals 6
+standalone products compiled and run 16 refusals without a source file 6
+baseline without memory
+cases 22 minimum worst questions {'0': 6, '1': 6, '2': 4, 'impossible': 6}
+layout pairs with changed canonical traces 6
+controller and standalone plans, each: complete histories 144 EOF 16 invalid replies 16 refusals 6
+standalone products compiled and run 16 refusals without a source file 6

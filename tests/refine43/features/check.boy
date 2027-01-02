@@ -1,0 +1,21 @@
+fn main() {
+    let c=ap_edit(arg(5u),u32(parse(arg(6u))));
+    let root=ap_initial(c);
+    // Charge a full pass in addition to prior work.
+    c.count[0u].inspected=7u;
+    c.count[0u].misses=3u;
+    let stats=c.count[0u];
+    let features=ap_enrich(c,root);
+    let n=len(c.nodes[root].points);
+    if len(features)!=21u { panic("width"); }
+    if c.count[0u].inspected!=7u+n*c.p.actions || c.count[0u].misses!=3u+n*c.p.actions { panic("charges"); }
+    if c.count[0u].states!=stats.states || c.count[0u].nodes!=stats.nodes ||
+       c.count[0u].work!=stats.work || c.count[0u].expanded!=stats.expanded { panic("cache branch"); }
+    each i in len(c.edges) { if c.edges[i].known { panic("cache leak"); } }
+    each j in len(features) {
+        if features[j]>64u { panic("range"); }
+        print(show(features[j]));
+    }
+}
+
+fn ap_hypothesis() -> u32 { return 512u; }

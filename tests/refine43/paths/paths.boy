@@ -1,0 +1,32 @@
+// Post-exam audit only. This driver never consults or learns a selector.
+// The archived mask and budget are data. The author's CLI stays unchanged.
+fn ap_hypothesis() -> u32 { return 512u; }
+
+fn ap_one_path(mask:str, t:u32, k:u32) {
+    let c=ap_edit(mask,t);
+    c.count[0u].share=k!=20u;
+    let root=ap_initial(c);
+    let ranks=new u32[1u];
+    let q=ap_trial(c,root,k,ranks);
+    if q==66u { panic("unresolved trial, cannot verify path"); }
+    // Snapshot the historical raw bill before replay touches any counters.
+    let x=c.count[0u];
+    let bill=x.inspected+x.misses+x.expanded+ranks[0u]+x.hits+x.graphSeeds;
+    let prefix=show(k)+" "+show(bill)+" "+show(x.inspected)+" "+
+               show(x.expanded)+" "+show(x.misses)+" "+show(x.work)+" ";
+    print(prefix+ap_trace(c,root,q));
+}
+
+fn main() -> int {
+    let mask=read_line();
+    let time=read_line();
+    if eof() { panic("expected mask and deadline"); }
+    let t=u32(parse(time));
+    let p=problem();
+    print(show(p.worlds)+" "+show(p.actions)+" "+show(p.deadline));
+    ap_one_path(mask,t,20u);
+    each k in 26u {
+        if k!=20u { ap_one_path(mask,t,k); }
+    }
+    return 0;
+}

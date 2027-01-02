@@ -1,0 +1,5 @@
+Baseline without memory
+slides: worst observations {'0': 4, '1': 5, 'rejected': 5} starts 97 EOF/invalid prefixes 5 impossible answers 1 solved with unused actions removed by oracle 9
+Renewed memory 941030000401099910992199159910
+slides: worst observations {'0': 4, '1': 5, 'rejected': 5} starts 97 EOF/invalid prefixes 5 impossible answers 1 solved with unused actions removed by oracle 9
+PASS

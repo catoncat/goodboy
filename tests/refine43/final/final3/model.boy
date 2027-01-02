@@ -1,0 +1,64 @@
+// A strip carries one registration dot. Folding changes both the dot's
+// address and its orientation on the stack.
+struct State { width:u32, pos:u32, back:bool }
+fn problem() -> Problem {
+    let w=u32(parse(arg(0u)));
+    let stock=arg(1u);
+    var n=w;
+    if stock=="both" { n=2u*w; }
+    if stock=="ends" { n=2u; }
+    return Problem(n,10u,u32(parse(arg(2u))));
+}
+fn initial(i:u32) -> State {
+    let w=u32(parse(arg(0u)));
+    let stock=arg(1u);
+    if stock=="ends" { return State(w,i*(w-1u),false); }
+    return State(w,i%w,i>=w || (stock=="stripe" && i%2u==1u));
+}
+fn goal(s:State) -> bool {
+    return s.width==2u && s.pos==0u && !s.back;
+}
+fn label(a:u32) -> str {
+    if a==0u { return "fold-west"; }
+    if a==1u { return "fold-east"; }
+    if a==2u { return "tuck-west"; }
+    if a==3u { return "tuck-east"; }
+    if a==4u { return "spin"; }
+    if a==5u { return "turn"; }
+    if a==6u { return "locator"; }
+    if a==7u { return "lamp"; }
+    if a==8u { return "radiograph"; }
+    return "rebind";
+}
+fn step(s:State,a:u32) -> Move {
+    let w=s.width;
+    let p=s.pos;
+    if a<4u {
+        if w<=2u || (a>=2u && w==3u) { return blocked(s); }
+        var flap=w/2u;
+        if a>=2u { flap=1u; }
+        let next=w-flap;
+        if a%2u==0u {
+            if p<flap { return act(State(next,flap-1u-p,!s.back),1u); }
+            return act(State(next,p-flap,s.back),1u);
+        }
+        if p>=next { return act(State(next,2u*next-1u-p,!s.back),1u); }
+        return act(State(next,p,s.back),1u);
+    }
+    if a==4u { return act(State(w,w-1u-p,s.back),1u); }
+    if a==5u { return act(State(w,p,!s.back),1u); }
+    if a==6u {
+        if p<w/2u { return observe(s,1u,"west"); }
+        return observe(s,1u,"east");
+    }
+    var face="front";
+    if s.back { face="back"; }
+    // Lamp reads the incoming side, then tumbles the strip end over end.
+    if a==7u { return observe(State(w,w-1u-p,!s.back),1u,face); }
+    if a==8u {
+        if w>4u { return blocked(s); }
+        return observe(s,3u,face+"-"+show(p));
+    }
+    if w!=2u { return blocked(s); }
+    return act(State(2u,0u,false),6u);
+}

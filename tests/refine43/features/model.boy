@@ -1,0 +1,21 @@
+// Different high words but equal low words force collisions in ap_hash.
+struct State { id:int }
+fn problem() -> Problem {
+    return Problem(u32(parse(arg(0u))),u32(parse(arg(1u))),u32(parse(arg(2u))));
+}
+fn to_state(i:u32) -> State { return State(int(i)*4294967296); }
+fn initial(i:u32) -> State { return to_state(i%u32(parse(arg(3u)))); }
+fn goal(s:State) -> bool { return s.id==0; }
+fn label(a:u32) -> str { return show(a); }
+fn step(s:State,a:u32) -> Move {
+    let i=u32(s.id/4294967296);
+    let grid=arg(4u);
+    if grid=="fan" { return act(to_state(64u+i*64u+a),1u); }
+    let k=(i*u32(parse(arg(1u)))+a)*3u;
+    let to=to_state(grid[k]-48u);
+    let cost=grid[k+1u]-48u;
+    let answer=grid[k+2u]-48u;
+    if cost==0u { return blocked(s); }
+    if answer==0u { return act(to,cost); }
+    return observe(to,cost,show(answer));
+}

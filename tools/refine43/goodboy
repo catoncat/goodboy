@@ -1,0 +1,100 @@
+#!/bin/sh
+# Experimental version 94 memory. Keep model paths relative to the caller.
+set -eu
+case "$0" in
+    */*) here=${0%/*} ;;
+    *) here=$(dirname "$(command -v "$0")") ;;
+esac
+here=$(CDPATH= cd -P "$here" && pwd -P)
+build=$here/../../build
+gb=$build/goodboy
+case "${1:-}:${2:-}" in
+    plan:--memory|controller:--memory) ;;
+    *) exec "$gb" "$@" ;;
+esac
+[ "$#" -ge 5 ] || { echo 'expected --memory FILE OUTPUT SOURCE...' >&2; exit 2; }
+
+# Shell variables cannot carry NUL. Read the first 33 bytes as decimal codes,
+# one beyond the longest legal record, and reconstruct only checked digits.
+bytes=$(LC_ALL=C od -An -v -N 33 -tu1 < "$3")
+memory=$(printf '%s\n' "$bytes" | LC_ALL=C awk '
+    { for (i=1; i<=NF; i++) b[++n]=$i+0 }
+    END {
+        if (n<2 || b[1]!=57 || b[2]!=52) { print "legacy"; exit }
+        if (!(n==30 || (n==31 && b[31]==10) ||
+                         (n==32 && b[31]==13 && b[32]==10))) exit 1
+        for (i=1; i<=30; i++) if (b[i]<48 || b[i]>57) exit 1
+        # Check the entire complete depth-two tree, including unused slots.
+        for (i=3; i<=27; i+=4) {
+            op=(b[i]-48)*10+b[i+1]-48
+            arg=(b[i+2]-48)*10+b[i+3]-48
+            if (op==99) {
+                if (arg==20 || arg>25) exit 1
+            } else if (i>=15 || op>20 || arg>64) exit 1
+        }
+        for (i=1; i<=30; i++) printf "%c", b[i]
+    }') || { printf 'goodboy: invalid search memory: %s\n' "$3" >&2; exit 1; }
+[ "$memory" != legacy ] || exec "$gb" "$@"
+
+mode=$1
+out=$4
+shift 4
+case "$out" in -*) out=./$out ;; esac
+[ ! -e "$out" ] && [ ! -L "$out" ] || { echo 'expected a new output path' >&2; exit 2; }
+case "$out" in */*) parent=${out%/*}; parent=${parent:-/} ;; *) parent=. ;; esac
+live=false
+if [ "$mode" = controller ]; then
+    live=true
+    [ -d "$parent" ] || mkdir -p "$parent"
+fi
+# Stage on the output filesystem. link(1) publishes the complete file only
+# if the exact target name is still free, even for a concurrent writer.
+tmp=$(mktemp -d "$parent/.refine43.XXXXXXXX")
+trap 'rm -r "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+compile_rules() {
+    [ "$#" -gt 0 ] || { echo 'expected a rule source' >&2; exit 2; }
+    "$build/goodboy-cc" --experience-shape "$build/action.boy" "$@" > "$tmp/state.boy"
+    printf '%s\n' 'fn ap_real(c:ap_Context,a:u32) -> u32 { return a; }' >> "$tmp/state.boy"
+    printf 'fn main() -> int { return ap_reflected(%s,"%s"); }\n' "$live" "$memory" >> "$tmp/state.boy"
+    "$gb" release "$tmp/driver" "$build/action.boy" "$build/experience.boy" \
+        "$here/features.boy" "$here/select.boy" "$tmp/state.boy" "$@"
+}
+if [ "$mode" = controller ]; then
+    compile_rules "$@"
+    link "$tmp/driver" "$out"
+    exit 0
+fi
+
+# Rotate arguments within a function to keep the original model arguments
+# intact. This avoids eval, word splitting and glob expansion.
+compile_plan() {
+    remaining=$#
+    for arg do
+        [ "$arg" != -- ] || break
+        set -- "$@" "$1"
+        shift
+        remaining=$((remaining-1))
+    done
+    shift "$remaining"
+    compile_rules "$@"
+}
+compile_plan "$@"
+while [ "$#" -gt 0 ]; do
+    arg=$1; shift
+    [ "$arg" != -- ] || break
+done
+"$tmp/driver" "$@" > "$tmp/out.boy" || {
+    status=$?
+    case "$status" in
+        3) echo 'goodboy: no guaranteed plan within deadline' >&2 ;;
+        4) echo 'goodboy: action search limit reached, result unknown' >&2 ;;
+    esac
+    exit "$status"
+}
+if [ "$(wc -c < "$tmp/out.boy")" -gt 1048576 ]; then
+    echo 'goodboy: plan exceeds the 1 MiB source limit, no product written' >&2
+    exit 4
+fi
+"$gb" check "$tmp/out.boy"
+link "$tmp/out.boy" "$out"

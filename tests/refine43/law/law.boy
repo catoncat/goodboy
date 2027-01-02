@@ -1,0 +1,207 @@
+// A small hypothesis language for traversing an old conditional program.
+// Each example is a keep mask plus the *old* tree. A new answer is never
+// part of the tree or the query. Labels occur only on teacher input.
+// Encoding: width keep[0..width) tree [label]
+// tree = 0 (done) | 1 (no guarantee, root only) | action+2 degree (reply tree)*
+// reply 0 is silent. Positive replies are distinct, in source order.
+struct Input { keep:[u32], first:u32, last:u32, tests:[u32] }
+struct Example { tests:[u32], nodes:u32, width:u32, drops:u32, label:bool }
+fn number(s:Scanner) -> u32 {
+    if s.next_token()!=256u { panic("missing number"); }
+    return s.token_value();
+}
+fn checked(line:str) -> Scanner {
+    var digits=0u;
+    each i in len(line) {
+        let a=line[i];
+        if a>=48u && a<=57u {
+            digits=digits+1u;
+            if digits>8u { panic("oversized token"); }
+        } else {
+            if a!=32u && a!=9u { panic("expected decimal tokens"); }
+            digits=0u;
+        }
+    }
+    return scanner(line);
+}
+fn end_of(s:Scanner) {
+    if s.next_token()!=257u { panic("unexpected suffix"); }
+}
+
+// Eight elementary comparisons. The learner may choose either polarity.
+fn compare(t:Input, a:u32) -> u32 {
+    var bits=1u<<t.keep[a];
+    if a==t.first { bits=bits|4u; }
+    if a==t.last { bits=bits|8u; }
+    if a<t.first { bits=bits|16u; }
+    if a>t.first { bits=bits|32u; }
+    bits=bits|(64u<<(a%2u));
+    return bits;
+}
+
+// Specialize the raw tree to a compact event table. A visit requires a set
+// of traversal instructions. Repeated requirements collapse by idempotence.
+// No particular set of instructions or comparison is mandatory.
+fn read_tree(s:Scanner,t:Input,depth:u32,path:u32) -> u32 {
+    let tag=number(s);
+    if tag==0u { return 0u; }
+    if tag==1u && depth==0u { return 0u; }
+    if depth>=64u || tag<2u || tag-2u>=len(t.keep) { panic("invalid action"); }
+    let a=tag-2u;
+    let n=number(s);
+    if n==0u || n>64u { panic("invalid arity"); }
+    var count=1u;
+    var previous=0u;
+    each j in n {
+        let reply=number(s);
+        if (reply==0u && n!=1u) || (j>0u && reply<=previous) { panic("invalid replies"); }
+        previous=reply;
+        var inspect=2u;
+        var edge=8u;
+        if reply==0u { inspect=1u; edge=4u; }
+        else if j>0u { edge=16u; }
+        if j==0u { t.tests[path|inspect]=t.tests[path|inspect]|compare(t,a); }
+        count=count+read_tree(s,t,depth+1u,path|edge);
+    }
+    return count;
+}
+fn read_case(line:str,teacher:bool) -> Example {
+    let s=checked(line);
+    let n=number(s);
+    if n==0u || n>64u { panic("invalid width"); }
+    let keep=new u32[n];
+    var drops=0u;
+    var first=n;
+    var last=n;
+    each a in n {
+        keep[a]=number(s);
+        if keep[a]>1u { panic("invalid keep bit"); }
+        if keep[a]==0u {
+            if first==n { first=a; }
+            last=a;
+            drops=drops+1u;
+        }
+    }
+    if drops==n { panic("empty repertoire"); }
+    let tests=new u32[32u];
+    let nodes=read_tree(s,Input(keep,first,last,tests),0u,0u);
+    var label=0u;
+    if teacher {
+        label=number(s);
+        if label>1u { panic("invalid lesson"); }
+    }
+    end_of(s);
+    return Example(tests,nodes,n,drops,label==1u);
+}
+
+// Low five bits select inspect-do, inspect-ask, follow-do, first reply,
+// later replies. Then three comparison bits and one polarity bit.
+fn predict(code:u32,row:Example) -> bool {
+    let chosen=1u<<((code/32u)%8u);
+    each required in 32u {
+        if (required&code)==required && (row.tests[required]&chosen)!=0u {
+            return code<256u;
+        }
+    }
+    return code>=256u;
+}
+fn describe(code:u32) {
+    var text="same if any";
+    if code>=256u { text="same if none"; }
+    let which=(code/32u)%8u;
+    if which==0u { text=text+" deleted"; }
+    if which==1u { text=text+" kept"; }
+    if which==2u { text=text+" first-deleted"; }
+    if which==3u { text=text+" last-deleted"; }
+    if which==4u { text=text+" before-first-deleted"; }
+    if which==5u { text=text+" after-first-deleted"; }
+    if which==6u { text=text+" even"; }
+    if which==7u { text=text+" odd"; }
+    if (code&1u)!=0u { text=text+" inspect-do"; }
+    if (code&2u)!=0u { text=text+" inspect-ask"; }
+    if (code&4u)!=0u { text=text+" follow-do"; }
+    if (code&8u)!=0u { text=text+" follow-first"; }
+    if (code&16u)!=0u { text=text+" follow-later"; }
+    print(text);
+}
+fn shortest(dead:[bool]) -> u32 {
+    var best=512u;
+    var length=6u;
+    each code in len(dead) {
+        if dead[code] { continue; }
+        var cost=0u;
+        each b in 5u { cost=cost+((code>>b)&1u); }
+        if cost<length { best=code; length=cost; }
+    }
+    return best;
+}
+fn smaller(x:Example,y:Example) -> bool {
+    if x.nodes!=y.nodes { return x.nodes<y.nodes; }
+    if x.width!=y.width { return x.width<y.width; }
+    return x.drops<y.drops;
+}
+fn learn() -> int {
+    let rows=new Example[8192u];
+    var n=0u;
+    while true {
+        let line=read_line();
+        if eof() { break; }
+        if n==len(rows) { panic("lesson limit"); }
+        rows[n]=read_case(line,true);
+        n=n+1u;
+    }
+    if n==0u { panic("empty course"); }
+    let dead=new bool[512u];
+    var alive=len(dead);
+    while alive>0u {
+        let code=shortest(dead);
+        var fail=n;
+        // Each pass finds a smallest available counterexample, independent
+        // of the teacher's example order except for exact size ties.
+        each i in n {
+            if predict(code,rows[i])!=rows[i].label && (fail==n || smaller(rows[i],rows[fail])) {
+                fail=i;
+            }
+        }
+        if fail==n {
+            var fits=0u;
+            each alt in len(dead) {
+                if dead[alt] { continue; }
+                var ok=true;
+                each i in n {
+                    if predict(alt,rows[i])!=rows[i].label { ok=false; break; }
+                }
+                if ok { fits=fits+1u; }
+            }
+            print("fit "+show(code)+" "+show(fits)+" "+show(n));
+            describe(code);
+            return 0;
+        }
+        let example=rows[fail];
+        each alt in len(dead) {
+            if !dead[alt] && predict(alt,example)!=example.label {
+                dead[alt]=true;
+                alive=alive-1u;
+            }
+        }
+        print("reject "+show(code)+" "+show(fail)+" "+show(alive));
+        describe(code);
+    }
+    print("no consistent program");
+    return 3;
+}
+fn main() -> int {
+    if argc()==1u && arg(0u)=="learn" { return learn(); }
+    if argc()!=2u || arg(0u)!="predict" { panic("expected learn or predict CODE"); }
+    let input=checked(arg(1u));
+    let code=number(input);
+    end_of(input);
+    if code>=512u { panic("unknown code"); }
+    while true {
+        let line=read_line();
+        if eof() { break; }
+        let row=read_case(line,false);
+        if predict(code,row) { print("1"); } else { print("0"); }
+    }
+    return 0;
+}

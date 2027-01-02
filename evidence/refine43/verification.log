@@ -1,0 +1,129 @@
+Research stages of tools/verify-refine.sh (the work estimates, memories and three trial ledgers matched)
+matched evidence/practice43/final.sha256
+matched evidence/refine43/frozen.sha256
+matched evidence/refine43/second.sha256
+matched evidence/refine43/last.sha256
+Re-solving the raw tables and inducing the deletion test
+163 exact feature, range, cost, no-cache and action-remap checks passed
+94: invalid features, thresholds, leaves and malformed bytes rejected
+94: active choices 21/15, probe accounting, live decisions, input errors and 93 delegation passed
+94: refusal without output, no overwrite and standalone plan passed
+94: real graph exhaustion, fresh recovery and unresolved case passed
+Re-solving 553 originals with both approaches and rebuilding the v93 memories
+ferry 6 original physical costs matched
+loop 9 original physical costs matched
+moon 27 original physical costs matched
+slides 36 original physical costs matched
+table 292 original physical costs matched
+pressure 337 original physical costs matched
+silent 353 original physical costs matched
+fair 389 original physical costs matched
+holdA 415 original physical costs matched
+holdB 435 original physical costs matched
+confirm1 475 original physical costs matched
+confirm2 513 original physical costs matched
+confirm3 553 original physical costs matched
+seconds including compilation 18.716
+ferry 6 original physical costs matched
+loop 9 original physical costs matched
+moon 27 original physical costs matched
+slides 36 original physical costs matched
+table 292 original physical costs matched
+pressure 337 original physical costs matched
+silent 353 original physical costs matched
+fair 389 original physical costs matched
+holdA 415 original physical costs matched
+holdB 435 original physical costs matched
+confirm1 475 original physical costs matched
+confirm2 513 original physical costs matched
+confirm3 553 original physical costs matched
+seconds including compilation 18.222
+rebuild 930105001500089921990599219915
+parent 930107020500089915992199219915
+augment 961 930105001500089921990099219915
+flips 609 930105000200089910992199219915
+repeat 609 930107020501159915992199159913
+noaction 553 930300000900129921991599219905
+boxes=553 rows=961 single=15 score=596644
+root x[1]<=5 methods=21,15 score=298385 gain=298259
+left x[0]<=15 methods=21,5 score=292770 gain=5615
+right x[0]<=8 methods=21,15 score=230027 gain=62743
+Rebuilding the paid v94 memories and checking the independent physical paths
+ferry 6
+loop 9
+moon 27
+slides 36
+table 292
+pressure 337
+silent 353
+fair 389
+holdA 415
+holdB 435
+confirm1 475
+confirm2 513
+confirm3 553
+blind1 577
+blind2 598
+blind3 622
+paired 940561011516409915991399219900
+originals 940107020501159915992199159913
+scale 940105001501159921990599159913
+ungrouped 941030020505479915992199109915
+plain 940107020501159915992199159913
+elapsed 24.631
+boxes=622 rows=1099 single=15 score=656516
+root x[5]<=61 methods=15,21 score=345684 gain=310832
+left x[1]<=15 methods=15,13 score=304385 gain=41299
+right x[16]<=40 methods=21,0 score=286153 gain=18232
+Searching for equal-size counterexamples, then re-learning and repeating the challenge
+boxes=709 rows=1360 single=15 score=766580
+root x[10]<=30 methods=21,15 score=477757 gain=288823
+left x[0]<=4 methods=10,21 score=469894 gain=7863
+right x[1]<=9 methods=15,10 score=351303 gain=118591
+boxes=709 rows=1295 single=15 score=767162
+root x[10]<=30 methods=21,15 score=479086 gain=288076
+left x[0]<=4 methods=10,21 score=471212 gain=7874
+right x[1]<=15 methods=15,13 score=354826 gain=116386
+
+First product pass stopped at worn / 7 / LR. No first output line was observed within five seconds.
+18 direct launches of the regenerated plan all emitted the expected first command.
+The same full blind2 judge on its own then returned 0.
+
+Separate fresh pass of tools/verify-refine.sh --products-only, exit 0. Same fixtures and memory bytes.
+matched evidence/practice43/final.sha256
+matched evidence/refine43/frozen.sha256
+matched evidence/refine43/second.sha256
+matched evidence/refine43/last.sha256
+Checking independent controllers and standalone products
+flash kits: 24 minimum worst observations {'0': 4, '1': 2, '2': 6, '3': 6, 'None': 6}
+196 complete replays, 40 EOF and 40 invalid-answer checks
+standalone plans: 82 complete replays, 13 EOF and 13 invalid-answer checks, 1 refused without output
+crate rail: 22 cases, minimum worst checks {'0': 2, '1': 2, '2': 4, '3': 6, '4': 2, '5': 2, 'None': 4}
+controller: 384 complete replays, 88 EOF and 88 invalid-reply checks
+standalone plans: 18 compiled, 4 refused without output, 384 complete replays, 88 EOF and 88 invalid-reply checks
+relay: 16 cases, minimum worst lookups {'0': 4, '1': 4, '2': 4, 'None': 4}
+168 complete replays, 18 EOF and 18 invalid-reply checks
+rows 21 minimum worst reads {'0': 3, '1': 5, '2': 4, '3': 6, 'None': 3}
+controller complete histories 288 invalid replies or EOF rejected 118
+plan complete histories 288 invalid replies or EOF rejected 118
+No-guarantee exit 3, local optima, action ties, deadlines and final treatments passed.
+controller + standalone trolley: worst observations {'0': 3, '1': 2, '2': 5, '3': 1, '4': 1, 'None': 8} starts 120 bad/EOF prefixes 21 impossible parked replies 13
+slides: worst observations {'0': 4, '1': 5, 'rejected': 5} starts 97 EOF/invalid prefixes 5 impossible answers 1 solved with unused actions removed by oracle 9
+(4, 7, 8, 1) worlds 9 deadlines at 0/1/2 reads, unrestricted [16, 15, 13] 13
+(4, 6, 8, 1) worlds 6 deadlines at 0/1/2 reads, unrestricted [inf, inf, inf] inf
+(4, 6, 8, 2) worlds 6 deadlines at 0/1/2 reads, unrestricted [10, 10, 10] 10
+(4, 7, 8, 2) worlds 9 deadlines at 0/1/2 reads, unrestricted [10, 10, 10] 10
+(3, 5, 2, 4) worlds 11 deadlines at 0/1/2 reads, unrestricted [11, 11, 10] 10
+(3, 5, 2, 3) worlds 11 deadlines at 0/1/2 reads, unrestricted [6, 5, 5] 5
+(5, 8, 2, 6) worlds 12 deadlines at 0/1/2 reads, unrestricted [13, 13, 12] 12
+cases 24 min worst reads {None: 6, 2: 4, 1: 2, 0: 12}
+controller full replays 178 EOF or invalid replies 20
+plan products 18 refusals 6 full replays 178 EOF or invalid replies 20
+cases 22 minimum worst questions {'0': 6, '1': 6, '2': 4, 'impossible': 6}
+layout pairs with changed canonical traces 6
+controller and standalone plans, each: complete histories 144 EOF 16 invalid replies 16 refusals 6
+standalone products compiled and run 16 refusals without a source file 6
+PASS 16 inputs, 121 world traces, 2 refusals, 32 bad/absent replies, 4 oracle deletion checks
+worst observations {0: 4, 1: 7, 2: 3}
+
+Exploratory resampling (32 uniform and 32 family-matched draws): second run matched random.txt byte for byte.

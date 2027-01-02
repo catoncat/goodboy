@@ -1,0 +1,137 @@
+// One independent pass over the restricted root. Interning is private to
+// this pass. A hash only locates a chain, never determines state equality.
+struct ap_ProbeIndex { heads:[u32], links:[u32], values:[State] }
+fn ap_probe_id(pool:ap_ProbeIndex, s:State, last:u32) -> u32 {
+    let bucket=ap_hash(s)%len(pool.heads);
+    var id=pool.heads[bucket];
+    while id!=0u {
+        if ap_equal(pool.values[id],s) { return id; }
+        id=pool.links[id];
+    }
+    id=last+1u;
+    pool.values[id]=s;
+    pool.links[id]=pool.heads[bucket];
+    pool.heads[bucket]=id;
+    return id;
+}
+fn ap_probe_ratio(num:u32,den:u32) -> u32 {
+    if den==0u { return 0u; }
+    return (64u*num)/den;
+}
+
+fn ap_enrich(c:ap_Context,root:u32) -> [u32] {
+    let v=c.nodes[root].points;
+    let n=len(v);
+    let m=c.p.actions;
+    let x=new u32[21u];
+    let old=ap_info(c,root);
+    each i in 5u { x[i]=old[i]; }
+
+    // IDs 1..n denote the original distinct states in their root order.
+    let cap=n*(m+1u)+1u;
+    let pool=ap_ProbeIndex(new u32[2u*cap+1u],new u32[cap],new State[cap]);
+    var used=0u;
+    each i in n { used=ap_probe_id(pool,c.states[v[i].id],used); }
+    let prior=new u32[cap];
+    let choices=new u32[n];
+    let slots=new u32[2u*n+1u];
+    let names=new str[n];
+    let widths=new u32[n];
+    let replies=new u32[n];
+    let colors=new u32[n];
+    let pairs=new u32[n*n];
+    var classes=1u;
+    var valid=0u; var legal=0u;
+    var identity=0u; var inside=0u; var unionSize=0u; var merged=0u;
+    var collapse=0u; var permute=0u;
+    var splits=0u; var shrink=0u; var moving=0u;
+    var variable=0u; var elapsed=0u;
+    each a in m {
+        let stamp=(a+1u)*n;
+        var enabled=0u; var unique=0u; var changed=0u; var returns=0u;
+        var observed=0u; var groups=0u; var largest=0u;
+        var fastest=65u; var slowest=0u;
+        each i in n {
+            let move=step(c.states[v[i].id],ap_real(c,a));
+            if !move.enabled { continue; }
+            if move.cost==0u { panic("zero cost action"); }
+            if move.cost>v[i].left { continue; }
+            enabled=enabled+1u;
+            choices[i]=choices[i]+1u;
+            if move.cost<fastest { fastest=move.cost; }
+            if move.cost>slowest { slowest=move.cost; }
+            let id=ap_probe_id(pool,move.state,used);
+            if id>used { used=id; }
+            if id!=i+1u { changed=changed+1u; }
+            if id<=n { returns=returns+1u; }
+            if prior[id]==0u { unionSize=unionSize+1u; }
+            if prior[id]!=a+1u { prior[id]=a+1u; unique=unique+1u; }
+
+            if move.reply!="" {
+                observed=observed+1u;
+                // Open addressing. A new stamp invalidates the previous column.
+                var k=fnv1a(move.reply)%len(slots);
+                while slots[k]>=stamp && names[slots[k]-stamp]!=move.reply {
+                    k=(k+1u)%len(slots);
+                }
+                if slots[k]<stamp {
+                    slots[k]=stamp+groups;
+                    names[groups]=move.reply;
+                    widths[groups]=0u;
+                    groups=groups+1u;
+                }
+                let g=slots[k]-stamp;
+                replies[i]=g;
+                widths[g]=widths[g]+1u;
+                if widths[g]>largest { largest=widths[g]; }
+            }
+        }
+        valid=valid+enabled;
+        identity=identity+enabled-changed;
+        inside=inside+returns;
+        merged=merged+enabled-unique;
+        // Only an action legal in all current worlds can partition the root.
+        if enabled!=n || (observed!=0u && observed!=n) { continue; }
+        legal=legal+1u;
+        if fastest!=slowest { variable=variable+1u; }
+        elapsed=elapsed+slowest;
+        if changed!=0u && returns==n && unique==n { permute=permute+1u; }
+        if observed==0u && n-unique>collapse { collapse=n-unique; }
+        if groups<2u { continue; }
+        splits=splits+1u;
+        if n-largest>shrink { shrink=n-largest; }
+        if changed!=0u { moving=moving+1u; continue; }
+        // Refine by all nonmoving sensors. This measures distinguishability
+        // only. The combined cost need not fit the deadline.
+        classes=0u;
+        each i in n {
+            let key=colors[i]*n+replies[i];
+            if pairs[key]<stamp {
+                pairs[key]=stamp+classes;
+                classes=classes+1u;
+            }
+            colors[i]=pairs[key]-stamp;
+        }
+    }
+    c.count[0u].inspected=c.count[0u].inspected+n*m;
+    c.count[0u].misses=c.count[0u].misses+n*m;
+    var least=m;
+    each i in n { if choices[i]<least { least=choices[i]; } }
+    x[5u]=ap_probe_ratio(valid,n*m);             // individual availability
+    x[6u]=ap_probe_ratio(legal,m);               // jointly legal actions
+    x[7u]=ap_probe_ratio(least,m);               // least mobile world
+    x[8u]=ap_probe_ratio(identity,valid);        // same state
+    x[9u]=ap_probe_ratio(inside,valid);          // any root state
+    x[10u]=ap_probe_ratio(used-n,used);          // new fraction of state union
+    x[11u]=ap_probe_ratio(unionSize,valid);      // distinct destinations per edge
+    x[12u]=ap_probe_ratio(merged,valid);         // within-action coalescence
+    x[13u]=ap_probe_ratio(collapse,n);           // strongest silent compression
+    x[14u]=ap_probe_ratio(permute,legal);        // nonidentity root permutations
+    x[15u]=ap_probe_ratio(splits,legal);         // informative actions
+    x[16u]=ap_probe_ratio(shrink,n);             // best worst-case reply shrinkage
+    x[17u]=ap_probe_ratio(classes-1u,n-1u);      // joint pure-sensor separation
+    x[18u]=ap_probe_ratio(moving,splits);        // informative actions that move
+    x[19u]=ap_probe_ratio(variable,legal);       // hidden cost variation
+    x[20u]=ap_probe_ratio(elapsed,legal*c.p.deadline); // mean worst cost / horizon
+    return x;
+}

@@ -1,0 +1,68 @@
+// A packet of vintage film carries a two-track punched tag. Each read
+// advances the tag by one column. The strip cannot be rewound.
+struct State { kind:u32, batch:u32, col:u32 }
+fn problem() -> Problem {
+    let tag=arg(0u);
+    if tag!="straight" && tag!="weave" && tag!="worn" { panic("bad tag"); }
+    if arg(2u)!="LR" && arg(2u)!="RL" { panic("bad panel"); }
+    return Problem(16u,11u,u32(parse(arg(1u))));
+}
+fn initial(i:u32) -> State { return State(i%4u,i/4u,0u); }
+fn goal(s:State) -> bool { return s.col==5u; }
+
+fn button(a:u32) -> u32 {
+    if a<2u && arg(2u)=="RL" { return 1u-a; }
+    return a;
+}
+fn label(a:u32) -> str {
+    let k=button(a);
+    if k==0u { return "left"; }
+    if k==1u { return "right"; }
+    if k==2u { return "pair"; }
+    if k==3u { return "advance"; }
+    if k<8u { return "fix-"+show(k-4u); }
+    if k<10u { return "bath-"+show(k-8u); }
+    return "archive";
+}
+
+fn bit_at(s:State, side:u32) -> u32 {
+    let u=s.batch/2u;
+    let v=s.batch%2u;
+    let a=s.kind/2u;
+    let b=s.kind%2u;
+    if s.col==0u { return u; }
+    if s.col==3u {
+        if side==0u { return a; }
+        if arg(0u)=="worn" { return b^v; }
+        return b;
+    }
+    if arg(0u)!="straight" { side=side^u; }
+    if s.col==1u {
+        if side==0u { return a^u; }
+        return v;
+    }
+    if side==0u { return a^v; }
+    return b^u;
+}
+
+fn step(s:State,a:u32) -> Move {
+    let k=button(a);
+    if goal(s) { return blocked(s); }
+    if k<4u {
+        if s.col>=4u { return blocked(s); }
+        let next=State(s.kind,s.batch,s.col+1u);
+        if k==3u { return act(next,1u); }
+        if k==2u { return observe(next,2u,show(bit_at(s,0u))+show(bit_at(s,1u))); }
+        return observe(next,1u,show(bit_at(s,k)));
+    }
+    let done=State(s.kind,s.batch,5u);
+    if k<8u {
+        if s.kind==k-4u { return act(done,1u); }
+        return blocked(s);
+    }
+    if k<10u {
+        if s.kind/2u==k-8u { return act(done,3u); }
+        return blocked(s);
+    }
+    return act(done,8u);
+}

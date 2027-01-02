@@ -1,0 +1,4 @@
+boxes=553 rows=961 single=15 score=596644
+root x[1]<=5 methods=21,15 score=298385 gain=298259
+left x[0]<=15 methods=21,5 score=292770 gain=5615
+right x[0]<=8 methods=21,15 score=230027 gain=62743

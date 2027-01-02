@@ -1,0 +1,82 @@
+// Matching v93 examples with a mechanically charged one-step feature bank.
+fn ap_illustrate(mask:str,t:u32,score:u32) {
+    let c=ap_edit(mask,t);
+    let x=ap_enrich(c,ap_initial(c));
+    let count=c.count[0u];
+    if count.inspected!=count.misses { panic("feature charge mismatch"); }
+    let line=buffer(336u);
+    line.append_text("94");
+    each i in len(x) { line.append_text(" "); line.append_number(x[i]); }
+    line.append_text(" "); line.append_number(count.inspected);
+    each k in 26u {
+        if k==20u { continue; }
+        let loss=ap_price(mask,t,k,score,false);
+        line.append_text(" "); line.append_number(loss);
+    }
+    print(line.contents());
+}
+fn ap_study() -> int {
+    let memory=ap_card();
+    let c=ap_new(problem());
+    let p=c.p;
+    let all=ap_all(p.actions);
+    let root=ap_initial(c);
+    let score=ap_solve(c,root,0u);
+    if score==66u { return 4; }
+    let trace=ap_trace(c,root,score);
+    let box=ap_restrict(c,root,trace,false,ap_hypothesis());
+    let w=ap_find(c,root,box,memory);
+    if ap_check(box.keep,box.lo,trace,false)!=1 || ap_check(w.mask,w.time,trace,false)!=1 { return 4; }
+    print("box "+show(score)+" "+all+" "+show(p.deadline)+" "+box.keep+" "+show(box.lo)+
+          " "+show(box.calls)+" "+show(box.refused)+" "+show(box.limits));
+    print("pair "+w.mask+" "+show(w.time)+" "+show(w.first)+" "+show(w.other));
+    ap_illustrate(all,p.deadline,score);
+    if w.mask!=all || w.time!=p.deadline { ap_illustrate(w.mask,w.time,score); }
+    if w.mask!=box.keep || w.time!=box.lo { ap_illustrate(box.keep,box.lo,score); }
+    print("end");
+    return 0;
+}
+fn ap_pay_choice(mask:str,t:u32,mem:str,all:[u32]) {
+    let c=ap_edit(mask,t);
+    let root=ap_initial(c);
+    var k=0u;
+    if ap_pair(mem,0u)==93u { k=ap_select(c,root,mem); }
+    else {
+        k=ap_consult(c,root,mem);
+        if k!=ap_choose(all,"93"+slice(mem,2u,30u)) { panic("deferred decision disagrees"); }
+    }
+    if c.count[0u].misses!=c.count[0u].inspected { panic("unexpected feature charge"); }
+    print("choice "+show(k)+" "+show(c.count[0u].inspected));
+}
+fn ap_evaluate(tag:str,mask:str,t:u32,score:u32,cards:[str],n:u32) {
+    let c=ap_edit(mask,t);
+    let x=ap_enrich(c,ap_initial(c));
+    var line=tag+" "+mask+" "+show(t);
+    each i in len(x) { line=line+" "+show(x[i]); }
+    print(line);
+    each j in n { ap_pay_choice(mask,t,cards[j],x); }
+    each k in 26u { let price=ap_price(mask,t,k,score,true); }
+}
+fn ap_audit() -> int {
+    let cards=new str[16u];
+    var n=0u;
+    while true {
+        let m=read_line();
+        if eof() { break; }
+        if len(m)!=30u || n==16u { panic("bad input"); }
+        cards[n]=m; n=n+1u;
+    }
+    if n==0u { panic("missing card"); }
+    let c=ap_new(problem());
+    let p=c.p;
+    let root=ap_initial(c);
+    let score=ap_solve(c,root,0u);
+    if score==66u { return 4; }
+    let trace=ap_trace(c,root,score);
+    let box=ap_restrict(c,root,trace,false,ap_hypothesis());
+    if ap_check(box.keep,box.lo,trace,false)!=1 { return 4; }
+    print("answer "+show(score)+" "+show(box.limits));
+    ap_evaluate("original",ap_all(p.actions),p.deadline,score,cards,n);
+    ap_evaluate("corner",box.keep,box.lo,score,cards,n);
+    return 0;
+}

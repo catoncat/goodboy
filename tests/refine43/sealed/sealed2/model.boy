@@ -1,0 +1,66 @@
+// Recover a library trolley that is still following its closed-loop route.
+// Commands take effect at the current stop. Only then does the trolley move.
+struct State {
+    stops:u32,
+    other:u32,
+    rest:bool,
+    pos:u32,
+    stride:u32,
+    atSecond:bool,
+    cooling:bool
+}
+
+fn problem() -> Problem {
+    if argc()!=4u { panic("expected stops second rest deadline"); }
+    let n=parse(arg(0u));
+    let gate=parse(arg(1u));
+    let rest=parse(arg(2u));
+    let deadline=parse(arg(3u));
+    if n<3 || n>32 || gate<=0 || gate>=n || rest<0 || rest>1 || deadline<0 || deadline>64 {
+        panic("invalid trolley route");
+    }
+    return Problem(2u*u32(n),5u,u32(deadline));
+}
+
+fn initial(i:u32) -> State {
+    let n=u32(parse(arg(0u)));
+    return State(n,u32(parse(arg(1u))),arg(2u)=="1",i%n,1u+i/n,false,false);
+}
+fn goal(s:State) -> bool { return s.stride==0u; }
+fn label(a:u32) -> str {
+    if a==0u { return "coast"; }
+    if a==1u { return "divert"; }
+    if a==2u { return "transfer"; }
+    if a==3u { return "sector"; }
+    return "service";
+}
+
+fn step(s:State,a:u32) -> Move {
+    if a==1u && s.cooling { return blocked(s); }
+    var reply="";
+    var ticks=1u;
+    if a==1u {
+        var gate=0u;
+        if s.atSecond { gate=s.other; }
+        if s.pos==gate {
+            s.pos=0u;
+            s.stride=0u;
+        }
+    }
+    if a==2u { s.atSecond=!s.atSecond; }
+    if a==3u {
+        reply="east";
+        if s.pos*2u>=s.stops { reply="west"; }
+        if s.stride==0u { reply="parked"; }
+    }
+    if a==4u {
+        ticks=2u;
+        reply="local";
+        if s.stride==2u { reply="express"; }
+        if s.stride==0u { reply="parked"; }
+    }
+    s.cooling=s.rest && a==1u;
+    s.pos=(s.pos+ticks*s.stride)%s.stops;
+    if a>=3u { return observe(s,ticks,reply); }
+    return act(s,ticks);
+}

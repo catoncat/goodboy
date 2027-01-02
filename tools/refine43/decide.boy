@@ -1,0 +1,53 @@
+// Interpret a learned traversal directly against a solved, unmodified
+// Goodboy policy. This is the same 512-program grammar as law.boy. A wrong
+// prediction cannot authorize a change. A cold search verifies the joint edit.
+struct ap_Condition { code:u32, mask:str, first:u32, last:u32 }
+fn ap_event(h:ap_Condition,a:u32) -> bool {
+    let test=(h.code/32u)%8u;
+    if test==0u { return h.mask[a]==48u; }
+    if test==1u { return h.mask[a]==49u; }
+    if test==2u { return a==h.first; }
+    if test==3u { return a==h.last; }
+    if test==4u { return a<h.first; }
+    if test==5u { return a>h.first; }
+    return a%2u==test-6u;
+}
+fn ap_visit(c:ap_Context,id:u32,depth:u32,h:ap_Condition) -> bool {
+    let a=c.nodes[id].pick;
+    if a==c.p.actions { return false; }
+    let v=c.nodes[id].points;
+    let base=depth*c.p.worlds;
+    if ap_try(c,v,a,base)!=1u { panic("invalid source tree"); }
+    let silent=c.rows[base].reply=="";
+    var inspect=2u;
+    if silent { inspect=1u; }
+    if (h.code&inspect)!=0u && ap_event(h,a) { return true; }
+    var first=true;
+    each j in len(v) {
+        if ap_first(c,base,j) {
+            var follow=8u;
+            if silent { follow=4u; } else if !first { follow=16u; }
+            if (h.code&follow)!=0u {
+                let child=ap_child(c,base,len(v),c.rows[base+j].reply);
+                if ap_visit(c,child,depth+1u,h) { return true; }
+            }
+            first=false;
+        }
+    }
+    return false;
+}
+fn ap_predict(c:ap_Context,root:u32,mask:str,code:u32) -> bool {
+    var first=len(mask); var last=len(mask);
+    each a in len(mask) {
+        if mask[a]==48u {
+            if first==len(mask) { first=a; }
+            last=a;
+        }
+    }
+    var found=false;
+    if c.nodes[root].asks<65u {
+        found=ap_visit(c,root,0u,ap_Condition(code,mask,first,last));
+    }
+    if found { return code<256u; }
+    return code>=256u;
+}

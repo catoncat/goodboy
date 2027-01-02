@@ -1,0 +1,353 @@
+// A restriction keeps the author's actual model and public arguments intact.
+// Only action availability and the external time allowance can change.
+// Every search runs in fresh storage. The reference has no learned pruning.
+fn ap_real(c:ap_Context,a:u32) -> u32 {
+    let old=c.original[a];
+    if old==0u { return a; }
+    return old-1u;
+}
+fn ap_all(n:u32) -> str {
+    var text="";
+    each i in n { text=text+"1"; }
+    return text;
+}
+fn ap_size(mask:str) -> u32 {
+    var n=0u;
+    each a in len(mask) {
+        if mask[a]==49u { n=n+1u; }
+        else { if mask[a]!=48u { panic("expected binary action mask"); } }
+    }
+    return n;
+}
+fn ap_edit(mask:str,t:u32) -> ap_Context {
+    let p=problem();
+    let n=ap_size(mask);
+    if len(mask)!=p.actions || t>p.deadline { panic("bad restriction"); }
+    let c=ap_new(Problem(p.worlds,n,t));
+    var j=0u;
+    each a in len(mask) {
+        if mask[a]==49u {
+            c.original[j]=a+1u;
+            c.names[j]=label(a);
+            j=j+1u;
+        }
+    }
+    return c;
+}
+// One action word per original world, delimited by |. Symbols 33..96 encode
+// the original IDs. Identical words imply identical replies, since step,
+// initial, goal and ALL action costs are unchanged. No probabilistic digest.
+fn ap_trace(c:ap_Context,root:u32,value:u32) -> str {
+    if value==66u { return "?"; }
+    if value==65u { return "!"; }
+    let b=buffer(256u);
+    b.append_number(value);
+    each w in c.p.worlds {
+        b.append_text("|");
+        var s=initial(w);
+        var id=root;
+        var left=c.p.deadline;
+        while true {
+            if id==0u || c.nodes[id].asks>64u { panic("missing selected branch"); }
+            let a=c.nodes[id].pick;
+            if a==c.p.actions {
+                if !goal(s) { panic("bad terminal"); }
+                break;
+            }
+            let raw=ap_real(c,a);
+            b.append_byte(33u+raw);
+            let m=step(s,raw);
+            if !m.enabled || m.cost==0u || m.cost>left { panic("invalid selected action"); }
+            left=left-m.cost;
+            let v=c.nodes[id].points;
+            if ap_try(c,v,a,0u)!=1u { panic("missing action"); }
+            id=ap_child(c,0u,len(v),m.reply);
+            s=m.state;
+        }
+    }
+    return b.contents();
+}
+fn ap_check(mask:str,t:u32,base:str,emit:bool) -> int {
+    let c=ap_edit(mask,t);
+    let root=ap_initial(c);
+    let score=ap_solve(c,root,0u);
+    let result=ap_trace(c,root,score);
+    var equal=0;
+    if result=="?" || base=="?" { equal=2; }
+    else { if result==base { equal=1; } }
+    if emit {
+        print("@@ "+show(equal));
+        let code=ap_finish(c,root,score,false);
+        print("=== "+show(code));
+    }
+    return equal;
+}
+fn ap_judge() -> int {
+    let c=ap_new(problem());
+    let root=ap_initial(c);
+    let base=ap_trace(c,root,ap_solve(c,root,0u));
+    while true {
+        let mask=read_line();
+        if eof() { break; }
+        let checked=ap_check(mask,c.p.deadline,base,true);
+    }
+    return 0;
+}
+
+// A certificate names the lower corner. Upper corner = original problem.
+// Probe every coordinate on the current restriction. No assumption that a
+// particular deletion or smaller time budget will preserve the answer.
+struct ap_Box { keep:str, lo:u32, calls:u32, refused:u32, limits:u32 }
+fn ap_restrict(c:ap_Context,root:u32,anchor:str,verbose:bool,code:u32) -> ap_Box {
+    let p=c.p;
+    var keep=ap_all(p.actions);
+    var n=p.actions;
+    var tried=0u; var rejected=0u; var limits=0u;
+    each a in p.actions {
+        if n==1u { break; }
+        let less=slice(keep,0u,a)+"0"+slice(keep,a+1u,p.actions);
+        if code<512u {
+            let safe=ap_predict(c,root,less,code);
+            if verbose {
+                if safe { print("predict "+less+" 1"); }
+                else { print("predict "+less+" 0"); }
+            }
+            if safe { keep=less; n=n-1u; }
+            continue;
+        }
+        let ok=ap_check(less,p.deadline,anchor,false);
+        tried=tried+1u;
+        if verbose { print("try "+less+" "+show(p.deadline)+" "+show(ok)); }
+        if ok==1 { keep=less; n=n-1u; }
+        else { if ok==2 { limits=limits+1u; } else { rejected=rejected+1u; } }
+    }
+    if code<512u && n<p.actions {
+        tried=tried+1u;
+        let check=ap_check(keep,p.deadline,anchor,false);
+        if check!=1 {
+            if verbose { print("prediction refuted, retry exact deletions"); }
+            let fallback=ap_restrict(c,root,anchor,verbose,512u);
+            var failure=0u;
+            if check==2 { failure=1u; }
+            return ap_Box(fallback.keep,fallback.lo,fallback.calls+1u,
+                fallback.refused+1u-failure,fallback.limits+failure);
+        }
+    }
+    var lo=0u; var hi=p.deadline;
+    while lo<hi {
+        let mid=(lo+hi)/2u;
+        let ok=ap_check(keep,mid,anchor,false);
+        if verbose { print("try "+keep+" "+show(mid)+" "+show(ok)); }
+        tried=tried+1u;
+        if ok==1 { hi=mid; }
+        else {
+            if ok==2 { limits=limits+1u; } else { rejected=rejected+1u; }
+            lo=mid+1u;
+        }
+    }
+    return ap_Box(keep,hi,tried,rejected,limits);
+}
+// A mask of any permitted size in the closed interval [keep, all].
+fn ap_restore(keep:str,n:u32) -> str {
+    var spare=n-ap_size(keep);
+    var s="";
+    each a in len(keep) {
+        if keep[a]==49u { s=s+"1"; }
+        else {
+            if spare>0u { spare=spare-1u; s=s+"1"; }
+            else { s=s+"0"; }
+        }
+    }
+    return s;
+}
+fn ap_variant(x:[u32],n:u32,t:u32,mem:str) -> u32 {
+    x[1u]=n; x[2u]=t; x[4u]=t/(x[0u]+1u);
+    return ap_choose(x,mem);
+}
+// The nearest verified edit that changes the remembered procedure. Ties
+// prefer fewer action deletions. The answer plays no role in the selector.
+struct ap_Witness { mask:str, time:u32, first:u32, other:u32 }
+fn ap_find(c:ap_Context,root:u32,box:ap_Box,card:str) -> ap_Witness {
+    let p=c.p;
+    let x=ap_info(c,root);
+    let first=ap_choose(x,card);
+    let drop=p.actions-ap_size(box.keep);
+    let shorten=p.deadline-box.lo;
+    each i in drop+shorten {
+        let distance=i+1u;
+        each j in drop+1u {
+            if j>distance || distance-j>shorten { continue; }
+            let t=p.deadline-(distance-j);
+            let alt=ap_variant(x,p.actions-j,t,card);
+            if alt!=first { return ap_Witness(ap_restore(box.keep,p.actions-j),t,first,alt); }
+        }
+    }
+    return ap_Witness(box.keep,box.lo,first,first);
+}
+// Independent cold trials use precisely version 93's accounting. They also
+// refuse to pay an apparently cheap method for an unknown result.
+fn ap_price(mask:str,t:u32,k:u32,score:u32,raw:bool) -> u32 {
+    let c=ap_edit(mask,t);
+    c.count[0u].share=k!=20u;
+    let root=ap_initial(c);
+    let ranks=new u32[1u];
+    let value=ap_trial(c,root,k,ranks);
+    if value!=score && value!=66u { panic("alternative procedures disagree"); }
+    let x=c.count[0u];
+    let cost=x.inspected+x.misses+x.expanded+ranks[0u]+x.hits+x.graphSeeds;
+    if raw {
+        print("trial "+show(k)+" "+show(value)+" "+show(cost)+" "+show(x.inspected)+
+              " "+show(x.expanded)+" "+show(x.misses)+" "+show(x.work));
+    }
+    if value==66u { return 10000001u; }
+    return cost;
+}
+fn ap_record(mask:str,t:u32,score:u32) {
+    let c=ap_edit(mask,t);
+    let x=ap_info(c,ap_initial(c));
+    let line=buffer(288u);
+    line.append_text("93");
+    each i in len(x) { line.append_text(" "); line.append_number(x[i]); }
+    each i in 26u {
+        if i==20u { continue; }
+        let v=ap_price(mask,t,i,score,false);
+        line.append_text(" "); line.append_number(v);
+    }
+    print(line.contents());
+}
+fn ap_card() -> str {
+    let m=read_line();
+    if eof() || len(m)!=30u || slice(m,0u,2u)!="93" { panic("expected a 93 memory"); }
+    return m;
+}
+fn ap_research(mode:u32) -> int {
+    let m=ap_card();
+    let c=ap_new(problem());
+    let p=c.p;
+    let all=ap_all(p.actions);
+    let root=ap_initial(c);
+    let score=ap_solve(c,root,0u);
+    let trace=ap_trace(c,root,score);
+    if score==66u { print("unknown"); return 4; }
+    let box=ap_restrict(c,root,trace,mode==0u,ap_hypothesis());
+    let w=ap_find(c,root,box,m);
+    let a=ap_size(box.keep);
+    // Re-solve the corner and the concrete witness even though monotonicity
+    // certifies all intermediate restrictions given the two endpoints.
+    let verified=ap_check(box.keep,box.lo,trace,false);
+    let matched=ap_check(w.mask,w.time,trace,false);
+    if verified==0 || matched==0 { panic("counterexample inside certificate"); }
+    if verified!=1 || matched!=1 { print("unknown"); return 4; }
+    print("box "+show(score)+" "+all+" "+show(p.deadline)+" "+box.keep+" "+show(box.lo)+
+          " "+show(box.calls)+" "+show(box.refused)+" "+show(box.limits));
+    print("pair "+w.mask+" "+show(w.time)+" "+show(w.first)+" "+show(w.other));
+    if mode==0u {
+        let u=ap_price(all,p.deadline,w.first,score,true);
+        let v=ap_price(all,p.deadline,w.other,score,true);
+        let y=ap_price(w.mask,w.time,w.first,score,true);
+        let z=ap_price(w.mask,w.time,w.other,score,true);
+        print("before "+show(u)+" "+show(v));
+        print("edited "+show(y)+" "+show(z));
+    }
+    if mode==1u {
+        ap_record(all,p.deadline,score);
+        if w.mask!=all || w.time!=p.deadline { ap_record(w.mask,w.time,score); }
+        if w.mask!=box.keep || w.time!=box.lo { ap_record(box.keep,box.lo,score); }
+        print("end");
+    }
+    return 0;
+}
+fn ap_explore() -> int { return ap_research(0u); }
+fn ap_sample() -> int { return ap_research(1u); }
+fn ap_challenge() -> int { return ap_research(2u); }
+
+// Blind evaluation: decide from every frozen card first, before measuring any
+// search. The exam has three views. Original, largest verified restriction,
+// and a diagnostic edit directed at the parent card. The first two views are
+// defined independently of any learned decision, including the parent.
+fn ap_bench(tag:str,mask:str,t:u32,score:u32,cards:[str],n:u32) {
+    let c=ap_edit(mask,t);
+    let x=ap_info(c,ap_initial(c));
+    var line=tag+" "+mask+" "+show(t);
+    each j in n { line=line+" "+show(ap_choose(x,cards[j])); }
+    print(line);
+    each k in 26u { let loss=ap_price(mask,t,k,score,true); }
+}
+fn ap_exam() -> int {
+    let cards=new str[16u];
+    var n=0u;
+    while true {
+        let m=read_line();
+        if eof() { break; }
+        if len(m)!=30u || slice(m,0u,2u)!="93" || n>=16u { panic("bad exam card"); }
+        cards[n]=m; n=n+1u;
+    }
+    if n==0u { panic("missing exam card"); }
+    let c=ap_new(problem());
+    let root=ap_initial(c);
+    let score=ap_solve(c,root,0u);
+    if score==66u { print("unknown"); return 4; }
+    let trace=ap_trace(c,root,score);
+    let p=c.p;
+    let box=ap_restrict(c,root,trace,false,ap_hypothesis());
+    let w=ap_find(c,root,box,cards[0u]);
+    if ap_check(box.keep,box.lo,trace,false)!=1 || ap_check(w.mask,w.time,trace,false)!=1 {
+        panic("unverified exam edit");
+    }
+    print("score "+show(score)+" "+show(box.limits));
+    var switches="switches";
+    each j in n {
+        let change=ap_find(c,root,box,cards[j]);
+        if change.first==change.other { switches=switches+" 0"; }
+        else { switches=switches+" 1"; }
+    }
+    print(switches);
+    ap_bench("original",ap_all(p.actions),p.deadline,score,cards,n);
+    ap_bench("corner",box.keep,box.lo,score,cards,n);
+    ap_bench("directed",w.mask,w.time,score,cards,n);
+    return 0;
+}
+
+// Emit the original executable decision tree in the vocabulary of the
+// induction experiment. Never include the edited tree or its costs.
+fn ap_encode(c:ap_Context,id:u32,depth:u32,out:Buffer) {
+    let a=c.nodes[id].pick;
+    if a==c.p.actions { out.append_text(" 0"); return; }
+    let base=depth*c.p.worlds;
+    let v=c.nodes[id].points;
+    if ap_try(c,v,a,base)!=1u { panic("bad policy edge"); }
+    var groups=0u;
+    each i in len(v) { if ap_first(c,base,i) { groups=groups+1u; } }
+    out.append_text(" "); out.append_number(a+2u);
+    out.append_text(" "); out.append_number(groups);
+    var j=0u;
+    each i in len(v) {
+        if ap_first(c,base,i) {
+            let reply=c.rows[base+i].reply;
+            if reply!="" { j=j+1u; }
+            out.append_text(" "); out.append_number(j);
+            ap_encode(c,ap_child(c,base,len(v),reply),depth+1u,out);
+        }
+    }
+}
+fn ap_teach() -> int {
+    let c=ap_new(problem());
+    let root=ap_initial(c);
+    let score=ap_solve(c,root,0u);
+    if score==66u { return 4; }
+    let trace=ap_trace(c,root,score);
+    let b=buffer(256u);
+    if score==65u { b.append_text(" 1"); }
+    else { ap_encode(c,root,0u,b); }
+    let tree=b.contents();
+    while true {
+        let mask=read_line();
+        if eof() { break; }
+        let ok=ap_check(mask,c.p.deadline,trace,false);
+        if ok==2 { return 4; }
+        var body=show(len(mask));
+        each a in len(mask) { body=body+" "+chr(mask[a]); }
+        print(body+tree+" "+show(ok));
+    }
+    return 0;
+}

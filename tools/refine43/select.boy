@@ -1,0 +1,37 @@
+// On an unseen problem, proof search has not yet started. Consult the paid
+// features at most once and only if a live decision actually reads one.
+fn ap_consult(c:ap_Context,root:u32,text:str) -> u32 {
+    if len(text)!=30u || slice(text,0u,2u)!="94" { panic("expected 94 memory"); }
+    let base=ap_info(c,root);
+    var x=new u32[21u];
+    each j in 5u { x[j]=base[j]; }
+    var node=0u;
+    each d in 2u {
+        let f=ap_pair(text,1u+node*2u);
+        if f==99u { break; }
+        if f>=5u {
+            x=ap_enrich(c,root);
+            break;
+        }
+        let cut=ap_pair(text,2u+node*2u);
+        node=2u*node+1u;
+        if x[f]>cut { node=node+1u; }
+    }
+    return ap_choose(x,"93"+slice(text,2u,30u));
+}
+fn ap_fresh(live:bool,text:str) -> int {
+    let c=ap_new(problem());
+    c.count[0u].share=true;
+    let root=ap_initial(c);
+    let selected=ap_consult(c,root,text);
+    let result=ap_trial(c,root,selected,new u32[1u]);
+    return ap_finish(c,root,result,live);
+}
+fn ap_reflected(live:bool,text:str) -> int {
+    each i in 2u {
+        if i==1u { return ap_start(live); }
+        let status=ap_fresh(live,text);
+        if status!=4 { return status; }
+    }
+    return 4;
+}

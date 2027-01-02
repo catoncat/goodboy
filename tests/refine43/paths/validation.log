@@ -1,0 +1,4 @@
+sealed1 originals 22 infeasible 4 distinct_feasible_corners 13 cold 35 candidate_solves 875 candidate_world_paths 16200 candidate_action_ids 111500 bills_including_cold 910
+sealed2 originals 20 infeasible 8 distinct_feasible_corners 10 cold 30 candidate_solves 750 candidate_world_paths 5400 candidate_action_ids 31975 bills_including_cold 780
+sealed3 originals 22 infeasible 6 distinct_feasible_corners 16 cold 38 candidate_solves 950 candidate_world_paths 7200 candidate_action_ids 31250 bills_including_cold 988
+all originals 64 infeasible 18 distinct_feasible_corners 39 cold 103 candidate_solves 2575 candidate_world_paths 28800 candidate_action_ids 174725 bills_including_cold 2678
