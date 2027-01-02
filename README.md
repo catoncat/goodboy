@@ -4,7 +4,7 @@
 
 Goodboy is an experimental, statically typed language that compiles to native executables through C11. It explores how much of an algorithm a compiler can derive from a description of the result.
 
-[Get started](GUIDE.md) · [Language reference](LANGUAGE.md) · [Examples](examples/) · [Research](DISCOVERY.md) · [Contributing](CONTRIBUTING.md)
+[Get started](GUIDE.md) · [Language reference](LANGUAGE.md) · [Commands](COMMANDS.md) · [Examples](examples/) · [Research](DISCOVERY.md) · [Contributing](CONTRIBUTING.md)
 
 ## A function with a search space
 

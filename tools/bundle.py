@@ -23,6 +23,8 @@ def source_files():
     yield 'logo.svg', ROOT/'design/goodboy.svg'
     yield 'LANGUAGE.md', ROOT/'LANGUAGE.md'
     yield 'GUIDE.md', ROOT/'GUIDE.md'
+    yield 'COMMANDS.md', ROOT/'COMMANDS.md'
+    yield 'examples/INSTRUMENTS.md', ROOT/'examples/INSTRUMENTS.md'
     for name in ('ACTION.md', 'EDITS.md', 'PRACTICE.md', 'QUAY.md'):
         yield f'design/{name}', ROOT/'design'/name
     # Small, passive practice fixtures for the offline demonstration and judges.

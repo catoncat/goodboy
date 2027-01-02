@@ -1,10 +1,18 @@
 # Goodboy research and reproduction guide
 
-Start with the [project overview](README.md) for the current language and examples. This guide covers earlier development snapshots. Version numbers, match results and measurements refer to the conditions of each experiment. The [archive guide](evidence/README.md) explains how to check the records and reproduce an earlier snapshot. Historical local build archives, release logs and official CI downloads are outside the Git archive.
+The [language reference](LANGUAGE.md) describes the current language. This guide connects research questions to implementations, controls and measurements. The [archive guide](evidence/README.md) explains how to check the original inputs. For the ideas behind these experiments, see [What can a compiler discover?](DISCOVERY.md).
 
-Goodboy began as Racce. The [original logo sketch](design/racce.svg) and [raster preview](design/racce.png) document that earlier name.
+| Start here | What you can reproduce |
+| --- | --- |
+| [Compiler examples](#programs-to-try) | Derive state, plan under uncertainty and revise a candidate after a counterexample. |
+| [Synthesis prototypes](#offline-algorithm-synthesis) | Compare histories and generate programs from event rules. |
+| [Learning and transfer](#learning-and-transfer) | Compare a learner with and without prior experience. |
+| [Instrument identification](#the-24th-measurement) | Distinguish a correct guess from a conclusion forced by observations. |
+| [Compiler performance](#optimization-studies) | Compare alternative implementations on the same inputs. |
+| [Build and test](#offline-smoke-tests) | Exercise the compiler and runtime in a development checkout. |
+| [Historical benchmarks](#reproducing-early-competition-runs) | Reproduce the benchmark setup with a separate upstream checkout. |
 
-In the development checkout, `make research` builds the 0.4.3-dev source distribution and a local research archive. The experimental toolchain can derive incremental programs from pure batch definitions, infer hidden state through interaction and extract new functions from verified small programs. See the [experiments and counterexamples](evidence/native43/README.md), the [language guide](LANGUAGE.md) and the [parcel example](examples/parcels.boy).
+Run commands from the repository root. The development checkout includes tools and data omitted from the portable source kit. To build both the kit and a research archive under `dist/`, run `make research`. Historical binaries, release logs and CI downloads may require separate copies. All timings and version numbers belong to the individual studies.
 
 ## Programs to try
 
@@ -61,6 +69,61 @@ The [town experiment](evidence/town43/README.md) starts with three households ow
 
 All four patches passed on the first attempt. None took effect within a second of receiving the request. The earliest visible change took 12.42 seconds. Once the patch was available, median times for compiling, restarting, replaying the history and producing a new bill ranged from 308 to 355 ms.
 
+## Offline algorithm synthesis
+
+The [future-observation experiment](evidence/v42/future.md) derives the state to keep from allowed operations and observable results. It can find a shortest continuation that distinguishes two histories. The [offline synthesizer](evidence/v42/offline.md) takes an ordinary two-argument Goodboy cost function. The [intent language prototype](evidence/v42/intent.md) also expresses event types, ordering and output timing so the compiler can exclude illegal algorithms. These research tools emit standalone `.boy` source files without calling a model. Use a fresh output directory for each build.
+
+```sh
+make -s kit
+tools/goodboy-intent build tests/invoice.intent build/invoice-example
+printf '%s\n' '[{"revision":0,"country":0,"tier":1},{"revision":1,"country":0,"tier":2}]' | tools/goodboy-intent run build/invoice-example
+```
+
+The two records should produce a charge of 88. The output directory contains the selected source in `program.boy` and the checks and candidate timings in `proof.json`. The [experiment report](evidence/v42/intent.md) describes the input and semantic limits. This prototype runs separately from the compiler.
+
+## Deriving the state to retain
+
+The [offline discovery tool](evidence/memory/README.md) derives state variables and update formulas from distinctions that future observations can reveal. Given this ordered-pair specification, it derives one auxiliary accumulator. The run should return 16.
+
+```sh
+make -s kit
+tools/goodboy-solve tests/parcels.future build/parcel-example
+printf '%s\n' '[{"weight":1},{"weight":3},{"weight":2}]' | tools/goodboy-future run build/parcel-example
+```
+
+The tool can also run [trusted Python specifications](evidence/memory/cli.md). These execute on your machine. To check the certificates and source for six generated programs without repeating the search, run `sh tools/remember/archive.sh` from a full clone. The [replay procedure](evidence/memory/README.md#reproduction) explains how the protocol hashes enter the random seeds. This experiment requires the research distribution.
+
+## Learning and transfer
+
+The [study and reproduction instructions](evidence/learn43/README.md) compare performance on each task before and after training, with active practice, random practice and removal of learned experience. The experimental `study`, `reflect` and `infer` commands run locally. They handle bounded integer problems and can still give incorrect answers. The default compiler leaves these policies disabled.
+
+## The 24th measurement
+
+The [unfamiliar-worlds study](evidence/outer43/README.md) explores how to construct a scale and inverse operations when button meanings are unknown. The [generational study](evidence/culture43/README.md) compares passing on programs, observing fragments of actual behavior and starting from scratch. The [uniqueness study](evidence/cert43/README.md) asks which correct answers follow uniquely from the available evidence.
+
+The [instrument example](examples/instrument.boy) chooses a setting of eight switches for each of at most 24 measurements. If readings are deterministic, noise-free and depend on at most four switches, the program can determine whether the observed readings uniquely identify the entire function. This command replays an independent author’s instrument 7. A device that replies one line at a time can supply the input instead.
+
+```sh
+make -s -j1 kit
+build/goodboy release build/instrument examples/instrument.boy
+printf '%s\n' '?' 2 2 1 2 1 1 2 1 3 0 3 3 0 0 3 0 0 2 3 1 1 0 2 3 | build/instrument
+```
+
+The last query is 164 and the final line is `= 165 2233001100112233`. See the [instrument protocols](examples/INSTRUMENTS.md) for the two output formats and their guarantees.
+
+## Inferring how many switches matter
+
+The [open-ended identification example](examples/INSTRUMENTS.md#without-a-dependency-bound) allows any number of relevant switches from zero to eight. It proposes rules, actively seeks settings where the rules disagree and identifies an untested condition at each step. Predictions for the full table at measurements 24, 48 and 96 remain provisional. The `verify` option takes 160 additional readings to check the entire table.
+
+```sh
+make -s -j1 kit
+build/goodboy release build/inquire examples/inquire.boy
+build/inquire < evidence/open43/analysis/replies.txt
+build/inquire verify < evidence/open43/analysis/miss-replies.txt
+```
+
+The first instrument refuted the earlier prediction at measurement 49. On the second, the same incorrect prediction survived for 60 steps. The sole exception appeared at measurement 234. See the [blind tests, individual rule checks and replay](evidence/open43/README.md).
+
 ## Offline smoke tests
 
 Use a local C11 compiler, Make, a POSIX shell and Python 3.11 or later. The macOS runs used the system Clang. The following commands run offline from a full development checkout.
@@ -83,33 +146,9 @@ printf 'sort 2774813107 100\nlife 2774813107 16 4\n' | build/arena
 
 [median.boy](examples/median.boy) returns `00000015`, the hexadecimal representation of 21. The standalone [records.boy](examples/records.boy) example returns `00000004`. The final two queries return `47f83380` and `79c50e86`. The competition entry has 24 entry points and eight modified implementations. The tests include three expected values per task, deliberately ill-typed programs and bounds violations.
 
-## Offline algorithm synthesis
-
-The [future-observation experiment](evidence/v42/future.md) derives the state to keep from allowed operations and observable results. It can find a shortest continuation that distinguishes two histories. The [offline synthesizer](evidence/v42/offline.md) takes an ordinary two-argument Goodboy cost function. The [intent language prototype](evidence/v42/intent.md) also expresses event types, ordering and output timing so the compiler can exclude illegal algorithms. These research tools emit standalone `.boy` source files without calling a model. Use a fresh output directory for each build.
-
-```sh
-make -s kit
-tools/goodboy-intent build tests/invoice.intent build/invoice-example
-printf '%s\n' '[{"revision":0,"country":0,"tier":1},{"revision":1,"country":0,"tier":2}]' | tools/goodboy-intent run build/invoice-example
-```
-
-The two records should produce a charge of 88. The output directory contains the selected source in `program.boy` and the checks and candidate timings in `proof.json`. The [experiment report](evidence/v42/intent.md) describes the input and semantic limits. The prototype stayed outside the released toolchain and competition pull request.
-
-## Deriving the state to retain
-
-The [offline discovery tool](evidence/memory/README.md) derives state variables and update formulas from distinctions that future observations can reveal. Given this ordered-pair specification, it derives one auxiliary accumulator. The run should return 16.
-
-```sh
-make -s kit
-tools/goodboy-solve tests/parcels.future build/parcel-example
-printf '%s\n' '[{"weight":1},{"weight":3},{"weight":2}]' | tools/goodboy-future run build/parcel-example
-```
-
-The tool can also run [trusted Python specifications](evidence/memory/cli.md). These execute on your machine. To check the certificates and source for six generated programs without repeating the search, run `sh tools/remember/archive.sh` from a full clone. The [replay procedure](evidence/memory/README.md#reproduction) explains how the protocol hashes enter the random seeds. The experiment belongs to the research distribution. The public 0.4.2 release and the competition entry remained unchanged.
-
 ## Optimization studies
 
-The [0.4.2 report](evidence/v42/README.md) collects measurements and reproduction steps. Earlier comparisons cover [0.4.1](evidence/v41/README.md), the frozen [0.4.0-dev research distribution](evidence/v4/README.md), [0.3 matches](evidence/v3/README.md) and the [0.1 baseline](evidence/RESULTS.md). The 0.2 delivery report was a local record. The competition program runs the selected code directly. Its executable excludes the research search procedure, training data, official answers and timing harness.
+The [0.4.2 report](evidence/v42/README.md) collects measurements and reproduction steps. Earlier comparisons cover [0.4.1](evidence/v41/README.md), the frozen [0.4.0-dev research distribution](evidence/v4/README.md), [0.3 matches](evidence/v3/README.md) and the [0.1 baseline](evidence/RESULTS.md). The competition program runs the selected code directly. Its executable excludes the research search procedure, training data, official answers and timing harness.
 
 | Study | Reproduction command | What to check |
 |---|---|---|
@@ -156,6 +195,8 @@ Running `docker build --platform linux/arm64 --target native-dev fighters/goodbo
 
 ## Reproducing early competition runs
 
+Some early records use the name Racce. The [original sketch](design/racce.svg) and [preview](design/racce.png) date from that period.
+
 Use a trusted local checkout of [CompilerBench at af68be6](https://github.com/CompilerBench/leaderboards/tree/af68be65dc8c6c26fb24a72fa58728bf2f89d241). Set `UPSTREAM` to that directory and `NUMBERS` to the local copy of the [official numbers.json](https://compilerbench.github.io/leaderboards/data/numbers.json).
 
 ```sh
@@ -185,34 +226,3 @@ PYTHON_CPU_COUNT=2 python3 arena.py fight tas goodboy --rounds 3 --all-must-show
 ```
 
 Under the [competition procedure at the time](https://github.com/CompilerBench/leaderboards/blob/main/CONTRIBUTING.md#9-open-the-pull-request), the pull request ran one correctness round. Official scoring used 15 rounds after merge. Local simulations guided optimization decisions.
-
-## After 100 exercises, how does the learner handle a new problem?
-
-The [study and reproduction instructions](evidence/learn43/README.md) compare performance on each task before and after training, with active practice, random practice and removal of learned experience. The experimental `study`, `reflect` and `infer` commands run locally. They handle bounded integer problems and can still give incorrect answers. The default compiler leaves these policies disabled.
-
-## The 24th measurement
-
-The [unfamiliar-worlds study](evidence/outer43/README.md) explores how to construct a scale and inverse operations when button meanings are unknown. The [generational study](evidence/culture43/README.md) compares passing on programs, observing fragments of actual behavior and starting from scratch. The [uniqueness study](evidence/cert43/README.md) asks which correct answers follow uniquely from the available evidence.
-
-The [instrument example](examples/instrument.boy) chooses a setting of eight switches for each of at most 24 measurements. If readings are deterministic, noise-free and depend on at most four switches, the program can determine whether the observed readings uniquely identify the entire function. This command replays an independent author’s instrument 7. A device that replies one line at a time can supply the input instead.
-
-```sh
-make -s -j1 kit
-build/goodboy release build/instrument examples/instrument.boy
-printf '%s\n' '?' 2 2 1 2 1 1 2 1 3 0 3 3 0 0 3 0 0 2 3 1 1 0 2 3 | build/instrument
-```
-
-The last query is 164 and the final line is `= 165 2233001100112233`. See the [language guide](LANGUAGE.md) for the input and output protocol.
-
-## Inferring how many switches matter
-
-The [open-ended identification example](examples/inquire.boy) allows any number of relevant switches from zero to eight. It proposes rules, actively seeks settings where the rules disagree and identifies an untested condition at each step. Predictions for the full table at measurements 24, 48 and 96 remain provisional. The `verify` option takes 160 additional readings to check the entire table.
-
-```sh
-make -s -j1 kit
-build/goodboy release build/inquire examples/inquire.boy
-build/inquire < evidence/open43/analysis/replies.txt
-build/inquire verify < evidence/open43/analysis/miss-replies.txt
-```
-
-The first instrument refuted the earlier prediction at measurement 49. On the second, the same incorrect prediction survived for 60 steps. The sole exception appeared at measurement 234. See the [blind tests, individual rule checks and replay](evidence/open43/README.md).

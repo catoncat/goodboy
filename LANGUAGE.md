@@ -2,9 +2,9 @@
 
 Goodboy compiles command-line programs and long-running executables that handle a stream of requests. Its compiler parses typed source files, resolves names, checks types and evaluation order, and translates checked operations to C11. Ordinary programs and jobs share the same syntax.
 
-[Programs](#write-a-program) · [Types](#types-and-control-flow) · [Input and output](#input-output-and-data-processing) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Jobs](#job-programs) · [Commands](#tools-and-protocols)
+[Programs](#write-a-program) · [Types](#types-and-control-flow) · [Operators](#operators-and-evaluation-order) · [Input and output](#input-output-and-data-processing) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Jobs](#job-programs) · [Command reference](COMMANDS.md)
 
-For a step-by-step introduction, see the [programming guide](GUIDE.md).
+For a step-by-step introduction, see the [programming guide](GUIDE.md). The [command reference](COMMANDS.md) covers building, running, generating and inspecting programs.
 
 ## Write a program
 
@@ -66,14 +66,49 @@ fn main() {
 }
 ```
 
+### Values and conversions
+
 - `int` is a signed 64-bit integer. `u32` is an unsigned 32-bit integer. Decimal integer literals default to `int` and take the suffix `u` for `u32`. Write conversions explicitly as `int(x)` or `u32(x)`. Conversion to unsigned preserves the low 32 bits. Addition, subtraction and multiplication wrap at the type width. Integer division truncates toward zero, and division of the minimum signed value by −1 wraps. Division by zero terminates the program. Both operands of a shift must be `u32`, and the shift count must be below 32.
 - `f64` is double precision. Decimal literals such as `0.125` and `42.0` require digits on both sides of the point. Exponent suffixes are currently unsupported. Operations include addition, subtraction, multiplication, division, negation, comparisons, `abs`, `sqrt` and `acos`. Use `f64(n)` to convert an integer. Floating-point to integer conversion checks the range before truncation. The input must be finite and in [0, 2³²) for `u32` or [−2⁶³, 2⁶³) for `int`.
-- `bool` takes the values `true` and `false`. Conditions require a Boolean. The logical operators `&&` and `||` short-circuit. Arithmetic, comparison, bitwise and logical operators follow C precedence. Arguments and operands evaluate from left to right. Assignment determines the destination before evaluating the right-hand side.
+- `bool` takes the values `true` and `false`. Conditions require a Boolean. Logical operators take Boolean operands and return a Boolean result.
 - `str` is an immutable byte string supporting `+`, `==` and `!=`. Indexing yields a `u32` byte value. Double-quoted literals allow UTF-8 and escapes for backslash, quote, newline, carriage return, tab and the zero byte. Lengths and slices count bytes.
 - `struct` defines a record. Pass values in field declaration order to construct one. Assignment copies records by value. Direct recursion that would require an infinitely large record is rejected. Indirect recursion through arrays is allowed.
 - `new T[n]` allocates a fixed-length, zero-initialized array of type `[T]`. Lengths and indices are `u32`. Copies share the elements. All accesses are bounds checked, including through parameters, records and aliases. An out-of-bounds access terminates the program. Use `new [int][n]` for an array of arrays.
+
+### Bindings and control flow
+
 - `let x = ...;` fixes a binding. `var x: int = ...;` permits reassignment. Both require initialization. Type annotations are optional. A fixed array binding still permits element writes. Function parameters are local copies that can be reassigned. Blocks introduce scopes, and inner names can shadow outer names. Identifiers contain ASCII letters, digits and underscores, cannot start with a digit and are limited to 95 bytes.
 - `if`, `else if`, `else` and `while` use braces. `each i in n` evaluates its upper bound once. The read-only `u32` index `i` starts at zero and stays below the bound. The language supports `break`, `continue`, recursion and `return`. For a function with a return value, the compiler must establish that all paths return. A loop may need an explicit return after it. Line comments use `//` and block comments use `/* … */`.
+
+### Operators and evaluation order
+
+Operands of a binary operator must have the same type. Converting one operand changes the type of the operation. The first subtraction below wraps in `u32` before conversion. The second uses signed operands. The program prints `4294967295` and `-1`.
+
+```text
+fn main() {
+    print(show(int(1u - 2u)));
+    print(show(int(1u) - int(2u)));
+}
+```
+
+The table runs from highest to lowest precedence. Binary operators at the same level group from left to right. Parentheses override grouping.
+
+| Operators | Meaning | Operands |
+| --- | --- | --- |
+| `a[i]` `a.field` `f(x)` | Index, field selection, call | Array or string, record, function |
+| `!` `~` `-` | Logical negation, bitwise complement, arithmetic negation | Boolean, integer, number respectively |
+| `*` `/` `%` | Product, quotient, remainder | Numbers, with remainder restricted to integers |
+| `+` `-` | Sum and difference | Numbers. Two strings also support concatenation with `+`. |
+| `<<` `>>` | Left and right shifts | `u32` |
+| `<` `<=` `>` `>=` | Ordering | Numbers |
+| `==` `!=` | Equality and inequality | Numbers, Booleans and strings |
+| `&` | Bitwise AND | Integers |
+| `^` | Bitwise exclusive OR | Integers |
+| `\|` | Bitwise OR | Integers |
+| `&&` | Logical AND | Booleans |
+| `\|\|` | Logical OR | Booleans |
+
+Arguments and operands evaluate from left to right. The right operand of `&&` runs only if the left is true. The right operand of `||` runs only if the left is false. For example, `i < len(rows) && rows[i].quantity > 0` skips the access when the index is out of bounds. Assignment determines the destination before evaluating the right-hand side.
 
 ### Method calls and buffers
 
@@ -109,6 +144,8 @@ The [statistics example](examples/summary.boy) combines these features. Run `bui
 | `file_read_line(f)`, `file_eof(f)`, `file_close(f)` | Read a line, check for end of file or close the file. All aliases share the open state. |
 
 The checked standard library also provides [matrices and grids](compiler/bind_numbers.h), [sets and queues](compiler/bind_data.h), [JSON and text](compiler/bind_text.h), and [codecs, big integers, dates and files](compiler/bind_library.h). Each `GB_BIND` entry lists the source name, native symbol, return type, memory behavior, argument count and argument types in that order. `GB_ARRAY(TY_U32)` denotes `[u32]`. Assigning a handle shares the underlying object. Using an uninitialized or closed handle raises a runtime error.
+
+For the implementation, start with [goodboy.h](stdlib/goodboy.h), the [runtime interfaces](stdlib/api.h) and the [sorting interface](runtime/order.h).
 
 ## Scanning numbers and symbols
 
@@ -336,12 +373,6 @@ printf '132?-?1\n' | build/replay
 
 In these examples `?` queries the current value and `-` undoes the last append. Each line also produces a final reading. All three programs print `16`, `4` and `12` in order.
 
-In an unpacked source kit, `sh tests/native43/language.sh` runs the [language regression tests](tests/native43/language.sh) using the built toolchain. If the original source archive is next to the unpacked directory, run the [independent test](tests/native43/offline.sh) below. It extracts a fresh copy, builds with the system C11 compiler, Make and shell tools under a `PATH` containing neither `python` nor `python3`, compiles and runs the `.boy` examples and language tests, and removes the temporary directory.
-
-```sh
-sh tests/native43/offline.sh ../goodboy-0.4.3-dev.tar.gz
-```
-
 ## Decisions under uncertainty
 
 A `decide` declaration defines a function that chooses the next step from the evidence available now. Declare facts, the cost of asking about them and the conditions that allow each action. The compiler enumerates possible worlds and builds a question policy for each budget. A call looks up the result in a table.
@@ -442,97 +473,4 @@ build/sensor --test examples/median.test
 
 The query prints `00000015`, or 21 in decimal. A successful test command exits silently.
 
-## Tools and protocols
-
-| Command | Behavior |
-|---|---|
-| `goodboy check FILE.boy …` | Check names, types and scopes across all source files without invoking the C backend. |
-| `goodboy run FILE.boy … [-- ARGS …]` | Make a development build in a temporary directory, run it with standard input and clean up on exit. |
-| `goodboy emit FILE.boy …` | Print generated C for inspection of bounds checks and type diagnostics. |
-| `goodboy build OUTPUT FILE.boy …` | Create a development build and replace OUTPUT atomically on success. |
-| `goodboy release OUTPUT FILE.boy …` | Create an optimized build with separate rounding of floating-point multiplication and addition. |
-| `OUTPUT --test FILE …` | Run each line against its expected result and exit with a nonzero status on the first error. |
-
-The native Linux ARM64 development toolchain reads and checks every source file on each build. It stores integer constants separately. The toolchain can cache the linked layout in `OUTPUT.gbo`, omitting the contents of the integer pool. When generated code, pool length, installation path and toolchain identity all match, the compiler inserts the current constants into the layout and writes a complete executable. Programs with no integer constants can also reuse the layout. Keep the installed toolchain directory unchanged and build in a trusted directory. Reserve `OUTPUT.gbo` for the compiler and use distinct output paths for parallel builds. If the toolchain was replaced in place or the cache may be corrupt, delete this file to force a fresh link. Release builds generate optimized code separately using the constants from the source.
-
 Job input consists of the entry name and decimal arguments separated by spaces, ending with a newline. Each answer is eight lowercase hexadecimal digits, flushed immediately. A test line adds an expected result after the arguments. Use decimal without a leading zero or hexadecimal with a `0x` prefix. A leading zero denotes octal. Test files must be nonempty. Keep each line within 511 bytes including the newline.
-
-The standard library builds with the toolchain. Its entry point is [goodboy.h](stdlib/goodboy.h). It includes byte buffers, stable index sorting, counting tables, priority queues for small windows, matrix multiplication, binary grids, decimal big integers, byte-oriented regular expressions, streaming JSON, SHA-256, dates and text processing. See the [standard library headers](stdlib/api.h) and [sorting interface](runtime/order.h) for APIs and limits. Individual projects define their own pseudorandom sequences, word generation and checksum formulas.
-
-## Deriving bounded functions from program behavior
-
-The experimental `derive` command takes a deterministic program that reports an integer for each pair of integer inputs. The program receives an entry number as a command-line argument. It reads `x` and `y` on successive lines of standard input and writes one decimal integer per pair. Use only trusted sources because this command compiles and runs the input program. The following example derives a standalone program from the fourth observation of a scheduling application.
-
-```sh
-make -s kit
-D=$(mktemp -d)
-build/goodboy derive "$D/legs.boy" 28 4 tests/native43/apps/first.boy
-printf '%s\n' -5 3 6 -2 | build/goodboy run "$D/legs.boy"
-```
-
-The outputs are 8 and 10. The second argument is a radius R from 3 through 32. The evaluator caches every output on the integer square from −R to R along each axis. The first path gives the expression search only 12 rows at a time and replaces a sample when it finds a counterexample. It permits up to six guesses. If none succeeds, the built-in solver uses the **entire grid** to fit an integer function of the form `floor((a*x+b*y+c)/d)`. For every reading z, it requires `d*z ≤ a*x+b*y+c ≤ d*z+d−1`. This path tries positive denominators from 1 through 32 and requires all readings to have absolute value at most 2⁴⁰.
-
-Both paths require agreement across the entire square. The compiler also compiles the generated program and compares the two executables' output line by line on the square. It writes to a new destination only after both checks pass. The generated `predict` function reports an error outside the square. Each integer pair must have an independent, stable answer. A single run cannot validate external state, randomness, event ordering or side effects.
-
-The default search starts with a short ranking heuristic. If it finds no candidate, the toolchain also pairs subexpressions with `goodboy-search`. That search requires absolute coordinates at most 28 and absolute sample values at most 1,500,000,000. Set `GOODBOY_SEARCH` to the executable path of a trusted custom solver to replace the built-in search and disable the full-grid solver. It reads 12 rows of x, y and the observed value, and prints a single line with a prefix expression and attempt count. A question mark indicates no answer. Verification remains the same.
-
-## Experimental commands and verification limits
-
-`goodboy induce grow DB OUTPUT.boy` reads 12 rows of triples and reports a candidate, attempt count, distinct column count, CPU microseconds and number of active concepts. DB is an existing, possibly empty, local file. A program is generated only if a candidate is found. Expressions use prefix notation with leaves `x y 0 1`. The binary operators `+ - * m n` denote addition, subtraction, multiplication, maximum and minimum, respectively. Unary `a` denotes absolute value. The length limit is 95. Induction and verification require every intermediate value to fit a signed 64-bit integer. The generated Goodboy program follows ordinary wrapping semantics. Sample agreement alone cannot establish correctness on other inputs.
-
-`goodboy absorb grow DB TERM` reads 128 rows of triples with known answers. It rechecks the candidate before writing the updated library to standard output. Write to a different file and replace the original library only after success. Use independent verification cases. Parameterized substructures observed twice can enter later searches. Export ordinary function declarations with `goodboy vocabulary grow DB > learned.boy`. The caller explicitly saves the library. Normal builds write no experience to global directories.
-
-`goodboy discover OUTPUT.boy PLAN` uses an interactive protocol to investigate the hidden state of unknown snapshots. It sends `S` to request a starting point or `A TOKEN INTEGER` to branch from a snapshot. The peer replies with a 32-character handle and the numerator and positive denominator of a fraction in lowest terms. Fields are space-separated. On success the command saves a standalone predictor and a probe plan. Use `goodboy calibrate PLAN N` to initialize N new snapshots over the same protocol. Initialization rows begin with `I`, followed by a handle and two or three rational values. Pass their integer components in order as command-line arguments to the predictor, then supply one new action per line. It prints the updated fractions on each line. The first gives the predicted reading. The command can fail when no model matches, a denominator is zero or a value exceeds an implementation limit.
-
-`goodboy dream` reads verified prefix expressions and their respective sets of 12 example rows. It generates an optional candidate ranking program. Save the output to a file and set `GOODBOY_POLICY` to select it during induction. It is disabled by default because accuracy fell on the first set of previously unseen tasks. All these commands run locally without an external model, Python or a network connection.
-
-### Reusing experience in search
-
-These 0.4.3-dev experiments apply the prefix expressions above to integer problems with two inputs and a finite domain. Learning and search run locally without Python or a model service. Each input line contains three space-separated decimal integers `x y z`. Input coordinates must lie between −28 and 28 and readings between −1,000,000,000 and 1,000,000,000. Use trusted local data files. Stored state depends on the current searcher. Rebuild it from the lessons after upgrading the experimental version.
-
-```sh
-build/goodboy study rank - prior.db < lessons.txt
-build/goodboy study merge - saved.db < lessons.txt 2> comparisons.csv
-build/goodboy questions saved.db
-build/goodboy reflect prior.db shorter.db active > proofs.csv
-build/goodboy infer shorter.db answer.boy < sample.txt
-```
-
-- `study rank DB NEW [ROWS]` continues learning from `DB` or starts from scratch with `-`. Each practice task takes 128 rows by default. The allowed range is 128 to 3261 rows. The first 12 support guesses and all remaining rows are for verification only. After successful verification, the tool records counts in 42 categories of short subexpressions from the successful program, capped at 6 per category. To verify the entire square, supply all 3249 coordinates and answers after the first 12 rows and set `ROWS` to 3261. Row count alone does not guarantee coverage.
-- `study merge DB NEW [ROWS]` looks for repeated search actions in practice tasks and checks at most 12 pairs per task. It may omit an action only if the paired actions agree everywhere on the square. A different search prefix restores ordinary search. `questions DB` picks up to two distinguishing coordinates from saved counterexamples for testing. Changing the observations can also make the next task harder.
-- `reflect DB NEW active|random` starts from a count snapshot or from scratch and needs no external tasks. It proposes questions about potentially redundant actions in its own search and checks at most 640 pairs in full. `active` uses existing counterexamples to filter subsequent questions. `random` shuffles the initial hypotheses. Verification records go to standard output and statistics to standard error.
-- `infer DB [OUTPUT.boy]` reads only 12 rows per task. Naming an output file limits it to one task. It writes the file only if a candidate matches the samples. Omit the filename for batch search. Set `GOODBOY_BUDGET` to limit attempts per task to a value from 4 through 16000. The four output columns are the candidate or `?`, attempt count, search CPU microseconds and agreement with the supplied data. During inference the last column concerns only the 12 rows. The generated program reads a pair of integers on two lines and prints a prediction. Verify the intended input domain independently before using it in an application.
-- Learning and inference require new destination paths. Ordinary `build` and `release` commands neither read this experience nor learn automatically.
-
-## Interactive example with a bounded number of relevant switches
-
-`examples/instrument.boy` is an ordinary Goodboy program. It assumes eight binary switches, deterministic readings from 0 through 3 and at most four switches affecting a reading. At runtime it receives only measurements and needs neither Python nor a model. Send `?` on its own line. For each decimal setting from 0 through 255, reply with the corresponding reading on one line. The lowest bit represents the first switch. A line beginning with an equals sign ends the round after at most 24 measurements. Send `?` again for another round or close standard input.
-
-- `= 165 2233001100112233` means exactly one function is consistent with all measurements under the assumptions. Compute the bitwise AND of the input and 165. Locate the result among the 16 submasks of 165 in ascending integer order and read the digit at that position. For example, input 164 gives 3. The mask contains enough switches to express the result and may include irrelevant ones.
-- `= ?` means the measurement budget ran out with several different functions still consistent with the readings.
-- `= !` means no function satisfies the assumptions. Agreement on a finite sample cannot establish that the device itself meets the assumptions. A hidden influence from a fifth switch can invalidate a conditional conclusion.
-
-```sh
-make -s -j1 kit
-build/goodboy release build/instrument examples/instrument.boy
-printf '%s\n' '?' 2 2 1 2 1 1 2 1 3 0 3 3 0 0 3 0 0 2 3 1 1 0 2 3 | build/instrument
-```
-
-## Interactive example with unrestricted switch dependencies
-
-[examples/inquire.boy](examples/inquire.boy) is another ordinary Goodboy program. It handles eight binary switches and four possible noiseless readings that remain stable under repeated measurement. Any combination of switches may affect the result. The program has no device formula and starts afresh on each device.
-
-```sh
-make -s -j1 kit
-build/goodboy release build/inquire examples/inquire.boy
-build/inquire
-```
-
-Send a line containing `?`. For each decimal integer from 0 through 255, set the switches according to its bits, with the lowest bit representing the first switch. Reply with `0`, `1`, `2` or `3` on its own line. After readings 24, 48 and 96, the program emits a line of the form `= flag table details`. These reports require no response. Only a line containing a single `.` ends the round. Then close the input or send `?` again.
-
-- The prediction table contains 256 digits in order of setting from 0 through 255. A flag of `1` provisionally accepts the table, and `0` withholds judgment. Either choice can be wrong.
-- `project=m` looks up a reading using switch mask m. `xor=d/e` conjectures that applying XOR d to the setting applies XOR e to the reading. `edit=p~q` conjectures that replacing the bits on which p and q differ from their values in p to their values in q preserves the reading for every assignment of the other bits. Multiple rules are comma-separated. Only the first five local substitutions are shown. `rules` counts accepted local substitutions and `free` counts the groups of settings induced by these transformations.
-- `min` gives the smallest number of switches that can explain every observed reading. `gap` is the fewest bits needed to specify a partial setting that has never occurred. For example, `gap=6 hide=63/3` means no measured setting satisfies `(x & 63) == 3`. Changing only the readings at these settings preserves agreement with all observations.
-- `holes` counts unknown entries before completion from nearby samples. `age` counts how many steps the entire table has stayed unchanged at checks every four steps. `drop` and `last` report the number of internal rule failures and the latest failure. They may reflect temporary guesses made between reports.
-- `break=49/64/1/2` means reading 49 first refuted the preceding public prediction table. At setting 64 it predicted 1 but observed 2. `break=-` means no such counterexample has appeared yet.
-- With `build/inquire verify`, continue answering the remaining 160 questions after the report at reading 96. In the final `= verified table min=… break=…` report, the minimum number of switches is the device's actual dependency count. Without additional assumptions, the program cannot certify the complete table while any setting remains unmeasured.

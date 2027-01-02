@@ -19,7 +19,7 @@ The two calculations print `14` and `42`. Keep the toolchain files together in `
 
 ## Documentation
 
-Start with the [programming guide](../GUIDE.md) or consult the [language reference](../LANGUAGE.md). To inspect a verified implementation, run `build/goodboy run --explain examples/cartons.boy`. The trace goes to standard error.
+Start with the [programming guide](../GUIDE.md). Use the [language reference](../LANGUAGE.md) for semantics and the [command reference](../COMMANDS.md) for tool options. To inspect a verified implementation, run `build/goodboy run --explain examples/cartons.boy`. The trace goes to standard error.
 
 ## Tests
 

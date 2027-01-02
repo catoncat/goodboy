@@ -76,9 +76,15 @@ def examples():
         run([program], "Hello, Goodboy!\n")
         program.write_text(snippets[1] + "\n", encoding="utf-8")
         run([program], "3 bytes\n0 bytes\n", "dog\n\n")
-        decisions = reference.split("## Decisions under uncertainty\n", 1)[1]
-        program.write_text(decisions.split("```text\n", 1)[1].split("```", 1)[0], encoding="utf-8")
-        run([program], "?locked\n?clear\nalign\n")
+        for section, expected in [
+            ("Types and control flow", "1185\n"),
+            ("Operators and evaluation order", "4294967295\n-1\n"),
+            ("Method calls and buffers", "A\nABCD\n"),
+            ("Decisions under uncertainty", "?locked\n?clear\nalign\n"),
+        ]:
+            body = reference.split(" " + section + "\n", 1)[1]
+            program.write_text(body.split("```text\n", 1)[1].split("```", 1)[0], encoding="utf-8")
+            run([program], expected)
 
     receipt = guide.split("## Work with records and arrays\n", 1)[1].split("```text\n")[2]
     run(["examples/ledger.boy", "examples/ledger_lib.boy", "--", "tea", "125", "3",
@@ -89,6 +95,8 @@ def examples():
     run(["examples/parcels.boy"], "16\n4\n12\n", "132?-?1\n")
     run(["examples/observatory.boy"], "?\n?locked\n?clear\n",
         "0 0 0 3 2\n0 0 0 3 3\n0 0 0 3 6\n")
+    run(["--history=batch", "examples/parcels.boy"], "16\n4\n12\n", "132?-?1\n")
+    run(["examples/median.boy"], "00000015\n", "median 19 200 21\n")
     print("Documentation examples passed")
 
 

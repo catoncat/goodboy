@@ -146,6 +146,7 @@ The same lamp is unavailable in every row. With two time units the result is `?`
 ## Where to go next
 
 - [Language reference](LANGUAGE.md) covers types, evaluation order, memory and limits.
+- [Command reference](COMMANDS.md) documents compiler options, generated programs and experimental tools.
 - [Correcting historical records](design/EDITS.md) shows how to change or remove earlier events.
 - [Planning under uncertainty](design/ACTION.md) builds a controller for a sequence of actions.
 - [Learning from prior searches](design/PRACTICE.md) describes optional search memory and its costs.
