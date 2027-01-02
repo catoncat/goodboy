@@ -1,0 +1,241 @@
+// One bit string per named attribute, then one for the observed event.
+// Each block is a new layout of the same ring. Predict absence of the event.
+struct Rule {
+    column: u32, radius: u32, value: bool,
+    support: int, shared: bool, refuted: bool, proposed: bool
+}
+
+fn describe(r: Rule) -> str {
+    let name = arg(r.column);
+    if r.radius == 0u { return "self " + name + "=" + show(u32(r.value)); }
+    let region = "other " + name + " within " + show(r.radius);
+    if r.value { return "some " + region; }
+    return "no " + region;
+}
+
+fn bits(line: str, n: u32) {
+    if len(line) != n { panic("expected one bit per actor"); }
+    each i in n {
+        if line[i] != 48u && line[i] != 49u { panic("expected binary data"); }
+    }
+}
+
+// Distance to the nearest other holder, in either direction around the ring.
+fn distances(line: str, out: [u32]) {
+    let n = len(line);
+    each i in n {
+        out[i] = n;
+        each k in n / 2u {
+            let d = k + 1u;
+            if line[(i + d) % n] == 49u || line[(i + n - d) % n] == 49u {
+                out[i] = d;
+                break;
+            }
+        }
+    }
+}
+
+fn member(r: Rule, column: str, near: [u32], i: u32) -> bool {
+    if r.radius == 0u { return (column[i] == 49u) == r.value; }
+    return (near[i] <= r.radius) == r.value;
+}
+
+fn observe(r: Rule, column: str, near: [u32], events: str) -> Rule {
+    if r.refuted { return r; }
+    var matches = 0u;
+    var errors = 0u;
+    var first = len(events);
+    each i in len(events) {
+        if !member(r, column, near, i) { continue; }
+        matches = matches + 1u;
+        if events[i] == 49u {
+            if errors == 0u { first = i; }
+            errors = errors + 1u;
+        }
+    }
+    if r.proposed {
+        write("test " + describe(r) + " matches " + show(matches) + " errors " + show(errors));
+        if errors > 0u { write(" first actor " + show(first)); }
+        print("");
+    }
+    r.refuted = errors > 0u;
+    r.shared = r.shared || matches >= 2u;
+    r.support = r.support + int(matches);
+    return r;
+}
+
+// Maximize coverage among surviving groups. Prefer a local test on ties.
+fn score_group(r: Rule) -> int {
+    if !r.shared || r.refuted { return 0; }
+    return 2 * r.support + int(u32(r.radius == 0u));
+}
+
+fn main() {
+    let width = argc();
+    var line = read_line();
+    let n = len(line);
+    if width == 0u || width > 64u || n < 2u || n > 1024u {
+        panic("expected 1..64 attribute names and 2..1024 actors");
+    }
+    let rules = new Rule[2u * width * (n / 2u + 1u)];
+    each j in len(rules) {
+        rules[j] = Rule(j / 2u % width, j / 2u / width, j % 2u == 1u, 0, false, false, false);
+    }
+    let columns = new str[width];
+    let near = new [u32][width];
+    each c in width { near[c] = new u32[n]; }
+    var layout = 0;
+    var contrast = false;
+    while !eof() {
+        if line == "!!" {
+            choose_trial(rules, columns, near, contrast, true);
+            line = read_line();
+            continue;
+        }
+        if line == "!" {
+            propose(rules, columns, near, contrast);
+            line = read_line();
+            continue;
+        }
+        each c in width {
+            if c > 0u { line = read_line(); }
+            bits(line, n);
+            columns[c] = line;
+            distances(line, near[c]);
+        }
+        let events = read_line();
+        if events == "?" {
+            var any = false;
+            each j in len(rules) {
+                let r = rules[j];
+                if !r.proposed { continue; }
+                any = true;
+                write("forecast " + describe(r) + " ");
+                each i in n { write(show(u32(member(r, columns[r.column], near[r.column], i)))); }
+                print("");
+            }
+            if !any { print("abstain"); }
+            line = read_line();
+            continue;
+        }
+        bits(events, n);
+        layout = layout + 1;
+        var observed = 0u;
+        each i in n { observed = observed + u32(events[i] == 49u); }
+        contrast = contrast || observed > 0u;
+        print("layout " + show(layout) + " observed " + show(observed) + "/" + show(n));
+
+        // Test the previous predictions before selecting the next ones.
+        var best = 0;
+        each j in len(rules) {
+            let c = rules[j].column;
+            rules[j] = observe(rules[j], columns[c], near[c], events);
+            let score = score_group(rules[j]);
+            if score > best { best = score; }
+        }
+        if best == 0 || !contrast { print("abstain"); }
+        each j in len(rules) {
+            let r = rules[j];
+            rules[j].proposed = contrast && best > 0 && score_group(r) == best;
+            if rules[j].proposed {
+                print("predict absence if " + describe(r) + " support " + show(r.support));
+            }
+        }
+        line = read_line();
+    }
+}
+
+// Break ties for forecasts only. Ask which controlled edit would separate
+// the leading explanations on people whose own holdings stay fixed.
+struct Trial { src: u32, dst: u32, score: int, watch: str }
+
+fn propose(rules: [Rule], columns: [str], near: [[u32]], contrast: bool) {
+    choose_trial(rules, columns, near, contrast, false);
+}
+
+fn choose_trial(rules: [Rule], columns: [str], near: [[u32]], contrast: bool, doubt: bool) {
+    let n = len(columns[0u]);
+    var best = 0;
+    each j in len(rules) {
+        let r = rules[j];
+        if contrast && r.shared && !r.refuted && r.support > best { best = r.support; }
+    }
+    let votes = new u32[n];
+    let leaders = new Rule[len(rules)];
+    var count = 0u;
+    each j in len(rules) {
+        let r = rules[j];
+        if best == 0 || !r.shared || r.refuted || r.support != best { continue; }
+        leaders[count] = r;
+        count = count + 1u;
+        each i in n {
+            if member(r, columns[r.column], near[r.column], i) { votes[i] = votes[i] + 1u; }
+        }
+    }
+    print("leaders " + show(count) + " support " + show(best));
+    let solo = doubt && count == 1u;
+    let trials = new Trial[len(columns)];
+    let peers = new Rule[count];
+    let remaining = new u32[n];
+    let affected = new bool[n];
+    var high = 0;
+    each c in len(columns) {
+        // Only peer tests on the edited column can change off the endpoints.
+        var used = 0u;
+        each j in count {
+            let r = leaders[j];
+            if r.column == c && r.radius > 0u { peers[used] = r; used = used + 1u; }
+        }
+        if !solo && (used == 0u || count < 2u) { continue; }
+        let s = columns[c];
+        each src in n {
+            if s[src] != 49u { continue; }
+            bytes erased by i in n { yield s[i] - u32(i == src); }
+            distances(erased, remaining);
+            each dst in n {
+                if s[dst] != 48u { continue; }
+                var score = 0;
+                each i in n {
+                    affected[i] = false;
+                    if i == src || i == dst || votes[i] != count { continue; }
+                    // Nearest other after insertion is either the new holder
+                    // or the nearest one left after removing the source.
+                    var d = (i + n - dst) % n;
+                    if n - d < d { d = n - d; }
+                    if remaining[i] < d { d = remaining[i]; }
+                    var lost = 0u;
+                    each j in used {
+                        let r = peers[j];
+                        if (d <= r.radius) != r.value { lost = lost + 1u; }
+                    }
+                    if solo {
+                        // Keep the forecast fixed. Each crossed radius changes
+                        // one other yes/no test on this column.
+                        if lost > 0u || d == near[c][i] { continue; }
+                        var change = int(d) - int(near[c][i]);
+                        if change < 0 { change = -change; }
+                        score = score + change;
+                        affected[i] = true;
+                        continue;
+                    }
+                    affected[i] = lost > 0u && lost < count;
+                    score = score + int(lost) * int(count - lost);
+                }
+                if score > trials[c].score {
+                    bytes mask by i in n { yield 48u + u32(affected[i]); }
+                    trials[c] = Trial(src, dst, score, mask);
+                }
+                if score > high { high = score; }
+            }
+        }
+    }
+    if high == 0 { print("no experiment"); return; }
+    each c in len(columns) {
+        let t = trials[c];
+        if t.score == high {
+            print("try " + show(c) + " " + show(t.src) + " " + show(t.dst)
+                + " " + show(t.score) + " " + t.watch);
+            if solo { return; }
+        }
+    }
+}

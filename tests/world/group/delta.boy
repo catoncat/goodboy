@@ -1,0 +1,33 @@
+// Seed 1 from delta_run.boy. Only the field locations vary between runs.
+fn bit(w: World, cell: u32) { write(show(u32(world_now(w, cell) > 0u))); }
+
+fn main() {
+    let locations = arg(0u);
+    if len(locations) != 40u { panic("expected 40 field bits"); }
+    let a = Delta(4000u, 21000u, 0u);
+    let w = a.world;
+    let t = turn_begin(turn_new(w, 100u), 40u, 0u);
+    var seed = 1u;
+    each i in 40u {
+        seed = seed * 1664525u + 1013904223u;
+        turn_write(t, coin(i), 1u + (seed >> 16u) % 5u);
+        if i % 5u == 0u { turn_write(t, grain(i), 1u); }
+        if i % 5u == 2u { turn_write(t, oven(i), 1u); turn_write(t, loaf(i), 2u); }
+        if locations[i] == 49u { turn_write(t, field(i), 1u); }
+        else if locations[i] != 48u { panic("invalid field bit"); }
+    }
+    turn_write(t, credit(0u), 1u);
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    each i in 40u { bit(w, coin(i)); } print("");
+    each i in 40u { bit(w, field(i)); } print("");
+    each i in 40u { bit(w, oven(i)); } print("");
+    each i in 40u { bit(w, grain(i)); } print("");
+    each i in 40u { bit(w, loaf(i)); } print("");
+    each i in 40u { bit(w, credit(i)); } print("");
+    each d in 96u {
+        let n = settle(a, d + 1u);
+        let stats = agenda_stats(a);
+        if stats.full + stats.error != 0u { panic("capacity"); }
+    }
+    each i in 40u { bit(w, skill(i)); } print("");
+}

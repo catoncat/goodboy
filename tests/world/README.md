@@ -63,6 +63,8 @@ At seed 1, closure on days 25–31 first changes a committed action on day 28. O
 
 ### Access to training
 
+[Groups](group/README.md) infers a candidate restriction from observations and chooses interventions. The checks below derive independent guarantees directly from the rules.
+
 Pass a sixth argument to the host to stop just before that day and list proven zeros for every produced scalar column. The default opening has eight owners, each five positions from the next field. Only a neighbor's field can supply a shift. The native query rules out all 192 combinations of owner, job and partner at radius four. Two shifts are necessary to learn. A larger search budget cannot create an eligible partner.
 
 Run these comparisons from the repository root after `make kit`.

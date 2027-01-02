@@ -1,0 +1,69 @@
+// Delta adapter. A trial permutes one opening column before the first tick.
+fn location(c: u32, i: u32) -> u32 {
+    if c == 0u { return coin(i); }
+    if c == 1u { return field(i); }
+    if c == 2u { return oven(i); }
+    if c == 3u { return grain(i); }
+    if c == 4u { return loaf(i); }
+    return credit(i);
+}
+
+fn index(s: str, limit: u32) -> u32 {
+    let value = parse(s);
+    if value < 0 || value >= int(limit) { panic("bad index"); }
+    return u32(value);
+}
+
+fn main() {
+    let survey = argc() == 2u && arg(1u) == "proof";
+    if argc() != 1u && argc() != 4u && !survey { panic("expected layout [proof | column source destination]"); }
+    let layout = arg(0u);
+    let n = 40u;
+    if len(layout) != n { panic("expected 40 bits"); }
+    let x = new [u32][6u];
+    each c in len(x) { x[c] = new u32[n]; }
+    var seed = 1u;
+    each i in n {
+        seed = seed * 1664525u + 1013904223u;
+        x[0u][i] = 1u + (seed >> 16u) % 5u;
+        if layout[i] != 48u && layout[i] != 49u { panic("invalid bit"); }
+        x[1u][i] = layout[i] - 48u;
+        if i % 5u == 2u { x[2u][i] = 1u; x[4u][i] = 2u; }
+        if i % 5u == 0u { x[3u][i] = 1u; }
+    }
+    x[5u][0u] = 1u;
+    if argc() == 4u {
+        let row = x[index(arg(1u), len(x))];
+        let src = index(arg(2u), n);
+        let dst = index(arg(3u), n);
+        if row[src] == 0u || row[dst] != 0u { panic("expected occupied to empty"); }
+        row[dst] = row[src];
+        row[src] = 0u;
+    }
+    let a = Delta(4000u, 21000u, 0u);
+    let w = a.world;
+    let t = turn_begin(turn_new(w, n * len(x)), n, 0u);
+    each c in len(x) {
+        each i in n {
+            if x[c][i] > 0u { turn_write(t, location(c,i), x[c][i]); }
+        }
+    }
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    if survey {
+        let bounds = barriers(a);
+        each i in n { write(show(u32(stays_zero(bounds, skill(i))))); }
+        print("");
+        return;
+    }
+    each c in len(x) {
+        each i in n { write(show(u32(world_now(w, location(c,i)) > 0u))); }
+        print("");
+    }
+    each d in 96u {
+        let commits = settle(a, d + 1u);
+        let stats = agenda_stats(a);
+        if stats.full + stats.error != 0u { panic("capacity"); }
+    }
+    each i in n { write(show(u32(world_now(w, skill(i)) > 0u))); }
+    print("");
+}

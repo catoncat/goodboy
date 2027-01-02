@@ -1,0 +1,23 @@
+// Two independent rails. A coincident pair keeps moving even if the latch stays dark.
+fn main() {
+    let accept_pair = arg(0u) == "or";
+    var start = read_line();
+    while !eof() {
+        let n = len(start);
+        var left = start;
+        var right = start;
+        let seen = new bool[n];
+        each tick in 3u {
+            bytes a by i in n { yield left[(i + 1u) % n]; }
+            bytes b by i in n { yield right[(i + n - 1u) % n]; }
+            each i in n {
+                if a[i] != b[i] || (accept_pair && a[i] == 49u) { seen[i] = true; }
+            }
+            left = a;
+            right = b;
+        }
+        bytes result by i in n { yield 48u + u32(seen[i]); }
+        print(result);
+        start = read_line();
+    }
+}

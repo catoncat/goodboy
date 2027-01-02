@@ -1,0 +1,71 @@
+// Slow test oracle. Scan the ring from scratch and count every unordered
+// pair separately. No restriction to peer rules or to particular columns.
+fn predicts(r: Rule, bits: str, i: u32) -> bool {
+    if r.radius == 0u { return (bits[i] == 49u) == r.value; }
+    let n = len(bits);
+    each k in r.radius {
+        if bits[(i + k + 1u) % n] == 49u || bits[(i + n - 1u - k) % n] == 49u {
+            return r.value;
+        }
+    }
+    return !r.value;
+}
+
+fn recount(rules: [Rule], columns: [str], near: [[u32]], contrast: bool) {
+    let n = len(columns[0u]);
+    let top = new Rule[len(rules)];
+    var m = 0u;
+    var support = 0;
+    each j in len(rules) {
+        let r = rules[j];
+        if !contrast || !r.shared || r.refuted || r.support < support { continue; }
+        if r.support > support { m = 0u; support = r.support; }
+        top[m] = r;
+        m = m + 1u;
+    }
+    print("leaders " + show(m) + " support " + show(support));
+    let before = new bool[n];
+    each i in n {
+        before[i] = true;
+        each j in m {
+            let r = top[j];
+            if !predicts(r, columns[r.column], i) { before[i] = false; }
+        }
+    }
+    let votes = new bool[m];
+    let answers = new str[len(columns)];
+    let scored = new int[len(columns)];
+    var high = 0;
+    each c in len(columns) {
+        let old = columns[c];
+        each a in n {
+            each b in n {
+                if old[a] != 49u || old[b] != 48u { continue; }
+                bytes moved by i in n { yield old[i] + u32(i == b) - u32(i == a); }
+                columns[c] = moved;
+                var score = 0;
+                let mask = buffer(n);
+                each i in n {
+                    let previous = score;
+                    if i != a && i != b && before[i] {
+                        each j in m {
+                            let r = top[j];
+                            votes[j] = predicts(r, columns[r.column], i);
+                            each k in j { if votes[j] != votes[k] { score = score + 1; } }
+                        }
+                    }
+                    mask.append_byte(48u + u32(score != previous));
+                }
+                columns[c] = old;
+                if score > scored[c] {
+                    scored[c] = score;
+                    answers[c] = "try " + show(c) + " " + show(a) + " " + show(b)
+                        + " " + show(score) + " " + mask.contents();
+                }
+                if score > high { high = score; }
+            }
+        }
+    }
+    if high == 0 { print("no experiment"); return; }
+    each c in len(columns) { if scored[c] == high { print(answers[c]); } }
+}
