@@ -53,3 +53,23 @@ for name in retest learned; do
     "$gb" check --labels="$d/answer" "$spec"
 done
 echo 'Typed methods, repeated trials and independent replay passed'
+cat > "$d/names.boy" <<'BOY'
+fn show(x:u32) -> str { return ::show(x % 10u); }
+fn parse(s:str) -> int { return 1; }
+fn len(a:[u32]) -> u32 { return 1u; }
+fn propose(r:Relation) -> [u32] {
+    let labels = new u32[r.rows];
+    each i in r.rows { labels[i] = i; }
+    return labels;
+}
+BOY
+"$gb" check --method="$d/names.boy" --explain "$spec" 2>"$d/log"
+grep -q 'symbols 12;' "$d/log"
+echo 'fn propose(r:Relation) -> [int] { return r.mask; }' > "$d/wrong.boy"
+if "$gb" check --method="$d/wrong.boy" "$spec" 2>"$d/log"; then exit 1; fi
+grep -Fq 'expected [u32], got [int]' "$d/log"
+echo 'fn propose(r:Relation) -> [u32] { panic("ran prematurely"); return new u32[0u]; }' > "$d/stop.boy"
+for option in --sender --limit=-1 --limit=9000; do
+    if "$gb" check --method="$d/stop.boy" "$option" "$spec" 2>"$d/log"; then exit 1; fi
+    if grep -q 'ran prematurely' "$d/log"; then exit 1; fi
+done

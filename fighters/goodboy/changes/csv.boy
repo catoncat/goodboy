@@ -28,7 +28,7 @@ job csv(seed: u32, n: u32) -> u32 {
         }
         each j in len(cities) {
             if data[0u] == cities[j] {
-                totals[j] = totals[j] + u32(parse(data[2u])) + len(data[1u]);
+                totals[j] = totals[j] + u32(::parse(data[2u])) + len(data[1u]);
             }
         }
     }

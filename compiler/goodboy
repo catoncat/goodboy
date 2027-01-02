@@ -61,7 +61,7 @@ apply_method() (
     stage=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-method.XXXXXXXX")
     trap 'rm -r "$stage"' EXIT
     trap 'exit 1' HUP INT TERM
-    "$dir/goodboy-relations" observe "$source" > "$stage/problem"
+    "$dir/goodboy-relations" prepare "$operation" "$@" > "$stage/problem"
     "$dir/goodboy" release "$stage/solve" "$dir/relation.boy" "$dir/apply.boy" "$method"
     "$stage/solve" < "$stage/problem" > "$stage/labels"
     "$dir/goodboy-relations" "$operation" --labels="$stage/labels" "$@"

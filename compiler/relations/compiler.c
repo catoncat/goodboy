@@ -283,6 +283,9 @@ int main(int argc, char **argv) {
     uint64_t budget = 50000;
     int terms = 14000, feedback = 1;
     int show = 0, method = 0, side = 0, limit = MAX_ROWS, methods = 0, sides = 0;
+    // Parse the entire request before a user-supplied method can run.
+    int prepare=argc>1 && !strcmp(argv[1],"prepare");
+    if (prepare) { --argc; ++argv; }
     if (argc < 3) goto usage;
     if (!strcmp(argv[1],"observe")) {
         if (argc!=3 || argv[2][0]=='-') goto usage;
@@ -326,6 +329,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     compile_relation(&m);
+    if (prepare) return observe(&m);
     Partition plan = {0}, proposal = {0};
     int matched = 0;
     const char *winner = NULL;

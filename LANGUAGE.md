@@ -114,6 +114,8 @@ Arguments and operands evaluate from left to right. The right operand of `&&` ru
 
 ### Method calls and buffers
 
+A call such as `show(x)` resolves a program declaration first. Use `::show(x)` to select the standard operation explicitly, even if a program declares its own `show`. The same rule applies to job names and library operations. This lets a method define its own formatting helpers without changing how the compiler reads and writes proposals.
+
 `s.observe(x)` is equivalent to `observe(s, x)`. The receiver evaluates once, before the other arguments. The compiler checks the call using the ordinary function name and signature. Records still pass by value. In this example, `before` still contains just one byte after the buffer grows and more bytes are appended.
 
 ```text

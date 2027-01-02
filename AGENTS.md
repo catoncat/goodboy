@@ -2,10 +2,10 @@
 
 ## Build
 
-Run `make kit` from the repository root. The compiler driver is `build/goodboy`. A plain `make` in this checkout builds the benchmark executable.
+Run `make` from the repository root. The compiler driver is `build/goodboy`. Use `make inquiry` to reproduce the native [discovery experiments](METHODS.md#what-transferred-across-problems).
 
 ```sh
-make -s -j1 kit
+make -s -j1
 build/goodboy check examples/calc.boy
 printf '2 + 3 * 4\n' | build/goodboy run examples/calc.boy
 ```

@@ -12,7 +12,7 @@ job vm(seed: u32, loops: u32) -> u32 {
     each i in len(tokens) {
         let t = tokens[i];
         if t[0u] - 48u < 10u {
-            args[n - 1u] = u32(parse(t));
+            args[n - 1u] = u32(::parse(t));
         } else {
             var k = 0u;
             while k < len(names) && names[k] != t { k = k + 1u; }

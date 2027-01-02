@@ -183,7 +183,7 @@ static void arity(Word w,int actual,int count) {
     if (count!=actual) problem(w,"'%s' expects %d arguments, got %d",w.s,count,actual);
 }
 #include "snapshot.h"
-static Expr call(Word w,const Expr *self) {
+static Expr call(Word w,const Expr *self,int standard) {
     Expr args[GB_ARGS]; int n=0;
     if (self) { not_void(w,*self); args[n++]=*self; }
     while (!on(")")) {
@@ -193,8 +193,7 @@ static Expr call(Word w,const Expr *self) {
     }
     expect(")");
     const char *name=w.s;
-    Decl *d=find_decl(name);
-    if (d && d->kind==D_JOB && builtin(name)) d=NULL;
+    Decl *d=standard ? NULL : find_decl(name);
     if (!d && equal(name,"snapshot")) {
         arity(w,n,1);
         ds_forbid(w);
@@ -302,8 +301,13 @@ static Expr primary(void) {
                                            a.type==TY_INT?"uint64_t":"U",a.value));
             }
         }
+    } else if (equal(s,":") && eat(":")) {
+        ds_forbid(w);
+        Word key=get();
+        if (!word_id(key.s)) problem(key,"expected a standard operation");
+        expect("("); e=call(key,NULL,1);
     } else if (!word_id(s)) problem(w,"expected expression, found '%s'",s);
-    else if (eat("(")) { ds_forbid(w); e=call(w,NULL); }
+    else if (eat("(")) { ds_forbid(w); e=call(w,NULL,0); }
     else {
         Local *v=lookup(w);
         ds_put(DS_READ,(uint32_t)(v-locals));
@@ -341,7 +345,7 @@ static Expr primary(void) {
             }
         } else {
             get(); Word key=identifier();
-            if (eat("(")) { e=call(key,&e); continue; }
+            if (eat("(")) { e=call(key,&e,0); continue; }
             Decl *d=ty[e.type].record;
             if (!d) problem(key,"expected a record, got %s",ty[e.type].name);
             int i=0; while (i<d->nargs && !equal(d->fields[i].name.s,key.s)) ++i;

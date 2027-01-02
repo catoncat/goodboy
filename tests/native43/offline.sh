@@ -161,4 +161,6 @@ grep -q '^shelter 1$' "$tmp/quay"
 grep -q '^books 30 5 5 1 0 0$' "$tmp/quay"
 echo 'ok  reopened accounts, new law and resident action'
 sh tests/discovery/inquiry/check.sh
+make -s -j1 inquiry > "$tmp/study"
+echo "ok  generated trials and counterexample study without Python"
 printf 'Offline source-kit tests passed\n'
