@@ -9,6 +9,7 @@ typedef struct { const char *data; size_t len; } GbStr;
 // Pass main's arguments unchanged. Goodboy argument 0 follows the executable.
 void gb_args(int argc, char **argv);
 U gb_argc(void);
+int64_t gb_cpu_us(void);
 GbStr gb_arg(U index);
 
 // Only a read that finds no line sets eof, even for an unterminated last line.

@@ -2,6 +2,7 @@
 // callable signatures. Each binding describes an ordinary library operation.
 GB_TYPE(TY_BUFFER,Buffer,GbBuffer)
 GB_BIND(argc,gb_argc,TY_U32,0,0,0)
+GB_BIND(cpu_us,gb_cpu_us,TY_INT,0,0,0)
 GB_BIND(arg,gb_arg,TY_STR,0,1,TY_U32)
 GB_BIND(read_line,gb_read_line,TY_STR,GB_ALLOC,0,0)
 GB_BIND(eof,gb_eof,TY_BOOL,0,0,0)

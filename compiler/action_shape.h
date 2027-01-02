@@ -9,7 +9,7 @@ static int action_shape(int live) {
             const char *s=w->s;
             if(!strncmp(s,"ap_",3) || equal(s,"main") || equal(s,"job") ||
                equal(s,"print") || equal(s,"write") || equal(s,"read_line") ||
-               equal(s,"eof") || equal(s,"temp_file") || equal(s,"file_write") ||
+               equal(s,"cpu_us") || equal(s,"eof") || equal(s,"temp_file") || equal(s,"file_write") ||
                equal(s,"file_rewind") || equal(s,"file_read_line") ||
                equal(s,"file_eof") || equal(s,"file_close"))
                 problem(*w,"'%s' not allowed in plan rules",s);

@@ -12,6 +12,7 @@ reject() {
     fi
     grep -Fq "$2" "$dir/log" || { cat "$dir/log"; exit 1; }
 }
+reject 'let clock=cpu_us(1u);' 'cpu_us'
 reject 'sift w, ok, ex by p in 3, t in 2u { yield true; }' 'expected u32'
 reject 'sift w, ok, ex by p in 3u, t in 2 { yield true; }' 'expected u32'
 reject 'sift w, ok, ex by p in 3u, t in 2u { yield p; }' 'expected bool'

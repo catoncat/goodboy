@@ -1,4 +1,5 @@
 #include "plain.h"
+#include <time.h>
 
 static const GbStr empty = {"", 0};
 static U nargs;
@@ -11,6 +12,13 @@ void gb_args(int argc, char **argv) {
 }
 
 U gb_argc(void) { return nargs; }
+
+// Use process CPU time, so time asleep between trials does not count.
+int64_t gb_cpu_us(void) {
+    clock_t ticks=clock();
+    if (ticks==(clock_t)-1) fail("process CPU clock unavailable");
+    return (int64_t)((__int128)ticks * 1000000 / CLOCKS_PER_SEC);
+}
 
 GbStr gb_arg(U index) {
     if (index >= nargs) fail("argument index out of bounds");

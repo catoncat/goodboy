@@ -32,7 +32,9 @@ fn trial(pattern:u32) {
     }
 }
 fn main() {
+    let start=cpu_us();
     each pattern in 4096u { trial(pattern); }
+    if cpu_us()<start { panic("CPU clock went backwards"); }
     sift a, yes, bad by p in 2u, q in 0u { yield false; }
     sift b, no, none by p in 0u, q in 4u { yield true; }
     if a!=0u || b!=0u || !yes || no || len(bad)!=0u || len(none)!=0u { panic("empty range"); }

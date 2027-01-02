@@ -136,6 +136,7 @@ The [statistics example](examples/summary.boy) combines these features. Run `bui
 | Functions | Behavior |
 |---|---|
 | `argc()`, `arg(i)` | Argument count and argument at index `i`, excluding the program name |
+| `cpu_us()` | Process CPU time as an `int` in microseconds. Subtract readings around a batch. Resolution depends on the host. An unavailable clock is a runtime error. Excluded from plan rules. |
 | `read_line()`, `eof()` | Strip LF or CRLF and preserve embedded zero bytes. The last line can omit the newline. `eof()` becomes true only when a read obtains no line. |
 | `print(s)`, `write(s)` | Write a string. `print` appends a newline and flushes. |
 | `len(x)`, `slice(s, a, b)` | Byte count of a string or length of an array. A slice covers the half-open interval `[a, b)`. |
