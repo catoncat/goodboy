@@ -338,7 +338,22 @@ def appointments(exe):
     print('A single appointment affected its guest. Masking it for a bystander did not.')
 
 
+def requests(exe):
+    for observer, mask, direct in [(0, 0, False), (0, 1, False), (2, 1, False), (0, 1, True)]:
+        edits = [(1, 3, 37, 0), (1, 1, observer, mask), (1, 6, 0, 0)]
+        if direct:
+            edits.append((1, 5, 0, 7370000))
+        lines = run(exe, 1, 1, 0, edits).splitlines()
+        visible = int(observer != 0 or not mask)
+        assert [line for line in lines if line.startswith('M 7370000 ')] == [
+            f'M 7370000 Gift 37 2 1 0 {visible} {2-visible}']
+        ev, _, _ = audit('\n'.join(line for line in lines if not line.startswith('M ')))
+        assert ev[3].who == 0 and ev[3].act == ('Gift' if visible or direct else 'Gather')
+        assert ev[3].ref == visible
+
+
 def test(exe):
+    requests(exe)
     appointments(exe)
     ovens(exe)
     text = run(exe, mode=64)

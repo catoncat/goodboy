@@ -152,10 +152,11 @@ class Doors:
             assert help_from and e.ref == help_from.serial and stock[i][2] > 1, e
             assert not prev or prev.tick + 32 <= e.tick, e
         elif e.detail == 1:
-            assert e.ref and e.ref == self.posts[j], e
+            assert e.ref and e.ref == self.posts[j] and self.missed.get(i) != e.ref, e
         elif not consent:
             # The player can also give directly, with no request or reference.
-            assert e.detail == 2 and not e.ref and not self.posts[j], e
+            assert e.detail == 2 and not e.ref, e
+            assert not self.posts[j] or self.missed.get(i) == self.posts[j], e
         self.posts[j] = 0
         self.gave[i, j].append(e)
         self.help[j, i].append(e)

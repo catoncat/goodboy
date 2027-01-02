@@ -80,7 +80,8 @@ fn personal_menu(w:Town,i:u32,ui:Turn) {
             each v in 3u { suggest(ui,8u,j,v+1u,Option("Credit",j,0u,v+1u,0u,0u,0u,1)); }
         }
         if s[2u]>0u {
-            suggest(ui,7u,j,0u,Option("Gift",j,2u,1u,0u,w.posts[j],1u+u32(w.posts[j]==0u),1));
+            let ask=local_request(w,i,j);
+            suggest(ui,7u,j,0u,Option("Gift",j,2u,1u,0u,ask,1u+u32(ask==0u),1));
         }
         suggest(ui,11u,j,0u,Option("Talk",j,0u,1u,0u,recollect(w,i,j,5u).source,0u,1));
         let known=recollect(w,i,j,7u);

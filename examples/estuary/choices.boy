@@ -73,8 +73,9 @@ fn meeting(w:Town,i:u32,old:Option) -> Option {
         if helped.id>0u && p.stock[2u]>1u && !cooldown(w,i,j,9u,32u) {
             best=prefer(best,"Gift",j,2u,1u,0u,helped.source,0u,49);
         }
-        if w.posts[j]!=0u && p.stock[2u]>1u && !cooldown(w,i,j,9u,16u) {
-            best=prefer(best,"Gift",j,2u,1u,0u,w.posts[j],1u,63);
+        let ask=local_request(w,i,j);
+        if ask!=0u && p.stock[2u]>1u && !cooldown(w,i,j,9u,16u) {
+            best=prefer(best,"Gift",j,2u,1u,0u,ask,1u,63);
         }
     }
     if p.stock[2u]==0u && p.hunger>=6u && cash<2u && w.posts[i]==0u {

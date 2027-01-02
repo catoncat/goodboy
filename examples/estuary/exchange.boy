@@ -6,6 +6,12 @@ fn recollect(w:Town,i:u32,j:u32,k:u32) -> Note {
     let t=w.clock[0u].tick;
     return recall_without(w.p[i].book,j,k,t,t,false,w.p[i].missed);
 }
+// A request can be public at the door and still go unnoticed by one passerby.
+fn local_request(w:Town,i:u32,j:u32) -> u32 {
+    let ref=w.posts[j];
+    if ref==w.p[i].missed || !neighbors(w,i,j) { return 0u; }
+    return ref;
+}
 fn cooldown(w:Town,i:u32,j:u32,k:u32,delay:u32) -> bool {
     let n=recollect(w,i,j,k);
     return n.id>0u && n.heard+delay>w.clock[0u].tick;
