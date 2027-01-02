@@ -1,0 +1,37 @@
+world Press(1u) { shared blank; shared labels; }
+
+fn report(a:Agenda, tick:u32) {
+    let n = advance(a, tick);
+    let s = a.turns[0u].work[0u].search;
+    let stats = agenda_stats(a);
+    if stats.error != 0u || stats.extensions != int(s.tried) || stats.clipped != u32(s.clipped) {
+        panic("search accounting");
+    }
+    if s.revised || s.partner != 0u { panic("unexpected retry or partner"); }
+    if n != 0u && world_cause(a.world, world_head(a.world)) != s.first { panic("wrong commit"); }
+    print(show(tick) + " " + show(n) + " " + show(world_now(a.world, blank(0u))) + " " +
+          show(world_now(a.world, labels(0u))) + " " + show(s.tried) + " " + show(stats.clipped) +
+          " " + step_name(s.first) + "/" + step_name(s.goal) + " " + show(s.steps) +
+          " " + show(s.reward) + " " + show(s.cost));
+}
+
+fn main() {
+    let a = Press(10u, 20u, 0u);
+    let mode = arg(0u);
+    if mode == "fresh" {
+        // Independent tick-five stock, with no prior search or queued plan.
+        let t = turn_begin(turn_new(a.world, 2u), 0u, 5u);
+        turn_write(t, blank(0u), 1u);
+        turn_write(t, labels(0u), 4u);
+        if turn_commit(t, 0u) != 0u { panic("setup"); }
+    } else {
+        each i in 5u {
+            report(a, i + 1u);
+            if mode == "gated" { return; }
+            print(world_receipt(a));
+        }
+        if mode == "prior" { return; }
+    }
+    report(a, 6u);
+    report(a, 7u);
+}

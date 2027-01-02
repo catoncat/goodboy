@@ -1,0 +1,22 @@
+world Sequence(1u) { shared total; }
+intent Dose for each priority 1u {
+    before 2u {
+        seek 1u limit 1u { Old: -> total worth 1u; }
+    }
+    before 4u {
+        seek 1u limit 1u { Next: -> 3u total worth 1u; }
+    }
+    seek 1u limit 1u { Last: -> 7u total worth 1u; }
+}
+fn main() {
+    let a = Sequence(8u,8u,0u);
+    let expected = new u32[4u];
+    expected[0u] = 1u; expected[1u] = 4u; expected[2u] = 7u; expected[3u] = 14u;
+    each i in 4u {
+        let n = advance(a,i+1u);
+        if n != 1u || agenda_stats(a).extensions != 1 || world_now(a.world,total(0u)) != expected[i] {
+            panic("inactive rule charged");
+        }
+    }
+    print("ok  only the active search spends budget");
+}

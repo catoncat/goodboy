@@ -37,8 +37,21 @@ static void town_intent(WorldSyntax *s,int index) {
         ++s->agents;
     }
     expect("{");
-    if (!on("when") && !on("seek")) problem(*at,"expected a guarded intent rule");
+    if (!on("when") && !on("seek") && !on("before")) problem(*at,"expected a guarded intent rule");
     town_text(s,name,"if gb_kind =="); town_u(s,name,index+1); town_text(s,name,"{");
+    // Select the entire active rule set before spending a single extension.
+    // A disabled option inside a search could still change a clipped result.
+    unsigned boundary=0;
+    while (eat("before")) {
+        Word start=*at;
+        unsigned next=town_literal(get(),UINT32_MAX);
+        if (next<=boundary) problem(start,"before ticks must be positive and increasing");
+        boundary=next;
+        expect("{"); expect("seek");
+        town_text(s,start,"if tick <"); town_u(s,start,next); town_text(s,start,"{");
+        town_seek(s,name,radius);
+    }
+    if (boundary && !on("seek")) problem(*at,"before needs a final seek");
     if (eat("seek")) {
         town_seek(s,name,radius);
         return;

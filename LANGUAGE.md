@@ -569,6 +569,38 @@ Only the first step is submitted. The transaction validates just that step's rea
 
 Each invocation admits 1–64 steps, depth 1–8 and a limit of 1–1,000,000 candidate extensions. Each extension may replay its entire prefix. Replaying a chosen first step is extra. Reaching a limit can leave a better plan unseen. The last attempt for an actor records `first`, `partner`, `goal`, `reward`, `cost`, `steps`, `tried`, `clipped` and `revised` in its search trace. Zero steps means no plan was found. A retry combines work and clipping across its two attempts. Several intents can try in one tick. For totals across all searches use `agenda_stats(a).extensions`, `.clipped` and `.retries`. Use the revision log to identify what committed.
 
+### Changing the search rules at a tick boundary
+
+A guarded step can still spend a trial when its guard fails. Adding a new
+option this way can silently change decisions made before its introduction.
+To keep it out of earlier searches, select the entire rule set first.
+
+```goodboy
+intent Label for each priority 1u {
+    before 6u {
+        seek 2u limit 4u {
+            Cut: -> blank;
+            Print: blank -> labels worth 5u;
+        }
+    }
+    seek 1u limit 2u {
+        Finish: blank -> 3u labels worth 9u;
+    }
+}
+```
+
+At tick 6 a blank left at tick 5 is still available. Only the final search
+can use it now. Each boundary is a positive, strictly increasing `u32`
+literal. The first boundary greater than the current tick wins. A final
+unconditional `seek` is required. Each block owns its steps, depth, trial
+limit and ranking. The agenda, ring and world state persist across blocks.
+The barrier analysis conservatively includes all blocks regardless of time.
+
+For replay across builds, keep checking `world_receipt`. Adding steps can
+renumber later intents' recorded causes even when their actions are the
+same. The [prefix check](tests/world/eras/check.sh) includes a clipped case
+where guarding an inactive option changes the first tick.
+
 ### Asking which cells must stay empty
 
 A host can inspect the consequences of its declared intents before any actor
