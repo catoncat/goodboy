@@ -1,0 +1,24 @@
+// Customers collect one parcel each, in order. An incorrect handoff is
+// forbidden. Each customer independently prefers the gate or the dock.
+struct State { choices: u32, left: u32, asked: bool }
+fn problem() -> Problem {
+    let n = parse(arg(0u));
+    if n < 1 || n > 7 { panic("expected 1 to 7 customers"); }
+    return Problem(1u << u32(n), 3u, 2u * u32(n));
+}
+fn initial(i: u32) -> State { return State(i,u32(parse(arg(0u))),false); }
+fn goal(s: State) -> bool { return s.left == 0u; }
+fn label(a: u32) -> str {
+    if a == 0u { return "where"; }
+    if a == 1u { return "gate"; }
+    return "dock";
+}
+fn step(s: State, a: u32) -> Move {
+    if s.left == 0u { return blocked(s); }
+    let place = 1u + s.choices % 2u;
+    if a == 0u && !s.asked {
+        return observe(State(s.choices,s.left,true),1u,label(place));
+    }
+    if a == place { return act(State(s.choices >> 1u,s.left-1u,false),1u); }
+    return blocked(s);
+}

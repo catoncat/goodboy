@@ -1,0 +1,15 @@
+// Two callers reason about one loaf before either writes to the shop.
+fn main() {
+    let check = read_line() == "check";
+    var t = Town(1u,405u,1u,0u,0u,"-","-");
+    let v = CounterView(2u,1u,1u,0u);
+    let a = merchant(v,"local");
+    let b = merchant(v,"local");
+    print(a+" "+b);
+    if a=="loaf" { t=trade(t,false,false); }
+    if b=="loaf" {
+        if check && t.bread==0u {print("conflict");}
+        else { t=trade(t,true,false); }
+    }
+    print("remaining="+show(t.bread)+" till="+show(t.till));
+}
