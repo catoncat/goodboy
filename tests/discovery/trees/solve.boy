@@ -1,0 +1,19 @@
+// One integer per line. Parent indices precede the child.
+fn main() -> int {
+    let rule = parse(read_line());
+    let count = parse(read_line());
+    if rule < 0 || rule >= 3 || count < 1 || count > 100000 { return 2; }
+    let t = empty_net(u32(count));
+    each i in t.n {
+        let p = parse(read_line());
+        let site = parse(read_line());
+        let fee = parse(read_line());
+        if p < 0 || (i > 0u && p >= int(i)) || (i == 0u && (p != 0 || fee != 0)) { return 2; }
+        if site < 0 || site > 1000000000 || fee < 0 || fee > 1000000000 { return 2; }
+        t.up[i] = u32(p);
+        t.site[i] = site;
+        t.fee[i] = fee;
+    }
+    print(show(evaluate(t, rule, 0u)[0u]));
+    return 0;
+}

@@ -1,0 +1,32 @@
+// Restore any set of hiking trails, paying each restored trail's fee.
+// A town pays its bid if exactly one restored trail meets it.
+// Maximize bids collected minus fees. Restoring nothing is allowed.
+// Star with center bid 3, leaf bids 6, 5, 4 and fees 1, 2, 1 earns 11.
+fn price(t: Net) -> int {
+    var best = 0;
+    if t.n < 2u { return best; }
+    each choice in (1u << (t.n - 1u)) {
+        var due = choice << 1u;
+        var edges = due;
+        var touched = edges;
+        var junctions = 0u;
+        while edges != 0u {
+            let town = 1u << t.up[trailing_zeros(edges)];
+            junctions = junctions | (touched & town);
+            touched = touched | town;
+            edges = edges & (edges - 1u);
+        }
+        var ends = touched & ~junctions;
+        var profit = 0;
+        while ends != 0u {
+            profit = profit + t.site[trailing_zeros(ends)];
+            ends = ends & (ends - 1u);
+            while profit > 0 && due != 0u {
+                profit = profit - t.fee[trailing_zeros(due)];
+                due = due & (due - 1u);
+            }
+        }
+        if profit > best { best = profit; }
+    }
+    return best;
+}

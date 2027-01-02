@@ -1,0 +1,15 @@
+// Exhaust small bids with a bit for each chosen transmitter. Neighbors
+// may not transmit together. Parent indices always precede children.
+fn price(t:Net) -> int {
+    var best=0;
+    each flags in 1u<<t.n {
+        var total=0;
+        each i in t.n {
+            if ((flags>>i)&1u)==0u { continue; }
+            if i>0u && ((flags>>t.up[i])&1u)!=0u { total=0; break; }
+            total=total+t.site[i];
+        }
+        if total>best { best=total; }
+    }
+    return best;
+}

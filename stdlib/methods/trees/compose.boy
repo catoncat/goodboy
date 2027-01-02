@@ -1,0 +1,106 @@
+// Search a small expression language. A plane is a sum of up to three
+// arguments, including constants and repeated arguments. Zero pads it.
+// A maximum may use only planes below the entire target column. A
+// minimum has the dual constraint. Greedily cover rows of equality.
+struct Grid { args: [[int]], names: [str], rows: u32 }
+struct Plane { x: u32, y: u32, z: u32 }
+
+fn grid(lab: Lab, width: u32, leaf: bool) -> Grid {
+    let n = len(lab.bag);
+    var size = 3u + width * 2u;
+    var rows = len(lab.products);
+    if leaf { size = 3u; rows = 4u; }
+    let v = new [int][size];
+    let names = new str[size];
+    each i in size { v[i] = new int[rows]; }
+    names[0u] = "0";
+    names[1u] = "1";
+    names[2u] = "w";
+    each r in rows {
+        v[1u][r] = 1;
+        v[2u][r] = bid_at(r % 4u);
+    }
+    if !leaf {
+        each k in width {
+            names[3u + k] = "l[" + num(k) + "u]";
+            names[3u + width + k] = "r[" + num(k) + "u]";
+            each r in rows {
+                v[3u + k][r] = lab.data[k].single[r / 4u / n];
+                v[3u + width + k][r] = lab.data[k].single[r / 4u % n];
+            }
+        }
+    }
+    return Grid(v, names, rows);
+}
+
+fn formula(g: Grid, p: Plane) -> str {
+    var s = g.names[p.z];
+    if p.y != 0u { s = g.names[p.y] + " + " + s; }
+    if p.x != 0u { s = g.names[p.x] + " + " + s; }
+    return s;
+}
+
+fn envelope(g: Grid, want: [int], lower: bool) -> str {
+    let used = new bool[g.rows];
+    var todo = g.rows;
+    var expr = "";
+    var op = "max";
+    if !lower { op = "min"; }
+    each pass in 8u {
+        var best = 0u;
+        var pick = Plane(0u, 0u, 0u);
+        each x in len(g.args) {
+            each j in (len(g.args) - x) {
+                let y = x + j;
+                each k in (len(g.args) - y) {
+                    let z = y + k;
+                    let a = g.args[x];
+                    let b = g.args[y];
+                    let c = g.args[z];
+                    var hits = 0u;
+                    each i in g.rows {
+                        let value = a[i] + b[i] + c[i];
+                        if (lower && value > want[i]) || (!lower && value < want[i]) {
+                            hits = 0u;
+                            break;
+                        }
+                        if !used[i] && value == want[i] { hits = hits + 1u; }
+                    }
+                    if hits > best { best = hits; pick = Plane(x, y, z); }
+                }
+            }
+        }
+        if best == 0u { return ""; }
+        let s = formula(g, pick);
+        if pass == 0u { expr = s; }
+        else { expr = op + "(" + expr + ", " + s + ")"; }
+        todo = todo - best;
+        if todo == 0u { return expr; }
+        each i in g.rows {
+            if g.args[pick.x][i] + g.args[pick.y][i] + g.args[pick.z][i] == want[i] { used[i] = true; }
+        }
+    }
+    return "";
+}
+
+fn actions(lab: Lab, width: u32) -> str {
+    var code = "        let s = new int[" + num(width) + "u];\n";
+    each phase in 2u {
+        let leaf = phase == 0u;
+        let g = grid(lab, width, leaf);
+        if leaf { code = code + "        if leaf {\n"; }
+        else { code = code + "        } else {\n"; }
+        each k in width {
+            var target = lab.data[k].product;
+            if leaf { target = lab.data[k].single; }
+            var expr = envelope(g, target, true);
+            if expr == "" { expr = envelope(g, target, false); }
+            if expr == "" {
+                print("// no expression for phase " + num(phase) + ", column " + num(k));
+                return "";
+            }
+            code = code + "            s[" + num(k) + "u] = " + expr + ";\n";
+        }
+    }
+    return code + "        }\n        return s;";
+}

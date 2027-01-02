@@ -1,0 +1,18 @@
+// The traversal neither interprets a field nor assumes a state width.
+// For an ablation, erase one coordinate as it crosses each boundary.
+fn evaluate(t: Net, rule: int, erase: u32) -> [int] {
+    let cells = new [int][t.n];
+    let blank = new int[0u];
+    each i in t.n { cells[i] = step(rule, true, t.site[i], blank, blank); }
+    var j = t.n - 1u;
+    while j > 0u {
+        let p = t.up[j];
+        if erase > 0u {
+            cells[p][erase] = 0;
+            cells[j][erase] = 0;
+        }
+        cells[p] = step(rule, false, t.fee[j], cells[p], cells[j]);
+        j = j - 1u;
+    }
+    return cells[0u];
+}

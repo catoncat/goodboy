@@ -1,0 +1,16 @@
+// Link one independently supplied specification, an emitted method and
+// the draw function. Results never flow back to discovery.
+fn main() {
+    let seed=new int[1u];
+    seed[0u]=7331981;
+    var correct=0u;
+    let fields=len(evaluate(mast(0),0,0u));
+    each i in 256u {
+        let t=unseen(seed,i);
+        let want=price(t);
+        let got=evaluate(t,0,0u)[0u];
+        if got==want { correct=correct+1u; }
+        else if correct==i { print("first mismatch "+show(i)+" expected "+show(want)+" got "+show(got)); }
+    }
+    print("fields "+show(fields)+" exact "+show(correct)+"/256");
+}

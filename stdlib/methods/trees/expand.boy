@@ -1,0 +1,123 @@
+// Columns record measurements both on pieces and on their products.
+// Equal states must agree after every tested substitution in every column.
+struct Column { single: [int], product: [int] }
+struct Lab { bag: [Net], products: [Net], data: [Column], lenses: [Lens] }
+
+fn prepare(rule: int, limit: u32) -> Lab {
+    let bag = specimens();
+    let n = len(bag);
+    let products = new Net[n * n * 4u];
+    let data = new Column[limit];
+    let base = Column(new int[n], new int[len(products)]);
+    each i in n {
+        base.single[i] = receipt(bag[i], rule);
+        each j in n {
+            each k in 4u {
+                let r = (i * n + j) * 4u + k;
+                products[r] = graft(bag[i], bag[j], bid_at(k));
+                base.product[r] = receipt(products[r], rule);
+            }
+        }
+    }
+    data[0u] = base;
+    return Lab(bag, products, data, new Lens[limit]);
+}
+
+fn equal_state(lab: Lab, width: u32, x: u32, y: u32) -> bool {
+    each k in width {
+        if lab.data[k].single[x] != lab.data[k].single[y] { return false; }
+    }
+    return true;
+}
+
+struct Conflict { x: u32, y: u32, other: u32, fee: int, col: u32, a: int, b: int, flipped: bool }
+
+fn conflicts(lab: Lab, width: u32, bad: [Conflict]) -> u32 {
+    let n = len(lab.bag);
+    var count = 0u;
+    each x in n {
+        each y in x {
+            if !equal_state(lab, width, x, y) { continue; }
+            let before = count;
+            each j in n {
+                each h in 4u {
+                    each side in 2u {
+                        var r = x * n + j;
+                        var s = y * n + j;
+                        if side == 1u { r = j * n + x; s = j * n + y; }
+                        each k in width {
+                            let a = lab.data[k].product[r * 4u + h];
+                            let b = lab.data[k].product[s * 4u + h];
+                            if a != b {
+                                bad[count] = Conflict(x, y, j, bid_at(h), k, a, b, side == 1u);
+                                count = count + 1u;
+                                break;
+                            }
+                        }
+                        if count > before { break; }
+                    }
+                    if count > before { break; }
+                }
+                if count > before { break; }
+            }
+        }
+    }
+    return count;
+}
+
+fn num(x: u32) -> str { return show(int(x)); }
+
+// Search the best split first, but a split is provisional until its
+// entire state admits executable updates. Siblings overwrite only the
+// abandoned suffix of the table.
+fn search(lab: Lab, rule: int, width: u32, cap: u32, vary: bool, fuel: [int]) -> str {
+    if fuel[0u] == 0 { return ""; }
+    fuel[0u] = fuel[0u] - 1;
+    let n = len(lab.bag);
+    let bad = new Conflict[n * n];
+    let count = conflicts(lab, width, bad);
+    print("// width " + num(width) + ", conflicting pairs " + num(count));
+    if count == 0u {
+        let code = actions(lab, width);
+        if code != "" { fuel[1u] = int(width); }
+        return code;
+    }
+    let c = bad[0u];
+    var side = "left";
+    if c.flipped { side = "right"; }
+    print("// " + side + " #" + num(c.x) + " vs #" + num(c.y) + ", partner #" + num(c.other) +
+          ", fee " + show(c.fee) + ", output " + num(c.col) + " gives " + show(c.a) + " vs " + show(c.b));
+    if width == cap { print("// width exhausted"); return ""; }
+    var choices = 1u;
+    if vary { choices = 1u + 2u * lab.bag[c.other].n; }
+    let gains = new u32[choices];
+    let probes = new [int][choices];
+    each slot in choices {
+        let q = Lens(c.other, c.fee, slot);
+        let trial = new int[n];
+        each i in n { trial[i] = inspect(q, lab.bag, lab.bag[i], lab.data[0u].single[i], rule); }
+        probes[slot] = trial;
+        if trial[c.x] == trial[c.y] { continue; }
+        each i in count {
+            if trial[bad[i].x] != trial[bad[i].y] { gains[slot] = gains[slot] + 1u; }
+        }
+    }
+    each round in choices {
+        var best = 0u;
+        each i in choices { if gains[i] > gains[best] { best = i; } }
+        if gains[best] == 0u || fuel[0u] == 0 { break; }
+        print("// try slot " + num(best) + ", separates " + num(gains[best]));
+        gains[best] = 0u;
+        let pick = Lens(c.other, c.fee, best);
+        let col = Column(probes[best], new int[len(lab.products)]);
+        each r in len(lab.products) {
+            col.product[r] = inspect(pick, lab.bag, lab.products[r], lab.data[0u].product[r], rule);
+        }
+        lab.lenses[width] = pick;
+        lab.data[width] = col;
+        let result = search(lab, rule, width + 1u, cap, vary, fuel);
+        if result != "" { return result; }
+        print("// retract slot " + num(best) + " at width " + num(width));
+    }
+    return "";
+}

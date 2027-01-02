@@ -1,0 +1,41 @@
+// Keep the root of a. The only new edge runs between the two roots.
+fn graft(a: Net, b: Net, price: int) -> Net {
+    let t = empty_net(a.n + b.n);
+    each i in a.n {
+        t.up[i] = a.up[i];
+        t.site[i] = a.site[i];
+        t.fee[i] = a.fee[i];
+    }
+    each i in b.n {
+        let j = a.n + i;
+        t.site[j] = b.site[i];
+        if i == 0u { t.fee[j] = price; }
+        else {
+            t.up[j] = a.n + b.up[i];
+            t.fee[j] = b.fee[i];
+        }
+    }
+    return t;
+}
+fn bid_at(i: u32) -> int {
+    if i == 0u { return 0; }
+    if i == 1u { return 1; }
+    if i == 2u { return 3; }
+    return 7;
+}
+
+fn specimens() -> [Net] {
+    let bag = new Net[28u];
+    each i in 4u { bag[i] = mast(bid_at(i)); }
+    each i in 4u {
+        each j in 4u {
+            bag[4u + i * 4u + j] = graft(bag[i], bag[j], bid_at((i + 2u * j) % 4u));
+        }
+    }
+    each i in 4u {
+        let arm = graft(bag[i], bag[3u - i], bid_at(i));
+        bag[20u + i] = graft(arm, bag[2u], 7);
+        bag[24u + i] = graft(bag[2u], arm, 1);
+    }
+    return bag;
+}

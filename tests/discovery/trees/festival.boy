@@ -1,0 +1,36 @@
+// Towns sponsor a walking festival. Mark any roads, paying each marked road's fee.
+// A town pays its bid exactly when two marked roads meet there, no more or less.
+// Maximize the surplus. On a four-town path with bids 0,6,5,0 and fees 2,3,1,
+// marking all three earns 6 + 5 - 2 - 3 - 1 = 5. Any pair earns at most 1.
+fn price(t: Net) -> int {
+    if t.n < 3u { return 0; }
+    var best = 0;
+    each choice in (1u << (t.n - 1u)) {
+        var at_least_one = 0u;
+        var at_least_two = 0u;
+        var at_least_three = 0u;
+        var roads = choice;
+        while roads != 0u {
+            let i = trailing_zeros(roads) + 1u;
+            let ends = (1u << i) | (1u << t.up[i]);
+            at_least_three = at_least_three | (at_least_two & ends);
+            at_least_two = at_least_two | (at_least_one & ends);
+            at_least_one = at_least_one | ends;
+            roads = roads & (roads - 1u);
+        }
+        var sponsors = at_least_two & ~at_least_three;
+        var bills = choice;
+        var balance = 0;
+        while sponsors != 0u || (bills != 0u && balance > 0) {
+            if bills != 0u && balance > 0 {
+                balance = balance - t.fee[trailing_zeros(bills) + 1u];
+                bills = bills & (bills - 1u);
+            } else {
+                balance = balance + t.site[trailing_zeros(sponsors)];
+                sponsors = sponsors & (sponsors - 1u);
+            }
+        }
+        if balance > best { best = balance; }
+    }
+    return best;
+}

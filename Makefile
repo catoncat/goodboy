@@ -46,7 +46,12 @@ test: discovery-test rank-study test-codec build/test-order build/test-stencil
 	sh tests/native43/language.sh
 	$(PYTHON) -B tests/frontend.py ./build/goodboy
 
-.PHONY: discovery-test inquiry invent invent-extended
+.PHONY: discovery-test inquiry invent invent-extended derive
+derive: kit
+	sh tests/discovery/algebra/language.sh
+	sh tests/discovery/algebra/check.sh
+	sh tests/discovery/equations/check.sh
+	sh tests/discovery/trees/check.sh
 invent-extended: kit
 	sh tests/discovery/invention/extended.sh
 invent: kit

@@ -1,0 +1,15 @@
+fn inspect(q: Lens, bag: [Net], t: Net, paid: int, rule: int) -> int {
+    let source = bag[q.other];
+    let p = empty_net(source.n);
+    var w = q.fee;
+    if q.slot == 1u { w = paid; }
+    each i in p.n {
+        p.up[i] = source.up[i];
+        p.site[i] = source.site[i];
+        p.fee[i] = source.fee[i];
+        if q.slot == 2u + 2u * i { p.site[i] = paid; }
+        if i > 0u && q.slot == 1u + 2u * i { p.fee[i] = paid; }
+    }
+    // Marginal receipt relative to putting a blank object in the hole.
+    return receipt(graft(t, p, w), rule) - receipt(graft(mast(0), p, w), rule);
+}

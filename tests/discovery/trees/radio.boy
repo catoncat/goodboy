@@ -1,0 +1,39 @@
+// 0 sells airtime at nonadjacent sites. 1 leases links with disjoint
+// endpoints. 2 requires an extra hop of separation between transmitters.
+// Only the scalar best receipt leaves this exhaustive experiment.
+fn legal(t: Net, rule: int, used: [bool], i: u32) -> bool {
+    if rule == 1 {
+        return i > 0u && !used[i] && !used[t.up[i]];
+    }
+    if i == 0u { return true; }
+    let p = t.up[i];
+    if used[p] { return false; }
+    if rule == 2 {
+        if p != 0u && used[t.up[p]] { return false; }
+        each j in i {
+            if j > 0u && t.up[j] == p && used[j] { return false; }
+        }
+    }
+    return true;
+}
+
+fn auction(t: Net, rule: int, used: [bool], i: u32) -> int {
+    if i == t.n { return 0; }
+    let skip = auction(t, rule, used, i + 1u);
+    if !legal(t, rule, used, i) { return skip; }
+    var bid = t.site[i];
+    used[i] = true;
+    if rule == 1 {
+        bid = t.fee[i];
+        used[t.up[i]] = true;
+    }
+    let take = bid + auction(t, rule, used, i + 1u);
+    used[i] = false;
+    if rule == 1 { used[t.up[i]] = false; }
+    if take > skip { return take; }
+    return skip;
+}
+
+fn receipt(t: Net, rule: int) -> int {
+    return auction(t, rule, new bool[t.n], 0u);
+}

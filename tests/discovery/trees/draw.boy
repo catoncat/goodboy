@@ -1,0 +1,21 @@
+fn draw(seed: [int], n: int) -> int {
+    seed[0u] = seed[0u] * 48271 % 2147483647;
+    return seed[0u] % n;
+}
+
+fn unseen(seed: [int], trial: u32) -> Net {
+    let t = empty_net(7u + trial % 8u);
+    let shape = (trial / 8u) % 4u;
+    var range = 1001;
+    if trial / 32u % 4u == 0u { range = 3; }
+    if trial / 32u % 4u == 1u { range = 1000000001; }
+    each i in t.n {
+        t.site[i] = draw(seed, range);
+        if i == 0u { continue; }
+        t.fee[i] = draw(seed, range);
+        if shape == 0u { t.up[i] = i - 1u; }
+        if shape == 1u { t.up[i] = (i - 1u) / 2u; }
+        if shape == 3u { t.up[i] = u32(draw(seed, int(i))); }
+    }
+    return t;
+}

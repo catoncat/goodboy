@@ -317,6 +317,45 @@ The [fixed-cap experiment](tests/discovery/algebra/expected.csv) used four indep
 sh tests/discovery/algebra/check.sh
 ```
 
+## What does a subtree need to remember?
+
+Write a function `price(t:Net) -> int` that scores a small tree by any method. The [example](tests/discovery/trees/airtime.boy) tries every subset of transmitters. It reports the maximum revenue under a rule that neighbors cannot both transmit. The learner can ask for prices. It never sees a winning subset. Try a different function by passing its path to the same script.
+
+```sh
+make
+sh tests/discovery/trees/try.sh tests/discovery/trees/airtime.boy
+make derive
+```
+
+Each [tree](stdlib/methods/trees/net.boy) has one bid per site and one fee per incoming link. Site zero is the root. The two constructors create a single site and connect two roots, keeping the left root. A representation must compute **all** its fields on both constructors. A field that separates every example can still fail this test.
+
+The [search](stdlib/methods/trees/expand.boy) starts with the price alone. It tries substituting two trees with equal fields into the same context. A disagreement supplies an experiment. Reuse the partner tree and fee, optionally replacing one bid or fee with the input price. Measure the increase over substituting a blank site. Rank the new fields by the number of conflicts they resolve. Reconsider the choice if an extra field creates an unresolved conflict or if [formula synthesis](stdlib/methods/trees/compose.boy) fails.
+
+The library supplies 28 small trees, 3,136 ordered joins, the measurement grammar and the traversal. Expressions take the maximum or minimum of at most eight sums, each containing at most three inputs or constants. Search tries up to five fields and visits at most 16 candidate representations. These choices bound what it can discover. Passing the examples alone offers no general correctness guarantee.
+
+### A failure that changes the representation
+
+Require at least three links between selected transmitters. [All 19 original measurements together](tests/discovery/trees/joint.boy) confuse two sites with bids (3,1) and fee 0 with sites (3,0) and fee 1. Both earn 3. Joining the same partner makes them earn 4 and 3. Of 87 conflicting pairs, the first new measurement resolves 72 but leads to a dead end. The learner retreats to one resolving 70, then finds a second field that resolves the remaining 17.
+
+The [generated actions](tests/discovery/trees/actions.boy) have a direct interpretation. Write A for the best price, B for the best when the root is excluded, and C for the best when both the root and its children are excluded. Offer an extra bid of A two links away, with a zero bid in between. Accepting the offer excludes only the old root. The blank comparison subtracts A, leaving B. Offering A one link away gives C. These auxiliary meanings were inferred after inspecting the generated code.
+
+For a left tree L and a right tree R, sites at depths i and j are i + 1 + j links apart. A valid selection either excludes both roots or excludes the first two levels on one side. Thus the new A is the largest of B(L)+B(R), A(L)+C(R) and C(L)+A(R). For B omit the middle choice. For C take C(L)+B(R). Single sites start at (bid,0,0). This proves the three generated updates by induction for nonnegative bids without overflow.
+
+For ordinary nonadjacent sites the two-field update compares keeping either root silent. For matching links it compares skipping the new edge with taking it and leaving both endpoints previously unmatched. In both cases B becomes B(L)+A(R). The [standalone program](tests/discovery/trees/solve.boy) accepts at most 100,000 sites, with bids and fees up to one billion. The learned fold takes one step per site and one per link. The exhaustive price function and search engine are absent from that build.
+
+### Independent checks and limits
+
+[Two seeds](tests/discovery/trees/verify.boy) give 512 exact prices per rule on 7–14 sites. Removing one extra field at a time on the three-link rule introduces 384 or 244 errors in 512 trials. A [separate checker](tests/discovery/trees/stress.boy) compares 4,032 prices across 1,344 trees against subset enumeration. The three rules were known during development. The standalone example below reads the rule, site count, then parent, bid and incoming fee for each site. It prints 7.
+
+```sh
+lib=stdlib/methods/trees
+src=tests/discovery/trees
+build/goodboy release build/trees "$lib/net.boy" "$lib/basis.boy" "$lib/fold.boy" "$src/actions.boy" "$src/solve.boy"
+printf '2\n3\n0\n7\n0\n0\n6\n10\n0\n4\n15\n' | build/trees
+```
+
+Three independent authors then supplied [festival](tests/discovery/trees/festival.boy), [ferries](tests/discovery/trees/ferries.boy) and [trails](tests/discovery/trees/trails.boy). The last two express the same objective. Each chosen edge now costs a fee. A site pays only at a particular selected degree. The frozen learner fails to find a closed representation for all three specifications. The check keeps these failures distinct from emitting an incorrect program.
+
 ## Carry a conjecture into another program
 
 ```sh

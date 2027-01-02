@@ -1,0 +1,35 @@
+// Lease any set of ferry routes, paying each route's fee once.
+// Each town served by exactly one leased route pays its bid for exclusive
+// service. Other towns pay nothing. Maximize payments minus fees.
+// A hub bidding 3 with leaf bids 8, 7, 2 and fees 2, 1, 4 yields 12.
+fn price(t: Net) -> int {
+    if t.n < 2u { return 0; }
+    var best = 0;
+    each mask in 1u << (t.n - 1u) {
+        let routes = mask << 1u;
+        var served = 0u;
+        var shared = 0u;
+        each i in t.n - 1u {
+            let v = i + 1u;
+            if (routes & (1u << v)) == 0u { continue; }
+            let ends = (1u << v) | (1u << t.up[v]);
+            shared = shared | (served & ends);
+            served = served | ends;
+        }
+        let exclusive = served & ~shared;
+        var net = 0;
+        var town = 0u;
+        var route = 1u;
+        while town < t.n || (net > 0 && route < t.n) {
+            if net > 0 && route < t.n {
+                if (routes & (1u << route)) != 0u { net = net - t.fee[route]; }
+                route = route + 1u;
+            } else {
+                if (exclusive & (1u << town)) != 0u { net = net + t.site[town]; }
+                town = town + 1u;
+            }
+        }
+        if net > best { best = net; }
+    }
+    return best;
+}

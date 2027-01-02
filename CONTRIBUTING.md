@@ -20,6 +20,7 @@ Run the targets that cover your change from the repository root.
 | --- | --- |
 | `make invent` | Synthesize a search controller and pruning rules, then compare them with independent oracles |
 | `make invent-extended` | Rebuild the sensor from prices and check the cost of reusing failed branches |
+| `make derive` | [Derive actions and representations](METHODS.md#learning-the-actions-and-the-meaning-of-a-cell), rebuild search equations and test tree programs |
 | `make inquiry` | Run [paired search experiments](METHODS.md#what-transferred-across-problems) with the native toolchain |
 | `make discovery-test` | [Discovery methods](METHODS.md), independent oracles and hypothesis transfer |
 | `make docs-test` | Local links and runnable examples in the guide and reference |

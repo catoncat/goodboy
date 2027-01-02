@@ -1,0 +1,32 @@
+// The auction identifier is passed to the scalar experiment and used
+// to dispatch the generated implementation.
+fn main() -> int {
+    print("// Generated from scalar experiments by grow.boy.");
+    print("fn step(rule: int, leaf: bool, w: int, l: [int], r: [int]) -> [int] {");
+    var notes = "";
+    let count=parse(arg(0u));
+    if count<1 || count>256 { return 2; }
+    let tasks=u32(count);
+    each i in tasks {
+        let rule = int(i);
+        print("\n    if rule == " + show(rule) + " {");
+        let lab = prepare(rule, 5u);
+        let fuel = new int[2u];
+        fuel[0u] = 16;
+        let code = search(lab, rule, 1u, 5u, true, fuel);
+        if code == "" { return 3; }
+        print(code);
+        print("    }");
+        each k in u32(fuel[1u]) {
+            if k == 0u { continue; }
+            let q = lab.lenses[k];
+            notes = notes + "    if rule == " + show(rule) + " && k == " + num(k) +
+                    "u { return Lens(" + num(q.other) + "u, " + show(q.fee) + ", " + num(q.slot) + "u); }\n";
+        }
+    }
+    print("    return new int[0u];\n}");
+    print("\n// Measurement identities for independent replay.");
+    print("fn instrument(rule: int, k: u32) -> Lens {");
+    print(notes + "    return Lens(0u, 0, 0u);\n}");
+    return 0;
+}

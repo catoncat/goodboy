@@ -1,0 +1,98 @@
+// Each case has its own seed so a failure can be replayed in isolation.
+fn stressMix(x: u32) -> u32 {
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    return x ^ (x << 5u);
+}
+
+fn stressBid(x: u32, batch: u32) -> int {
+    if batch == 0u { return 0; }
+    if batch == 1u { return 1; }
+    if batch == 2u { return 4294967296 + int(x % 3u); }
+    if batch == 3u { return int(x % 4u); }
+    if x % 5u < 2u { return 0; }
+    return int(x % 100003u);
+}
+
+fn stressTree(n: u32, shape: u32, batch: u32) -> Net {
+    let t = empty_net(n);
+    var x = 2654435761u * (n + 16u * shape + 128u * batch);
+    let hub = n / 2u;
+    each i in n {
+        x = stressMix(x);
+        if i > 0u {
+            var p = x % i;
+            if shape == 0u { p = i - 1u; }
+            if shape == 1u { p = 0u; }
+            // Interleaved arms, a subdivided star, and two joined fans.
+            if shape == 2u { p = i - stressMin(i, 3u); }
+            if shape == 3u { p = 0u; if i > hub { p = i - hub; } }
+            if shape == 4u { p = 0u; if i > hub { p = hub; } }
+            if shape == 5u && i % 3u != 0u { p = i - 1u; }
+            if shape == 6u { p = i - 1u - x % stressMin(i, 4u); }
+            t.up[i] = p;
+        }
+        x = stressMix(x);
+        t.site[i] = stressBid(x, batch);
+        x = stressMix(x);
+        if i > 0u { t.fee[i] = stressBid(x, batch); }
+    }
+    return t;
+}
+
+fn stressMin(i: u32, width: u32) -> u32 {
+    if i < width { return i; }
+    return width;
+}
+
+// Vertex subsets conflict at distance one or two. For edges, bit i names
+// the incoming link to i, and two links conflict exactly at a shared endpoint.
+fn stressOracle(rule: int, t: Net) -> int {
+    let adj = new u32[t.n];
+    let ends = new u32[t.n];
+    each i in t.n {
+        if i == 0u { continue; }
+        let p = t.up[i];
+        adj[i] = adj[i] | (1u << p);
+        adj[p] = adj[p] | (1u << i);
+        ends[i] = (1u << i) | (1u << p);
+    }
+    let conflict = new u32[t.n];
+    each i in t.n {
+        if rule != 1 { conflict[i] = adj[i]; }
+        each j in t.n {
+            if rule == 1 && (ends[i] & ends[j]) != 0u { conflict[i] = conflict[i] | (1u << j); }
+            if rule == 2 && (adj[i] & (1u << j)) != 0u { conflict[i] = conflict[i] | adj[j]; }
+        }
+    }
+    var best = 0;
+    each mask in (1u << t.n) {
+        if rule == 1 && (mask & 1u) != 0u { continue; }
+        var left = mask;
+        var sum = 0;
+        while left != 0u {
+            let i = trailing_zeros(left);
+            left = left & (left - 1u);
+            if (conflict[i] & left) != 0u { break; }
+            if rule == 1 { sum = sum + t.fee[i]; } else { sum = sum + t.site[i]; }
+        }
+        if left == 0u && sum > best { best = sum; }
+    }
+    return best;
+}
+
+fn main() -> int {
+    each id in 1344u {
+        let t = stressTree(1u + id % 14u, id / 14u % 8u, id / 112u);
+        each r in 3u {
+            let want = stressOracle(int(r), t);
+            let got = evaluate(snapshot(t),int(r),0u)[0u];
+            if got != want {
+                print("FAIL case " + show(int(id)) + " rule " + show(int(r)) + " expected " + show(want) + " got " + show(got));
+                return 1;
+            }
+        }
+    }
+    print("PASS 1344 trees, 4032 comparisons");
+    return 0;
+}

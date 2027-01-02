@@ -1,0 +1,74 @@
+// Generated from scalar experiments by grow.boy.
+fn step(rule: int, leaf: bool, w: int, l: [int], r: [int]) -> [int] {
+
+    if rule == 0 {
+// width 1, conflicting pairs 51
+// left #5 vs #1, partner #1, fee 0, output 0 gives 2 vs 1
+// try slot 2, separates 51
+// width 2, conflicting pairs 0
+        let s = new int[2u];
+        if leaf {
+            s[0u] = w;
+            s[1u] = 0;
+        } else {
+            s[0u] = max(l[0u] + r[1u], l[1u] + r[0u]);
+            s[1u] = l[1u] + r[0u];
+        }
+        return s;
+    }
+
+    if rule == 1 {
+// width 1, conflicting pairs 17
+// left #25 vs #8, partner #0, fee 1, output 0 gives 2 vs 1
+// try slot 0, separates 17
+// width 2, conflicting pairs 0
+// no expression for phase 1, column 0
+// retract slot 0 at width 1
+// try slot 1, separates 17
+// width 2, conflicting pairs 0
+        let s = new int[2u];
+        if leaf {
+            s[0u] = 0;
+            s[1u] = 0;
+        } else {
+            s[0u] = max(l[0u] + r[0u], w + l[1u] + r[1u]);
+            s[1u] = l[1u] + r[0u];
+        }
+        return s;
+    }
+
+    if rule == 2 {
+// width 1, conflicting pairs 87
+// left #5 vs #1, partner #5, fee 0, output 0 gives 2 vs 1
+// try slot 2, separates 72
+// width 2, conflicting pairs 15
+// right #13 vs #2, partner #3, fee 0, output 1 gives 1 vs 0
+// retract slot 2 at width 1
+// try slot 4, separates 70
+// width 2, conflicting pairs 17
+// left #24 vs #7, partner #1, fee 0, output 0 gives 8 vs 7
+// try slot 2, separates 17
+// width 3, conflicting pairs 0
+        let s = new int[3u];
+        if leaf {
+            s[0u] = w;
+            s[1u] = 0;
+            s[2u] = 0;
+        } else {
+            s[0u] = max(max(l[1u] + r[1u], l[0u] + r[2u]), l[2u] + r[0u]);
+            s[1u] = max(l[1u] + r[1u], l[2u] + r[0u]);
+            s[2u] = l[2u] + r[1u];
+        }
+        return s;
+    }
+    return new int[0u];
+}
+
+// Measurement identities for independent replay.
+fn instrument(rule: int, k: u32) -> Lens {
+    if rule == 0 && k == 1u { return Lens(1u, 0, 2u); }
+    if rule == 1 && k == 1u { return Lens(0u, 1, 1u); }
+    if rule == 2 && k == 1u { return Lens(5u, 0, 4u); }
+    if rule == 2 && k == 2u { return Lens(1u, 0, 2u); }
+    return Lens(0u, 0, 0u);
+}

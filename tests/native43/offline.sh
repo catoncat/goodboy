@@ -165,4 +165,6 @@ make -s -j1 inquiry > "$tmp/study"
 echo "ok  generated trials and counterexample study without Python"
 make -s -j1 invent-extended > "$tmp/controllers"
 echo "ok  controller, sensor, pruning and transfer without Python"
+make -s -j1 derive > "$tmp/derive"
+echo "ok  derived actions, contextual exchange and tree synthesis without Python"
 printf 'Offline source-kit tests passed\n'

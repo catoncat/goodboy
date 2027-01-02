@@ -1,0 +1,17 @@
+// The original vocabulary is linked only into this control.
+fn main() -> int {
+    let pieces = specimens();
+    if !blind_spot(pieces) { return 1; }
+    let lab = prepare(2, 5u);
+    each i in 2u {
+        let fuel = new int[2u];
+        fuel[0u] = 16;
+        var cap = 2u;
+        if i == 0u { print("Control | literal contexts only"); cap = 5u; }
+        else { print("Control | at most one extra field"); }
+        if search(lab, 2, 1u, cap, i == 1u, fuel) != "" { return 1; }
+        if fuel[0u] == 0 { return 1; }
+        print("No complete fit");
+    }
+    return 0;
+}

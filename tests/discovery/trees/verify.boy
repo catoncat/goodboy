@@ -1,0 +1,84 @@
+// Independent of discovery. Exhaust all subsets using pair conflicts.
+// Closed neighborhoods intersect exactly at distances at most two.
+// For a link the two endpoints take the place of a neighborhood.
+fn exhaustive(t: Net, rule: int) -> int {
+    let reach = new u32[t.n];
+    let forbidden = new u32[t.n];
+    let price = new int[t.n];
+    each i in t.n {
+        let bit = 1u << i;
+        let p = t.up[i];
+        reach[i] = reach[i] | bit | (1u << p);
+        if rule != 1 { reach[p] = reach[p] | bit; }
+        price[i] = t.site[i];
+        if rule == 1 { price[i] = t.fee[i]; }
+    }
+    each i in t.n {
+        each j in i {
+            var clash = (reach[i] & reach[j]) != 0u;
+            if rule == 0 { clash = (reach[i] & (1u << j)) != 0u; }
+            if clash { forbidden[i] = forbidden[i] | (1u << j); }
+        }
+    }
+    var best = 0;
+    each mask in (1u << t.n) {
+        if rule == 1 && (mask & 1u) != 0u { continue; }
+        var total = 0;
+        each i in t.n {
+            if (mask & (1u << i)) == 0u { continue; }
+            if (mask & forbidden[i]) != 0u { total = -1; break; }
+            total = total + price[i];
+        }
+        if total > best { best = total; }
+    }
+    return best;
+}
+
+fn audit(rule: int, start: int) -> bool {
+    let bag = specimens();
+    let seed = new int[1u];
+    seed[0u] = start;
+    let width = len(evaluate(mast(0), rule, 0u));
+    let errors = new int[width];
+    var sum = 0;
+    var readings = 0;
+    each i in 256u {
+        let t = unseen(seed, i);
+        let exact = exhaustive(t, rule);
+        let got = evaluate(t, rule, 0u);
+        if got[0u] != exact || receipt(t, rule) != exact {
+            print("Payout mismatch on auction " + show(rule) + ", trial " + show(int(i)));
+            return false;
+        }
+        sum = sum + exact;
+        each k in width {
+            if k == 0u { continue; }
+            let measured = inspect(instrument(rule, k), bag, t, exact, rule);
+            if got[k] != measured {
+                print("Measurement mismatch on trial " + show(int(i)) + ", field " + show(int(k)));
+                return false;
+            }
+            readings = readings + 1;
+            if evaluate(t, rule, k)[0u] != exact { errors[k] = errors[k] + 1; }
+        }
+    }
+    print("Auction " + show(rule) + " | width " + show(int(width)) + ", payouts 256/256, " +
+          show(readings) + " field checks, sum " + show(sum));
+    each k in width {
+        if k > 0u {
+            print("  erase field " + show(int(k)) + " | " + show(errors[k]) + " wrong payouts of 256");
+            if errors[k] == 0 { return false; }
+        }
+    }
+    return true;
+}
+
+fn main() -> int {
+    var seed = 901237;
+    if argc() == 1u { seed = parse(arg(0u)); }
+    if argc() > 1u || seed < 1 || seed >= 2147483647 { return 2; }
+    print("Holdout seed " + show(seed));
+    each i in 3u { if !audit(int(i), seed) { return 1; } }
+    print("PASS");
+    return 0;
+}

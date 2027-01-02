@@ -1,0 +1,20 @@
+// An observation is a test on a whole network. The base coordinate is
+// always the requested answer. Extra experiments may spend a constant,
+// the root bid or the last receipt, and report the change in receipts.
+fn experiment(k: int, t: Net, paid: int, rule: int) -> int {
+    if k == 0 { return 0; }
+    if k == 1 { return t.site[0u]; }
+    if k == 2 { return int(t.n); }
+    if k == 3 {
+        var total = 0;
+        each i in t.n { total = total + t.site[i] + t.fee[i]; }
+        return total;
+    }
+    let shape = (k - 4) % 3;
+    var w = (k - 4) / 3;
+    if w == 3 { w = t.site[0u]; }
+    if w == 4 { w = paid; }
+    if shape == 0 { return receipt(graft(t, mast(w), w), rule) - paid; }
+    if shape == 1 { return receipt(graft(mast(w), t, w), rule) - paid; }
+    return receipt(graft(t, t, w), rule) - paid;
+}

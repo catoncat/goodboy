@@ -1,0 +1,2 @@
+// An application can supply just price(Net) -> int for a single rule.
+fn receipt(t:Net,rule:int) -> int { return price(t); }

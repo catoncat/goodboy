@@ -1,0 +1,7 @@
+// A failed substitution supplies the entire context. Slot 0 keeps it
+// literal. Slot 1 varies the joining fee, then come the site's bids
+// and incoming fees in tree order (the root has no incoming fee).
+struct Lens { other: u32, fee: int, slot: u32 }
+
+fn max(x: int, y: int) -> int { if x > y { return x; } return y; }
+fn min(x: int, y: int) -> int { if x < y { return x; } return y; }

@@ -1,0 +1,43 @@
+// Search for a stronger negative control. Can even the whole original
+// feature vector distinguish two-mast trees in every future context?
+fn same_row(a: [int], b: [int]) -> bool {
+    each i in len(a) { if a[i] != b[i] { return false; } }
+    return true;
+}
+
+fn pair_name(t: Net) -> str {
+    return "(root " + show(t.site[0u]) + ", child " + show(t.site[1u]) + ", fee " + show(t.fee[1u]) + ")";
+}
+
+fn blind_spot(bag: [Net]) -> bool {
+    let trees = new Net[64u];
+    let rows = new [int][64u];
+    each i in 64u {
+        let t = graft(bag[i / 16u], bag[i / 4u % 4u], bid_at(i % 4u));
+        trees[i] = t;
+        let row = new int[20u];
+        row[0u] = receipt(t, 2);
+        each k in 19u { row[k + 1u] = experiment(int(k), t, row[0u], 2); }
+        rows[i] = row;
+        each j in i {
+            if !same_row(row, rows[j]) { continue; }
+            each p in len(bag) {
+                let x = receipt(graft(t, bag[p], 0), 2);
+                let y = receipt(graft(trees[j], bag[p], 0), 2);
+                if x != y {
+                    print("Joint control | F = " + show(row[0u]) + " and all 19 readings agree on " +
+                          pair_name(t) + " and " + pair_name(trees[j]));
+                    print("  graft partner #" + num(p) + " at fee 0 gives " + show(x) + " vs " + show(y));
+                    let left = evaluate(t, 2, 0u);
+                    let right = evaluate(trees[j], 2, 0u);
+                    if same_row(left, right) { return false; }
+                    if evaluate(graft(t, bag[p], 0), 2, 0u)[0u] != x { return false; }
+                    if evaluate(graft(trees[j], bag[p], 0), 2, 0u)[0u] != y { return false; }
+                    print("  learned states differ and both generated payouts agree with the auction");
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}

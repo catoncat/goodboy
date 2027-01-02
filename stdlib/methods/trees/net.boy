@@ -1,0 +1,13 @@
+// A rooted tree in parent-before-child order. Each incoming link has a fee.
+// Entry zero has no incoming link. All bids are nonnegative integers.
+struct Net { n: u32, up: [u32], site: [int], fee: [int] }
+
+fn empty_net(n: u32) -> Net {
+    return Net(n, new u32[n], new int[n], new int[n]);
+}
+
+fn mast(w: int) -> Net {
+    let t = empty_net(1u);
+    t.site[0u] = w;
+    return t;
+}
