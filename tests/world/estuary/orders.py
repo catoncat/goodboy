@@ -4,11 +4,13 @@ from dataclasses import dataclass
 
 ACTIONS = {'Order', 'Counter', 'Agree', 'PassOrder', 'Drop', 'Collect', 'Dispute', 'Refund'}
 MARKET, TOWN, MEAL = 4, 40, 2
+ORDER_CODE = 30_000_000
 
 
 def menus(text):
     """Index the order rows by turn. Wait names the owner of each menu."""
     result = {}
+    owner = None
     for line in text.splitlines():
         if line.startswith('T '):
             tick = int(line.split()[1]) + 1
@@ -20,12 +22,13 @@ def menus(text):
                 owner = tick, int(row[3])
                 assert owner not in result, row
                 result[owner] = {}
-            if act not in ACTIONS and code < 30_000_000:
+            if act not in ACTIONS and code < ORDER_CODE:
                 continue
             assert owner and act in ACTIONS and act != 'Refund', row
             assert len(row) == (9 if act == 'Order' else 10), row
             stamp = 0 if act == 'Order' else int(row[9])
-            assert 0 < code < 2**32 and int(act != 'Order') <= stamp < 2**32, row
+            assert 0 < code < 2**32 and 0 <= stamp < 2**32, row
+            assert (stamp == 0) == (act == 'Order'), row
             assert (code, stamp) not in result[owner], row
             result[owner][code, stamp] = (act, *map(int, row[3:9]))
     return result
@@ -38,9 +41,10 @@ def commands(edits):
         if kind in (5, 7):
             pair = words.setdefault((t, i), [0, 0])
             slot = int(kind == 7)
+            assert 1 <= t <= 736 and 0 <= i < TOWN, (t, i)
             assert 0 < value < 2**32 and not pair[slot], (t, kind, i, value)
             pair[slot] = value
-    assert all(code for code, stamp in words.values())
+    assert all(code for code, _ in words.values())
     return {key: tuple(pair) for key, pair in words.items()}
 
 
@@ -57,7 +61,6 @@ class Deal:
     @property
     def deadline(self):
         return self.order.tick + (3 if self.head.act in ('Order', 'Counter') else 10)
-
 
     def reply(self, tick, op):
         # Identify a price path by the opening deposit and the current quote.
@@ -89,7 +92,8 @@ class Orders:
         if self.known:
             assert listed.keys() == {(t, i) for t, kind, i, _ in edits if kind == 6}
         self.turns = {}
-        if listed or self.commands:
+        wanted = listed.keys() | {key for key, pair in self.commands.items() if pair[0] >= ORDER_CODE}
+        if wanted:
             # Menus precede the tick's receipts. A person's turn can end with
             # another person's answer, so use the frame's final receipt ID.
             for line in text.splitlines():
@@ -98,9 +102,9 @@ class Orders:
                 elif line.startswith('P '):
                     p = line.split()
                     key = t, int(p[1])
-                    if key in listed or key in self.commands:
-                        self.turns[int(p[22])] = key, listed.pop(key, None)
-            assert not listed
+                    if key in wanted:
+                        self.turns[int(p[22])] = key, listed.get(key)
+            assert len(self.turns) == len(wanted)
         self.tick, self.due, self.refunding = 0, deque(), False
         self.paid, self.late, self.trades = (defaultdict(list) for _ in range(3))
 
@@ -152,15 +156,16 @@ class Orders:
     def options(self, i, pos, stock, tick):
         """Legal commands and their receipt payloads, independent of policy scores."""
         choices = {}
+        x = self.live.get(i)
 
         def add(op, act, peer, price, ref=0):
-            pair = (30_000_000 + peer * 10_000 + price, 0) if op == 30 else x.reply(tick, op)
+            pair = (ORDER_CODE + peer * 10_000 + price, 0) if op == 30 else x.reply(tick, op)
             choices[pair] = act, peer, MEAL, int(act != 'PassOrder'), price, ref, MARKET
 
         if not self.extended or self.doors.mode & (64 | 1024):
             return choices
         cash = stock[i][0]
-        if i not in self.live:
+        if x is None:
             if self.doors.closed[MARKET] <= tick:
                 for j, trade in enumerate(self.doors.trade):
                     if j != i and trade == 1 and pos[j] == pos[i] and j not in self.live:
@@ -168,7 +173,6 @@ class Orders:
                             add(30, 'Order', j, price)
             return choices
 
-        x = self.live[i]
         h = x.head
         if h.act in ('Order', 'Counter') and i == h.peer:
             add(32, 'PassOrder', h.who, x.held, h.serial)
@@ -189,12 +193,10 @@ class Orders:
         (tick, i), listed = self.turns[e.serial]
         assert e.tick == tick, e
         pair = self.commands.get((tick, i))
-        if listed is None and (not pair or pair[0] < 30_000_000):
-            return
         options = self.options(i, pos, stock, tick)
         if listed is not None:
             assert listed == options, (tick, i, listed, options)
-        if pair and pair[0] >= 30_000_000:
+        if pair and pair[0] >= ORDER_CODE:
             expected = options.get(pair, ('Refused', i, 0, 0, 0, 0, pair[0]))
             assert e.who == i and (e.act, e.peer, *e[6:]) == expected, e
 
@@ -224,11 +226,12 @@ class Orders:
 
         linked = ref and events[ref].act in ACTIONS
         if a == 'Rest' and (linked or detail == 11):
-            assert self.handoff(i, stock, t) and ref == self.live[i].head.serial, e
+            assert not d.mode & 2048 and self.handoff(i, stock, t), e
+            assert ref == self.live[i].head.serial, e
             assert (i, at, k, n, price, detail) == (j, pos[i], 0, 0, 0, 11), e
             return False
         travel = a in ('Walk', 'Ferry') and (detail == 11 or linked)
-        refused = a == 'Refused' and detail >= 30_000_000
+        refused = a == 'Refused' and detail >= ORDER_CODE
         if a not in ACTIONS and not travel and not refused:
             assert not linked or a in ('Mask', 'Loan', 'Borrow', 'Bargain'), e
             self.collateral(e)
@@ -252,7 +255,7 @@ class Orders:
             assert (j, k, n, price, ref) == (i, 0, 0, 0, 0), e
             assert not self.known or pair and pair[0] == detail, e
             return False
-        assert not pair or pair[0] >= 30_000_000, e
+        assert not pair or pair[0] >= ORDER_CODE, e
         assert (a, j, k, n, price, ref, detail) in self.options(i, pos, stock, t).values(), e
         if a == 'Order':
             if self.known and not pair:
