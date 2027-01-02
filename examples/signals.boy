@@ -1,0 +1,81 @@
+use std.dialogue;
+
+fn word(s:Scanner) -> u32 {
+    if s.next_token()!=256u { panic("expected an unsigned field"); }
+    return s.token_value();
+}
+fn done(s:Scanner) {
+    if s.next_token()!=257u { panic("unexpected field"); }
+}
+fn offer(mask:[u32]) {
+    let s=scanner(read_line());
+    each i in len(mask) { mask[i]=word(s); }
+    done(s);
+}
+// The generated source contains one local policy. No payoff table, search,
+// peer input, or simulator is linked into either executable.
+fn produce(q:DialogueResult,left:bool) {
+    print("fn main() {");
+    if left { print("    if argc()!=1u && argc()!=2u { panic(\"expected state [reply]\"); }"); }
+    else { print("    if argc()!=2u { panic(\"expected state bit\"); }"); }
+    print("    let state=parse(arg(0u));");
+    if left {
+        each i in len(q.sender) {
+            let p=q.sender[i];
+            print("    if state=="+show(i)+" {");
+            print("        if argc()==1u { print(show("+show(p.signal)+")); return; }");
+            print("        let reply=parse(arg(1u));");
+            print("        if reply==0 { print(show("+show(p.black)+")); return; }");
+            print("        if reply==1 { print(show("+show(p.white)+")); return; }");
+            print("    }");
+        }
+    } else {
+        let m=len(q.receiver)/2u;
+        print("    let message=parse(arg(1u));");
+        each j in m {
+            each bit in 2u {
+                let p=q.receiver[bit*m+j];
+                print("    if state=="+show(j)+" && message=="+show(bit)+" {");
+                print("        print(show("+show(p.signal)+")); print(show("+show(p.action)+")); return;");
+                print("    }");
+            }
+        }
+    }
+    print("    panic(\"invalid private observation or signal\");");
+    print("}");
+}
+
+fn main() {
+    let h=scanner(read_line());
+    let n=word(h); let m=word(h); let a=word(h); let b=word(h); done(h);
+    let d=dialogue(n,m,a,b);
+    offer(d.left); offer(d.right);
+    while true {
+        let line=read_line(); if eof() { break; }
+        let s=scanner(line);
+        let i=word(s); let j=word(s); let x=word(s); let y=word(s);
+        reward(d,i,j,x,y,word(s)); done(s);
+    }
+    var budget=2000000u;
+    if argc()>0u {
+        let limit=parse(arg(0u));
+        if limit<int(n) || limit>4294967295 { panic("invalid search budget"); }
+        budget=u32(limit);
+    }
+    let q=agree_on(d,budget);
+    if argc()==2u {
+        if arg(1u)=="sender" { produce(q,true); return; }
+        if arg(1u)=="receiver" { produce(q,false); return; }
+        panic("specify sender or receiver");
+    }
+    if argc()>2u { panic("expected [budget [sender|receiver]]"); }
+    print("# "+show(q.earned)+" "+show(q.bound)+" "+show(u32(q.exact))+" "+show(q.tried));
+    each i in n {
+        let p=q.sender[i];
+        print("A "+show(i)+" "+show(p.signal)+" "+show(p.black)+" "+show(p.white));
+    }
+    each j in m {
+        let p=q.receiver[j]; let r=q.receiver[m+j];
+        print("B "+show(j)+" "+show(p.signal)+" "+show(p.action)+" "+show(r.signal)+" "+show(r.action));
+    }
+}

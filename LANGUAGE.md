@@ -96,6 +96,12 @@ copies. Unavailable messages return source zero. The caller supplies
 unique positive sources, locations, identities and a monotone clock.
 See [the theatre dispatch example](tests/world/notes/dispatch.boy).
 
+`use std.dialogue;` supports joint decisions with private observations.
+Give each party its legal actions and define a shared payoff. The library
+searches for a protocol using one bit in each direction. The [signals
+example](tests/world/dialogue/README.md) emits two standalone Goodboy
+programs. Each runs with its own observation and the received bit.
+
 `use std.promise;` brings in [two-party commitments](stdlib/promise.boy).
 Keep the return value of each operation. One party proposes a quantity
 and two deadlines. The other can counter, agree, refuse or let the offer

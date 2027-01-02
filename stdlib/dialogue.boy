@@ -1,0 +1,133 @@
+// Two private observations. Each party can send one bit and choose one
+// local action. Success is measured on the common, public payoff table.
+struct Dialogue {
+    left:[u32], right:[u32], width:u32, height:u32, points:[u32]
+}
+struct Opening { signal:u32, black:u32, white:u32 }
+struct Answer { signal:u32, action:u32 }
+struct DialogueResult {
+    sender:[Opening], receiver:[Answer], earned:u32, bound:u32, tried:u32, exact:bool
+}
+fn dialogue(n:u32,m:u32,a:u32,b:u32) -> Dialogue {
+    if n==0u || n>32u || m==0u || m>32u || a==0u || a>16u || b==0u || b>16u {
+        ::panic("expected 1..32 observations and 1..16 actions on each side");
+    }
+    return Dialogue(new u32[n],new u32[m],a,b,new u32[n*m*a*b]);
+}
+fn reward(d:Dialogue,i:u32,j:u32,a:u32,b:u32,value:u32) {
+    if i>=::len(d.left) || j>=::len(d.right) || a>=d.width || b>=d.height || value>1000000u {
+        ::panic("invalid payoff");
+    }
+    d.points[((i*::len(d.right)+j)*d.width+a)*d.height+b]=value;
+}
+struct DialogueHead { tried:u32, loss:u32, halted:bool }
+struct DialogueSearch {
+    game:Dialogue, bound:[u32], gap:[u32], path:[Opening], head:[DialogueHead],
+    sender:[Opening], receiver:[Answer], budget:u32
+}
+
+// Fix one more instruction for the sender. For each possible reply and
+// action, accumulate its shortfall from what an omniscient pair could earn.
+fn dialogue_charge(s:DialogueSearch,i:u32,o:Opening,add:bool) {
+    let g=s.game; let m=::len(g.right); let h=g.height;
+    each j in m {
+        let target=s.bound[i*m+j];
+        let offset=(i*m+j)*g.width*h;
+        let block=(o.signal*m+j)*2u*h;
+        var allowed=g.right[j];
+        while allowed!=0u {
+            let y=::trailing_zeros(allowed); allowed=allowed&(allowed-1u);
+            let k=block+y;
+            let x=target-g.points[offset+o.black*h+y];
+            let z=target-g.points[offset+o.white*h+y];
+            if add { s.gap[k]=s.gap[k]+x; s.gap[k+h]=s.gap[k+h]+z; }
+            else { s.gap[k]=s.gap[k]-x; s.gap[k+h]=s.gap[k+h]-z; }
+        }
+    }
+}
+// The second party can minimize each (incoming signal, private input)
+// cell independently. Adding another sender input can never repair a loss
+// already forced by this prefix.
+fn dialogue_floor(s:DialogueSearch,save:bool) -> u32 {
+    let g=s.game; let m=::len(g.right); let h=g.height;
+    var loss=0u;
+    each k in 2u*m {
+        var min=4294967295u; var bit=0u; var act=0u;
+        var allowed=g.right[k%m];
+        while allowed!=0u {
+            let y=::trailing_zeros(allowed); allowed=allowed&(allowed-1u);
+            each z in 2u {
+                let cost=s.gap[(2u*k+z)*h+y];
+                if cost<min { min=cost; bit=z; act=y; }
+            }
+        }
+        loss=loss+min;
+        if save { s.receiver[k]=Answer(bit,act); }
+        else if loss>=s.head[0u].loss { return loss; }
+    }
+    return loss;
+}
+fn dialogue_extend(s:DialogueSearch,i:u32,oriented:u32) {
+    let n=::len(s.path);
+    if i==n {
+        let score=dialogue_floor(s,true);
+        s.head[0u].loss=score;
+        each k in n { s.sender[k]=s.path[k]; }
+        return;
+    }
+    // The first message can be renamed freely. Within each half of the
+    // tree the first unequal pair fixes that half's reply convention.
+    each bit in 2u {
+        if i==0u && bit==1u { break; }
+        let flag=1u<<bit;
+        var mask=s.game.left[i];
+        while mask!=0u {
+            let a=::trailing_zeros(mask); mask=mask&(mask-1u);
+            var rest=s.game.left[i];
+            while rest!=0u {
+                if s.head[0u].loss==0u || s.head[0u].halted { return; }
+                let b=::trailing_zeros(rest); rest=rest&(rest-1u);
+                if (oriented&flag)==0u && a>b { continue; }
+                if s.head[0u].tried==s.budget { s.head[0u].halted=true; return; }
+                s.head[0u].tried=s.head[0u].tried+1u;
+                let o=Opening(bit,a,b);
+                dialogue_charge(s,i,o,true);
+                if dialogue_floor(s,false)<s.head[0u].loss {
+                    s.path[i]=o;
+                    dialogue_extend(s,i+1u,oriented|(::u32(a!=b)*flag));
+                }
+                dialogue_charge(s,i,o,false);
+            }
+        }
+    }
+}
+fn agree_on(d:Dialogue,budget:u32) -> DialogueResult {
+    let n=::len(d.left); let m=::len(d.right);
+    if budget<n { ::panic("allow at least one complete sender"); }
+    let s=DialogueSearch(d,new u32[n*m],new u32[4u*m*d.height],new Opening[n],
+                         new DialogueHead[1u],new Opening[n],new Answer[2u*m],budget);
+    var ceiling=0u;
+    each j in m {
+        if d.right[j]==0u || (d.right[j]>>d.height)!=0u { ::panic("invalid right action mask"); }
+    }
+    each i in n {
+        if d.left[i]==0u || (d.left[i]>>d.width)!=0u { ::panic("invalid left action mask"); }
+        each j in m {
+            let k=i*m+j;
+            each a in d.width {
+                if (d.left[i]&(1u<<a))==0u { continue; }
+                each b in d.height {
+                    if (d.right[j]&(1u<<b))==0u { continue; }
+                    let val=d.points[(k*d.width+a)*d.height+b];
+                    if val>1000000u { ::panic("payoff too large"); }
+                    if val>s.bound[k] { s.bound[k]=val; }
+                }
+            }
+            ceiling=ceiling+s.bound[k];
+        }
+    }
+    s.head[0u].loss=ceiling+1u;
+    dialogue_extend(s,0u,0u);
+    let z=s.head[0u];
+    return DialogueResult(s.sender,s.receiver,ceiling-z.loss,ceiling,z.tried,!z.halted);
+}
