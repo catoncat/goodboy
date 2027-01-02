@@ -1,0 +1,21 @@
+// Judge the expanded program without the learned vocabulary. The proof
+// obligation is the sum of an arithmetic progression and inability to
+// pay the next price. Inputs outside 1..8 are unused during learning.
+fn check(step:u32,code:[str]) {
+    let table=identity();
+    let count=new int[1u];
+    var outside=0u;
+    var peak=0u;
+    each i in 256u { each j in 256u {
+        let x=i+1u;
+        let y=j+1u;
+        let run=execute(Tape(x,y,table,count),code,96u);
+        let q=run.best & 65535u;
+        let r=run.best >> 16u;
+        if run.status!=5u || q>x || r>x || r>=y+step*q ||
+            q*(2u*y+step*q-step)+2u*r!=2u*x { panic("invalid purchase program"); }
+        if x>8u || y>8u { outside=outside+1u; }
+        if run.ticks>peak { peak=run.ticks; }
+    } }
+    print("price step "+show(step)+": "+show(outside)+" extrapolations, maximum ticks "+show(peak));
+}

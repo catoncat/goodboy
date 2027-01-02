@@ -16,7 +16,7 @@ mkdir "$tmp/bin" "$tmp/unpack" "$tmp/work"
 # Keep the host toolchain without inheriting the caller's entire PATH.
 # The compiler driver may invoke the assembler and linker by name.
 PATH=/usr/bin:/bin:$PATH
-for tool in sh make cc as ld cp chmod mkdir touch mv rm mktemp dirname tar gzip cat cmp wc grep head tail; do
+for tool in sh make cc as ld cp chmod mkdir touch mv rm mktemp dirname tar gzip cat cmp wc grep head tail sed basename awk diff; do
     path=$(command -v "$tool") || { echo "missing tool: $tool" >&2; exit 1; }
     ln -s "$path" "$tmp/bin/$tool"
 done
@@ -163,4 +163,6 @@ echo 'ok  reopened accounts, new law and resident action'
 sh tests/discovery/inquiry/check.sh
 make -s -j1 inquiry > "$tmp/study"
 echo "ok  generated trials and counterexample study without Python"
+make -s -j1 invent-extended > "$tmp/controllers"
+echo "ok  controller, sensor, pruning and transfer without Python"
 printf 'Offline source-kit tests passed\n'

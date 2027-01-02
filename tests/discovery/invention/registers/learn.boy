@@ -1,0 +1,118 @@
+// A small declarative price schedule. Try every purchase count.
+// The searcher receives only initial register values and final costs.
+fn target(step:u32,x:u32,y:u32) -> u32 {
+    var left=x;
+    var count=0u;
+    each i in x {
+        let q=i+1u;
+        let cost=q*y+step*q*(q-1u)/2u;
+        if cost<=x { count=q; left=x-cost; }
+    }
+    return pair(left,count);
+}
+fn expand(words:[str],alphabet:[str]) -> [str] {
+    let p=new str[len(words)];
+    each i in len(words) {
+        var w="";
+        each j in len(words[i]) { w=w+alphabet[words[i][j]]; }
+        p[i]=w;
+    }
+    return p;
+}
+struct Attempt { code:[str], cost:int }
+fn experiment(step:u32,source:[str],omit:u32,mirror:bool,width:u32,extra:u32) -> Attempt {
+    let alphabet=identity();
+    var letters="ABSTUXYZ";
+    each i in len(source) {
+        let w=source[i];
+        if len(w)<2u || i==omit { continue; }
+        let id=97u+i;
+        if mirror {
+            var rev="";
+            each j in len(w) { rev=chr(w[j])+rev; }
+            alphabet[id]=rev;
+        } else { alphabet[id]=w; }
+        letters=letters+chr(id);
+    }
+    let attempts=new int[1u];
+    let cases=new Lesson[64u];
+    each i in 8u { each j in 8u {
+        cases[8u*i+j]=Lesson(Tape(i+1u,j+1u,alphabet,attempts),target(step,i+1u,j+1u));
+    } }
+    let stats=new int[2u];
+    let lab=Lab(cases,64u,vocabulary(letters,width),new str[5u],stats);
+    each spare in extra+1u {
+        if fill(lab,spare) {
+            each i in 5u { if len(lab.code[i])==0u { lab.code[i]="H"; } }
+            write("// prefixes "+show(stats[0u])+", primitive attempts "+show(attempts[0u]));
+            describe(lab.code);
+            let flat=expand(lab.code,alphabet);
+            write(" ->");
+            describe(flat);
+            print("");
+            return Attempt(flat,attempts[0u]);
+        }
+    }
+    print("// no fit, prefixes "+show(stats[0u])+", primitive attempts "+show(attempts[0u]));
+    return Attempt(new str[0u],attempts[0u]);
+}
+
+// A simpler transfer control. Repeat one non-halt operation somewhere
+// in the earlier program. Only final costs select among these edits.
+fn repeat_one(prior:[str]) -> [str] {
+    let table=identity();
+    let count=new int[1u];
+    var tried=0u;
+    var fits=0u;
+    var best=new str[0u];
+    each i in len(prior) {
+        let w=prior[i];
+        if w=="H" { continue; }
+        each j in len(w) {
+            let p=snapshot(prior);
+            p[i]=slice(w,0u,j)+slice(w,j,j+1u)+slice(w,j,len(w));
+            tried=tried+1u;
+            var ok=true;
+            each pair_id in 64u {
+                let x=pair_id/8u+1u;
+                let y=pair_id%8u+1u;
+                let got=execute(Tape(x,y,table,count),p,96u);
+                if got.status!=5u || got.best!=target(2u,x,y) { ok=false; break; }
+            }
+            if ok { fits=fits+1u; best=p; }
+        }
+    }
+    print("// single repeats "+show(tried)+", fits "+show(fits)+", primitive attempts "+show(count[0u]));
+    return best;
+}
+
+fn main() {
+    let empty=new str[0u];
+    let earlier=experiment(1u,empty,5u,false,3u,3u);
+    if len(earlier.code)==0u { panic("no starting solution"); }
+    let learned=experiment(2u,earlier.code,5u,false,3u,3u);
+    if len(learned.code)==0u { panic("no transfer"); }
+    emit(earlier.code,"first");
+    emit(learned.code,"later");
+    let repair=repeat_one(earlier.code);
+    if len(repair)==0u { panic("simple control failed"); }
+    emit(repair,"repair");
+    let mirror=experiment(2u,earlier.code,5u,true,3u,3u);
+    if len(mirror.code)==0u { panic("mirror control failed"); }
+    emit(mirror.code,"mirrored");
+    if argc()==0u { return; }
+    print("// no prior, same bounds");
+    let direct=experiment(2u,empty,5u,false,3u,3u);
+    if len(direct.code)!=0u { panic("unexpected narrow fit"); }
+    print("// no prior, longer words and programs");
+    let flat=experiment(2u,empty,5u,false,4u,4u);
+    if len(flat.code)==0u { panic("wider grammar failed"); }
+    emit(flat.code,"longer");
+    print("// total primitive attempts, including the earlier problem: "+show(earlier.cost+learned.cost));
+    each i in len(earlier.code) {
+        if len(earlier.code[i])>1u {
+            print("// omit "+earlier.code[i]);
+            let reduced=experiment(2u,earlier.code,i,false,3u,3u);
+        }
+    }
+}

@@ -223,6 +223,28 @@ Another [experiment](tests/discovery/invention/boxes/check.sh) learns how a fail
 
 On 1,250 new draws from five development families, attempts fell from 96,534 to 39,097. Work rose from 877,427 to 1,255,699 operations. This counts column probes, updates, restores and the cost of constructing and comparing failure bounds. It excludes first fit, bookkeeping and judgment. Run `sh tests/discovery/invention/boxes/check.sh` for the separate effects of propagation, early termination and group exchanges.
 
+### Teaching a second machine
+
+The [register experiment](tests/discovery/invention/registers/learn.boy) keeps the same program learner and replaces the tape with three registers. Starting with money, price and a zero counter, buy as much as possible. The next item costs one more than the last. Observations compare the registers with zero and each other. A program may swap, subtract, increment and halt. Training supplies only final balances and counts for 64 pairs.
+
+The first learned program contains the word `AYZ`. It pays the current price, raises the price and increments the count. Now make prices rise by two. The experiment adds every learned multi-instruction word to the vocabulary, starts again with an empty controller and charges the primitive instructions inside every word. The learner uses `AYZ` followed by `Y`. The expanded program runs without the earlier vocabulary. Both stages pass all 65,472 other pairs with initial values from 1 to 256.
+
+| Search for the second rule | Primitive attempts | Result |
+| --- | ---: | --- |
+| Empty library, three letters per observation, eight total | 634,005,666 | Exhausted |
+| Empty library, four per observation, nine total | 1,587,759,034 | Solved |
+| Earlier words, three tokens per observation, eight total | 547,586 | Solved |
+| Reverse each earlier word | 18,743,004 | Solved |
+| Delete only `AYZ` | 2,417,082,806 | Exhausted |
+| Try repeating one operation in the first program | 558 | Solved |
+
+Learning the first program costs 71,206,026 primitive attempts. Including that work, the expanded vocabulary uses about 22 times fewer attempts than longer flat search. The token grammar changes which programs fit. These counts exclude interpreter overhead. This is a close transfer test with a deliberately simple competing edit. Repeating just one instruction wins by a large margin here. The edit rule itself came from the experiment designer.
+
+```sh
+sh tests/discovery/invention/registers/check.sh
+sh tests/discovery/invention/registers/check.sh full
+```
+
 ## Carry a conjecture into another program
 
 ```sh

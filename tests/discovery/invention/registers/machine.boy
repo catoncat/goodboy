@@ -1,0 +1,46 @@
+// The only interface between the search and this machine is execute().
+// x and y hold the two inputs, z starts at zero. Only (x,z) is read out.
+struct Run { status:u32, best:u32, ticks:u32 }
+fn pair(x:u32,z:u32) -> u32 { if x>=65536u || z>=65536u { panic("output overflow"); } return (x<<16u)|z; }
+fn symbol(x:u32,y:u32) -> u32 {
+    if x==0u { return 0u; }
+    if y==0u { return 1u; }
+    if x<y { return 2u; }
+    if x==y { return 3u; }
+    return 4u;
+}
+struct Tape { x:u32, y:u32, alphabet:[str], attempts:[int] }
+fn execute(t:Tape,code:[str],fuel:u32) -> Run {
+    var x=t.x;
+    var y=t.y;
+    var z=0u;
+    each i in fuel {
+        let s=symbol(x,y);
+        let w=code[s];
+        if len(w)==0u { return Run(s,0u,i); }
+        each j in len(w) {
+            let operations=t.alphabet[w[j]];
+            each k in len(operations) {
+                let op=operations[k];
+                t.attempts[0u]=t.attempts[0u]+1;
+                if op==65u && x>=y { x=x-y; } // A
+                else if op==66u && y>=x { y=y-x; } // B
+                else if op==83u { let a=x; x=y; y=a; } // S
+                else if op==84u { let a=y; y=z; z=a; } // T
+                else if op==85u { let a=x; x=z; z=a; } // U
+                else if op==88u { x=x+1u; } // X
+                else if op==89u { y=y+1u; } // Y
+                else if op==90u { z=z+1u; } // Z
+                else if op==72u { return Run(5u,pair(x,z),i+1u); } // H
+                else { return Run(6u,0u,i+1u); }
+            }
+        }
+    }
+    return Run(7u,0u,fuel);
+}
+
+fn identity() -> [str] {
+    let alphabet=new str[256u];
+    each i in len(alphabet) { alphabet[i]=chr(i); }
+    return alphabet;
+}
