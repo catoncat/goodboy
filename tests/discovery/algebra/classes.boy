@@ -55,6 +55,8 @@ fn width(calls:[u32]) -> u32 {
 }
 
 fn main() {
+    check_alias();
+    check_depth();
     each i in 5832u { machine(i/8u,i%8u); }
     let calls=new u32[1u];
     let keep=new [u32][6u];
@@ -82,4 +84,84 @@ fn main() {
         panic("degenerate domain");
     }
     print("distinguish: 5832 machines, effects and empty domains passed");
+}
+
+// Replacing the source slot must preserve its old array reference.
+// Mutating that array before width returns must affect the captured readout.
+fn alias_width(pool:[[u32]]) -> u32 {
+    pool[0u][2u] = 9u;
+    pool[0u] = new u32[1u];
+    return 2u;
+}
+fn check_alias() {
+    let pool = new [u32][1u];
+    let source = new u32[4u];
+    pool[0u] = source;
+    var calls = 0u;
+    distinguish id, first, move from pool[0u] by s, a in alias_width(pool) {
+        source[2u] = 0u;
+        if calls != 2u*s+a { panic("wrong evaluation order"); }
+        calls = calls+1u;
+        yield s;
+    }
+    if calls != 8u || len(id) != 4u || len(first) != 2u ||
+       first[1u] != 2u || len(move) != 4u || move[3u] != 1u {
+        panic("readout captured at the wrong time");
+    }
+    let alias = id;
+    alias[2u] = 41u;
+    first[0u] = 42u;
+    move[0u] = 43u;
+    if source[2u] != 0u || id[2u] != 41u || id[0u] != 0u ||
+       first[0u] != 42u || move[0u] != 43u { panic("result storage"); }
+    print("readout and result aliases passed");
+}
+
+// Two copies of a countdown, with a self-loop and a reset.
+// The first light is reached after exactly d presses of button zero.
+// Equal distances have identical futures. Different distances are separated
+// by counting down to zero from the smaller one.
+struct Quotient { id:[u32], first:[u32], move:[u32] }
+
+fn countdown(n:u32) -> Quotient {
+    let lights = new u32[2u*n];
+    lights[0u] = 4294967295u;
+    lights[1u] = 4294967295u;
+    distinguish id, first, move from lights by s, a in 3u {
+        var target = s;
+        if a == 0u && s >= 2u { target = s-2u; }
+        if a == 2u { target = 2u*n-1u; }
+        yield target ^ 1u;
+    }
+    return Quotient(id, first, move);
+}
+
+fn check_depth() {
+    each i in 40u {
+        let n = i+1u;
+        let q = countdown(n);
+        let other = countdown(2u);
+        other.id[0u] = 9u;
+        if len(q.id) != 2u*n || len(q.first) != n || len(q.move) != 3u*n {
+            panic("wrong quotient size");
+        }
+        each d in n {
+            if q.id[2u*d] != d || q.id[2u*d+1u] != d || q.first[d] != 2u*d {
+                panic("wrong class or representative");
+            }
+            var lower = d;
+            if d > 0u { lower = d-1u; }
+            if q.move[3u*d] != lower || q.move[3u*d+1u] != d ||
+               q.move[3u*d+2u] != n-1u { panic("wrong quotient edge"); }
+        }
+    }
+    // All four readouts initially hash to the same slot for eight states.
+    let colors = new u32[8u];
+    each s in 8u { colors[s] = 17u*(s%4u); }
+    distinguish id, first, move from colors by s, a in 0u { yield 8u; }
+    if len(first) != 4u || len(move) != 0u { panic("zero actions"); }
+    each s in 8u {
+        if id[s] != s%4u || first[id[s]] != s%4u { panic("readout collision"); }
+    }
+    print("40 countdowns and zero-action collisions passed");
 }

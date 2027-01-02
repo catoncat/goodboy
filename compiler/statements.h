@@ -82,13 +82,13 @@ static void producer_statement(Word w,int kind) {
         temporary_storage();
     }
     if (classes) {
-        expect("from"); Expr colors=expression(1);
-        require(w,colors.type,array_type(TY_U32));
+        expect("from"); Word source=*at; Expr colors=expression(1);
+        require(source,colors.type,array_type(TY_U32));
         initial=materialize(colors.type,colors.value).value;
     }
     expect("by"); Word index=identifier();
     if (classes) { expect(","); test=identifier(); }
-    expect("in"); Expr len=expression(1); require(w,len.type,TY_U32);
+    expect("in"); Word limit=*at; Expr len=expression(1); require(classes?limit:w,len.type,TY_U32);
     if (sift) {
         len=materialize(TY_U32,len.value);
         expect(","); test=identifier(); expect("in");
@@ -126,7 +126,8 @@ static void producer_statement(Word w,int kind) {
         if (on("}")) problem(*at,"a producer needs a final yield");
         statement();
     }
-    Expr e=expression(1); require(w,e.type,shrink||sift?TY_BOOL:TY_U32); expect(";");
+    Word value=*at; Expr e=expression(1);
+    require(classes?value:w,e.type,shrink||sift?TY_BOOL:TY_U32); expect(";");
     expect("}");
     gen("gb_result=%s;\n",e.value);
     effect=scope.outer;

@@ -18,6 +18,7 @@ reject 'distinguish c, r, f from x by i, a in 1 { yield i; }' 'expected u32'
 reject 'distinguish c, r, f from x by i, a in 1u { yield true; }' 'expected u32'
 reject 'distinguish c, r, f from x by i, a in 1u { return; yield i; }' 'cannot return'
 reject 'distinguish c, r, f from x by i, a in 1u { break; yield i; }' 'outside a loop'
+reject 'distinguish c, r, f from x by i, a in 1u { if i==0u { yield a; } yield i; }' 'yield must end'
 reject 'distinguish c, r, f from x by i, a in 1u { yield c[i]; }' 'unknown variable'
 reject 'distinguish c, r, f from x by i, a in 1u { yield i; } let y=a;' 'unknown variable'
 reject 'distinguish c, r, f from x by i, a in 1u { a=1u; yield i; }' 'assign'
@@ -32,3 +33,16 @@ trap_case() {
 }
 trap_case 1u 'transition outside the state set'
 trap_case 2147483648u 'transition table too large'
+"$gb" release "$d/bounds" tests/discovery/algebra/bounds.boy
+for target in first move; do
+    rc=0
+    if [ "$target" = first ]; then "$d/bounds" 2>"$d/err" || rc=$?
+    else "$d/bounds" move 2>"$d/err" || rc=$?
+    fi
+    test "$rc" = 2
+    grep -q 'bounds' "$d/err"
+done
+reject 'distinguish c, r, f from x by i, a in
+true { yield i; }' ':2:1: error: expected u32'
+reject 'distinguish c, r, f from x by i, a in 1u { yield
+true; }' ':2:1: error: expected u32'

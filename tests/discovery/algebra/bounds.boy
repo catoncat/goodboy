@@ -1,0 +1,7 @@
+// Physical capacity is four rows. Only one quotient row is visible.
+fn main() {
+    distinguish id, first, move from new u32[4u] by s, a in 2u { yield s; }
+    if len(first) != 1u || len(move) != 2u { panic("wrong visible size"); }
+    if argc() == 0u { print(show(first[1u])); }
+    else { print(show(move[2u])); }
+}

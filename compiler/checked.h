@@ -356,6 +356,7 @@ static void bind_local(Field f,int writable,uint32_t max) {
 }
 static Local *lookup(Word w) {
     for (int i=nlocal-1;i>=0;--i) if (equal(locals[i].field.name.s,w.s)) return &locals[i];
+    if (in_rank && equal(w.s,"yield")) problem(w,"yield must end the outer producer block");
     problem(w,"unknown variable '%s'",w.s);
 }
 #ifdef GOODBOY_NATIVE
