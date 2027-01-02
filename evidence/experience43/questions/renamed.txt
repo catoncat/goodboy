@@ -1,0 +1,9 @@
+unseen_c 32 8d4ddd741b592bfe82538eb0dcde5dc83071adbf680df1f43d7594cedc8748a5
+unseen_d 26 eeca1f1abf79ec4b71abf38b879954a70e847e939c13f693552b4b3447532dab
+first 16 solved 16 16 gain 0 lost 0 reads 74295 42354
+relay 256 solved 187 226 gain 50 lost 11 reads 5832451 4912840
+alarm 256 solved 256 256 gain 0 lost 0 reads 869545 924019
+cleanup 192 solved 192 192 gain 0 lost 0 reads 1077853 1024541
+listeners 224 solved 163 163 gain 0 lost 0 reads 5192178 5232199
+all 928 solved 798 837 gain 50 lost 11 reads 12972027 12093599
+net by copy [3, 2, 1, 2, 3, 2, 3, 4, 3, 2, 3, 3, 3, 3, 0, 2]

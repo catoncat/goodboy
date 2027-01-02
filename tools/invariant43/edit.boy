@@ -1,0 +1,147 @@
+// Observation at every possible future. A colour is an equivalence class,
+// not a hash. Refine it until no one-letter continuation splits any pair.
+struct Partition { colour:[u32], rounds:u32, classes:u32, reads:u32 }
+fn partition(w:World,depth:u32) -> Partition {
+    return capped_partition(w,depth,100000000u);
+}
+fn capped_partition(w:World,depth:u32,limit:u32) -> Partition {
+    let n=w.n;
+    let colour=new u32[n];
+    let next=new u32[n];
+    each i in n {
+        let g=w.goal[i];
+        if g<n { colour[g]=g+1u; }
+    }
+    var reads=0u;
+    var rounds=0u;
+    var classes=0u;
+    while rounds<=n {
+        var divided=false;
+        classes=0u;
+        each i in n {
+            var label=i;
+            each j in i {
+                if colour[i]!=colour[j] {continue;}
+                var same=true;
+                each a in w.m {
+                    if reads+2u>limit {return Partition(colour,rounds,0u,reads);}
+                    reads=reads+2u;
+                    if colour[w.step[a*n+i]]!=colour[w.step[a*n+j]] {same=false;break;}
+                }
+                if same {label=next[j];break;}
+                divided=true;
+            }
+            next[i]=label;
+            if label==i {classes=classes+1u;}
+        }
+        if rounds==depth && divided {
+            let marked=new u32[n+1u];
+            var previous=0u;
+            each i in n {
+                if marked[colour[i]]==0u {previous=previous+1u;marked[colour[i]]=1u;}
+            }
+            return Partition(colour,rounds,previous,reads);
+        }
+        each i in n {colour[i]=next[i];}
+        rounds=rounds+1u;
+        if !divided {break;}
+    }
+    return Partition(colour,rounds,classes,reads);
+}
+struct Change { world:World, extra:u32, changed:u32, alternatives:u32, original:u32 }
+fn noise(x:u32) -> u32 {
+    var r=x+2654435769u;
+    r=(r^(r>>16u))*2246822519u;
+    r=(r^(r>>13u))*3266489917u;
+    return r^(r>>16u);
+}
+// Infer the allowed values for EVERY cell of a replacement table.
+// A spare row may realise any unobserved colour. No rule requires it
+// to share the old row's concrete successors, or even to lack cycles.
+fn write_variant(w:World,p:Partition,seed:u32,extra_limit:u32) -> Change {
+    let n=w.n;
+    let observed=new u32[n];
+    let incoming=new u32[n];
+    let origin=new u32[64u];
+    each i in n {
+        if w.goal[i]<n {observed[w.goal[i]]=1u;}
+        origin[i]=i;
+    }
+    each i in len(w.step) {incoming[w.step[i]]=1u;}
+    var width=n;
+    let offset=noise(seed)%n;
+    each j in n {
+        let i=(offset+j)%n;
+        if width>=64u || width>=n+extra_limit {break;}
+        if observed[i]==0u && incoming[i]>0u {origin[width]=i;width=width+1u;}
+    }
+    let r=World(width,w.m,new u32[width*w.m],new u32[width]);
+    var changed=0u;
+    var alternatives=0u;
+    var original=0u;
+    each i in width {
+        r.goal[i]=width;
+        if i<n && w.goal[i]<n {r.goal[i]=w.goal[i];}
+        each a in w.m {
+            let old=w.step[a*n+origin[i]];
+            var best=old;
+            var priority=0u;
+            let salt=noise(i*97u+a*679u+seed);
+            each v in width {
+                if p.colour[origin[v]]!=p.colour[old] || v==old {continue;}
+                alternatives=alternatives+1u;
+                let key=noise(salt+v)|1u;
+                if key>priority {best=v;priority=key;}
+            }
+            r.step[a*width+i]=best;
+            if best!=old && i<n {
+                changed=changed+1u;
+                if best<n {original=original+1u;}
+            }
+        }
+    }
+    return Change(r,width-n,changed,alternatives,original);
+}
+fn serialize(w:World) -> str {
+    let line=buffer(256u);
+    line.append_text(show(w.n)+" "+show(w.m));
+    each j in len(w.step) {line.append_text(" "+show(w.step[j]));}
+    each i in w.n {line.append_text(" "+show(w.goal[i]));}
+    return line.contents();
+}
+struct View { world:World, reads:u32, clash:bool, stopped:bool }
+fn quotient(w:World,cap:u32) -> View {
+    let p=capped_partition(w,64u,cap);
+    if p.classes==0u {return View(w,p.reads,false,true);}
+    if p.classes==w.n {return View(w,p.reads,false,false);}
+    let n=p.classes;
+    let reduced=World(n,w.m,new u32[n*w.m],new u32[n]);
+    let ids=new u32[w.n];
+    var width=0u;
+    each i in w.n {
+        let repr=p.colour[i];
+        if repr==i {ids[i]=width;width=width+1u;}
+        else {ids[i]=ids[repr];}
+    }
+    if width!=n {panic("incomplete partition");}
+    each j in n {reduced.goal[j]=n;}
+    var paid=p.reads;
+    each i in w.n {
+        let id=ids[i];
+        if p.colour[i]==i {
+            if paid+w.m>cap {return View(w,paid,false,true);}
+            paid=paid+w.m;
+            each a in w.m {
+                reduced.step[a*n+id]=ids[w.step[a*w.n+i]];
+            }
+        }
+        let g=w.goal[i];
+        if g<w.n {
+            if reduced.goal[id]!=n && reduced.goal[id]!=ids[g] {
+                return View(w,paid,true,false);
+            }
+            reduced.goal[id]=ids[g];
+        }
+    }
+    return View(reduced,paid,false,false);
+}

@@ -1,0 +1,86 @@
+// Six cells. Every output may read any input, use either nonconstant
+// unary truth table, or be a constant. The solver sees no role names.
+fn move_word(t:u32,p:u32,b:u32) -> u32 {
+    let row=t>>(2u*b);
+    return ((row>>(p&1u))&1u)|(((row>>(p>>1u))&1u)<<1u);
+}
+// BFS on pairs of images of all origins. A zero result is an exhaustive
+// closure. A positive result encodes a distinguishing word as 1 followed
+// by zero or more bits (0 is button a, 1 is b).
+fn witness(x:u32,y:u32) -> u32 {
+    let q=new u32[16u];
+    let words=new u32[16u];
+    var seen=1u<<10u;
+    q[0u]=10u;words[0u]=1u;
+    var first=0u;var end=1u;
+    while first<end {
+        let s=q[first];
+        let p=s&3u;
+        let r=s>>2u;
+        if (p==(x>>4u))!=(r==(y>>4u)) {return words[first];}
+        each b in 2u {
+            let after=move_word(x,p,b)|(move_word(y,r,b)<<2u);
+            let flag=1u<<after;
+            if (seen&flag)==0u {
+                seen=seen|flag;
+                q[end]=after;
+                words[end]=words[first]*2u+b;
+                end=end+1u;
+            }
+        }
+        first=first+1u;
+    }
+    return 0u;
+}
+fn apply_cell(x:u32,op:u32) -> u32 {
+    return ((x>>(op>>1u))^op)&1u;
+}
+fn transform(x:u32,ops:[u32]) -> u32 {
+    var r=0u;
+    each j in 6u {r=r|(apply_cell(x,ops[j])<<j);}
+    return r;
+}
+fn decode(code:u32,ops:[u32]) {
+    var s=code;
+    each j in 6u {ops[j]=s%14u;s=s/14u;}
+}
+fn main() -> int {
+    let tests=new u32[4096u];
+    each x in 64u {
+        each y in 64u {tests[64u*x+y]=witness(x,y);}
+    }
+    let ops=new u32[6u];
+    let drops=new u32[64u];
+    let first=new u32[64u];
+    var checks=0u;
+    each code in 7529536u {
+        decode(code,ops);
+        var found=true;
+        each input in 64u {
+            let trial=transform(input,ops);
+            checks=checks+1u;
+            if tests[64u*input+trial]!=0u {
+                if drops[input]==0u {first[input]=code;}
+                drops[input]=drops[input]+1u;
+                found=false;
+                break;
+            }
+        }
+        if found {
+            var line="keep "+show(code);
+            each j in 6u {line=line+" "+show(ops[j]);}
+            print(line);
+        }
+    }
+    var remain=7529536u;
+    each input in 64u {
+        if drops[input]!=0u {
+            remain=remain-drops[input];
+            decode(first[input],ops);
+            let y=transform(input,ops);
+            print("cut "+show(input)+" "+show(remain)+" "+show(first[input])+" "+show(y)+" "+show(tests[64u*input+y]));
+        }
+    }
+    print("checks "+show(checks));
+    return 0;
+}

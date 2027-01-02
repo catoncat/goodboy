@@ -1,0 +1,10 @@
+native ms 386.612
+raw keep 5278101 3 1 7 5 11 9 minimal motif length 2 [(1, (1, 0)), (0, (1, 0))]
+extensions 729
+lift 19683 worlds 21407 checks 1 survivors ms 177.329
+rule ((1, (1, 0, 2)), (0, (1, 0, 2)), (2, (1, 0, 2))) state correspondence (1, 0, 2)
+raw keep 5702844 0 2 4 6 8 10 minimal motif length 1 [(0, (0, 1))]
+verified edits 7796 tasks 100 first changed 49
+search reads orig and changed 282133 289632
+less/equal/more [28, 45, 27]
+highest increase (2220, 2, [10, 0, 10, 2, 10], ['bcead', '1934', '609', '3'], ['bcead', '4154', '1050', '4'])

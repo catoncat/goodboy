@@ -1,0 +1,13 @@
+fn main() -> int {
+    let expr=u32(parse(arg(0u)));let cut=parse(arg(1u));
+    let b=new u32[6u];
+    while true {
+        let line=read_line();if eof(){break;}
+        let w=exp_world(line);
+        let out=forge_stats(w,expr,cut,b);
+        var data="";
+        each j in 6u {data=data+show(b[j])+" ";}
+        print(data+serialize(out));
+    }
+    return 0;
+}

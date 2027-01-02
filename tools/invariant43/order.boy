@@ -1,0 +1,149 @@
+// Each field is an observation. A rule selects up to two signed fields
+// and optionally changes the representation used by the search.
+struct Observed { v:View, data:[u32], scan:u32, reach:u32, more:u32 }
+fn needs(a:u32,b:u32,lo:u32,hi:u32) -> bool {
+    return (a>=lo && a<=hi) || (b>=lo && b<=hi);
+}
+fn observe_view(v:View,program:u32,all:bool,cap:u32) -> Observed {
+    let w=v.world;
+    let n=w.n;
+    let data=new u32[9u*n];
+    if v.clash || v.stopped {return Observed(v,data,0u,0u,0u);}
+    let a=program/17u;
+    let b=program%17u;
+    let freq=new u32[n+1u];
+    each i in n {freq[w.goal[i]]=freq[w.goal[i]]+1u;}
+    each i in n {data[n+i]=freq[w.goal[i]];}
+    var scan=0u;
+    if all || needs(a,b,3u,8u) {
+        if v.reads+n*w.m>cap {return Observed(View(w,v.reads,false,true),data,0u,0u,0u);}
+        let incoming=new u32[n+1u];
+        let seen=new u32[n];
+        each i in n {
+            each j in w.m {
+                let y=w.step[j*n+i];
+                incoming[y]=incoming[y]+1u;
+                if seen[y]!=i+1u {
+                    seen[y]=i+1u;data[3u*n+i]=data[3u*n+i]+1u;
+                }
+                if y==i {data[4u*n+i]=data[4u*n+i]+1u;}
+            }
+        }
+        each i in n {data[2u*n+i]=incoming[w.goal[i]];}
+        scan=n*w.m;
+    }
+    var reach=0u;
+    var extra=0u;
+    if all || needs(a,b,9u,16u) {
+        let lo=new u32[n];
+        let hi=new u32[n];
+        let l=new u32[n];
+        let h=new u32[n];
+        var missing=0u;
+        each i in n {
+            if i<32u {lo[i]=1u<<i;} else {hi[i]=1u<<(i-32u);}
+            let g=w.goal[i];
+            if g<n && g!=i {data[5u*n+i]=99u;missing=missing+1u;}
+        }
+        let keep=all || needs(a,b,15u,16u);
+        each d in 16u {
+            if missing==0u && !keep {break;}
+            let bill=v.reads+scan+reach+extra;
+            if bill+n*w.m>cap {return Observed(View(w,bill,false,true),data,0u,0u,0u);}
+            var changed=false;
+            if missing>0u {reach=reach+n*w.m;} else {extra=extra+n*w.m;}
+            each i in n {
+                var low=lo[i];var high=hi[i];
+                let g=w.goal[i];
+                var mask=0u;var width=0u;
+                each j in w.m {
+                    let y=w.step[n*j+i];
+                    low=low|lo[y];high=high|hi[y];
+                    var slab=lo[y];
+                    if g>=32u {slab=hi[y];}
+                    if (slab&(1u<<(g&31u)))!=0u {mask=mask|(1u<<j);width=width+1u;}
+                }
+                if data[5u*n+i]==99u && mask!=0u {
+                    data[5u*n+i]=d+1u;
+                    data[6u*n+i]=width;data[7u*n+i]=mask;
+                    missing=missing-1u;
+                }
+                if keep {data[8u*n+i]=noise(data[8u*n+i]+mask);}
+                if low!=lo[i] || high!=hi[i] {changed=true;}
+                l[i]=low;h[i]=high;
+            }
+            if !changed && !keep {break;}
+            if !changed {missing=0u;}
+            each i in n {lo[i]=l[i];hi[i]=h[i];}
+        }
+    }
+    return Observed(v,data,scan,reach,extra);
+}
+fn price(obs:Observed,k:u32) -> u32 {
+    let p=k/17u;
+    let q=k%17u;
+    var cost=obs.v.reads;
+    if needs(p,q,3u,8u) {cost=cost+obs.scan;}
+    if needs(p,q,9u,16u) {cost=cost+obs.reach;}
+    if needs(p,q,15u,16u) {cost=cost+obs.more;}
+    return cost;
+}
+fn mark(o:Observed,i:u32,k:u32) -> u32 {
+    let x=o.data[((k+1u)/2u)*o.v.world.n+i];
+    if k%2u==0u {return 4294967295u-x;}
+    return x;
+}
+fn rank_rows(o:Observed,k:u32) -> [u32] {
+    let order=new u32[o.v.world.n];
+    let a=k/17u;let b=k%17u;
+    each x in o.v.world.n {
+        let p=mark(o,x,a);let q=mark(o,x,b);
+        var i=x;
+        while i>0u {
+            let y=order[i-1u];
+            let u=mark(o,y,a);
+            if u>p || (u==p && mark(o,y,b)>=q) {break;}
+            order[i]=y;i=i-1u;
+        }
+        order[i]=x;
+    }
+    return order;
+}
+struct Trial { cost:u32, tries:u32, calls:u32, word:str, trace:str }
+fn trial(w:World,b:Book,order:[u32],paid:u32,limit:u32,trace:bool) -> Trial {
+    if paid>limit {panic("overdrawn observer");}
+    let rows=new u32[w.n];
+    var count=0u;
+    var d=Trial(paid,0u,0u,"_","w");
+    while true {
+        var miss=w.n;
+        each j in len(order) {
+            let x=order[j];
+            if x>=w.n || w.goal[x]==w.n {continue;}
+            var y=x;
+            if d.word!="_" {
+                each i in len(d.word) {
+                    if d.cost==limit {d.word="?";return d;}
+                    let a=d.word[i]-97u;
+                    y=w.step[w.n*a+y];d.cost=d.cost+1u;
+                }
+            }
+            if w.goal[x]!=y {miss=x;break;}
+        }
+        if miss==w.n {return d;}
+        if trace {d.trace=d.trace+"."+show(miss);}
+        rows[count]=miss;count=count+1u;
+        d.word=ws_limit(w,b,rows,count,limit-d.cost);
+        d.tries=d.tries+b.stats[0u];d.cost=d.cost+b.stats[2u];d.calls=d.calls+1u;
+        if d.word=="?" || d.word=="-" {return d;}
+    }
+    return d;
+}
+fn test_order(o:Observed,k:u32,b:Book,limit:u32,trace:bool) -> Trial {
+    if o.v.stopped {return Trial(o.v.reads,0u,0u,"?","w");}
+    if o.v.clash {return Trial(o.v.reads,0u,0u,"-","w");}
+    return trial(o.v.world,b,rank_rows(o,k),price(o,k),limit,trace);
+}
+fn fmt(r:Trial) -> str {
+    return r.word+" "+show(r.cost)+" "+show(r.tries)+" "+show(r.calls)+" "+r.trace;
+}

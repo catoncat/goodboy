@@ -1,0 +1,56 @@
+rules {0: [48, 76, 122, 9], 1: [52, 84, 122, 9], 2: [221, 6, 124, 155], 3: [97, 335, 167, 154], 4: [134, 12, 449, 411]}
+edit64 proved 100 max_states 705
+edit64 gate 0 branch_flips 11 trace_changes 81 old_reads 235137 new_reads 355710
+edit64 gate 1 branch_flips 0 trace_changes 70 old_reads 235137 new_reads 297836
+edit64 gate 2 branch_flips 0 trace_changes 50 old_reads 238142 new_reads 285801
+edit64 gate 3 branch_flips 0 trace_changes 0 old_reads 256093 new_reads 277040
+edit64 gate 4 branch_flips 0 trace_changes 0 old_reads 283042 new_reads 362463
+different outputs gate 0 vs 1 11 gate 1 cheaper 8
+row 10 gate0 (122, 'cbbc', 986, 241, 3, 'w.6.3.12') gate1 (9, 'cbbc', 1432, 245, 3, 'w.6.0.12')
+row 15 gate0 (122, 'bacbde', 16724, 3014, 6, 'w.18.5.0.2.16.1') gate1 (9, 'bacbde', 9324, 2308, 4, 'w.11.1.5.2')
+row 18 gate0 (122, 'cbdbd', 1429, 389, 3, 'w.0.5.10') gate1 (9, 'cbdbd', 2622, 592, 3, 'w.1.10.2')
+row 27 gate0 (122, 'caebb', 18594, 3139, 7, 'w.8.13.6.7.14.11.2') gate1 (9, 'caebb', 4283, 1005, 4, 'w.8.18.1.2')
+row 29 gate0 (122, 'bdeca', 10541, 2401, 5, 'w.10.9.15.1.0') gate1 (9, 'bdeca', 2325, 546, 2, 'w.0.3')
+row 31 gate0 (122, 'acdead', 28611, 4608, 7, 'w.0.14.1.3.16.5.2') gate1 (9, 'acdead', 10960, 2356, 5, 'w.3.5.8.10.12')
+row 37 gate0 (122, 'beaaad', 15953, 4526, 4, 'w.2.19.4.0') gate1 (9, 'beaaad', 13109, 3321, 4, 'w.10.0.29.12')
+row 44 gate0 (122, 'abcdb', 2843, 709, 4, 'w.6.1.2.3') gate1 (9, 'abcdb', 1481, 259, 2, 'w.7.6')
+row 52 gate0 (122, 'bbbd', 1508, 285, 4, 'w.16.22.3.28') gate1 (9, 'bbbd', 1392, 161, 2, 'w.1.28')
+row 69 gate0 (122, 'acacd', 4470, 1114, 4, 'w.7.12.3.14') gate1 (9, 'acacd', 5235, 1203, 4, 'w.3.5.4.14')
+row 87 gate0 (122, 'ceaddd', 20534, 4597, 5, 'w.22.4.10.13.0') gate1 (9, 'ceaddd', 12156, 4052, 3, 'w.11.18.3')
+inert proved 100 max_states 586
+inert gate 0 branch_flips 3 trace_changes 3 old_reads 235137 new_reads 241812
+inert gate 1 branch_flips 3 trace_changes 3 old_reads 235137 new_reads 241812
+inert gate 2 branch_flips 25 trace_changes 25 old_reads 238142 new_reads 269532
+inert gate 3 branch_flips 2 trace_changes 2 old_reads 256093 new_reads 261516
+inert gate 4 branch_flips 21 trace_changes 21 old_reads 283042 new_reads 318729
+inert gate 4, switching costs more/equal/less [11, 0, 10]
+same padded tasks: keep old choices 285163 actual 318729
+inert row 5 original (449, 'baacaca', 2822, 717, 3, 'w.16.7.17') actual (411, 'baacaca', 2662, 795, 3, 'w.16.11.3') keep (449, 'baacaca', 2850, 717, 3, 'w.16.7.17')
+inert row 6 original (449, 'bdee', 2410, 273, 3, 'w.14.20.9') actual (411, 'bdee', 4193, 710, 5, 'w.1.11.14.0.15') keep (449, 'bdee', 2434, 273, 3, 'w.14.20.9')
+inert row 9 original (449, 'bdbda', 3109, 817, 3, 'w.9.0.19') actual (411, 'bdbda', 6530, 1312, 5, 'w.0.3.1.14.16') keep (449, 'bdbda', 3130, 817, 3, 'w.9.0.19')
+inert row 19 original (449, 'bbedc', 3193, 669, 3, 'w.10.11.7') actual (411, 'bbedc', 4097, 882, 4, 'w.10.1.4.7') keep (449, 'bbedc', 3218, 669, 3, 'w.10.11.7')
+inert row 25 original (449, 'eebb', 2222, 516, 3, 'w.0.5.6') actual (411, 'eebb', 1110, 261, 2, 'w.1.5') keep (449, 'eebb', 2246, 516, 3, 'w.0.5.6')
+inert row 30 original (449, 'ccbb', 965, 174, 3, 'w.3.14.15') actual (411, 'ccbb', 766, 135, 3, 'w.4.16.6') keep (449, 'ccbb', 981, 174, 3, 'w.3.14.15')
+inert row 31 original (449, 'acdead', 12968, 2611, 5, 'w.3.10.19.12.8') actual (411, 'acdead', 42923, 7384, 7, 'w.3.2.19.11.16.8.14') keep (449, 'acdead', 12994, 2611, 5, 'w.3.10.19.12.8')
+inert row 35 original (449, 'adaac', 2335, 414, 4, 'w.7.6.5.8') actual (411, 'adaac', 2201, 466, 4, 'w.7.5.6.8') keep (449, 'adaac', 2356, 414, 4, 'w.7.6.5.8')
+inert row 37 original (449, 'beaaad', 8664, 2241, 3, 'w.29.10.18') actual (411, 'beaaad', 8231, 2399, 3, 'w.18.4.17') keep (449, 'beaaad', 8695, 2241, 3, 'w.29.10.18')
+inert row 47 original (449, 'abadca', 3096, 654, 4, 'w.0.6.11.7') actual (411, 'abadca', 2150, 478, 4, 'w.0.6.10.8') keep (449, 'abadca', 3122, 654, 4, 'w.0.6.11.7')
+inert row 51 original (449, 'cbcab', 2154, 436, 4, 'w.1.13.6.11') actual (411, 'cbcab', 2324, 503, 4, 'w.4.9.11.6') keep (449, 'cbcab', 2171, 436, 4, 'w.1.13.6.11')
+inert row 55 original (449, 'ababaca', 5981, 1558, 4, 'w.15.0.11.17') actual (411, 'ababaca', 9819, 2120, 5, 'w.8.15.0.17.14') keep (449, 'ababaca', 6000, 1558, 4, 'w.15.0.11.17')
+inert row 65 original (449, 'eebd', 3019, 658, 3, 'w.4.20.14') actual (411, 'eebd', 2392, 505, 3, 'w.20.14.4') keep (449, 'eebd', 3043, 658, 3, 'w.4.20.14')
+inert row 67 original (449, 'cbbbcb', 5114, 1141, 5, 'w.1.7.4.3.0') actual (411, 'cbbbcb', 5412, 936, 6, 'w.7.8.0.4.1.3') keep (449, 'cbbbcb', 5138, 1141, 5, 'w.1.7.4.3.0')
+inert row 71 original (449, 'caaabba', 1553, 285, 3, 'w.5.7.10') actual (411, 'caaabba', 2962, 667, 4, 'w.5.2.15.7') keep (449, 'caaabba', 1578, 285, 3, 'w.5.7.10')
+inert row 76 original (449, 'dabc', 1940, 308, 5, 'w.1.4.2.7.6') actual (411, 'dabc', 1633, 239, 5, 'w.4.8.2.7.6') keep (449, 'dabc', 1964, 308, 5, 'w.1.4.2.7.6')
+inert row 83 original (449, 'bbeee', 5560, 1145, 3, 'w.11.27.30') actual (411, 'bbeee', 3220, 560, 2, 'w.21.25') keep (449, 'bbeee', 5585, 1145, 3, 'w.11.27.30')
+inert row 87 original (449, 'ceaddd', 11270, 3447, 3, 'w.11.18.22') actual (411, 'ceaddd', 14382, 3407, 4, 'w.22.3.19.0') keep (449, 'ceaddd', 11301, 3447, 3, 'w.11.18.22')
+inert row 89 original (449, 'babcc', 1155, 274, 3, 'w.5.3.6') actual (411, 'babcc', 1512, 332, 4, 'w.3.1.5.6') keep (449, 'babcc', 1180, 274, 3, 'w.5.3.6')
+inert row 90 original (449, 'aaaaae', 10680, 2332, 4, 'w.10.18.7.4') actual (411, 'aaaaae', 5357, 1184, 3, 'w.7.14.22') keep (449, 'aaaaae', 10711, 2332, 4, 'w.10.18.7.4')
+inert row 96 original (449, 'aacbaa', 1794, 454, 4, 'w.2.1.3.4') actual (411, 'aacbaa', 2199, 445, 5, 'w.2.5.3.1.4') keep (449, 'aacbaa', 1812, 454, 4, 'w.2.1.3.4')
+row 31, n m k q h q*h-k (24, 5, 24, 2, 16, 8) -> (25, 5, 25, 3, 16, 23)
+all-word verdict, state count ('=', 148)
+cap 16384 program [134, 12, 449, 411] before, after (449, 'acdead', 12968, 2611, 5, 'w.3.10.19.12.8') (411, '?', 16382, 3390, 6, 'w.3.2.19.11.16.8')
+cap 16384 program [449] before, after (449, 'acdead', 12968, 2611, 5, 'w.3.10.19.12.8') (449, 'acdead', 12994, 2611, 5, 'w.3.10.19.12.8')
+cap 16384 program [411] before, after (411, '?', 16379, 3394, 6, 'w.3.2.19.11.16.8') (411, '?', 16382, 3390, 6, 'w.3.2.19.11.16.8')
+cap 50000 program [134, 12, 449, 411] before, after (449, 'acdead', 12968, 2611, 5, 'w.3.10.19.12.8') (411, 'acdead', 42923, 7384, 7, 'w.3.2.19.11.16.8.14')
+cap 50000 program [449] before, after (449, 'acdead', 12968, 2611, 5, 'w.3.10.19.12.8') (449, 'acdead', 12994, 2611, 5, 'w.3.10.19.12.8')
+cap 50000 program [411] before, after (411, 'acdead', 42884, 7384, 7, 'w.3.2.19.11.16.8.14') (411, 'acdead', 42923, 7384, 7, 'w.3.2.19.11.16.8.14')

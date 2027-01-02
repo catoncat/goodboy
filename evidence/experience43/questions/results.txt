@@ -1,0 +1,28 @@
+build_ns 163228209 bytes 91072
+course_independent 100 3bd1a7ee849527706407a1bad61c2572a3aef89a7e2fbbbfd7e64f898e79247a
+train_ns 49370875 table_reads 19545318 solved_before_update 100
+policies {0: 0, 10: 2091, 50: 5576, 100: 5576} order_code_by_regime 68 68
+unseen_c 32 8d4ddd741b592bfe82538eb0dcde5dc83071adbf680df1f43d7594cedc8748a5
+answers 32 impossible 0
+cap 50000 seen 0 verified 27 gain 0 lost 0 common 27 common_reads 158945 158945 fewer 0 more 0 all_proposals 81385 median_ms 3.294 times_ns 4168875 3353375 3294042 3278000 3222583
+cap 50000 seen 10 verified 30 gain 4 lost 1 common 26 common_reads 143321 111257 fewer 18 more 8 all_proposals 65784 median_ms 3.25 times_ns 3321000 3250417 3230917 3363333 3171542
+cap 50000 seen 50 verified 31 gain 4 lost 0 common 27 common_reads 158945 178913 fewer 13 more 14 all_proposals 67437 median_ms 3.261 times_ns 3192750 3431875 3434459 3260833 3187625
+cap 50000 seen 100 verified 31 gain 4 lost 0 common 27 common_reads 158945 178913 fewer 13 more 14 all_proposals 67437 median_ms 3.2 times_ns 3199750 3419417 3354875 3115208 3089000
+first 50000 cbcdf ['cbcdf', '5919', '1586', '4'] ['cbcdf', '1575', '489', '3']
+cap 2000000 seen 0 verified 32 gain 0 lost 0 common 32 common_reads 488973 488973 fewer 0 more 0 all_proposals 94768 median_ms 3.503 times_ns 3596084 3308916 3503125 3559167 3490584
+cap 2000000 seen 10 verified 32 gain 0 lost 0 common 32 common_reads 488973 456604 fewer 22 more 10 all_proposals 84384 median_ms 3.679 times_ns 3575625 3457416 3937875 3843625 3678625
+cap 2000000 seen 50 verified 32 gain 0 lost 0 common 32 common_reads 488973 466376 fewer 17 more 15 all_proposals 84506 median_ms 3.554 times_ns 3439084 3660875 3553625 3526334 3684208
+cap 2000000 seen 100 verified 32 gain 0 lost 0 common 32 common_reads 488973 466376 fewer 17 more 15 all_proposals 84506 median_ms 3.529 times_ns 3529125 3695959 3482542 3585167 3404708
+first 2000000 cbcdf ['cbcdf', '5919', '1586', '4'] ['cbcdf', '1575', '489', '3']
+unseen_d 26 eeca1f1abf79ec4b71abf38b879954a70e847e939c13f693552b4b3447532dab
+answers 26 impossible 2
+cap 50000 seen 0 verified 20 gain 0 lost 0 common 20 common_reads 140218 140218 fewer 0 more 0 all_proposals 60580 median_ms 3.188 times_ns 4062208 3187500 3137042 3258625 3094292
+cap 50000 seen 10 verified 22 gain 3 lost 1 common 19 common_reads 110831 159628 fewer 8 more 11 all_proposals 67846 median_ms 3.434 times_ns 3757833 3079709 3665042 3433875 3180875
+cap 50000 seen 50 verified 20 gain 0 lost 0 common 20 common_reads 140218 146201 fewer 3 more 17 all_proposals 59710 median_ms 3.216 times_ns 3216417 3599708 3442958 3084375 3048083
+cap 50000 seen 100 verified 20 gain 0 lost 0 common 20 common_reads 140218 146201 fewer 3 more 17 all_proposals 59710 median_ms 3.264 times_ns 3264042 3739000 2937458 3153250 3375042
+first 50000 bacdaeb ['bacdaeb', '9055', '1855', '5'] ['bacdaeb', '10610', '2133', '5']
+cap 2000000 seen 0 verified 26 gain 0 lost 0 common 26 common_reads 937460 937460 fewer 0 more 0 all_proposals 103050 median_ms 4.368 times_ns 4292667 4616791 4157958 4491709 4368375
+cap 2000000 seen 10 verified 26 gain 0 lost 0 common 26 common_reads 937460 902247 fewer 13 more 13 all_proposals 113943 median_ms 4.271 times_ns 4068583 4177291 4271458 4477166 4293792
+cap 2000000 seen 50 verified 26 gain 0 lost 0 common 26 common_reads 937460 945934 fewer 3 more 23 all_proposals 102425 median_ms 4.342 times_ns 4149666 4341584 4463000 4324334 4525792
+cap 2000000 seen 100 verified 26 gain 0 lost 0 common 26 common_reads 937460 945934 fewer 3 more 23 all_proposals 102425 median_ms 4.321 times_ns 4581042 4321125 4557916 4244542 4304167
+first 2000000 bacdaeb ['bacdaeb', '9055', '1855', '5'] ['bacdaeb', '10610', '2133', '5']

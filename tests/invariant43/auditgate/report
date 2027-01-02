@@ -1,0 +1,10 @@
+native trials 144600 unresolved 0 search reads 483920808 shared observations 1035335
+fixed scores and winners: (124, 167, 167, 338)
+gate 0 best (235137, 48, 76, 122, 9, 11) contenders 5959 ties 4 cost per same-arm variant (235137, 297836, 252676) edited routed cost 355710 original-vs-(twin,rename) shocks (87, 63) union 98
+gate 1 best (235137, 52, 84, 122, 9, 0) contenders 2964 ties 2 cost per same-arm variant (235137, 297836, 252676) edited routed cost 297836 original-vs-(twin,rename) shocks (87, 63) union 98
+gate 2 best (238142, 221, 6, 124, 155, 0) contenders 151 ties 1 cost per same-arm variant (238142, 285801, 257211) edited routed cost 285801 original-vs-(twin,rename) shocks (85, 55) union 95
+gate 3 best (280533, 97, 335, 167, 154, 0) contenders 2964 ties 10 cost per same-arm variant (256093, 277040, 242346) edited routed cost 277040 original-vs-(twin,rename) shocks (77, 41) union 83
+gate 4 best (365405, 134, 12, 449, 411, 0) contenders 2964 ties 2 cost per same-arm variant (283042, 362463, 280116) edited routed cost 362463 original-vs-(twin,rename) shocks (0, 37) union 37
+editing and certificate reads 81231 all training reads 485037374
+frozen deployment trials matching training costs, searches and answers 1500
+PASS

@@ -1,0 +1,25 @@
+probe_ms 59.293 total candidates, product reads, proved 5726 1122154 243
+cases with a proof 92 first witness changed 60
+0 drift raw adversarial 0 338785 351571
+68 drift raw adversarial 63 282133 326757
+81 drift raw adversarial 0 290136 301200
+82 drift raw adversarial 0 270409 281181
+83 drift raw adversarial 0 307588 318717
+84 drift raw adversarial 0 262727 273626
+85 drift raw adversarial 0 314208 325985
+86 drift raw adversarial 0 269610 280599
+relative [(0, 1000000), (68, 911116), (81, 993019), (82, 948753), (83, 1001772), (84, 943637), (85, 1019093), (86, 948409)]
+chosen 84 no stress 68 total paired training reads 4785455
+after removal of normalization, no stress 84
+exam-c 50000 0 27 408931 429.484
+exam-c 50000 68 31 349451 9.608
+exam-c 50000 84 30 355631 6.968
+exam-c 2000000 0 32 488973 6.769
+exam-c 2000000 68 32 466376 5.986
+exam-c 2000000 84 32 460416 5.071
+exam-d 50000 0 20 440177 3.796
+exam-d 50000 68 20 446177 5.133
+exam-d 50000 84 24 256159 2.929
+exam-d 2000000 0 26 937460 4.176
+exam-d 2000000 68 26 945934 3.961
+exam-d 2000000 84 26 316777 2.955

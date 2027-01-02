@@ -1,0 +1,153 @@
+// Select a new witness from a failed program. All features use the public
+// tables of this world. A stored priority can never decide a solution.
+struct Data { cost:u32, tries:u32, calls:u32, word:str }
+struct Rows { order:[u32], observations:u32 }
+fn feature(op:u32, incoming:u32, diversity:u32, count:u32, self:u32) -> u32 {
+    if op==0u {return 0u;}
+    var raw=count;
+    if op>6u {raw=self;}
+    else if op>4u {raw=diversity;}
+    else if op>2u {raw=incoming;}
+    if op%2u==0u {return 1024u-raw;}
+    return raw;
+}
+fn arrange(w:World,priority:u32) -> Rows {
+    let n=w.n;
+    let first=priority/9u;
+    let second=priority%9u;
+    let freq=new u32[n+1u];
+    let inc=new u32[n+1u];
+    let different=new u32[n];
+    let fixed=new u32[n];
+    let seen=new u32[n];
+    let scores=new u32[n];
+    let indices=new u32[n];
+    var paid=0u;
+    each i in n {freq[w.goal[i]]=freq[w.goal[i]]+1u;}
+    if first>=3u || second>=3u {
+        each i in n {
+            each j in w.m {
+                let v=w.step[j*n+i];
+                inc[v]=inc[v]+1u;
+                if seen[v]!=i+1u {different[i]=different[i]+1u;seen[v]=i+1u;}
+                if v==i {fixed[i]=fixed[i]+1u;}
+            }
+        }
+        paid=w.m*n;
+    }
+    each i in n {
+        let g=w.goal[i];
+        let score=feature(first,inc[g],different[i],freq[g],fixed[i])*1025u+
+                  feature(second,inc[g],different[i],freq[g],fixed[i]);
+        scores[i]=score;
+        var k=i;
+        while k>0u && scores[indices[k-1u]]<score {
+            indices[k]=indices[k-1u];
+            k=k-1u;
+        }
+        indices[k]=i;
+    }
+    return Rows(indices,paid);
+}
+// The empty word is always our first hypothesis. A rejected candidate
+// is a witness that the current set of constraints cannot yet suffice.
+fn challenge(w:World,b:Book,priority:u32,limit:u32) -> Data {
+    let out=arrange(w,priority);
+    let rows=new u32[w.n];
+    var count=0u;
+    var d=Data(out.observations,0u,0u,"_");
+    while true {
+        var miss=w.n;
+        each j in w.n {
+            let x=out.order[j];
+            if w.goal[x]==w.n {continue;}
+            var y=x;
+            if d.word!="_" {
+                each i in len(d.word) {
+                    if d.cost==limit {d.word="?";return d;}
+                    let a=d.word[i]-97u;
+                    y=w.step[w.n*a+y];
+                    d.cost=d.cost+1u;
+                }
+            }
+            if w.goal[x]!=y {miss=x;break;}
+        }
+        if miss==w.n {return d;}
+        rows[count]=miss;
+        count=count+1u;
+        d.word=ws_limit(w,b,rows,count,limit-d.cost);
+        d.tries=d.tries+b.stats[0u];
+        d.cost=d.cost+b.stats[2u];
+        d.calls=d.calls+1u;
+        if d.word=="?" || d.word=="-" {return d;}
+    }
+    return d;
+}
+fn show_result(d:Data) -> str {
+    return d.word+" "+show(d.cost)+" "+show(d.tries)+" "+show(d.calls);
+}
+// Two instances can give the same vote to every target-frequency rule.
+// Separate worlds in which this entire source of evidence is constant.
+fn regime(w:World) -> u32 {
+    let freq=new u32[w.n+1u];
+    each x in w.n {freq[w.goal[x]]=freq[w.goal[x]]+1u;}
+    var previous=0u;
+    each i in w.n {
+        if freq[i]>0u {
+            if previous!=0u && previous!=freq[i] {return 1u;}
+            previous=freq[i];
+        }
+    }
+    return 0u;
+}
+fn main() -> int {
+    if argc()!=2u {panic("ask train|NUMBER LIMIT");}
+    let training=arg(0u)=="train";
+    let limit=u32(parse(arg(1u)));
+    if limit<768u || limit>100000000u {panic("budget");}
+    var memory=0u;
+    if !training {memory=u32(parse(arg(0u)));}
+    if memory>=6561u {panic("policy");}
+    let loss=new int[162u];
+    let b=Book(new u32[3u],ws_init());
+
+    while true {
+        let line=read_line();
+        if eof() {break;}
+        let w=exp_world(line);
+        let group=regime(w);
+        var chosen=memory%81u;
+        if group==1u {chosen=memory/81u;}
+        if !training {
+            print(show_result(challenge(w,b,chosen,limit)));
+            continue;
+        }
+        let base=challenge(w,b,0u,limit);
+        var work=int(base.cost);
+        var best=0u;
+        var previous="";
+        each k in 81u {
+            // Skip duplicate orderings. For two criteria, the first one
+            // breaks all but ties, the second may refine either direction.
+            let p=k/9u;
+            let q=k%9u;
+            if p>0u && (q==0u || (q+1u)/2u==(p+1u)/2u) {continue;}
+            var r=base;
+            if k!=0u {
+                r=challenge(w,b,k,limit);
+                work=work+int(r.cost);
+            }
+            if k==chosen {previous=show_result(r);}
+            if base.word!="?" && r.word!="?" && base.word!=r.word {panic("inconsistent answer");}
+            var v=int(r.cost)+64;
+            if r.word=="?" {v=int(limit)*2;}
+            let slot=group*81u+k;
+            loss[slot]=loss[slot]+v*20000/(int(base.cost)+64+v);
+            if loss[slot]<loss[group*81u+best] {best=k;}
+        }
+        if group==0u {memory=(memory/81u)*81u+best;}
+        else {memory=memory%81u+81u*best;}
+        print(show(memory)+" "+show(work)+" "+show(group)+" "+previous);
+    }
+    return 0;
+}

@@ -1,0 +1,39 @@
+// Legacy control only. Excluded from the learning program.
+fn wire_control_scramble(w:World,seed:u32) -> World {
+    let n=w.n;
+    let p=new u32[n+1u];
+    each i in n+1u {p[i]=i;}
+    each i in n {
+        let j=i+noise(seed+i)%(n-i);
+        let x=p[j];p[j]=p[i];p[i]=x;
+    }
+    let r=World(n,w.m,new u32[n*w.m],new u32[n]);
+    each i in n {
+        r.goal[p[i]]=p[w.goal[i]];
+        each a in w.m {r.step[a*n+p[i]]=p[w.step[a*n+i]];}
+    }
+    return r;
+}
+fn main() -> int {
+    let law=infer_wire();
+    var count=0u; var cells=0u;
+    let seeds=new u32[4u];
+    seeds[0u]=314159u;seeds[1u]=0u;seeds[2u]=1u;seeds[3u]=4294967295u;
+    let unit=new u32[2u];unit[1u]=1u;
+    while true {
+        let line=read_line();
+        if eof() {break;}
+        let w=exp_world(line);
+        each j in len(seeds) {
+            let seed=seeds[j];
+            let got=serialize(rewire(w,seed,law));
+            if got!=serialize(wire_control_scramble(w,seed)) {panic("different reindexing");}
+            if serialize(rewire(w,seed,unit))!=serialize(w) {panic("wire did not control rewiring");}
+            if j==0u {print(got);}
+        }
+        count=count+1u;
+        cells=cells+w.n*w.m;
+    }
+    print("passed "+show(count)+" "+show(cells)+" "+show(law[0u])+" "+show(law[1u]));
+    return 0;
+}

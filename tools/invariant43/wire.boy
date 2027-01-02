@@ -1,0 +1,144 @@
+// Six cells. Every output may read any input, use either nonconstant
+// unary truth table, or be a constant. The solver sees no role names.
+fn wire_move_word(t:u32,p:u32,b:u32) -> u32 {
+    let row=t>>(2u*b);
+    return ((row>>(p&1u))&1u)|(((row>>(p>>1u))&1u)<<1u);
+}
+// BFS on pairs of images of all origins. A zero result is an exhaustive
+// closure. A positive result encodes a distinguishing word as 1 followed
+// by zero or more bits (0 is button a, 1 is b).
+fn wire_witness(x:u32,y:u32) -> u32 {
+    let q=new u32[16u];
+    let words=new u32[16u];
+    var seen=1u<<10u;
+    q[0u]=10u;words[0u]=1u;
+    var first=0u;var end=1u;
+    while first<end {
+        let s=q[first];
+        let p=s&3u;
+        let r=s>>2u;
+        if (p==(x>>4u))!=(r==(y>>4u)) {return words[first];}
+        each b in 2u {
+            let after=wire_move_word(x,p,b)|(wire_move_word(y,r,b)<<2u);
+            let flag=1u<<after;
+            if (seen&flag)==0u {
+                seen=seen|flag;
+                q[end]=after;
+                words[end]=words[first]*2u+b;
+                end=end+1u;
+            }
+        }
+        first=first+1u;
+    }
+    return 0u;
+}
+fn wire_apply_cell(x:u32,op:u32) -> u32 {
+    return ((x>>(op>>1u))^op)&1u;
+}
+fn wire_transform(x:u32,ops:[u32]) -> u32 {
+    var r=0u;
+    each j in 6u {r=r|(wire_apply_cell(x,ops[j])<<j);}
+    return r;
+}
+fn wire_decode(code:u32,ops:[u32]) {
+    var s=code;
+    each j in 6u {ops[j]=s%14u;s=s/14u;}
+}
+// Only after exhaustive language agreement do we infer a reusable
+// operation. A wider table is accepted only if its certificate holds.
+fn infer_wire() -> [u32] {
+    let tests=new u32[4096u];
+    each x in 64u {
+        each y in 64u {tests[64u*x+y]=wire_witness(x,y);}
+    }
+    let ops=new u32[6u];
+    let kept=new u32[6u];
+    var changes=0u;
+    var identities=0u;
+    each code in 7529536u {
+        wire_decode(code,ops);
+        var ok=true;
+        var changed=false;
+        each input in 64u {
+            let trial=wire_transform(input,ops);
+            if tests[64u*input+trial]!=0u {ok=false;break;}
+            if trial!=input {changed=true;}
+        }
+        if ok {
+            if changed {
+                changes=changes+1u;
+                each i in 6u {kept[i]=ops[i];}
+            } else {identities=identities+1u;}
+        }
+    }
+    if changes!=1u || identities!=1u {panic("ambiguous wire laws");}
+    // Invert the first nontrivial repeating unit's input wiring.
+    var period=6u;
+    each d in 5u {
+        let size=d+1u;
+        if 6u%size!=0u {continue;}
+        var repeat=true;
+        each i in 6u {
+            let base=i-i%size;
+            let src=kept[i]>>1u;
+            if src<base || src>=base+size || kept[i]!=kept[i%size]+2u*base {repeat=false;}
+        }
+        if repeat {period=size;break;}
+    }
+    if period!=2u {panic("expected a two-symbol tile");}
+    let image=new u32[period];
+    let seen=new u32[period];
+    each i in period {
+        let src=kept[i]>>1u;
+        if src>=period || seen[src]!=0u {panic("nonbijective wire sources");}
+        image[src]=i;
+        seen[src]=1u;
+    }
+    each i in 6u {
+        let op=kept[i];
+        let src=op>>1u;
+        if src>=6u || image[src%period]!=i%period {panic("inconsistent tile");}
+        each bit in 2u {
+            if wire_apply_cell(bit<<src,op)!=image[bit] {panic("value and source laws differ");}
+        }
+    }
+    return image;
+}
+// The host chooses two local positions per round. The learned operation
+// decides the destination of each previous value. There is no hardcoded
+// exchange here. The wildcard never participates.
+fn rewire(w:World,seed:u32,wire:[u32]) -> World {
+    if len(wire)!=2u || wire[0u]>=2u || wire[1u]>=2u || wire[0u]==wire[1u] {
+        panic("bad wire");
+    }
+    let n=w.n;
+    let p=new u32[n+1u];
+    let slots=new u32[2u];
+    let before=new u32[2u];
+    each i in n+1u {p[i]=i;}
+    each i in n {
+        slots[0u]=i;
+        slots[1u]=i+noise(seed+i)%(n-i);
+        each k in 2u {before[k]=p[slots[k]];}
+        each k in 2u {p[slots[wire[k]]]=before[k];}
+    }
+    let used=new u32[n];
+    each i in n {
+        if p[i]>=n || used[p[i]]!=0u {panic("mapping is not a permutation");}
+        used[p[i]]=1u;
+    }
+    if p[n]!=n {panic("wildcard moved");}
+    let r=World(n,w.m,new u32[n*w.m],new u32[n]);
+    each i in n {
+        r.goal[p[i]]=p[w.goal[i]];
+        each a in w.m {r.step[a*n+p[i]]=p[w.step[a*n+i]];}
+    }
+    // Independent readback of the commuting square for each row.
+    each i in n {
+        if r.goal[p[i]]!=p[w.goal[i]] {panic("wire goal certificate failed");}
+        each a in w.m {
+            if r.step[a*n+p[i]]!=p[w.step[a*n+i]] {panic("wire step certificate failed");}
+        }
+    }
+    return r;
+}

@@ -1,0 +1,79 @@
+// Status vectors R(x) describe which targets a word of at most k letters
+// can reach from x. A status first becoming true witnesses a shortest word.
+// Bits in M record which first letters can begin such a word.
+fn route_order(w:World,code:u32) -> Rows {
+    let n=w.n;
+    let low=new u32[n];
+    let high=new u32[n];
+    let nextlo=new u32[n];
+    let nexthi=new u32[n];
+    let distance=new u32[n]; let prefix=new u32[n]; let width=new u32[n];
+    var missing=0u;
+    each i in n {
+        if i<32u {low[i]=1u<<i;} else {high[i]=1u<<(i-32u);}
+        if w.goal[i]!=n && w.goal[i]!=i {missing=missing+1u;distance[i]=99u;}
+    }
+    var paid=0u;
+    each d in 16u {
+        if missing==0u {break;}
+        var changed=false;
+        each i in n {
+            var a=low[i];
+            var b=high[i];
+            let g=w.goal[i];
+            var mask=0u;var bits=0u;
+            each j in w.m {
+                let v=w.step[n*j+i];
+                let lo=low[v];let hi=high[v];
+                a=a|lo;b=b|hi;
+                if distance[i]==99u {
+                    var word=lo;
+                    if g>=32u {word=hi;}
+                    if (word&(1u<<(g&31u)))!=0u {mask=mask|(1u<<j);bits=bits+1u;}
+                }
+            }
+            if mask!=0u {distance[i]=d+1u;prefix[i]=mask;width[i]=bits;missing=missing-1u;}
+            if a!=low[i] || b!=high[i] {changed=true;}
+            nextlo[i]=a; nexthi[i]=b;
+        }
+        paid=paid+n*w.m;
+        if !changed {break;}
+        each i in n {low[i]=nextlo[i];high[i]=nexthi[i];}
+    }
+    let order=new u32[n];
+    let scores=new u32[n];
+    each i in n {
+        var extra=0u;
+        if code==1u {extra=12u-width[i];}
+        if code==2u {extra=width[i];}
+        if code==3u {extra=4095u-prefix[i];}
+        if code==4u {extra=prefix[i];}
+        if code==5u {extra=(12u-width[i])*4096u+4095u-prefix[i];}
+        let score=distance[i]*65536u+extra;
+        scores[i]=score;
+        var k=i;
+        while k>0u && scores[order[k-1u]]<score {
+            order[k]=order[k-1u]; k=k-1u;
+        }
+        order[k]=i;
+    }
+    return Rows(order,paid);
+}
+fn arrange(w:World,priority:u32) -> Rows {
+    if priority>=81u {return route_order(w,priority-81u);}
+    return old_arrange(w,priority);
+}
+fn main() -> int {
+    if argc()!=2u { panic("repair POLICY LIMIT"); }
+    let policy=u32(parse(arg(0u)));
+    let limit=u32(parse(arg(1u)));
+    if limit<12288u || limit>100000000u || policy>86u {panic("policy or cap");}
+    let b=Book(new u32[3u],ws_init());
+    while true {
+        let line=read_line();
+        if eof() {break;}
+        let w=exp_world(line);
+        print(show_result(challenge(w,b,policy,limit)));
+    }
+    return 0;
+}

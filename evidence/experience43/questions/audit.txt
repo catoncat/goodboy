@@ -1,0 +1,31 @@
+unseen_c 32 8d4ddd741b592bfe82538eb0dcde5dc83071adbf680df1f43d7594cedc8748a5
+unseen_d 26 eeca1f1abf79ec4b71abf38b879954a70e847e939c13f693552b4b3447532dab
+post-hoc reconstruction by independent constrained oracle
+case C1 policy 0
+_ fails 0 got 0 needed 14 self/diversity 3 3
+b fails 1 got 1 needed 11 self/diversity 4 3
+df fails 6 got 2 needed 0 self/diversity 3 4
+bcbdf fails 10 got 4 needed 7 self/diversity 2 5
+cbcdf passes all
+case C1 policy 68
+_ fails 9 got 9 needed 5 self/diversity 5 2
+c fails 1 got 1 needed 11 self/diversity 4 3
+cbdf fails 15 got 1 needed 15 self/diversity 4 3
+cbcdf passes all
+ablation 50000 0 47 849108 141965 cbcdf 5919 1586
+ablation 50000 5 47 887506 149973 cbcdf 1646 498
+ablation 50000 7 50 804257 128558 cbcdf 4016 1053
+ablation 50000 52 49 823564 137824 cbcdf 1644 498
+ablation 50000 68 51 795628 127147 cbcdf 1575 489
+distribution over 57 possible uniform priorities [(46, 1), (47, 8), (48, 6), (49, 23), (50, 12), (51, 1), (52, 6)]
+new answers [(3, 'adbdbfa', '15205'), (9, 'dgacbe', '37557'), (11, 'defacbf', '45010'), (13, 'bfgacd', '22770')]
+ablation 2000000 0 58 1426433 197818 cbcdf 5919 1586
+ablation 2000000 5 58 1538391 218291 cbcdf 1646 498
+ablation 2000000 7 58 1428756 189873 cbcdf 4016 1053
+ablation 2000000 52 58 1463785 204663 cbcdf 1644 498
+ablation 2000000 68 58 1412310 186931 cbcdf 1575 489
+highest penalties [(65415, 5, '101506', '166921'), (23355, 7, '15624', '38979'), (12537, 21, '18046', '30583'), (5799, 14, '2088', '7887')]
+relay 431210 401363
+alarm 57763 65013
+cleanup 49191 53438
+listeners 888269 892496

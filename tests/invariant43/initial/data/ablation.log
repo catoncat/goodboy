@@ -1,0 +1,13 @@
+exam 50000 68 correct 51 reads 795628 diff []
+exam 50000 84 correct 54 reads 611790 diff [5, 7, 11, 46, 48, 54, 56]
+exam 50000 87 correct 52 reads 735065 diff [7, 13, 46, 54, 56]
+exam 50000 88 correct 54 reads 674893 diff [5, 7, 11, 46, 48, 54, 56]
+exam 2000000 68 correct 58 reads 1412310 diff []
+exam 2000000 84 correct 58 reads 777193 diff []
+exam 2000000 87 correct 58 reads 1247075 diff []
+exam 2000000 88 correct 58 reads 867480 diff []
+full-map independent optimality checks 100
+course graph 0 order 0 reads 282133 expansion 69136
+course graph 0 order 1 reads 305245 expansion 72551
+course graph 1 order 0 reads 294681 expansion 72840
+course graph 1 order 1 reads 316980 expansion 75670

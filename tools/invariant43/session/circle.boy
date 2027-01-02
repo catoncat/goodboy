@@ -1,0 +1,157 @@
+// Accumulate an envelope over counterexamples, not just the last winner.
+// A cell is a candidate comparison, one of its outcomes and an earlier
+// solver. Keep only its smallest margin across presentations.
+struct Archive { n:u32, arms:[u32], margin:[int], thresholds:[int], sizes:[u32], fee:[int] }
+struct ChangeOfMind { key:u32, cut:int, a:u32, b:u32, guarantee:int }
+fn slot(r:ChangeOfMind,w:World) -> u32 {
+    if value_of(basis(w),r.key)<=r.cut {return r.a;}
+    return r.b;
+}
+fn render_rule(h:Archive,r:ChangeOfMind) -> str {
+    return show(r.key)+" "+show(r.cut)+" "+show(h.arms[r.a])+" "+show(h.arms[r.b])+" "+show(r.guarantee);
+}
+fn index_values(rows:[World],p:u32,vals:[int],ids:[u32],n:u32,flat:[int],scratch:[int]) {
+    each i in n {
+        each j in 6u {scratch[j]=flat[i*6u+j];}
+        vals[i]=value_of(scratch,p);
+        var at=i;
+        while at>0u && vals[ids[at-1u]]>vals[i] {ids[at]=ids[at-1u];at=at-1u;}
+        ids[at]=i;
+    }
+}
+fn past(h:Archive,rows:[World],bill:[int],first:bool,forget:bool) -> ChangeOfMind {
+    let k=len(h.arms);let n=h.n;
+    let vals=new int[n];let ids=new u32[n];
+    let flat=new int[n*6u];let tmp=new int[6u];
+    each i in n {
+        let col=basis(rows[i]);each j in 6u {flat[i*6u+j]=col[j];}
+    }
+    let gain=new int[k];let best_case=new int[k];
+    var winner=ChangeOfMind(0u,0,0u,0u,0);
+    each p in 216u {
+        if p/36u>(p/6u)%6u {continue;}
+        index_values(rows,p,vals,ids,n,flat,tmp);
+        if first {
+            each i in n-1u {
+                if i>=7u && i+8u<n && vals[ids[i]]!=vals[ids[i+1u]] {
+                    let c=h.sizes[p];h.thresholds[p*n+c]=vals[ids[i]];h.sizes[p]=c+1u;
+                }
+            }
+        }
+        let size=h.sizes[p];
+        each side in 2u {
+            each a in k {gain[a]=0;best_case[a]=0;}
+            var seen=0u;
+            each pass in size {
+                var c=pass;
+                if side==1u {c=size-1u-pass;}
+                let cut=h.thresholds[p*n+c];
+                while seen<n {
+                    var j=seen;if side==1u {j=n-1u-seen;}
+                    let i=ids[j];
+                    if (vals[i]<=cut)!=(side==0u) {break;}
+                    each a in k {
+                        let saving=bill[k*i]-bill[k*i+a];
+                        gain[a]=gain[a]+saving;
+                        if saving>best_case[a] {best_case[a]=saving;}
+                    }
+                    seen=seen+1u;
+                }
+                let off=((p*n+c)*2u+side)*k;
+                each a in k {
+                    let floor=gain[a]-best_case[a];
+                    if first || forget || floor<h.margin[off+a] {h.margin[off+a]=floor;}
+                }
+            }
+        }
+        each c in size {
+            let i=(p*n+c)*2u*k;
+            var x=0u;var y=0u;
+            each a in k {
+                if h.margin[i+a]>h.margin[i+x] {x=a;}
+                if h.margin[i+k+a]>h.margin[i+k+y] {y=a;}
+            }
+            let g=h.margin[i+x]+h.margin[i+k+y];
+            if g>winner.guarantee {winner=ChangeOfMind(p,h.thresholds[p*n+c],x,y,g);}
+        }
+    }
+    return winner;
+}
+fn main() -> int {
+    if argc()<3u || argc()>34u {panic("keep|forget rounds anchor [arms]");}
+    let forget=arg(0u)=="forget";
+    let rounds=u32(parse(arg(1u)));
+    if rounds>12u {panic("rounds");}
+    let k=argc()-2u;let arms=new u32[k];
+    each j in k {
+        arms[j]=u32(parse(arg(j+2u)));
+        if arms[j]>=578u || !allowed(arms[j]) {panic("bad arm");}
+    }
+    let src=new World[128u];let now=new World[128u];var n=0u;
+    while true {
+        let line=read_line();if eof(){break;}
+        if n>=128u {panic("too long");}
+        src[n]=exp_world(line);n=n+1u;
+    }
+    if n<16u {panic("small cohort");}
+    let b=Book(new u32[3u],ws_init());
+    let h=Archive(n,arms,new int[216u*n*2u*k],new int[216u*n],new u32[216u],new int[2u]);
+    let cost=new int[n*k];let gold=new str[n];
+    let meter=new u32[6u];let wire=infer_wire();
+    var old=ChangeOfMind(0u,0,0u,0u,0);
+    let history=new ChangeOfMind[16u];
+    each turn in rounds+3u {
+        var changes=0u;var wins=0u;var losses=0u;var regret=0;
+        var baseline=0;var chosen=0;var unknown=0u;
+        each i in n {
+            let w=src[i];
+            var z=w;
+            if turn==1u {
+                let p=partition(w,64u);
+                z=write_variant(w,p,1u,64u).world;
+                h.fee[0u]=h.fee[0u]+int(p.reads+(w.n+z.n)*w.m);
+            } else if turn==2u {
+                z=rewire(w,314159u,wire);h.fee[0u]=h.fee[0u]+int(3u*w.n*w.m);
+            } else if turn>2u {
+                z=forge_stats(w,old.key,old.cut,meter);h.fee[0u]=h.fee[0u]+int(meter[0u]);
+            }
+            now[i]=z;
+            each a in k {
+                let code=arms[a];
+                let obs=observe_view(receive(z,code>=289u,2000000u),code%289u,false,2000000u);
+                let result=test_order(obs,code%289u,b,2000000u,false);
+                h.fee[1u]=h.fee[1u]+int(result.cost);
+                if result.word=="?" {unknown=unknown+1u;}
+                else {
+                    if len(gold[i])==0u {gold[i]=result.word;}
+                    if result.word!=gold[i] {panic("counterexample changed answer");}
+                }
+                cost[i*k+a]=fare(result);
+            }
+            let start=slot(old,w);let after=slot(old,z);
+            if start!=after {changes=changes+1u;}
+            let delta=cost[i*k+after]-cost[i*k+start];
+            if delta<0 {wins=wins+1u;}
+            if delta>0 {losses=losses+1u;}
+            regret=regret+delta;
+            baseline=baseline+cost[i*k];chosen=chosen+cost[i*k+after];
+        }
+        let next=past(h,now,cost,turn==0u,forget && turn>=3u);
+        print("round "+show(turn)+" "+render_rule(h,old)+" "+show(changes)+" "+show(wins)+" "+show(losses)+" "+show(regret)+" "+show(chosen-baseline)+" "+show(unknown)+" -> "+render_rule(h,next));
+        if turn>=3u {
+            var period=0u;
+            var j=turn;
+            while j>=3u {
+                var prev=old;if j<turn {prev=history[j-1u];}
+                if prev.key==next.key && prev.cut==next.cut && prev.a==next.a && prev.b==next.b {
+                    period=turn+1u-j;break;
+                }
+                j=j-1u;
+            }
+            if period>0u {print("repeat "+show(period));break;}
+        }
+        history[turn]=next;old=next;
+    }
+    print("bills "+show(h.fee[0u])+" "+show(h.fee[1u]));
+    return 0;
+}

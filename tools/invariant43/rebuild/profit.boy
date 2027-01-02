@@ -1,0 +1,160 @@
+// Rerun every alternative on the exact same input as the branch it might
+// replace. The solver never sees this table. It belongs to the teacher.
+struct Booklet { costs:[int], columns:[int], words:[str], bill:[int] }
+fn collect(t:Booklet,i:u32,w:World,b:Book) {
+    let features=basis(w);
+    each j in 6u {t.columns[i*6u+j]=features[j];}
+    var golden="?";
+    each h in 2u {
+        let o=observe_view(receive(w,h>0u,2000000u),0u,true,2000000u);
+        t.bill[0u]=t.bill[0u]+int(o.v.reads+o.scan+o.reach+o.more);
+        each k in 289u {
+            if !allowed(k){continue;}
+            let a=test_order(o,k,b,2000000u,false);
+            if a.word!="?" {
+                if golden!="?" && golden!=a.word {panic("alternative changed answer");}
+                golden=a.word;
+            }
+            t.bill[1u]=t.bill[1u]+int(a.cost-price(o,k));
+            t.costs[i*578u+h*289u+k]=fare(a);
+        }
+    }
+    if i%4u!=0u && golden!="?" && t.words[i-i%4u]!="?" && golden!=t.words[i-i%4u] {
+        panic("edit changed optimum");
+    }
+    t.words[i]=golden;
+}
+// Each leaf competes with the best single order on original lessons.
+// No penalty for a branch reversal in itself. An apparent improvement
+// bought by one lucky lesson must survive deleting that lesson's gain.
+struct Offers { gain:[int], policy:[u32] }
+fn front(t:Booklet,anchor:u32,keys:[int],ids:[u32],n:u32,back:bool) -> Offers {
+    let offers=Offers(new int[n*4u],new u32[n*4u]);
+    let current=new int[2312u];let jackpot=new int[2312u];
+    each z in n {
+        var j=z;
+        if back {j=n-1u-z;}
+        let r=ids[j];let off=r*578u;
+        let view=(r%4u)*578u;
+        let own=t.costs[off+anchor];
+        each k in 578u {
+            let gain=own-t.costs[off+k];let a=view+k;
+            current[a]=current[a]+gain;
+            if gain>jackpot[a] {jackpot[a]=gain;}
+        }
+        if z+1u==n {continue;}
+        var split=j;
+        if back {split=j-1u;}
+        if keys[ids[split]]==keys[ids[split+1u]] {continue;}
+        let offset=split*4u;
+        each mode in 4u {offers.policy[offset+mode]=anchor;}
+        each k in 578u {
+            if !allowed(k) {continue;}
+            var safe=current[k]-jackpot[k];
+            if safe>offers.gain[offset] {offers.policy[offset]=k;offers.gain[offset]=safe;}
+            var net=current[k];
+            each x in 3u {
+                let s=k+(x+1u)*578u;
+                if current[s]-jackpot[s]<safe {safe=current[s]-jackpot[s];}
+                if current[s]<net {net=current[s];}
+                if x==1u && safe>offers.gain[offset+1u] {offers.policy[offset+1u]=k;offers.gain[offset+1u]=safe;}
+            }
+            if net>offers.gain[offset+2u] {offers.policy[offset+2u]=k;offers.gain[offset+2u]=net;}
+            if safe>offers.gain[offset+3u] {offers.policy[offset+3u]=k;offers.gain[offset+3u]=safe;}
+        }
+    }
+    return offers;
+}
+struct Bid { g:int, expr:u32, cut:int, x:u32, y:u32 }
+fn select_rule(t:Booklet,count:u32,anchor:u32) {
+    let best=new Bid[4u];
+    each m in 4u {best[m]=Bid(0,0u,0,anchor,anchor);}
+    let n=count*4u;
+    let ids=new u32[n];let keys=new int[n];let tmp=new int[6u];
+    each p in 216u {
+        if p/36u>(p/6u)%6u {continue;}
+        each i in n {
+            each j in 6u {tmp[j]=t.columns[6u*i+j];}
+            keys[i]=value_of(tmp,p);
+            var j=i;
+            while j>0u && keys[ids[j-1u]]>keys[i] {ids[j]=ids[j-1u];j=j-1u;}
+            ids[j]=i;
+        }
+        let left=front(t,anchor,keys,ids,n,false);
+        let right=front(t,anchor,keys,ids,n,true);
+        var seen=0u;var original=false;
+        each i in n-1u {
+            if ids[i]%4u==0u {seen=seen+1u;original=true;}
+            if keys[ids[i]]==keys[ids[i+1u]] {continue;}
+            let ok=original;original=false;
+            if !ok || seen<8u || seen+8u>count {continue;}
+            each m in 4u {
+                let j=i*4u+m;
+                let value=left.gain[j]+right.gain[j];
+                if value>best[m].g {best[m]=Bid(value,p,keys[ids[i]],left.policy[j],right.policy[j]);}
+            }
+        }
+    }
+    each m in 4u {
+        let r=best[m];
+        print("policy "+show(m)+" "+show(r.expr)+" "+show(r.cut)+" "+show(r.x)+" "+show(r.y)+" "+show(r.g));
+        // Count exactly what changed on the same displayed task. Both
+        // actions were already executed, including observation charges.
+        let flips=new u32[4u];let won=new u32[4u];let lost=new u32[4u];
+        let cost=new int[4u];let fixed=new int[4u];
+        var original=r.x;
+        each i in n {
+            each j in 6u {tmp[j]=t.columns[6u*i+j];}
+            var used=r.y;
+            if value_of(tmp,r.expr)<=r.cut {used=r.x;}
+            let arm=i%4u;
+            if arm==0u {original=used;}
+            let a=t.costs[i*578u+used];let b=t.costs[i*578u+original];
+            if used!=original {flips[arm]=flips[arm]+1u;}
+            if a<b {won[arm]=won[arm]+1u;}
+            if a>b {lost[arm]=lost[arm]+1u;}
+            cost[arm]=cost[arm]+a;fixed[arm]=fixed[arm]+b;
+        }
+        each v in 4u {
+            print("paired "+show(m)+" "+show(v)+" "+show(flips[v])+" "+show(won[v])+" "+show(lost[v])+" "+show(cost[v])+" "+show(fixed[v]));
+        }
+    }
+}
+fn main() -> int {
+    if argc()!=3u {panic("study|attack expression threshold");}
+    let attack=arg(0u)=="attack";
+    let formula=u32(parse(arg(1u)));
+    if formula>=228u {panic("bad expression");}
+    let cut=parse(arg(2u));
+    let b=Book(new u32[3u],ws_init());let wire=infer_wire();
+    let t=Booklet(new int[512u*578u],new int[512u*6u],new str[512u],new int[2u]);
+    var count=0u;var bill=0;
+    let totals=new int[6u];let meter=new u32[6u];
+    let sums=new int[578u];
+    while true {
+        let line=read_line();
+        if eof() {break;}
+        if count>=128u {panic("course too long");}
+        let w=exp_world(line);
+        let a=forge_stats(w,formula,cut,meter);
+        each u in 6u {totals[u]=totals[u]+int(meter[u]);}
+        if attack {print(serialize(a));continue;}
+        let p=partition(w,64u);
+        let y=write_variant(w,p,1u,64u).world;
+        let z=rewire(w,314159u,wire);
+        bill=bill+int(p.reads+w.n*w.m*4u+y.n*w.m);
+        let i=count*4u;
+        collect(t,i,w,b);collect(t,i+1u,y,b);collect(t,i+2u,z,b);collect(t,i+3u,a,b);
+        each k in 578u {sums[k]=sums[k]+t.costs[i*578u+k];}
+        count=count+1u;
+    }
+    if !attack {
+        if count==0u {panic("empty");}
+        var anchor=0u;
+        each k in 578u {if allowed(k) && sums[k]<sums[anchor] {anchor=k;}}
+        var stats="forge";each u in 6u {stats=stats+" "+show(totals[u]);}print(stats);
+        print("baseline "+show(anchor)+" "+show(sums[anchor])+" "+show(bill)+" "+show(t.bill[0u])+" "+show(t.bill[1u]));
+        select_rule(t,count,anchor);
+    }
+    return 0;
+}

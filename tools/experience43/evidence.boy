@@ -1,0 +1,140 @@
+// The second experiment transfers a schedule of questions to the solver.
+// Each question asks for the exact shortest word on some of the input rows.
+// Only a separate full replay can accept that word. The rows not examined
+// during a search never disappear from the specification.
+struct Trial { word:str, steps:u32, cells:u32, proof:u32, miss:u32 }
+struct Course { losses:[int], ticks:[int] }
+
+fn ex_rows(w:World, order:u32) -> [u32] {
+    let rows=new u32[w.n+1u];
+    let used=new u32[w.n+1u];
+    var end=0u;
+    // Two candidate orders: original input order, or show each distinct
+    // demanded result once before asking for its remaining preimages.
+    each pass in 2u {
+        each i in w.n {
+            let g=w.goal[i];
+            if g==w.n {continue;}
+            if pass==0u && order==1u && used[g]!=0u {continue;}
+            if pass==1u && (order==0u || used[g]==i+1u) {continue;}
+            rows[end]=i;
+            end=end+1u;
+            if pass==0u {used[g]=i+1u;}
+        }
+    }
+    rows[w.n]=end;
+    return rows;
+}
+fn ex_ask(w:World,b:Book,rows:[u32],k:u32) -> Trial {
+    let word=ws_project(w,b,rows,k);
+    var v=Trial(word,b.stats[0u],b.stats[2u],0u,w.n);
+    if word=="-" {return v;}
+    if word=="?" {v.miss=w.n+1u; return v;}
+    each i in w.n {
+        if w.goal[i]==w.n {continue;}
+        var s=i;
+        if word!="_" {
+            each j in len(word) {
+                s=w.step[(word[j]-97u)*w.n+s];
+                v.proof=v.proof+1u;
+            }
+        }
+        if s!=w.goal[i] {v.miss=i; break;}
+    }
+    return v;
+}
+// A row set depends only on order and prefix length. Thus all 512 possible
+// retry sequences can be priced with at most 16 small searches, with no
+// independence assumptions about failures of successive attempts.
+fn ex_train(w:World,b:Book,c:Course) {
+    let full=solve(w,b,3u);
+    let baseline=int(b.stats[2u]);
+    if full=="?" { return; }
+    let cost=new int[8u];
+    let valid=new u32[8u];
+    each order in 2u {
+        let rows=ex_rows(w,order);
+        let n=rows[w.n];
+        each i in 8u {
+            if i>=n { break; }
+            let t=ex_ask(w,b,rows,i+1u);
+            if t.miss==w.n {
+                if t.word!=full {panic("unverified teaching trial");}
+                valid[i]=1u;
+            } else {valid[i]=0u;}
+            cost[i]=int(t.cells)+int(t.proof);
+            c.ticks[0u]=c.ticks[0u]+cost[i];
+        }
+        each plan in 256u {
+            var loss=0;
+            var done=false;
+            each i in 8u {
+                if i>=n {break;}
+                if (plan&(1u<<i))==0u {continue;}
+                loss=loss+cost[i];
+                if valid[i]!=0u {done=true;break;}
+            }
+            if !done {loss=loss+baseline;}
+            // Give small and large worlds a vote. Never score an unsolved
+            // trial as a success. Empty plan means ordinary online search.
+            let bucket=order*256u+plan;
+            c.losses[bucket]=c.losses[bucket]+(loss+32)*10000/(baseline+32);
+        }
+    }
+    c.ticks[0u]=c.ticks[0u]+baseline;
+    c.ticks[1u]=c.ticks[1u]+1;
+}
+fn ex_best(c:Course) {
+    var k=0u;
+    each i in 512u {if c.losses[i]<c.losses[k] {k=i;}}
+    print(show(k)+" "+show(c.losses[k])+" "+show(c.ticks[0u])+" "+show(c.ticks[1u]));
+}
+fn ex_search(w:World,b:Book,policy:u32,feedback:bool) -> str {
+    let rows=ex_rows(w,policy/256u);
+    let n=rows[w.n];
+    var checks=0u;
+    var visits=0u;
+    var proof=b.stats[3u];
+    var skipped=0u;
+    var failures=0u;
+    var calls=0u;
+    var answer="?";
+    each i in 8u {
+        if i>=n {break;}
+        if (policy&(1u<<i))==0u {continue;}
+        let t=ex_ask(w,b,rows,i+1u);
+        skipped=skipped+b.stats[1u];
+        calls=calls+1u;
+        checks=checks+t.steps;
+        visits=visits+t.cells;
+        proof=proof+t.proof;
+        if t.miss==w.n {answer=t.word; break;}
+        failures=failures+1u;
+        if t.miss>w.n {break;}
+        if feedback {
+            // A strong no-memory control adds the first failed test.
+            each j in n {
+                if rows[j]==t.miss {
+                    let other=rows[i+1u];
+                    rows[i+1u]=rows[j];
+                    rows[j]=other;
+                    break;
+                }
+            }
+        }
+    }
+    b.stats[1u]=0u;
+    if answer=="?" {
+        answer=solve(w,b,3u);
+        skipped=skipped+b.stats[1u];
+        visits=visits+b.stats[2u];
+        checks=checks+b.stats[0u];
+    }
+    b.stats[0u]=checks;
+    b.stats[1u]=skipped;
+    b.stats[2u]=visits;
+    b.stats[3u]=proof;
+    b.stats[4u]=calls;
+    b.stats[5u]=failures;
+    return answer;
+}

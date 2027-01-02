@@ -1,0 +1,48 @@
+Independent reconstruction. Coordinates (row, column), 1-based including the border.
+a left, b right, c down. _ empty, ? unknown, - no solution.
+
+Case 1.9.3, renaming 0, target (7, 6), 19 cells
+  Task cold, budget 50000, starts 16, first checked (2, 2), feature reads 0
+    _ fails from (2, 2) (blocked 1), ends at (2, 2)
+    cccbbbbcc fails from (2, 3) (blocked 1), ends at (2, 7)
+    acccbbbbcc fails from (2, 4) (blocked 0), ends at (2, 7)
+    aacccbbbbcc fails from (2, 5) (blocked 1), ends at (2, 7)
+    aaacccbbbbcc fails from (2, 6) (blocked 0), ends at (2, 7)
+    aaaacccbbbbcc fails from (2, 7) (blocked 2), ends at (2, 7)
+    ? searching with 6 witnesses
+    Verified against predictions.csv (word, reads, attempts, searches) ('?', 49997, 11059, 6)
+  Task trained, budget 50000, starts 16, first checked (7, 6), feature reads 57
+    _ fails from (2, 7) (blocked 2), ends at (2, 7)
+    aaaaacccbbbbcc passes all 16 starts at (7, 6)
+    Single-witness path [(2, 7), (2, 6), (2, 5), (2, 4), (2, 3), (2, 2), (3, 2), (4, 2), (5, 2), (5, 3), (5, 4), (5, 5), (5, 6), (6, 6), (7, 6)]
+    Reads = 57 observation + 54 single-state search + 16 x 14 final replay = 335
+    Verified against predictions.csv (word, reads, attempts, searches) ('aaaaacccbbbbcc', 335, 54, 1)
+  Task cold, budget 2000000, starts 16, first checked (2, 2), feature reads 0
+    _ fails from (2, 2) (blocked 1), ends at (2, 2)
+    cccbbbbcc fails from (2, 3) (blocked 1), ends at (2, 7)
+    acccbbbbcc fails from (2, 4) (blocked 0), ends at (2, 7)
+    aacccbbbbcc fails from (2, 5) (blocked 1), ends at (2, 7)
+    aaacccbbbbcc fails from (2, 6) (blocked 0), ends at (2, 7)
+    aaaacccbbbbcc fails from (2, 7) (blocked 2), ends at (2, 7)
+    aaaaacccbbbbcc passes all 16 starts at (7, 6)
+    Verified against predictions.csv (word, reads, attempts, searches) ('aaaaacccbbbbcc', 135289, 25236, 6)
+  Task trained, budget 2000000, starts 16, first checked (7, 6), feature reads 57
+    _ fails from (2, 7) (blocked 2), ends at (2, 7)
+    aaaaacccbbbbcc passes all 16 starts at (7, 6)
+    Single-witness path [(2, 7), (2, 6), (2, 5), (2, 4), (2, 3), (2, 2), (3, 2), (4, 2), (5, 2), (5, 3), (5, 4), (5, 5), (5, 6), (6, 6), (7, 6)]
+    Reads = 57 observation + 54 single-state search + 16 x 14 final replay = 335
+    Verified against predictions.csv (word, reads, attempts, searches) ('aaaaacccbbbbcc', 335, 54, 1)
+
+Case 1.7.3, renaming 9, target (3, 4), 34 cells
+  Task cold, budget 50000, starts 9, first checked (3, 3), feature reads 0
+    _ fails from (3, 3) (blocked 0), ends at (3, 3)
+    b fails from (2, 4) (blocked 2), ends at (2, 4)
+    - searching with 2 witnesses
+    Verified against predictions.csv (word, reads, attempts, searches) ('-', 2818, 1409, 2)
+  Task trained, budget 50000, starts 9, first checked (2, 4), feature reads 102
+    _ fails from (2, 4) (blocked 2), ends at (2, 4)
+    c fails from (2, 7) (blocked 2), ends at (2, 7)
+    acbbaa fails from (2, 2) (blocked 2), ends at (3, 2)
+    acaaaabb fails from (3, 6) (blocked 1), ends at (4, 4)
+    ? searching with 4 witnesses
+    Verified against predictions.csv (word, reads, attempts, searches) ('?', 50000, 12681, 4)

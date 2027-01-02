@@ -1,0 +1,132 @@
+struct Scores { loss:[int], risk:[int], work:[int], varied:[u32], solved:[u32], bill:[int] }
+fn new_scores() -> Scores {
+    return Scores(new int[578u],new int[578u],new int[578u],new u32[578u],new u32[578u],new int[2u]);
+}
+fn allowed(code:u32) -> bool {
+    let first=code%289u/17u;
+    let next=code%17u;
+    return first==0u || (next!=0u && (first+1u)/2u!=(next+1u)/2u);
+}
+fn receive(w:World,reduce:bool,cap:u32) -> View {
+    if reduce {return quotient(w,cap);}
+    return View(w,0u,false,false);
+}
+fn failure(t:Trial) -> int {
+    if t.word=="?" {return 4000000;}
+    return int(t.cost)+64;
+}
+fn relative(t:Trial,base:int) -> int {
+    let v=failure(t);
+    return v*20000/(base+v);
+}
+fn compare_worlds(w:World,twin:World,rename:World,b:Book,s:Scores,g:Ledger,i:u32) {
+    let raw=observe_view(receive(w,false,2000000u),0u,true,2000000u);
+    let baseline=test_order(raw,0u,b,2000000u,false);
+    let base=failure(baseline);
+    remember_world(g,i,w,twin);
+    each shift in 2u {
+        var x=raw;
+        if shift!=0u {x=observe_view(receive(w,true,2000000u),0u,true,2000000u);}
+        let y=observe_view(receive(twin,shift!=0u,2000000u),0u,true,2000000u);
+        let z=observe_view(receive(rename,shift!=0u,2000000u),0u,true,2000000u);
+        s.bill[0u]=s.bill[0u]+int(x.scan+x.reach+x.more+x.v.reads+y.scan+y.reach+y.more+y.v.reads+z.scan+z.reach+z.more+z.v.reads);
+        each k in 289u {
+            if !allowed(k) {continue;}
+            let slot=shift*289u+k;
+            var a=baseline;
+            if slot!=0u {a=test_order(x,k,b,2000000u,false);}
+            let c=test_order(y,k,b,2000000u,false);
+            let d=test_order(z,k,b,2000000u,false);
+            if baseline.word!="?" {
+                if (a.word!="?" && a.word!=baseline.word) || (c.word!="?" && c.word!=baseline.word) || (d.word!="?" && d.word!=baseline.word) {panic("disagreement");}
+            }
+            record_cost(g,i,slot,a,c,d);
+            s.loss[slot]=s.loss[slot]+relative(a,base);
+            s.work[slot]=s.work[slot]+failure(a);
+            var worst=relative(a,base);
+            if relative(c,base)>worst {worst=relative(c,base);}
+            if relative(d,base)>worst {worst=relative(d,base);}
+            s.risk[slot]=s.risk[slot]+worst;
+            if a.word=="?" || c.word=="?" || d.word=="?" || a.tries!=c.tries || a.tries!=d.tries || a.calls!=c.calls || a.calls!=d.calls {
+                s.varied[slot]=s.varied[slot]+1u;
+            }
+            if a.word!="?" && a.cost<=50000u {s.solved[slot]=s.solved[slot]+1u;}
+            if a.cost<price(x,k) || c.cost<price(y,k) || d.cost<price(z,k) {panic("bad bill");}
+            s.bill[1u]=s.bill[1u]+int(a.cost-price(x,k))+int(c.cost-price(y,k))+int(d.cost-price(z,k));
+        }
+    }
+}
+fn learn(b:Book) {
+    let s=new_scores();
+    let g=ledger();
+    let wire=infer_wire();
+    print("wire "+show(wire[0u])+" "+show(wire[1u]));
+    var size=0u;
+    var edits=0u;
+    var charged=0;
+    while true {
+        let line=read_line();
+        if eof(){break;}
+        let w=exp_world(line);
+        if size==128u {panic("course limit");}
+        let p=partition(w,64u);
+        let twin=write_variant(w,p,1u,64u);
+        let renamed=rewire(w,314159u,wire);
+        charged=charged+int(p.reads+w.n*w.m*4u+twin.world.n*w.m);
+        compare_worlds(w,twin.world,renamed,b,s,g,size);
+        size=size+1u;
+        if twin.changed!=0u {edits=edits+1u;}
+    }
+    if size==0u {panic("empty course");}
+    var best=0u;
+    var raw=0u;
+    var quick=0u;
+    var recheck=0u;
+    each k in 578u {
+        if !allowed(k){continue;}
+        if s.loss[k]<s.loss[raw] {raw=k;}
+        if s.work[k]<s.work[quick] {quick=k;}
+        if s.risk[k]<s.risk[recheck] {recheck=k;}
+        if s.varied[k]<s.varied[best] || (s.varied[k]==s.varied[best] && s.risk[k]<s.risk[best]) {best=k;}
+        print("score "+show(k)+" "+show(s.varied[k])+" "+show(s.loss[k])+" "+show(s.risk[k])+" "+show(s.work[k])+" "+show(s.solved[k]));
+    }
+    print("course "+show(size)+" "+show(edits)+" "+show(charged)+" "+show(s.bill[0u])+" "+show(s.bill[1u]));
+    fit(g,size);
+    print("choose "+show(raw)+" "+show(quick)+" "+show(recheck)+" "+show(best));
+}
+fn main() -> int {
+    let b=Book(new u32[3u],ws_init());
+    if argc()==1u && arg(0u)=="learn" {learn(b);return 0;}
+    if argc()!=2u && argc()!=5u {panic("learn | edit depth | rename seed | [expr cut left] rule limit");}
+    let setting=arg(0u);
+    let limit=u32(parse(arg(argc()-1u)));
+    var wire=new u32[0u];
+    if setting=="rename" {wire=infer_wire();}
+    while true {
+        let line=read_line();
+        if eof(){break;}
+        let w=exp_world(line);
+        if setting=="edit" {
+            let p=partition(w,limit);
+            let twin=write_variant(w,p,1u,64u);
+            print(serialize(twin.world));
+        } else if setting=="rename" {
+            print(serialize(rewire(w,limit,wire)));
+        } else {
+            var slot=u32(parse(setting));
+            var prefix="";
+            if argc()==5u {
+                let expr=slot;
+                if expr>=228u {panic("formula");}
+                slot=u32(parse(arg(3u)));
+                if value_of(basis(w),expr)<=parse(arg(1u)) {slot=u32(parse(arg(2u)));}
+                prefix=show(slot)+" ";
+            }
+            if limit<16384u || limit>100000000u || slot>=578u || !allowed(slot) {panic("invalid policy or cap");}
+            let v=receive(w,slot>=289u,limit);
+            let o=observe_view(v,slot%289u,false,limit);
+            print(prefix+fmt(test_order(o,slot%289u,b,limit,true)));
+        }
+    }
+    return 0;
+}

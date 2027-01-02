@@ -1,0 +1,143 @@
+// Standalone bounded projection. The earlier experiment remains frozen.
+// A state is the image of every possible input, not just the constrained
+// rows. This makes recorded collisions true identities in the training world.
+struct World { n:u32, m:u32, step:[u32], goal:[u32] }
+struct ws_Node { parent:u32, suffix:u32, hash:u32, link:u32 }
+struct ws_Page { images:[u32], meta:[ws_Node] }
+struct ws_Pool { heads:[u32], pages:[ws_Page], stamp:[u32] }
+
+// The pool owns all work arrays. Allocate pages on first access and reuse
+// them for different alphabet sizes. A bucket stores epoch:16 plus id:16.
+fn ws_init() -> ws_Pool {
+    return ws_Pool(new u32[16384u],new ws_Page[235u],new u32[1u]);
+}
+fn ws_page() -> ws_Page {
+    return ws_Page(new u32[16384u],new ws_Node[256u]);
+}
+fn ws_word(pages:[ws_Page], id:u32) -> str {
+    var text="";
+    while id>1u {
+        let node=pages[id>>8u].meta[id&255u];
+        text=chr(96u+node.suffix%13u)+text;
+        id=node.parent;
+    }
+    return text;
+}
+fn ws_same(v:[u32], i:u32, w:[u32], j:u32, n:u32) -> bool {
+    each x in n { if v[i+x]!=w[j+x] { return false; } }
+    return true;
+}
+struct Book { stats:[u32], pool:ws_Pool }
+// Project inputs, never the alphabet. Equal vectors on these columns remain
+// equal under any common continuation, but say nothing about the other
+// inputs. Never export collisions from this search as equations on words.
+fn ws_limit(w:World,b:Book,indices:[u32],count:u32,remaining:u32) -> str {
+    let stats=b.stats;
+    stats[0u]=0u;
+    stats[1u]=0u;
+    stats[2u]=0u;
+    let n=w.n;
+    if n<2u || n>64u || w.m<2u || w.m>12u || len(w.step)!=n*w.m || len(w.goal)!=n {
+        panic("invalid world shape");
+    }
+    if count>n || count>len(indices) { panic("invalid projection size"); }
+    var done=true;
+    each i in count {
+        let x=indices[i];
+        if x>=n { panic("invalid projection input"); }
+        if w.goal[x]!=n && w.goal[x]!=x { done=false; }
+    }
+    if done { return "_"; }
+
+    // A fresh epoch also isolates different projections of the same world.
+    let pages=b.pool.pages;
+    if len(pages[0u].meta)==0u { pages[0u]=ws_page(); }
+    let heads=b.pool.heads;
+    let epoch=b.pool.stamp[0u]+65536u;
+    b.pool.stamp[0u]=epoch;
+    if epoch==0u { each i in len(heads) { heads[i]=0u; } }
+    var h=2166136261u;
+    each i in count {
+        pages[0u].images[count+i]=indices[i];
+        h=(h^indices[i])*16777619u;
+    }
+    pages[0u].meta[1u]=ws_Node(0u,0u,h,0u);
+    heads[(h^(h>>16u))&16383u]=epoch+1u;
+    var first=1u;
+    var end=2u;
+    each layer in 16u {
+        let stop=end;
+        while first<stop {
+            let prev=pages[first>>8u].images;
+            let base=(first&255u)*count;
+            each a in w.m {
+                stats[0u]=stats[0u]+1u;
+                if stats[2u]+count>remaining { return "?"; }
+                let dest=pages[end>>8u];
+                let slot=end&255u;
+                let off=slot*count;
+                let map=a*n;
+                var hash=2166136261u;
+                each i in count {
+                    let y=w.step[map+prev[base+i]];
+                    dest.images[off+i]=y;
+                    hash=(hash^y)*16777619u;
+                }
+                stats[2u]=stats[2u]+count;
+                let key=(hash^(hash>>16u))&16383u;
+                let bucket=heads[key];
+                var head=0u;
+                if (bucket&4294901760u)==epoch { head=bucket&65535u; }
+                var old=head;
+                while old!=0u {
+                    let seen=pages[old>>8u];
+                    let row=old&255u;
+                    let tag=seen.meta[row];
+                    if tag.hash==hash && ws_same(dest.images,off,seen.images,row*count,count) {
+                        break;
+                    }
+                    old=tag.link;
+                }
+                if old!=0u { continue; }
+                let tail=a+1u;
+                dest.meta[slot]=ws_Node(first,tail,hash,head);
+                heads[key]=epoch+end;
+                var matches=true;
+                each i in count {
+                    let g=w.goal[indices[i]];
+                    if g!=n && dest.images[off+i]!=g { matches=false; break; }
+                }
+                if matches { return ws_word(pages,end); }
+                if end==60000u { return "?"; }
+                end=end+1u;
+                if (end&255u)==0u && len(pages[end>>8u].meta)==0u { pages[end>>8u]=ws_page(); }
+            }
+            first=first+1u;
+        }
+        if first==end { return "-"; }
+    }
+    return "?";
+}
+fn exp_number(s:Scanner) -> u32 {
+    if s.next_token()!=256u { panic("expected number"); }
+    return s.token_value();
+}
+fn exp_world(line:str) -> World {
+    let t=scanner(line);
+    let n=exp_number(t);
+    let m=exp_number(t);
+    if n<2u || n>64u || m<2u || m>12u {panic("world dimensions");}
+    let w=World(n,m,new u32[n*m],new u32[n]);
+    each i in n*m {
+        let v=exp_number(t);
+        if v>=n {panic("successor");}
+        w.step[i]=v;
+    }
+    each i in n {
+        let v=exp_number(t);
+        if v>n {panic("goal");}
+        w.goal[i]=v;
+    }
+    if t.next_token()!=257u {panic("extra input");}
+    return w;
+}

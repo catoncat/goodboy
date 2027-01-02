@@ -1,0 +1,158 @@
+// Candidate private graph. Values >= n are local to this graph. No old
+// edge enters it, so a newly proved obligation cannot alter old ones.
+struct FgArc { rows:[u32], width:u32, target:u32, variant:u32 }
+// Infer a forced output, if any. Close the pair of the guide's position
+// and our private root's position after the same arbitrary word.
+fn fg_force(w:World,s:u32,p:FgArc,book:[u32],queue:[u32],bill:[u32]) -> u32 {
+    let n=w.n;
+    let tag=bill[1u]+1u;
+    bill[1u]=tag;
+    let h=n+p.width;
+    var value=h;
+    queue[0u]=s*h+n;
+    book[queue[0u]]=tag;
+    var a=0u;var end=1u;
+    while a<end {
+        let cur=queue[a];a=a+1u;
+        let i=cur/h;let x=cur%h;
+        if i==w.goal[s] {
+            if value!=h && value!=x {return h;}
+            value=x;
+        }
+        if bill[0u]+2u*w.m>300000u {return h;}
+        bill[0u]=bill[0u]+2u*w.m;
+        each j in w.m {
+            let t=w.step[j*n+i];
+            var y=0u;
+            if x<n {y=w.step[j*n+x];}
+            else {y=p.rows[(x-n)*w.m+j];}
+            let key=t*h+y;
+            if book[key]!=tag {
+                book[key]=tag;queue[end]=key;end=end+1u;
+            }
+        }
+    }
+    return value;
+}
+// bill[0..5] = table reads, proposals, certified, used, non-copy used,
+//              gate flip. A cap excludes an attempted graph, never admits it.
+fn forge_stats(w:World,expr:u32,cut:int,bill:[u32]) -> World {
+    each j in 6u {bill[j]=0u;}
+    let n=w.n;
+    if n>=64u {return w;}
+    let roots=new u32[n];
+    var r=0u;
+    let freq=new int[64u];
+    each i in n {
+        if w.goal[i]<n {
+            freq[w.goal[i]]=freq[w.goal[i]]+1;
+            roots[r]=i;r=r+1u;
+        }
+    }
+    if r==0u {return w;}
+    let probes=new FgArc[256u];
+    let seen=new u32[4224u];
+    let queue=new u32[4224u];
+    var count=0u;
+    each k in 256u {
+        if bill[0u]+w.m>=300000u {break;}
+        let s=roots[k%r];
+        let z=noise(k+n*257u);
+        var width=1u;
+        // Two-state unconstrained machines, one-state probes entering
+        // the old graph, and mutations of a single outgoing edge.
+        if k>=r && k%2u==0u && n<63u {width=2u;}
+        let table=new u32[width*w.m];
+        var fresh=0u;
+        if width==2u {
+            var bits=z;
+            each j in len(table) {
+                table[j]=n+(bits&1u);bits=bits>>1u;
+                if j<w.m && table[j]!=n {fresh=1u;}
+            }
+            if fresh==0u {continue;}
+        } else {
+            bill[0u]=bill[0u]+w.m;
+            each j in w.m {table[j]=w.step[j*n+s];}
+            if k>=r {
+                let j=z%w.m;
+                let next=noise(z)%(n+1u);
+                if next==table[j] {continue;}
+                table[j]=next;fresh=1u;
+            }
+        }
+        let p=FgArc(table,width,n+width,fresh);
+        let target=fg_force(w,s,p,seen,queue,bill);
+        if target==n+width {continue;}
+        probes[count]=FgArc(table,width,target,fresh);
+        count=count+1u;
+    }
+    bill[2u]=count;
+    if count==0u {return w;}
+    let x=basis(w);
+    let low=value_of(x,expr)<=cut;
+    let plan=new u32[12u];
+    var added=0u;var used=0u;
+    each turn in 12u {
+        var best=count;var score=0;var charge=1;
+        let base=value_of(x,expr);
+        let width=x[0u];let required=x[2u];let distinct=x[3u];let peak=x[4u];
+        each i in count {
+            let p=probes[i];
+            if added+p.width>12u || n+added+p.width>64u {continue;}
+            x[0u]=width+int(p.width);x[2u]=required+1;
+            x[3u]=distinct;x[4u]=peak;
+            let g=p.target+u32(p.target>=n)*added;
+            if freq[g]==0 {x[3u]=distinct+1;}
+            if freq[g]+1>peak {x[4u]=freq[g]+1;}
+            var z=value_of(x,expr)-base;
+            if !low {z=0-z;}
+            let cost=int(p.width);
+            if best==count || z*charge>score*cost || (z*charge==score*cost && p.variant>probes[best].variant) {
+                best=i;score=z;charge=cost;
+            }
+        }
+        if best==count {break;}
+        let p=probes[best];
+        plan[used]=best;used=used+1u;
+        x[0u]=width+int(p.width);x[2u]=required+1;x[3u]=distinct;x[4u]=peak;
+        var g=p.target;
+        if g>=n {g=g+added;}
+        if freq[g]==0 {x[3u]=distinct+1;}
+        freq[g]=freq[g]+1;
+        if freq[g]>peak {x[4u]=freq[g];}
+        added=added+p.width;
+        if (value_of(x,expr)<=cut)!=low {bill[5u]=1u;break;}
+    }
+    if used==0u {return w;}
+    if bill[5u]==0u {used=1u;added=probes[plan[0u]].width;}
+    bill[3u]=used;
+    let size=n+added;
+    let out=World(size,w.m,new u32[size*w.m],new u32[size]);
+    each i in n {
+        out.goal[i]=w.goal[i];if w.goal[i]==n {out.goal[i]=size;}
+        each j in w.m {out.step[j*size+i]=w.step[j*n+i];}
+    }
+    bill[0u]=bill[0u]+size*w.m;
+    var shift=0u;
+    each k in used {
+        let p=probes[plan[k]];
+        bill[4u]=bill[4u]+p.variant;
+        each i in p.width {
+            out.goal[n+shift+i]=size;
+            each j in w.m {
+                var y=p.rows[i*w.m+j];
+                if y>=n {y=y+shift;}
+                out.step[j*size+n+shift+i]=y;
+            }
+        }
+        var g=p.target;
+        if g>=n {g=g+shift;}
+        out.goal[n+shift]=g;
+        shift=shift+p.width;
+    }
+    return out;
+}
+fn forge(w:World,expr:u32,cut:int) -> World {
+    return forge_stats(w,expr,cut,new u32[6u]);
+}

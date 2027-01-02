@@ -1,0 +1,112 @@
+fn basis(w:World) -> [int] {
+    let a=new int[6u];
+    a[0u]=int(w.n);a[1u]=int(w.m);a[5u]=1;
+    let counts=new int[w.n];
+    each i in w.n {
+        let g=w.goal[i];
+        if g==w.n {continue;}
+        a[2u]=a[2u]+1;
+        if counts[g]==0 {a[3u]=a[3u]+1;}
+        counts[g]=counts[g]+1;
+        if counts[g]>a[4u] {a[4u]=counts[g];}
+    }
+    return a;
+}
+fn value_of(a:[int],program:u32) -> int {
+    if program<216u {
+        return a[program/36u]*a[(program/6u)%6u]-a[program%6u];
+    }
+    let j=program-216u;
+    let m=a[1u]; let k=a[2u]; let q=a[3u]; let h=a[4u];
+    if j==0u {return m;} if j==1u {return k;} if j==2u {return q;}
+    if j==3u {return k-q;} if j==4u {return h;} if j==5u {return h*q-k;}
+    if j==6u {if k==q {return 1;} return 0;}
+    if j==7u {if q==0 {return 0;} return k/q;}
+    if j==8u {return m*k;} if j==9u {return m*q;}
+    if j==10u {return m-q;} return m-k;
+}
+// A reusable search policy is an expression, a threshold and two subprograms.
+// Train on the very same recorded trials. No new calls to the judge here.
+struct Ledger { inputs:[int], twin:[int], costs:[int], total:[int] }
+fn ledger() -> Ledger {
+    return Ledger(new int[128u*6u],new int[128u*6u],new int[128u*578u*3u],new int[578u*3u]);
+}
+fn remember_world(g:Ledger,i:u32,w:World,y:World) {
+    let x=basis(w);
+    let z=basis(y);
+    each j in 6u {g.inputs[6u*i+j]=x[j];g.twin[6u*i+j]=z[j];}
+}
+fn record_cost(g:Ledger,i:u32,k:u32,a:Trial,c:Trial,d:Trial) {
+    var worst=fare(a);
+    if fare(c)>worst {worst=fare(c);}
+    if fare(d)>worst {worst=fare(d);}
+    each j in 3u {
+        var v=worst;
+        if j==0u {v=fare(a);}
+        if j==2u && (a.word=="?" || c.word=="?" || a.tries!=c.tries || a.calls!=c.calls) {
+            // Lexicographic. This dominates the cost of all 128 tasks combined.
+            v=v+1000000000;
+        }
+        let pos=j*578u+k;
+        g.costs[1734u*i+pos]=v;
+        g.total[pos]=g.total[pos]+v;
+    }
+}
+fn fare(a:Trial) -> int {
+    if a.word=="?" {return 4000000;}
+    return int(a.cost);
+}
+struct Fit { amount:int, formula:u32, cut:int, left:u32, right:u32, shocks:u32 }
+fn fit(g:Ledger,n:u32) {
+    let best=new Fit[5u];
+    each mode in 5u {
+        var off=0u;
+        if mode>=3u {off=(mode-2u)*578u;}
+        var x=0u;
+        each k in 578u {
+            if allowed(k) && g.total[off+k]<g.total[off+x] {x=k;}
+        }
+        best[mode]=Fit(g.total[off+x],0u,0,x,x,0u);
+    }
+    let keys=new int[n];let twins=new int[n];let ids=new u32[n];
+    let row=new int[6u];let edit=new int[6u];
+    each p in 228u {
+        if p<216u && p/36u>(p/6u)%6u {continue;}
+        each i in n {
+            each j in 6u {row[j]=g.inputs[i*6u+j];edit[j]=g.twin[i*6u+j];}
+            keys[i]=value_of(row,p);
+            twins[i]=value_of(edit,p);
+            var j=i;
+            while j>0u && keys[ids[j-1u]]>keys[i] {ids[j]=ids[j-1u];j=j-1u;}
+            ids[j]=i;
+        }
+        let l=new int[1734u];
+        each j in n {
+            let i=ids[j];
+            each r in 1734u {l[r]=l[r]+g.costs[i*1734u+r];}
+            if j<7u || j+8u>=n || keys[i]==keys[ids[j+1u]] {continue;}
+            var shocks=0u;
+            each z in n {
+                if (keys[z]<=keys[i])!=(twins[z]<=keys[i]) {shocks=shocks+1u;}
+            }
+            each mode in 5u {
+                if (mode==2u)!=(p>=216u) {continue;}
+                if mode!=0u && mode!=2u && shocks>0u {continue;}
+                var off=0u;
+                if mode>=3u {off=(mode-2u)*578u;}
+                var x=0u;var y=0u;
+                each r in 578u {
+                    if !allowed(r) {continue;}
+                    if l[off+r]<l[off+x] {x=r;}
+                    if g.total[off+r]-l[off+r]<g.total[off+y]-l[off+y] {y=r;}
+                }
+                let total=l[off+x]+g.total[off+y]-l[off+y];
+                if total<best[mode].amount {best[mode]=Fit(total,p,keys[i],x,y,shocks);}
+            }
+        }
+    }
+    each mode in 5u {
+        let r=best[mode];
+        print("gate "+show(mode)+" "+show(r.formula)+" "+show(r.cut)+" "+show(r.left)+" "+show(r.right)+" "+show(r.shocks)+" "+show(r.amount));
+    }
+}

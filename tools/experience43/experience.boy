@@ -1,0 +1,195 @@
+// Persist equations between words up to renaming, never action names, target
+// vectors or answers. A collision is evidence in ONE world only. Check every
+// proposed binding in the next world before using it anywhere in a program.
+struct Book {
+    stats:[u32], banned:[u32], support:[u32], last:[u32], epochs:[u32], pool:ws_Pool
+}
+fn notice(b:Book, suffix:u32, a:u32) {
+    b.banned[suffix]=b.banned[suffix] | (1u<<a);
+}
+fn avoid(b:Book, suffix:u32, a:u32) -> bool {
+    let seen=b.banned;
+    return ((seen[0u]|seen[suffix%13u]|seen[suffix%169u]|seen[suffix]) & (1u<<a))!=0u;
+}
+// Base 3 digits 1 and 2 stand for the first two distinct buttons seen.
+// Code 0 is the empty word. At most 4 digits, so all codes fit in 7 bits.
+fn learn(b:Book, old:u32, path:u32, a:u32) {
+    let word=path*13u+a+1u;
+    var p=exp_span(word);
+    let x=word/(p/13u);
+    var y=0u;
+    var left=0u;
+    while p>1u {
+        p=p/13u;
+        let letter=(word/p)%13u;
+        if letter==x {left=left*3u+1u;}
+        else {
+            if y==0u {y=letter;}
+            if letter!=y {return;}
+            left=left*3u+2u;
+        }
+    }
+    var right=0u;
+    p=exp_span(old);
+    while p>1u {
+        p=p/13u;
+        let letter=(old/p)%13u;
+        right=right*3u;
+        if letter==x {right=right+1u;}
+        else if letter==y {right=right+2u;}
+        else {return;}
+    }
+    let code=left*128u+right;
+    if b.last[code]!=b.epochs[0u] {
+        b.last[code]=b.epochs[0u];
+        b.support[code]=b.support[code]+1u;
+    }
+}
+fn exp_valid(v:u32) -> bool {
+    if v>120u { return false; }
+    var q=v;
+    while q>0u { if q%3u==0u {return false;} q=q/3u; }
+    return true;
+}
+fn exp_span(v:u32) -> u32 {
+    var q=v;
+    var p=1u;
+    while q>0u { q=q/13u; p=p*13u; }
+    return p;
+}
+fn exp_bind(v:u32, a:u32, d:u32) -> u32 {
+    var q=v;
+    var result=0u;
+    var p=1u;
+    while q>0u {
+        if q%3u==1u {result=result+p*(a+1u);}
+        else {result=result+p*(d+1u);}
+        p=p*13u;
+        q=q/3u;
+    }
+    return result;
+}
+fn exp_run(w:World, v:u32, p:u32, start:u32, b:Book) -> u32 {
+    var z=start;
+    var shift=p;
+    while shift>1u {
+        shift=shift/13u;
+        let a=(v/shift)%13u-1u;
+        z=w.step[a*w.n+z];
+        b.stats[3u]=b.stats[3u]+1u;
+    }
+    return z;
+}
+fn exp_prove(w:World,b:Book,l:u32,r:u32) {
+    // Base-13 numerical order here is exactly length first, then lexicographic.
+    if r>=l || avoid(b,l/13u,l%13u-1u) { return; }
+    let lp=exp_span(l);
+    let rp=exp_span(r);
+    each i in w.n {
+        if exp_run(w,l,lp,i,b)!=exp_run(w,r,rp,i,b) {
+            b.stats[5u]=b.stats[5u]+1u;
+            return;
+        }
+    }
+    notice(b,l/13u,l%13u-1u);
+    b.stats[4u]=b.stats[4u]+1u;
+}
+fn exp_load(w:World,b:Book,rules:[u32],count:u32) {
+    each i in count {
+        let code=rules[i];
+        let left=code/128u;
+        let right=code%128u;
+        let single=exp_bind(left,0u,0u)==exp_bind(left,0u,1u) &&
+                   exp_bind(right,0u,0u)==exp_bind(right,0u,1u);
+        each a in w.m {
+            if single { exp_prove(w,b,exp_bind(left,a,a),exp_bind(right,a,a)); }
+            else {
+                each d in w.m {
+                    if d!=a {exp_prove(w,b,exp_bind(left,a,d),exp_bind(right,a,d));}
+                }
+            }
+        }
+    }
+}
+fn exp_number(s:Scanner) -> u32 {
+    if s.next_token()!=256u { panic("expected number"); }
+    return s.token_value();
+}
+fn exp_world(line:str) -> World {
+    let t=scanner(line);
+    let n=exp_number(t);
+    let m=exp_number(t);
+    if n<2u || n>64u || m<2u || m>12u {panic("world dimensions");}
+    let w=World(n,m,new u32[n*m],new u32[n]);
+    each i in n*m {
+        let v=exp_number(t);
+        if v>=n {panic("successor");}
+        w.step[i]=v;
+    }
+    each i in n {
+        let v=exp_number(t);
+        if v>n {panic("goal");}
+        w.goal[i]=v;
+    }
+    if t.next_token()!=257u {panic("extra input");}
+    return w;
+}
+fn exp_export(b:Book) {
+    // One vote per problem, regardless of how many buttons share a law.
+    // In a tie prefer the smaller equation. An untrusted book may only
+    // propose more work, not assert an equality or prescribe an answer.
+    each i in 12u {
+        var best=0u;
+        each k in len(b.support) {
+            if b.support[k]>b.support[best] {best=k;}
+        }
+        if b.support[best]==0u {break;}
+        print(show(best)+" "+show(b.support[best]));
+        b.support[best]=0u;
+    }
+}
+fn main() -> int {
+    if argc()!=1u {panic("0 cold, 1 learn equations, 2 transfer, 3 online, 4 both, 5 fit, 6 schedule, 7 feedback, 8 feedback+equations");}
+    let mode=u32(parse(arg(0u)));
+    if mode>8u {panic("mode");}
+    let course=Course(new int[512u],new int[2u]);
+    var policy=0u;
+    if mode>=6u {
+        policy=u32(parse(read_line()));
+        if policy>=512u {panic("bad schedule");}
+    }
+    let b=Book(new u32[6u],new u32[2197u],new u32[16384u],new u32[16384u],new u32[1u],ws_init());
+    let rules=new u32[32u];
+    var count=0u;
+    if mode==2u || mode==4u || mode==8u {
+        let r=scanner(read_line());
+        count=exp_number(r);
+        if count>len(rules) {panic("book size");}
+        each i in count {
+            let code=exp_number(r);
+            if code<128u || !exp_valid(code/128u) || !exp_valid(code%128u) {panic("equation");}
+            rules[i]=code;
+        }
+    }
+    while true {
+        let line=read_line();
+        if eof() {break;}
+        let w=exp_world(line);
+        each j in len(b.banned) {b.banned[j]=0u;}
+        each j in len(b.stats) {b.stats[j]=0u;}
+        b.epochs[0u]=b.epochs[0u]+1u;
+        if count>0u {exp_load(w,b,rules,count);}
+        if mode==5u {ex_train(w,b,course);continue;}
+        var result="";
+        if mode<5u {result=solve(w,b,mode);}
+        else {result=ex_search(w,b,policy,mode>=7u);}
+        if mode!=1u {
+            let t=b.stats;
+            print(result+" "+show(t[0u])+" "+show(t[1u])+" "+show(t[2u])+" "+
+                  show(t[3u])+" "+show(t[4u])+" "+show(t[5u]));
+        }
+    }
+    if mode==1u {exp_export(b);}
+    if mode==5u {ex_best(course);}
+    return 0;
+}

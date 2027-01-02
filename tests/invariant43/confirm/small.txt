@@ -1,0 +1,2 @@
+20736 ordered pairs, 1860 equal, 1120 certified, 740 equal but inconclusive, no false equality
+Tampered certificate rejected: invalid implication

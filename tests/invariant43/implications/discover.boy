@@ -1,0 +1,199 @@
+fn shape(w:World,x:u32,y:u32) -> u32 {
+    let u=w.goal[x];
+    let v=w.goal[y];
+    if u==w.n || v==w.n { return 0u; }
+    if u==v {
+        if u==x || u==y {return 1u;}
+        return 2u;
+    }
+    if x==u && y==v {return 3u;}
+    if x==v || y==u {return 4u;}
+    if x==u || y==v {return 5u;}
+    return 6u;
+}
+// A column's equality tests are Boolean propositions about a common word.
+// Pull pairs of columns forward under all common continuations. No word-length cutoff.
+struct Surface { low:[u32], high:[u32], seen:[u32], queue:[u32], work:[u32] }
+fn allocate(n:u32) -> Surface {
+    let area=n*n;
+    return Surface(new u32[area],new u32[area],new u32[area],new u32[area],new u32[3u]);
+}
+fn collect(s:Surface,slot:u32,t:u32) {
+    if t<32u {s.low[slot]=s.low[slot]|(1u<<t);}
+    else {s.high[slot]=s.high[slot]|(1u<<(t-32u));}
+}
+fn all_pairs(w:World,s:Surface,mask:u32) {
+    let n=w.n;
+    each x in n {
+        var y=x+1u;
+        while y<n {
+            let xy=x*n+y;
+            let yx=y*n+x;
+            let seq=xy+1u;
+            if (w.goal[x]!=n || w.goal[y]!=n) && (mask&(1u<<shape(w,x,y)))!=0u {
+                s.seen[xy]=seq;
+                s.queue[0u]=xy;
+                var used=1u;
+                var at=0u;
+                while at<used {
+                    let i=s.queue[at]/n;
+                    let j=s.queue[at]%n;
+                    at=at+1u;
+                    if i==w.goal[x] {collect(s,xy,j);}
+                    if j==w.goal[y] {collect(s,yx,i);}
+                    each a in w.m {
+                        let q=w.step[a*n+i]*n+w.step[a*n+j];
+                        if s.seen[q]!=seq {
+                            s.seen[q]=seq;
+                            s.queue[used]=q;
+                            used=used+1u;
+                        }
+                    }
+                }
+                s.work[0u]=s.work[0u]+used*w.m*2u;
+            } else {
+                s.low[xy]=4294967295u;s.high[xy]=4294967295u;
+                s.low[yx]=4294967295u;s.high[yx]=4294967295u;
+            }
+            y=y+1u;
+        }
+    }
+}
+// Intersect what the remaining requirements allow this column to become.
+fn force(g:[u32],s:Surface,y:u32) -> u32 {
+    let n=len(g);
+    var lo=4294967295u;
+    var hi=4294967295u;
+    each x in n {
+        if x!=y && g[x]!=n {
+            lo=lo&s.low[x*n+y];
+            hi=hi&s.high[x*n+y];
+        }
+    }
+    var one=n;
+    each j in n {
+        var b=lo;
+        if j>=32u {b=hi;}
+        if ((b>>(j&31u))&1u)!=0u {
+            if one!=n {return n;}
+            one=j;
+        }
+    }
+    return one;
+}
+fn revision(w:World,s:Surface,action:u32) -> World {
+    let n=w.n;
+    let g=new u32[n];
+    each i in n {g[i]=w.goal[i];}
+    if action==3u {
+        each y in n {
+            if g[y]==n {g[y]=force(w.goal,s,y);}
+        }
+    } else if action>0u {
+        each j in n {
+            var y=j;
+            if action==2u {y=n-1u-j;}
+            if action==4u {
+                // Deliberately invalid control. Do not use for an answer or training.
+                if g[y]!=n && force(w.goal,s,y)==g[y] {g[y]=n;}
+            } else if g[y]!=n && force(g,s,y)==g[y] {g[y]=n;}
+        }
+    }
+    return World(n,w.m,w.step,g);
+}
+fn text_of(w:World) -> str {
+    var t="";
+    each i in w.n {t=t+" "+show(w.goal[i]);}
+    return t;
+}
+// A pair of policies, one per existing frequency group. For each course
+// input retain the maximum normalized loss in each group over the variants.
+fn best_rule(score:[int],g:u32) -> u32 {
+    var best=0u;
+    each k in 81u {
+        let p=k/9u;
+        let q=k%9u;
+        if p>0u && (q==0u || (q+1u)/2u==(p+1u)/2u) {continue;}
+        if score[g*81u+k]<score[g*81u+best] {best=k;}
+    }
+    return best;
+}
+fn encode_rule(score:[int]) -> u32 {
+    return best_rule(score,0u)+81u*best_rule(score,1u);
+}
+fn main() -> int {
+    if argc()!=1u {panic("derive rows|train|probe");}
+    let mode=arg(0u);
+    if mode!="rows" && mode!="train" && mode!="probe" {panic("bad mode");}
+    let b=Book(new u32[3u],ws_init());
+    let original=new int[162u];
+    let robust=new int[162u];
+    var pair_cost=0;
+    var train_cost=0;
+    var base_cost=0;
+    var count=0u;
+    var damage=0u;
+    while true {
+        let line=read_line();
+        if eof() {break;}
+        let w=exp_world(line);
+        count=count+1u;
+        let s=allocate(w.n);
+        if mode=="probe" {
+            // Fixed ablation: only inspect one structural class of pairs.
+            all_pairs(w,s,4u);
+            let u=revision(w,s,1u);
+            let cost=s.work[0u];
+            var z=Data(0u,0u,0u,"?");
+            if cost+w.n*w.m<=50000u {
+                z=challenge(u,b,68u,50000u-cost);
+            }
+            print(show(cost)+" "+show_result(z)+text_of(u));
+            continue;
+        }
+        all_pairs(w,s,127u);
+        pair_cost=pair_cost+int(s.work[0u]);
+        if mode=="rows" {
+            var txt=show(s.work[0u]);
+            each j in 5u {txt=txt+text_of(revision(w,s,j));}
+            print(txt);
+            continue;
+        }
+        let mx=new int[162u];
+        var assigned="";
+        var changes=false;
+        each action in 4u {
+            let u=revision(w,s,action);
+            let g=regime(u);
+            if g!=regime(w) {changes=true;}
+            let base=challenge(u,b,0u,2000000u);
+            each k in 81u {
+                let p=k/9u;
+                let q=k%9u;
+                if p>0u && (q==0u || (q+1u)/2u==(p+1u)/2u) {continue;}
+                var value=base;
+                if k!=0u {value=challenge(u,b,k,2000000u);}
+                if value.word!="?" {
+                    if assigned!="" && assigned!=value.word {panic("answers disagree");}
+                    assigned=value.word;
+                }
+                train_cost=train_cost+int(value.cost);
+                let at=g*81u+k;
+                var cost=int(value.cost)+64;
+                if value.word=="?" {cost=4000000;}
+                let relative=20000*cost/(int(base.cost)+64+cost);
+                if action==0u {
+                    original[at]=original[at]+relative;
+                    base_cost=base_cost+int(value.cost);
+                }
+                if relative>mx[at] {mx[at]=relative;}
+            }
+        }
+        each i in 162u {robust[i]=robust[i]+mx[i];}
+        if changes {damage=damage+1u;}
+    }
+    if mode=="train" {
+        print(show(count)+" "+show(encode_rule(original))+" "+show(encode_rule(robust))+" "+show(base_cost)+" "+show(pair_cost)+" "+show(train_cost)+" "+show(damage));
+    }
+    return 0;
+}

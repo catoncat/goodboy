@@ -1,0 +1,31 @@
+cases.txt fcbad25f0662bd4df0c4e9ac5b1b0e9792b8f42a5b7e306fb4f76285dffcc53b
+pairs.txt aa8e3fae4d355dca76ca36395e13c0d6139b88d4496eb7ecdde92feb5e54f3a5
+case status removed_clauses joint_states joint_action_steps restored
+1 = 4 625 3750 0
+2 = 5 625 3125 0
+3 = 5 625 3750 0
+4 = 5 256 1792 0
+5 = 6 256 1280 0
+6 = 4 81 486 0
+7 = 3 256 1536 0
+8 = 4 256 1536 0
+9 = 4 625 3125 0
+10 = 3 1296 6480 0
+11 = 6 256 1280 0
+12 = 4 81 567 0
+13 = 4 625 3750 0
+14 = 3 625 3750 0
+15 = 3 256 1792 0
+16 = 3 1296 6480 0
+17 = 5 1296 6480 0
+18 = 4 81 486 0
+19 = 3 625 3125 0
+20 = 5 625 3125 0
+21 = 5 1296 9072 0
+22 = 3 625 3125 0
+23 = 5 625 3125 0
+24 = 3 81 405 0
+pairs 24 proved 24 removed 99 restored 0
+joint_states 13294 largest 1296 cap_per_pair 60000
+joint_action_steps 73422 largest 9072
+controls masked_difference genuine_difference empty_word zero_cap short_cap passed
