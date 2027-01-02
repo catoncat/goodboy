@@ -25,6 +25,8 @@ cmp "$tmp/chart" "$tmp/other"
 "$py" -B "$d/radio/check.py"
 "$py" -B "$d/seek/oracle.py" "$g" "$tmp"
 "$py" -B "$d/delta.py" "$g"
+"$py" -B "$d/market/layout_check.py"
+"$py" -B "$d/market/study.py" "$g" --smoke --sections dev new
 "$g" run "$d/barriers/closed.boy"
 "$py" -B "$d/barriers/foreign/oracle.py" "$g"
 "$g" run "$d/barriers/pool.boy"

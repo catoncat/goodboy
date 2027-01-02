@@ -1,4 +1,4 @@
-// The host supplies initial endowments and one optional interruption.
+// Supply a seeded layout or read the endowments and daily edits from stdin.
 // No choices or projected steps are implemented by the host.
 fn main() {
     var seed = 1u;
@@ -6,6 +6,7 @@ fn main() {
     var closed = 40u;
     var bakery = 2u;
     var refresh = true;
+    let panel = argc() == 1u && arg(0u) == "panel";
     var inspect = 0u;
     if argc() == 6u {
         inspect = u32(parse(arg(5u)));
@@ -16,7 +17,10 @@ fn main() {
         change = u32(parse(arg(5u)));
         if change == 0u || change > 96u { panic("invalid start day"); }
     }
-    if argc() != 0u {
+    if panel {
+        tabs = u32(parse(read_line()));
+        if tabs > 1u { panic("invalid credit"); }
+    } else if argc() != 0u {
         if argc() != 5u && argc() != 6u && argc() != 7u { panic("expected seed, tabs, field, oven offset and retry flag"); }
         seed = u32(parse(arg(0u)));
         tabs = u32(parse(arg(1u)));
@@ -29,9 +33,17 @@ fn main() {
     }
     let a = Delta(4000u, 21000u, 0u);
     let w = a.world;
-    let env = turn_new(w, 80u);
+    let env = turn_new(w, 201u);
     let t = turn_begin(env, 40u, 0u);
     each i in 40u {
+        if panel {
+            turn_write(t, coin(i), u32(parse(read_line())));
+            turn_write(t, field(i), u32(parse(read_line())));
+            turn_write(t, oven(i), u32(parse(read_line())));
+            turn_write(t, grain(i), u32(parse(read_line())));
+            turn_write(t, loaf(i), u32(parse(read_line())));
+            continue;
+        }
         seed = seed * 1664525u + 1013904223u;
         turn_write(t, coin(i), 1u + (seed >> 16u) % 5u);
         if i % 5u == 0u { turn_write(t, field(i), 1u); turn_write(t, grain(i), 1u); }
@@ -41,6 +53,20 @@ fn main() {
     if turn_commit(t, 0u) != 0u { panic("setup"); }
     each d in 96u {
         let day = d + 1u;
+        if panel {
+            let count = u32(parse(read_line()));
+            if count > 40u { panic("too many edits"); }
+            if count > 0u {
+                let change_sites = turn_begin(env, 40u, day);
+                each k in count {
+                    let i = u32(parse(read_line()));
+                    if i >= 40u { panic("invalid address"); }
+                    turn_write(change_sites, field(i), u32(parse(read_line())));
+                    turn_write(change_sites, oven(i), u32(parse(read_line())));
+                }
+                if turn_commit(change_sites, 0u) != 0u { panic("daily edits"); }
+            }
+        }
         if day == inspect {
             if closed != 40u { panic("inspection requires no external edits"); }
             survey(widening(a, 1u));

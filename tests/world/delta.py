@@ -30,16 +30,33 @@ def build(compiler, directory, tag="base"):
 
 
 def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None, *,
-           radius=4, limit=180, union=False):
+           radius=4, limit=180, union=False, panel=None):
     assert not union or radius == 4 and 1 <= union <= 96
     args = [seed, credit, closed, bakery, refresh]
     request = ""
     if resume:
         change, request = resume
         args.extend((change, "resume"))
+    if panel is not None:
+        assert not resume and closed == 40 and refresh == 1
+        opening, edits = panel
+        assert len(opening) == 40 and all(len(row) == 5 for row in opening)
+        assert all(1 <= day <= 96 for day in edits)
+        data = [credit, *(v for row in opening for v in row)]
+        for day in range(1, 97):
+            batch = edits.get(day, [])
+            assert len({item[0] for item in batch}) == len(batch)
+            assert all(i in PEOPLE and f in (0, 1) and o in (0, 1) for i, f, o in batch)
+            data.extend([len(batch), *(v for row in batch for v in row)])
+        assert all(type(v) is int and 0 <= v < 2**32 for v in data)
+        args, request = ["panel"], "".join(f"{v}\n" for v in data)
     records = iter(subprocess.check_output([exe, *map(str, args)], input=request, text=True).splitlines())
     state = [0] * (OWES + 1600)
     for i in PEOPLE:
+        if panel is not None:
+            for col, v in zip((COIN, FIELD, OVEN, GRAIN, LOAF), opening[i]):
+                state[col+i] = v
+            continue
         seed = (seed * 1664525 + 1013904223) % 2**32
         state[i] = 1 + (seed >> 16) % 5
         if i % 5 == 0:
@@ -58,6 +75,9 @@ def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None, *
 
     days = [snapshot([], 0)]
     for day in range(1, 97):
+        if panel is not None:
+            for i, f, o in edits.get(day, []):
+                state[FIELD+i], state[OVEN+i] = f, o
         if closed < 40 and day in (25, 32):
             state[FIELD+closed] = int(day == 32)
         row = next(records).split()
