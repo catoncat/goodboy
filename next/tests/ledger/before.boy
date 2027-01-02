@@ -1,0 +1,6 @@
+start a=2, b=-1, p=1, q=0
+P: a,b,p+1,q | a,b,p+1,q | a,b,p,q+1 | a,b,p,q+2
+R: a,b,p-1,q | a,b,p,q-2
+S: a+p,b+q,0,0 | a,b,p,q
+X: b,a,p,q
+read (a+b)*(a+b)*(a+b)*(a+b)

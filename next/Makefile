@@ -32,3 +32,4 @@ test: all $(OUT)/partition-test
 	$(PYTHON) -B tests/check.py "$(OUT)/goodboy"
 	$(PYTHON) -B tests/series_cases.py "$(OUT)/goodboy"
 	$(PYTHON) -B tests/refinements.py "$(OUT)/goodboy"
+	$(PYTHON) -B tests/ledger/compare.py "$(OUT)/goodboy"

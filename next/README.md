@@ -154,3 +154,26 @@ The symbolic front end uses only the Python standard library at compile time. Bo
 | [Retrofitted jig](tests/jig/retrofit.boy) | 5 | 5 | 5 |
 
 These are development examples. The method for comparing subsets was designed after seeing the reverse transfer failure. Search, compilation and execution have distinct costs. Run `python3 -B next/tests/cost.py build/next/goodboy` to measure both directions locally. It includes process startup, uses one build per variant and reports six-run medians for checking and executing four 1,536-letter words. The structural preference is a heuristic for cost, with no runtime guarantee.
+
+## A transfer test on a different problem
+
+A separate author supplied a [two-merchant ledger](tests/ledger/judge.py) and an independent judge after the comparison method was fixed. This is one internal transfer test. The [old rule](tests/ledger/before.boy) pools posted balances. The [new rule](tests/ledger/after.boy) evaluates the two balances separately. Swapping posted balances before settlement used to be invisible. The old summary gives 17 for both `S` and `XS`. The new answers are 99 and 33.
+
+```sh
+gb=build/next/goodboy
+$gb derive next/tests/ledger/before.boy > build/next/ledger.boy
+$gb derive --explain --prior=build/next/ledger.boy --ideas=next/methods/reconsider.boy next/tests/ledger/after.boy > build/next/revised.boy
+$gb run --ideas=build/next/revised.boy next/tests/ledger/after.boy -- S XS
+python3 -B next/tests/ledger/compare.py "$gb"
+```
+
+| Starting questions | Registers | Divided rows | Nonzero coefficients |
+| --- | ---: | ---: | ---: |
+| None | 15 | 7 | 154 |
+| All six | 19 | 16 | 210 |
+| Selected by the method | 15 | 5 | 152 |
+| Selection with the useful question removed | 15 | 7 | 154 |
+
+Of 14 trials, the winner borrowed only the sum of posted and pending balances across all histories. The compiler had generated that question as `probe r5 = a + p + b + q`. In the reverse direction, the winner borrowed nothing. The judge traces each balance backwards through the journal and checks 1,381 words per version. The cost script also times a separate build from the saved questions, which repeats the proof without the subset search. The first run used an earlier diagnostic and pretty-printer implementation. The checked-in compiler reproduced the same choices and counts.
+
+In two local arm64 macOS runs, building with subset selection took 1.19 and 1.23 seconds, compared with 136 and 138 ms from scratch. Rechecking the saved 968-byte proposal and building took 105 and 109 ms. Execution on four 1,536-letter words changed from 10.39 to 10.05 ms in one run and from 11.21 to 11.47 ms in the other (ten-run medians including process startup). The smaller arithmetic description did not yield a consistent execution speedup.
