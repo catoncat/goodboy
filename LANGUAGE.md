@@ -58,7 +58,8 @@ use "ledger_lib.boy";
 
 Local paths are relative to the file containing the declaration, after
 following symbolic links. They must end in `.boy` and cannot contain escapes.
-A file shared by two dependencies or listed twice is compiled once. Cycles
+Each resolved path is compiled once. Hard links at distinct paths remain
+separate sources because they can refer to different neighbors. Cycles
 are valid because files contain declarations and have no initialization
 order. Names share one scope. Distinct files defining the same name cause
 an error. Only the files needed for the program and their dependencies

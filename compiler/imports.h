@@ -1,19 +1,26 @@
 // Build one declaration graph. The queue grows while we walk its prefix.
-// Source identity is the underlying regular file, so a cycle has no runtime work.
+// Two hard links can have different relative dependencies. Use the same
+// resolved path for identity and for the base of each successive import.
 #include <sys/stat.h>
 
-static struct { uintmax_t dev, ino; } source_ids[GB_DECLS];
+static const char *source_ids[GB_DECLS];
 static int source_count;
 
 static void read_unit(const char *path, Word origin) {
     struct stat st;
     if (stat(path,&st)!=0) problem(origin,"cannot read '%s' (%s)",path,strerror(errno));
     if (S_ISREG(st.st_mode)) {
-        for (int i=0;i<source_count;i++)
-            if (source_ids[i].dev==(uintmax_t)st.st_dev && source_ids[i].ino==(uintmax_t)st.st_ino) return;
+        char *resolved=realpath(path,NULL);
+        if (!resolved) problem(origin,"cannot resolve '%s' (%s)",path,strerror(errno));
+        for (int i=0;i<source_count;i++) {
+            if (!strcmp(source_ids[i],resolved)) {
+                free(resolved);
+                return;
+            }
+        }
         if (source_count==GB_DECLS) problem(origin,"too many source files");
-        source_ids[source_count].dev=(uintmax_t)st.st_dev;
-        source_ids[source_count++].ino=(uintmax_t)st.st_ino;
+        source_ids[source_count++]=strcpy(take(strlen(resolved)+1),resolved);
+        free(resolved);
     } else if (origin.line) problem(origin,"expected a regular source file '%s'",path);
     FILE *f=fopen(path,"rb");
     if (!f) problem(origin,"cannot read '%s' (%s)",path,strerror(errno));

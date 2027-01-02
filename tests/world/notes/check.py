@@ -35,6 +35,19 @@ def imports():
     # A dependency cycle, a diamond, a repeated root and two spellings of the same file.
     assert run('run', main, alias, lib) == '1\n'
     assert run('run', main) == '1\n'
+    main.write_text('use std.notes; fn panic(q:u32) -> bool { return q>=6u; }\n'
+                    'fn main(){ let n=notes_new(1u,2u); print(show(n.note_count())); }')
+    assert run('run', main) == '0\n'
+    lib.write_text('use "rate.boy";')
+    (sub / 'rate.boy').write_text('fn rate() -> u32 { return 12u; }')
+    (work / 'rate.boy').write_text('fn rate() -> u32 { return 17u; }')
+    caller.write_text('fn main(){ print(show(rate())); }')
+    assert run('run', caller, alias, lib) == '12\n'
+    alias.unlink()
+    os.link(lib, alias)
+    assert run('run', caller, alias) == '17\n'
+    for roots in [(alias, lib), (lib, alias)]:
+        run('check', caller, *roots, fails='duplicate')
     for source, error in [
         ('use', 'relative .boy'), ('use std', "expected '.'"),
         ('use std.', 'library name'), ('use std.9;', 'library name'),

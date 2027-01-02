@@ -9,14 +9,14 @@ struct Notes { subjects:u32, entries:[Note], used:[u32] }
 // head and the two most recent effective dates from distinct sources.
 // A bucket can contain unrelated facts. Its leaders are bounds, not answers.
 fn notes_new(subjects:u32,capacity:u32) -> Notes {
-    let words=1+int(capacity)+3*(int(capacity)/8+1);
-    if words>4294967295 { panic("notebook too large"); }
-    return Notes(subjects,new Note[capacity],new u32[u32(words)]);
+    let words=1+::int(capacity)+3*(::int(capacity)/8+1);
+    if words>4294967295 { ::panic("notebook too large"); }
+    return Notes(subjects,new Note[capacity],new u32[::u32(words)]);
 }
 fn note_count(n:Notes) -> u32 { return n.used[0u]; }
 
 fn notes_bin(n:Notes,who:u32,key:u32,report:bool) -> u32 {
-    var h=(who*2654435761u) ^ (key*2246822519u) ^ (u32(report)*3266489917u);
+    var h=(who*2654435761u) ^ (key*2246822519u) ^ (::u32(report)*3266489917u);
     h=(h ^ (h>>16u))*2146121005u;
     let cap=::len(n.entries);
     return cap+1u+3u*((h^(h>>15u))%(cap/8u+1u));
