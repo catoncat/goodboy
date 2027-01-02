@@ -1,0 +1,21 @@
+world Bank(2u) { ledger balance = 1u; }
+intent Pay for each near 1u priority 1u {
+    seek 1u limit 1u {
+        Send cost balance[self]: balance -> target.balance worth 1u;
+    }
+}
+fn run(revisions:u32, changes:u32) {
+    let a = Bank(revisions, changes, 0u);
+    let n = settle(a, 1u);
+    let s = agenda_stats(a);
+    let r = a.turns[1u].work[0u].search;
+    print(show(n) + " " + show(s.retries) + " " + show(s.full) + " " +
+          show(s.conflicts) + " " + show(intent_conflicts(a,2u)) + " " +
+          show(intent_cell(a,2u)) + " " + show(r.cost) + " " +
+          show(world_now(a.world,balance(0u))) + " " + show(world_now(a.world,balance(1u))));
+}
+fn main() {
+    run(1u,4u);
+    run(2u,3u);
+    run(2u,4u);
+}

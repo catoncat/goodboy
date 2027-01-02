@@ -86,10 +86,13 @@ echo 'ok  neighbor retry, field names and standard operations'
 "$tmp/kilns"
 sh "$d/replay/check.sh"
 
-for name in hall range clip budget; do
+for name in hall range clip budget retry; do
     "$g" release "$tmp/$name" "$d/seek/$name.boy"
 done
 "$tmp/hall"
+test "$("$tmp/retry")" = '1 1 1 1 1 1 2 0 2
+1 1 1 1 1 1 2 0 2
+2 1 0 0 0 0 2 1 1'
 "$tmp/range"
 test "$("$tmp/clip")" = '3 1 1 1 0 1 1
 3 0 1 1 1 1 1

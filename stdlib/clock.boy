@@ -208,12 +208,14 @@ fn clock_run(a: Agenda, tick: u32, refresh: bool) -> u32 {
             a.plans[who] = p;
             if p.mode != 0u { result = turn_commit(t, p.rule); }
         }
-        if result == 1u {
+        // A full log can prevent a valid revision from resolving a conflict.
+        if result == 2u { s.full = s.full + 1u; }
+        if result == 1u || (result == 2u && t.work[0u].search.revised) {
             if g[i].conflicts < 4294967295u { g[i].conflicts = g[i].conflicts + 1u; }
             g[i].cell = cell;
             s.conflicts = s.conflicts + 1u;
         } else if result == 2u {
-            s.full = s.full + 1u;
+            continue;
         } else if result != 0u {
             s.error = 3u;
         } else {
