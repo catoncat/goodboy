@@ -6,13 +6,18 @@ fn main() {
     var closed = 40u;
     var bakery = 2u;
     var refresh = true;
+    var inspect = 0u;
+    if argc() == 6u {
+        inspect = u32(parse(arg(5u)));
+        if inspect == 0u || inspect > 96u { panic("invalid inspection day"); }
+    }
     var change = 0u;
     if argc() == 7u {
         change = u32(parse(arg(5u)));
         if change == 0u || change > 96u { panic("invalid start day"); }
     }
     if argc() != 0u {
-        if argc() != 5u && argc() != 7u { panic("expected seed, tabs, field, oven offset and retry flag"); }
+        if argc() != 5u && argc() != 6u && argc() != 7u { panic("expected seed, tabs, field, oven offset and retry flag"); }
         seed = u32(parse(arg(0u)));
         tabs = u32(parse(arg(1u)));
         closed = u32(parse(arg(2u)));
@@ -36,6 +41,11 @@ fn main() {
     if turn_commit(t, 0u) != 0u { panic("setup"); }
     each d in 96u {
         let day = d + 1u;
+        if day == inspect {
+            if closed != 40u { panic("inspection requires no external edits"); }
+            survey(widening(a, 1u));
+            return;
+        }
         if day == change {
             let receipt = world_receipt(a);
             if arg(6u) == "pause" { print(receipt); return; }
@@ -68,4 +78,32 @@ fn main() {
         print("F " + show(i) + " " + show(world_now(w,coin(i))) + " " + show(world_now(w,meals(i))) +
               " " + show(world_now(w,grain(i))) + " " + show(world_now(w,loaf(i))));
     }
+}
+
+// Report proven zeros among produced scalar columns. No names,
+// roles, affected row numbers or expected groups are supplied to the query.
+fn survey(b:Barriers) {
+    let m = b.map;
+    each k in len(m.fields) {
+        let f = m.fields[k];
+        if f.size != m.rows { continue; }
+        var produced = false;
+        each t in len(m.terms) {
+            if m.terms[t].effect == 2u && m.terms[t].column == k { produced = true; }
+        }
+        if !produced { continue; }
+        each i in m.rows {
+            let c = f.base+i;
+            if stays_zero(b,c) {
+                let cuts = barrier_cuts(b,c);
+                write("B " + f.name + " " + show(i) + " " + show(barrier_gap(b,c)));
+                each j in len(cuts) {
+                    let x = cuts[j];
+                    write(" " + step_name(x.rule) + "/" + show(x.cell) + "/" + show(x.low));
+                }
+                print("");
+            }
+        }
+    }
+    print("S " + show(b.revision));
 }

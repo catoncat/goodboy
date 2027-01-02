@@ -1,0 +1,28 @@
+world Delta(40u) {
+    ledger coin;
+    shared field;
+    shared oven;
+    shared grain;
+    shared loaf;
+    shared credit;
+    private meals;
+    private shifts;
+    private skill;
+    edge regular;
+    edge owes;
+}
+intent Life for each near 4u priority 1u {
+    seek 3u limit 180u {
+        Repay: coin + owes -> target.coin worth 28u;
+        Home when 4u * meals[self] < tick: loaf -> meals worth 20u;
+        Buy when 4u * meals[self] < tick: coin + target.loaf -> target.coin + meals + regular worth 20u;
+        Tab when 4u * meals[self] < tick && credit[0u] > 0u && regular[self,target] > 0u && owes[self,target] == 0u && coin[self] == 0u: target.loaf -> meals + owes worth 12u;
+        Learn when skill[self] == 0u: 2u shifts -> skill worth 15u;
+        Bake when oven[self] > 0u && loaf[self] < 3u: grain -> 3u loaf worth 18u;
+        Order when oven[self] > 0u: 2u coin + target.grain -> 2u target.coin + grain + regular;
+        Crew when skill[self] > 0u && field[target] > 0u && grain[target] < 3u: 2u target.coin -> 2u coin + 2u target.grain + shifts;
+        Reap when field[target] > 0u && grain[target] < 3u: 2u target.coin -> 2u coin + target.grain + shifts;
+        Split when field[target] > 0u && coin[target] < 2u && grain[target] < 3u: -> grain + target.grain + shifts;
+        Deliver when oven[target] > 0u && grain[target] == 0u: target.regular + grain + 2u target.coin -> 2u coin + target.grain + shifts;
+    }
+}

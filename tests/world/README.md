@@ -61,6 +61,33 @@ Arguments are the seed, credit flag, interrupted field (40 for none), oven offse
 
 At seed 1, closure on days 25–31 first changes a committed action on day 28. On day 64 actor 5 owes both local ovens and has no cash. Each oven holds three loaves. The actor has eaten ten times, compared with sixteen in the control. On days 79 and 80 the debts are repaid. Day 81 brings another meal on credit. The interruption changes a whole sequence of events. This comparison cannot isolate the effect of debt alone.
 
+### Access to training
+
+Pass a sixth argument to the host to stop just before that day and list proven zeros for every produced scalar column. The default opening has eight owners, each five positions from the next field. Only a neighbor's field can supply a shift. The native query rules out all 192 combinations of owner, job and partner at radius four. Two shifts are necessary to learn. A larger search budget cannot create an eligible partner.
+
+Run these comparisons from the repository root after `make kit`.
+
+```sh
+python3 -B tests/world/access/pairs.py build/goodboy
+python3 -B tests/world/access/ablation.py build/goodboy
+python3 -B tests/world/union/check.py build/goodboy --full
+```
+
+[Paired runs](access/pairs.py) check every commit for 96 days. For a mid-run change they also require the original receipt and identical histories through the preceding day. The last column counts searches stopped at their trial limit.
+
+| Seed 1, oven offset 2 | Trial limit | Owners proven blocked | Owners trained | Meals | Clipped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Radius four | 180 | 8 | 0 | 802 | 844 |
+| Radius five | 180 | 0 | 3 | 469 | 2,624 |
+| Radius four | 1,800 | 8 | 0 | 804 | 0 |
+| Radius five | 1,800 | 0 | 8 | 520 | 0 |
+| [Repeat orders](union/README.md) from day 1 | 180 | 0 | 8 | 774 | 1,007 |
+| Repeat orders from day 33 | 180 | 0 | 5 | 805 | 946 |
+
+Zero in the proof column leaves the result open. A wider neighborhood links the ovens too. At radius five on day 2, oven 2 orders grain from row 5, then oven 7 buys it from oven 2. Oven 2 buys it back the next day. Blocking just that resale brings both bakes forward from day 4 to day 3, but it can reduce total meals.
+
+The [trade controls](access/ablation.py) keep all ten neighbor slots. With 1,800 trials, disabling grain and bread trades between ovens increases meals from 520 to 783 and bakes from 169 to 262. Meals also increase on seeds 2–4. With 180 trials, the same edit helps on seed 1, hurts on seeds 2 and 3, and ties on seed 4. These controls test one proposed mechanism. They do not select a welfare policy.
+
 ### Paired outcomes
 
 Development used seeds 1–8 and oven offset 2. The table reports total meals over 96 ticks for seeds 7001–7024. Each seed runs once with offset 2 and once with offset 1, 3 or 4 in rotation. There are 48 configurations and 24 independent initial cash draws. Wins and losses compare the first row with each alternative, one configuration at a time.

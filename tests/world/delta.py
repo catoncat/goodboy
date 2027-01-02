@@ -29,7 +29,9 @@ def build(compiler, directory, tag="base"):
     return exe
 
 
-def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None):
+def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None, *,
+           radius=4, limit=180, union=False):
+    assert not union or radius == 4 and 1 <= union <= 96
     args = [seed, credit, closed, bakery, refresh]
     request = ""
     if resume:
@@ -62,14 +64,14 @@ def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None):
         assert row[:2] == ["T", str(day)]
         n, conflicts, trials, clipped, retries = map(int, row[2:])
         assert n + conflicts <= 40 and retries <= 40 * refresh
-        assert clipped <= 40 + retries and trials <= (40 + retries) * 180
+        assert clipped <= 40 + retries and trials <= (40 + retries) * limit
         actions = []
         last = -1
         for _ in range(n):
             row = next(records).split()
             assert row[:2] == ["A", str(day)]
             i, step, j, goal, depth = int(row[2]), row[3], int(row[4]), row[5], int(row[6])
-            assert last < i < 40 and j in PEOPLE and min(abs(i-j), 40-abs(i-j)) <= 4
+            assert last < i < 40 and j in PEOPLE and min(abs(i-j), 40-abs(i-j)) <= radius
             last = i
             assert (i == j) == (step in ("Home", "Learn", "Bake"))
             assert goal in ("Repay", "Home", "Buy", "Tab", "Learn", "Bake")
@@ -96,6 +98,12 @@ def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None):
             elif step == "Order":
                 assert state[OVEN+i]
                 delta = {i: -2, j: 2, GRAIN+j: -1, GRAIN+i: 1}
+                if union and day >= union:
+                    delta[REGULAR+link] = 1
+            elif step == "Deliver":
+                assert union and day >= union and state[OVEN+j] and not state[GRAIN+j]
+                delta = {j: -2, i: 2, GRAIN+i: -1, GRAIN+j: 1,
+                         REGULAR+40*j+i: -1, SHIFTS+i: 1}
             else:
                 assert step in ("Reap", "Crew", "Split")
                 assert state[FIELD+j] and state[GRAIN+j] < 3

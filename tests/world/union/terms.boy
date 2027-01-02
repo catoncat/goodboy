@@ -1,0 +1,58 @@
+// Reduced from day 35 of seed 9101. Two different ovens can each take a load.
+fn two_orders() {
+    let a = Delta(16u, 80u, 0u);
+    let w = a.world;
+    let t = turn_begin(turn_new(w, 10u), 40u, 0u);
+    turn_write(t, grain(25u), 2u);
+    turn_write(t, meals(25u), 9u);
+    each k in 2u {
+        let j = 21u + 5u * k;
+        turn_write(t, regular(j,25u), 1u);
+        turn_write(t, oven(j), 1u);
+        turn_write(t, coin(j), 2u);
+        turn_write(t, loaf(j), 3u);
+    }
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    let n = advance(a, 35u);
+    let s = a.turns[25u].work[0u].search;
+    if s.clipped && s.steps == 0u { print("clipped"); return; }
+    if s.clipped || s.steps != 3u || step_name(s.first) != "Deliver" ||
+       step_name(s.goal) != "Learn" || world_now(w, shifts(25u)) != 1u { panic("two orders"); }
+    print("Deliver Deliver Learn");
+}
+
+// Give a supplier one shift and vary one term of the proposed second shift.
+fn main() {
+    each k in 9u {
+        let a = Delta(8u, 40u, 0u);
+        let w = a.world;
+        let t = turn_begin(turn_new(w, 12u), 40u, 0u);
+        turn_write(t, shifts(0u), 1u);
+        if k != 1u { turn_write(t, grain(0u), 1u); }
+        if k != 2u { turn_write(t, oven(1u), 1u); }
+        turn_write(t, coin(1u), 1u + u32(k != 3u));
+        if k == 4u { turn_write(t, grain(1u), 1u); }
+        if k == 5u { turn_write(t, regular(0u,1u), 1u); }
+        if k == 6u { turn_write(t, regular(1u,2u), 1u); }
+        if k < 5u || k == 8u { turn_write(t, regular(1u,0u), 1u); }
+        if k == 8u {
+            turn_write(t, coin(0u), 1u);
+            turn_write(t, loaf(1u), 1u);
+        }
+        if turn_commit(t, 0u) != 0u { panic("setup"); }
+        let n = advance(a, 1u);
+        let stats = agenda_stats(a);
+        if stats.full + stats.error != 0u { panic("capacity"); }
+        let first = stats.base + 1u;
+        let acted = n > 0u && world_actor(w, first) == 0u;
+        if k == 0u {
+            if !acted || step_name(world_cause(w, first)) != "Deliver" ||
+               world_now(w, regular(1u,0u)) != 0u || world_now(w, shifts(0u)) != 2u ||
+               world_now(w, coin(0u)) != 2u || world_now(w, grain(1u)) != 1u { panic("terms"); }
+        } else if k == 8u {
+            if !acted || step_name(world_cause(w, first)) != "Buy" ||
+               world_now(w, regular(1u,0u)) != 1u { panic("supplier choice"); }
+        } else if acted { panic("invalid delivery"); }
+    }
+    two_orders();
+}
