@@ -43,3 +43,5 @@ The [market judge](seek/oracle.py) enumerates legal paths to depth three with an
 | State-dependent costs with `settle` | 768 | 768 | 0 | 131 |
 
 The three variants run separately. Different early commits alter the subsequent inputs. The market includes a last-resort action that can always commit. The [hall](seek/hall.boy) tests a change of partner on retry. The [budget case](seek/budget.boy) has two searches for the same actor on one tick. Looking at the last trace alone would miss a clipped search.
+
+[Two workers](seek/tool.boy) share one tool. In 16 ticks the original retry policy at `f72df23` committed 32 loans and made no parts. Each second worker borrowed the tool straight back. Checking for a retry that restores the opening values gives eight parts, matching `advance`. A [reservation until first use](seek/reserved.boy) gives twelve. A different priority order that put all terminal steps first gave sixteen, but reduced mean meals from 791.75 to 777.5 on eight development runs of the town. The priority change was discarded. More commits alone do not establish progress.

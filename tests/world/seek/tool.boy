@@ -1,0 +1,23 @@
+world Shop(2u) { ledger tool = self; private parts; }
+intent Work for each near 1u priority 1u {
+    seek 2u limit 8u {
+        Borrow: target.tool -> tool;
+        Make when tool[self] > 0u: -> parts worth 1u;
+    }
+}
+fn drive(refresh:bool) {
+    let a = Shop(32u,96u,0u);
+    var commits = 0u;
+    var retries = 0u;
+    var clipped = 0u;
+    each i in 16u {
+        if refresh { commits = commits + settle(a,i+1u); }
+        else { commits = commits + advance(a,i+1u); }
+        let s = agenda_stats(a);
+        retries = retries + s.retries;
+        clipped = clipped + s.clipped;
+    }
+    print(show(commits) + " " + show(retries) + " " + show(clipped) + " " +
+          show(world_now(a.world,parts(0u)) + world_now(a.world,parts(1u))));
+}
+fn main() { drive(false); drive(true); }

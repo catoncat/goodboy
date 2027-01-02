@@ -134,6 +134,21 @@ fn clock_wake(tick: u32, delay: u32) -> int {
     return ::int(tick) + ::int(delay);
 }
 
+// Two actors can take turns borrowing the same tool without ever using it.
+// Defer an intermediate retry if every write restores a changed opening cell.
+fn clock_reversal(t: Turn, base: u32) -> bool {
+    let work = t.work[0u];
+    if work.search.steps < 2u || work.writes == 0u { return false; }
+    each i in work.used {
+        let e = t.touches[i + 1u];
+        if e.dirty {
+            let opening = world_leaf(t.world, base, e.cell);
+            if opening == e.stamp || t.world.log[opening].value != e.value { return false; }
+        }
+    }
+    return true;
+}
+
 fn advance(a: Agenda, tick: u32) -> u32 { return clock_run(a, tick, false); }
 fn settle(a: Agenda, tick: u32) -> u32 { return clock_run(a, tick, true); }
 
@@ -206,7 +221,8 @@ fn clock_run(a: Agenda, tick: u32, refresh: bool) -> u32 {
             t.work[0u].search.clipped = original.clipped || t.work[0u].search.clipped;
             a.turns[who] = t;
             a.plans[who] = p;
-            if p.mode != 0u { result = turn_commit(t, p.rule); }
+            if p.mode != 0u && !clock_reversal(t, s.base) { result = turn_commit(t, p.rule); }
+            else { t.work[0u].closed = true; }
         }
         // A full log can prevent a valid revision from resolving a conflict.
         if result == 2u { s.full = s.full + 1u; }

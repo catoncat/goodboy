@@ -1,0 +1,20 @@
+world Shop(2u) { ledger tool = self; private parts; shared busy; }
+intent Work for each near 1u priority 1u {
+    seek 2u limit 8u {
+        Borrow when busy[target] == 0u: target.tool -> tool + busy;
+        Finish: busy -> parts worth 1u;
+        Make when tool[self] > 0u: -> parts worth 1u;
+    }
+}
+fn main() {
+    let a = Shop(32u,96u,0u);
+    each i in 16u {
+        let n = settle(a,i+1u);
+        let s = agenda_stats(a);
+        if s.clipped + s.error + s.full != 0u { panic("incomplete"); }
+        each k in 2u {
+            if world_now(a.world,busy(k)) > world_now(a.world,tool(k)) { panic("lost tool"); }
+        }
+    }
+    print(show(world_now(a.world,parts(0u))) + " " + show(world_now(a.world,parts(1u))));
+}
