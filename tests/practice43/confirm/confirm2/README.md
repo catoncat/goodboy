@@ -1,16 +1,14 @@
-# 六人舞会
+# Six dancers
 
-左侧 A、B、C 和右侧 D、E、F 要组成三对，各跳一段。每对须从两侧各选一人。三人学过领舞，三人学过跟舞，只有 A 确定学的是领舞。另两个领舞可能是其余五人的任意两人，共十种情况。演出结束时所有人都须恰好上场一次。
+Pair A, B, C on the left with D, E, F on the right. Each person performs exactly once. Three lead and three follow. A leads, leaving ten possible casts for the other two leads.
 
-动作按下面的顺序编号，每一组内依次为 AD、AE、AF、BD、BE、BF、CD、CE、CF。
+Each command group orders pairs AD, AE, AF, BD, BE, BF, CD, CE, CF. Both partners must still be waiting.
 
-- `try-XY` 花 T 拍。两人试步后仍待场，一领一跟答 `ready`，同一角色答 `clash`。开放舞台 `open` 上所有人都能试步。小舞台 `solo` 只有 A 戴了监听耳机，试步必须有 A 参加。
-- `duet-XY` 花一拍。两人必须一领一跟，上场完毕后离开。不能用一次被拒绝的上场探测角色。
-- `mirror-XY` 花 R 拍。二人改跳不分角色的镜像舞，完毕后离开。两种场地都允许任意跨侧的舞伴上场。
+- `try-XY` costs T ticks, leaves both waiting and returns `ready` for complementary roles or `clash` otherwise. On `open` all pairs can try. On `solo` a trial requires A, the only dancer with a monitor.
+- `duet-XY` costs one tick, requires complementary roles and retires both dancers. Rejected performances cannot be used as probes.
+- `mirror-XY` costs R ticks, allows any cross-side pair regardless of role and retires both dancers.
 
-任何动作都要求两人还在待场。按照公开观察选择下一步，保证在 D 拍内结束，尽量少做试步，最坏次数相同选较小的动作号。终端只得到试步结果。
-
-`cases.tsv` 每行四个参数，依次是 D、T、R 和舞台，制表符分隔。比如在仓库根目录将 `d` 指向本目录后运行
+Only trials return information. Guarantee completion within D ticks, minimize worst-case trials, then prefer lower IDs. `cases.tsv` columns are D, T, R and stage. Set `d` to this directory from the repository root.
 
 ```sh
 tmp=$(mktemp -d)
@@ -22,13 +20,13 @@ unlink "$tmp/dance"
 rmdir "$tmp"
 ```
 
-## 独立判定
+## Independent check
 
-可以把每一条执行路径上的试步提前到演出前。上场不会提供新信息，提前试步时原来的两人仍在场，所以耗时和观察不会变化。这样就能单独穷举每个候选演员表集合下的六种配对。每对在所有剩余情况下都一领一跟才计一拍，否则计 R 拍。允许多一次试步时，还可以按回答将候选集合一分为二，在两组上分别递归，取两边较慢的一边加 T，再与直接演出的最快时间比较。只有一个回答的试步可跳过。
+Move trials before all performances on each path. Performances reveal nothing, both partners are still present earlier, and costs and replies stay unchanged. Enumerate all six matchings for each set of candidate casts. A pair costs one tick if always complementary, otherwise R. With another trial available, split casts by reply and compare T plus the slower recursive branch against the fastest direct performance. Skip constant replies.
 
-各列给出允许至多指定次数试步时所需的最少保证时长。开放舞台两次试步后就能用三次普通双人舞演完。小舞台最多有三次不同的试步，第三次没有改善最坏时间。
+Minimum guaranteed duration by trial limit follows. Two trials suffice for three ordinary duets on the open stage. A third distinct solo trial cannot improve the worst case.
 
-| T | R | 舞台 | 0 次 | 1 次 | 2 次 | 3 次 |
+| T | R | Stage | 0 | 1 | 2 | 3 |
 |---:|---:|---|---:|---:|---:|---:|
 | 1 | 3 | open | 9 | 9 | 5 | 5 |
 | 1 | 3 | solo | 9 | 9 | 9 | 9 |
@@ -37,4 +35,4 @@ rmdir "$tmp"
 | 1 | 5 | open | 15 | 15 | 5 | 5 |
 | 1 | 5 | solo | 15 | 15 | 13 | 13 |
 
-原版控制器实测 38 组，17 组无保证，均退出 3。其余 21 组中的 15 组最坏试步两次，6 组无需试步。逐一按十种演员表喂入回答，210 次均合法准时。另取 D 为 13、T 为 1、R 为 5 的两组，单独编译生成源码，逐个输入前缀与控制器核对。测试仅覆盖角色固定、试步准确、时长固定的排演规则。
+Of 38 baseline cases, 17 exited 3 without a guarantee. Among 21 feasible cases, 15 needed at most two trials in the worst case and 6 needed none. All 210 cast replays were legal and timely. For D=13, T=1, R=5, both stage variants also compiled separately and matched controllers at every reply prefix. This assumes fixed roles, accurate trials and fixed durations.

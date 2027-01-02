@@ -1,24 +1,26 @@
-# 新问题族 B · 胶片套准
+# Task family B · Film registration
 
-每对题使用一套由四个微调盘和一架胶片进给轮组成的机械设备。按下一个按钮，四个盘分别移动整数格，指针绕圈；同一次操作还会旋转进给轮或对调轮上两个槽。目标规定各盘从指定读数出发后需抵达的刻度，并约束若干片槽在最终排列中的位置。进给轮的动作通常不能交换先后。每例中刻度和片槽都随机编号，只保留数字操作表。起点之外的状态都留作无约束。按钮名称也打乱。每一对中状态编号、按钮顺序、状态数、已约束的起点和进给轮规则保持一致。
+Each paired task describes four fine-adjustment dials and a film feed wheel. Each button advances the four dials by integer offsets with wraparound and rotates the feed wheel or swaps two of its slots. Targets specify final marks from designated starting readings and final positions for selected slots. Feed-wheel operations generally do not commute.
 
-## 两题为什么能接受完全相同的指令
+Marks, slots and buttons are randomly renamed. The solver sees only numeric operation tables. States outside the designated starts remain unconstrained. Within each pair, the state IDs, button order, number of states, constrained starts and feed-wheel rules stay the same.
 
-镜像任务对微调盘重新配齿轮。设四个盘的共同圈长为 p，初始读数为 s，期望总位移为 h。每次按键 a 给出位移 d(a)。对每串指令 w，各盘从指定起点总共移动向量 z(w)，也就是逐项把所有操作的位移加起来再模 p。
+## Equality of accepted words
 
-生成器随机施加 12 次形如“在第 i 个分量上加或减第 j 个分量”的替换，i 和 j 不同。每次都能通过反操作还原，对合数圈长也成立。复合操作记作 M。新齿轮的每个按键位移为 M d(a)，目标读数改为 s + M h，初始指针不变。新总位移为 M z(w)，故新目标达成当且仅当 M z(w) = M h，当且仅当 z(w) = h。进给轮在两边完全相同。这个论证包括空指令和任意长的指令。两边可行词集合相同，因此最优长度和同长字典序也相同。
+The alternate task changes the gearing of the dials. Let p be the common period of the four dials, s the initial reading vector and h the required total displacement. Button a supplies displacement d(a). For a word w, the net displacement z(w) is the componentwise sum of these displacements modulo p.
 
-生成时还枚举全部 p⁴ 个位移向量，独立核验 M 是双射，且每个位置的每个按键都与 M 交换到新齿轮的相应按键。每一对都至少有一个按钮在两边固定的状态数不同，因此无法仅用同一套状态重命名得到另一题。这个改写由出题者构造，只用于测试可迁移性，不算受测程序自己发现了改写。
+The generator applies 12 random changes, each adding or subtracting component j from component i with i ≠ j. Each change has an inverse, even for a composite period. Let M be their composition. With new gearing each button applies M d(a), the target is s + M h, and the initial pointers stay fixed. The new net displacement is M z(w). The new target is met exactly when M z(w) = M h, equivalently z(w) = h. The feed wheel is identical in both tasks. This holds for the empty word and all lengths. Both tasks have the same feasible words, optimal lengths and lexicographic tie order.
 
-## 选择、重建和边界
+Generation also enumerates all p⁴ displacement vectors and independently checks that M is bijective and commutes with every button at every position under the new gearing. In each pair at least one button has different fixed-point counts, ruling out a single common state renaming as the explanation. This is an author-supplied transfer test. Discovery of the rewrite itself is outside its scope.
 
-原题与镜像、答案分别放在 cases.txt、pairs.txt、answers.txt，按行对应。运行 `python3 -B make.py` 直接重建三份文件。脚本只用 Python 标准库，按已约束的起点组成的完整元组做广度遍历，求两边的同长字典序最先的最短指令或穷尽后判无解。还用原公共裁判逐行对照了两边。以下命令中的 JUDGE 指向仓库的 tests/experience43/judge.py。
+## Selection, reconstruction and limits
+
+The files `cases.txt`, `pairs.txt` and `answers.txt` contain originals, variants and answers in matching rows. Run `python3 -B make.py` to rebuild them. A standard library breadth-first traversal uses the entire tuple of constrained starts. It finds the lexicographically first shortest word for each representation or proves infeasibility by exhaustion. The shared evaluator separately checked both inputs line by line. Set `JUDGE` to `tests/experience43/judge.py` in the repository.
 
 ```sh
 python3 -B "$JUDGE" cases.txt | cmp - answers.txt
 python3 -B "$JUDGE" pairs.txt | cmp - answers.txt
 ```
 
-正例由 6 到 10 步得到目标，负例把两个进给槽的要求改成相同终点，由于进给始终是置换，这样便违反了单射性。正例在固定种子顺序中取完整映射广搜最短长度为 6 至 16、首次命中时发现映射数为 1,500 至 19,000 的前 20 个。负例圈长和槽数较小，取完整闭包至少 220 且不超过 20,000 个映射、在 16 层内穷尽的前四例。映射数含恒等和命中的映射。每五个正例之后排一个负例。规模筛选只使用原题标准广搜。复验程序与运行选择不影响筛选。所有题同属一个设备族，配对复测不能计作独立的两倍样本。
+Positive targets come from 6 to 10 steps. Negative targets require two different feed slots to reach the same endpoint, violating injectivity because each feed action is a permutation. In fixed seed order take the first 20 positive cases with a shortest length of 6 to 16 and 1,500 to 19,000 complete mappings discovered by the first match. Negative cases use smaller periods and fewer slots. Keep the first four that exhaust within 16 levels with closure size from 220 to 20,000. Counts include the identity and any matching mapping. Each five positives are followed by one negative. Only ordinary breadth-first search on the original controls selection. Verification and execution choices do not affect it. Both sides of each pair come from a single device family and cannot be counted as independent samples.
 
-出题人是项目内部子代理，继承主对话背景，早先写过边界测试器并在旧程序上测试过部分规则。此次与研发分工隔离，只在本目录写入生成脚本、数据与说明，使用旧公共裁判复核，未接触本轮冻结产物、学习器或表现数据。此组不等同外部独立第三方命题。
+The internal author had prior experience with boundary tests and earlier implementations. This round used the existing public evaluator, with no access to the current frozen artifacts, learner or performance data. The test is independent of current development within the project, with no external third-party validation.

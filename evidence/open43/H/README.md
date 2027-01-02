@@ -1,31 +1,31 @@
-# 八开关仪器题库 · 命题方说明
+# Eight-switch bank H
 
-本目录供评测方保管。仅向求解器提供当前单台仪器的测量接口和预算。请隐藏源码、全表、族名、排列位置和验证报告，逐台清空测量历史。24、48、96 次预算均可自适应选点。若共用一条测量轨迹，应在三个预算点分别锁定预测，避免把后续测量带回先前结果。
+The solver receives a single-device interface and budget. Source, tables, families, ordering and checks remain with the evaluator. Reset between devices. For an adaptive trajectory shared across budgets, lock predictions at 24, 48 and 96 readings to prevent later information from changing earlier results.
 
-## 接口与复验
+## Interface
 
-在本目录中运行下列命令。仅需 Python 3.11 或更高版本的标准库。模块导入时不生成题目，生成时不读外部文件，无网络和跨题状态。
+Use the Python 3.11+ standard library. Importing does not generate tasks. Generation uses no external files, network or cross-task state.
 
 ```sh
 shasum -a 256 -c freeze.sha256
 python3.11 -B author.py
 ```
 
-`from author import tasks` 后调用 `tasks()` 得到固定顺序的 96 个 `(family, table)` 元组。每族 24 台，族内编号从 0 开始。整数输入 x 的第 i 个开关取值为 `(x >> i) & 1`。读数是 `table[x]`，其中 x 从 0 到 255，四个输出代码没有统一的顺序含义。单次读数与查询顺序无关。
+After `from author import tasks`, `tasks()` returns 96 ordered `(family, table)` pairs, 24 devices per family numbered from 0. For x from 0 to 255, switch i is `(x >> i) & 1`. The reading `table[x]` is independent of query order. The four labels have no common ordering.
 
-## 命题设计
+## Mechanisms
 
-每族包含六种机制，每种四台。每台用独立的确定性字节流选择参数、接线、极性与代码置换。试制时剔除失去预定有效输入或输出过于偏斜的候选。各台的生成不依赖其他题目的内容或测量结果。
+Each family uses six mechanisms with four devices each. An independent deterministic byte stream chooses parameters, wiring, polarity and code permutations. Candidates losing required inputs or with overly skewed readings were excluded during design. Devices are generated independently.
 
-- **Delta** 将流量分成两路，改变泄流、压差、协同、过载、偏离设计点以及瓶颈效应。两路同时增大时，读数背后的物理量有时反向变化。
-- **Reef** 在不规则连通图上观察占据状态。读出量分别取决于最大连片、相界、内部键、一次生长、孤立点惩罚或邻接位置的接收上限。相同数量的占据点可能有不同结果。
-- **Drum** 每次查询都从固定位置开始，按隐藏顺序让开关选择机械动作。反射、饱和、跳步、转动、局部交换与锁止可产生非交换作用，也可能抹去先前动作的影响。
-- **Relay** 两路传感器结合独立联锁。触发时可以翻转、互换或改写输出。在部分仪器上，普通规则覆盖绝大多数输入，联锁只在很小的区域显现。
+- **Delta** splits flow into two channels, varying leakage, pressure differences, synergy, overload, distance from design point and bottlenecks. Increasing both flows can reverse the measured trend.
+- **Reef** observes occupancy on an irregular connected graph. Readings depend on largest component, phase boundary, internal bonds, one growth step, isolated points or neighboring capacity. Equal occupied counts can differ.
+- **Drum** starts each query at a fixed position. Switches select mechanical actions in hidden order. Reflections, saturation, skips, rotations, local swaps and locks can fail to commute or erase earlier actions.
+- **Relay** combines two sensors with a separate interlock that flips, swaps or rewrites outputs. Some interlocks affect a tiny input region.
 
-前两族的标定以接近四分位的不同物理量等级为界，同值不拆分。后两族直接读出离散状态。所有仪器都有固定机制，未掺入逐点随机答案。题库未用特定求解器筛选，有限预算下的实际可解率有待实验。
+The first two families divide distinct physical levels near quartiles without separating ties. The last two read discrete states directly. No per-point random answers or solver-driven filtering were used. Difficulty under a finite budget was unmeasured.
 
-## 自检口径
+## Checks
 
-运行 author.py 可复现 validation.txt。版本号随解释器变化。逐位比较全部 128 对仅该位不同的输入，只要有一对读数不同，该位就计入真实依赖。有效边差异率为全部有效位的这些输入对中读数不同的比例。
+Running `author.py` reproduces `validation.txt` apart from interpreter version. A switch matters if any of its 128 edges changes the output. The active-edge difference rate is the fraction of changing pairs over relevant switches.
 
-除逐字节去重，还在有效维度上统计每个非零翻转掩码的位数和改变读数的输入数，将这些二元组排序，并附上排序后的四种读数频数。开关重排、极性反转及输出改名均保持该签名。96 个签名互异，排除了这些变换得到的重复题。内容摘要按返回顺序拼接每台的 ASCII 族名、一个零字节及 256 字节读数后计算。freeze.sha256 单独固定源码。
+Alongside exact deduplication, compute the mask weight and number of changed inputs for every nonzero flip mask on active dimensions. Sort those pairs and append sorted output frequencies. The 96 signatures differ, excluding duplicates under rewiring, polarity reversal or output relabeling. The ordered dataset digest hashes the concatenation of the ASCII family name, a zero byte and 256 reading bytes for each device. `freeze.sha256` covers the source separately.

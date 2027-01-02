@@ -1,12 +1,12 @@
-# 八开关仪器题库 · 命题方说明
+# Eight-switch bank J
 
-本目录仅供评测端使用。不要向求解器提供源码、族名、题序、种子、完整表或本说明。每台仪器单独开始，按选定的 24、48、96 次预算开放自选输入，返回对应的单个读数。完整表留作评测真值。题库不含解题器，也未用解题器成绩筛题。
+Keep source, family names, order, seeds, complete tables and these notes with the evaluator. Reset for each device. Return one selected reading at a time for adaptive budgets of 24, 48 and 96. The bank contains no solver and uses no solver scores.
 
-## 调用与复验
+## Interface and verification
 
-在本目录用 Python 3.11+ 执行 `from author import tasks`。每次调用获得新的有序列表。每项为 `(family, table)`，整数输入 `x` 在 0 至 255 之间，读数为 `table[x]`。最低位是第一个开关。各题的随机源独立且种子固定，无外部状态、第三方库、文件读取或联网操作。
+Run `from author import tasks` in Python 3.11+. Each call returns a new ordered list of `(family, table)` pairs. For x from 0 to 255 the reading is `table[x]` and the low bit is the first switch. Fixed independent seeds need no external state, files, third-party packages or network.
 
-`shasum -a 256 -c freeze.sha256` 校验源码。以下命令可复算 validation.txt 中按题序记录的摘要。
+Use `shasum -a 256 -c freeze.sha256` for the source and the command below for the ordered digest in `validation.txt`.
 
 ```sh
 python3 -B -S - <<'PY'
@@ -16,19 +16,19 @@ print(sha256(b''.join(f.encode('ascii') + b'\0' + t for f,t in tasks())).hexdige
 PY
 ```
 
-## 设计
+## Design
 
-每族 24 台。各台独立选取接线位置、输入极性和四档显示标签。族内既改变有效维数，也改变内部作用方式。各族单独打乱题序。
+Each family independently shuffles 24 devices with varied active dimensions, mechanisms, wiring, input polarity and display labels.
 
-| 族 | 共同机制 | 族内变化与可被反驳的假设 |
-| --- | --- | --- |
-| Gauge | 两侧负载合成后按三个刻度分档，同负载不拆分 | 从加权累加到接点互锁、两侧耦合、偏差绝对值、过载回绕或换向。局部单调趋势可能在另一工作区失效。 |
-| Relay | 地址接点在四条局部线路中选一路，线路共用部分数据开关 | 直通、与或门、条件翻转、多数门及数据反馈寻址。一个开关在某条线路上无效，在另一条上可能起决定作用。 |
-| Loom | 两路奇偶校验共用部分接点 | 纯线性对照与局部交换、翻转、旋转或受控异或并存。某些变化只在少数接点组合下破坏固定的翻转关系。 |
-| Shoal | 接通的顶点在隐藏接触图中形成连通分量 | 链、环、树及带额外边的图，按最大分量、孤点、分量数或合并次数等读出。接通数相同也可能因桥接或分离得到不同结果。 |
+| Family | Mechanism | Variations and failure modes |
+|---|---|---|
+| Gauge | Two loads, three thresholds, no split ties | Weighted sums, interlocks, coupling, absolute deviations, overload wraparound and reversals can violate local monotonicity. |
+| Relay | Address contacts choose one of four paths with partially shared inputs | Direct paths, AND/OR gates, conditional flips, majority and feedback addressing can make an inactive bit decisive on another path. |
+| Loom | Two parity checks share contacts | Linear controls, local swaps, flips, rotations and controlled XOR sometimes break flip rules only on rare combinations. |
+| Shoal | Enabled vertices form components in a hidden graph | Chains, cycles, trees and graphs with extra edges measure largest components, isolated vertices, counts or mergers. Equal populations may connect differently. |
 
-结构复杂度不能直接等同于实测难度。低维对照、全局规律、条件作用和局部例外都保留在题库中。每种读数至少出现 8 次，单种读数最多占 160 个输入。实际范围见 validation.txt。
+The bank includes low-dimensional controls, global laws, conditional effects and local exceptions. Structural complexity alone cannot predict difficulty. Each output occurs at least 8 and at most 160 times. See `validation.txt` for observed ranges.
 
-## 自检口径
+## Checks
 
-对每台的每一位，枚举仅该位不同的 128 对输入。只要有一对读数不同，该位就真正有效。再对所有单比特和双比特翻转分别统计读数变化的无序对数。将两组计数各自排序，与排序后的四档频数一起构成签名。开关置换、开关极性翻转和读数重命名都保持此签名。本批 96 个签名互异，因此这些操作无法把任意两台互相变换。另对完整 bytes 直接去重，并检查两次调用完全一致。
+For each switch, one unequal pair among its 128 edges establishes dependence. In addition to bytewise deduplication, count unordered input pairs with differing readings under each one-bit and two-bit flip. Sort both count lists separately and add the sorted four output frequencies. The resulting signatures are unchanged by switch permutations, polarity reversals and output relabeling. All 96 differ, excluding duplicates under these operations. Two calls must also agree exactly.

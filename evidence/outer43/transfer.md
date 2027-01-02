@@ -1,3 +1,5 @@
-# 第二轮
+# Second evaluation
 
-第一轮 R 在 S2 预测得出部分依赖，24 题只解 6 题。新的 X 根据依赖关系构造查表程序。每行尝试找到只剩一个未确定变量的方程，穷举该行其余上下文，只有每种上下文都给出唯一值才加入反推计划，最多同时看三个坐标。找不到就保留原来的搜索。由 X 新启用的反推与原先的正向搜索同为 9,000 次内部扩展上限，第一次六个世界视为开发。下一位独立作者 V 用此前协议另作三个世界，冻结后再生成。以世界序号 6 至 8 确定题目，错配经验只在 V 的三个世界内循环。比较原 R 和 X，无论提升、持平、退步都报告。若没有触发新方法，不能算跨世界验证。
+On S2, R inferred some dependencies but solved only 6 of 24 tasks. X constructs a lookup program from dependencies. For each row it seeks an equation with a single unresolved variable and enumerates the remaining contexts. A row can enter the reverse plan only if every context gives a unique value. Consider at most three coordinates together. If no such row exists, retain the original search.
+
+The new reverse search and original forward search each have a limit of 9,000 internal expansions. The first six worlds are now development data. After freezing, independent author V supplies three more worlds under the earlier protocol. Use world indices 6 through 8 to generate tasks. Cycle mismatched experience only within V's three worlds. Report improvements, ties and regressions for R and X. A case where the new method never activates cannot establish transfer across worlds.

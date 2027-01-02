@@ -1,22 +1,22 @@
-# 翻译成本与退出路径
+# Translation cost and failure paths
 
-## 语言前端
+## Frontend
 
-0.4.1 已经把输入的每个词读了一遍，接着为查找换行、合并运算符和区分小数与字段，又遍历了一次原文。新版在读入时同时记录位置、识别相邻词，并计算实际需要的存储量。随后直接按偏移复制各词。局部绑定复用已分配的 C 名字，表达式直接写入内存池的可用空间，超出当前块时再扩容重写。声明预扫描利用词法阶段已经核对过的花括号配对。
+Version 0.4.1 traversed source again after tokenization to locate newlines, join operators and distinguish fractions from fields. The new pass records positions, recognizes adjacent tokens and measures storage as it reads. It copies tokens by offset, reuses allocated C names for locals and writes expressions into free arena space, growing and retrying on overflow. Declaration scanning reuses validated brace pairs.
 
-以 0.4.1 的 25 份源文件为固定输入，仅替换 `compiler/frontend.c`、`compiler/checked.h` 和 `compiler/expressions.h`。用 [emit41.py](../../tools/emit41.py) 交错运行 20 对。时间为单次进程内翻译的 CPU 微秒数，包含读取、检查、生成及输出，不含启动、后端编译和链接。
+Hold the 25 files from 0.4.1 fixed and replace only `compiler/frontend.c`, `compiler/checked.h` and `compiler/expressions.h`. [emit41.py](../../tools/emit41.py) interleaved 20 pairs. Process CPU μs cover one translation including input, checks, generation and output, excluding startup, backend compilation and linking.
 
-| 机器与编译器 | 原中位数 | 新中位数 | 新版更快 |
+| Host and compiler | Original median | New median | New faster |
 |---|---:|---:|---:|
 | [Debian ARM64 · GCC 14](frontend.json) | 978.0 | 821.2 | 20/20 |
 | [macOS ARM64 · Apple Clang 21](lang-emit-apple.json) | 2329.5 | 2179.0 | 17/20 |
 
-两组测量的输入与前端 SHA-256 均相同。主程序和变更程序分别生成 40,433 和 42,728 字节的 C，两版逐字节相同。[差分工具](../../tools/lang42.py) 每次只改一个源文件，连同其余模块一起编译。固定随机种子的 [240 次变异](lang-diff.json) 中，24 次接受、216 次拒绝，所有退出码、标准输出和诊断逐字节相同。复验命令为 `python3 -B tools/lang42.py /path/to/extracted-0.4.1-research`。
+Input and frontend SHA-256 values matched across hosts. Both frontends emitted byte-identical C of 40,433 bytes for the main program and 42,728 for variants. The [differential tool](../../tools/lang42.py) mutates one source at a time and compiles all modules. Of [240 fixed-seed mutations](lang-diff.json), 24 passed and 216 failed with identical exit status, stdout and diagnostics. Run `python3 -B tools/lang42.py /path/to/extracted-0.4.1-research`.
 
-[边界测试](../../tests/lang42.py) 覆盖空模块、零值、嵌入 NUL、空字符串、跨行注释、成对符号、小数和字段的歧义、超长字符串、95 字节标识符、256 层嵌套、原始词数及 1 MiB 源文件上限。词数仍按合并前计数。若超限字符与前一个词分属两行，诊断现在指向超限字符所在行。23 项在普通构建与启用 AddressSanitizer、UndefinedBehaviorSanitizer 的前端上均通过。
+[Boundary tests](../../tests/lang42.py) cover empty modules, zero, embedded NUL, empty strings, multiline comments, paired punctuation, decimal and field ambiguity, oversized strings, 95-byte identifiers, depth 256, raw token count and the 1 MiB source limit. Counts precede merging. When the excess character and preceding token lie on different lines, diagnostics now cite the excess character's line. All 23 tests passed on ordinary and ASan/UBSan frontends.
 
-## 检查失败后的控制流
+## Control flow after failed checks
 
-运行库的 `fail` 总是调用 `exit(2)`。过去它的声明允许调用方假设会返回。对于 `if (index >= size) fail(...)` 之类的保护，后端必须考虑错误路径回到读写操作的情况。C11 的 `_Noreturn` 将既有行为写进声明和定义，保留了检查和错误输出。
+Runtime `fail` always calls `exit(2)`. Earlier declarations allowed callers to assume a return to accesses after guards such as `if (index >= size) fail(...)`. C11 `_Noreturn` records the actual behavior in declaration and definition while preserving checks and diagnostics.
 
-[Linux GCC 四组消融](attrs.log) 使用原版、只标明退出、只添加分配属性以及两者合用。只标明退出时，parse 配对速度比中位数为 1.452×，trees 为 1.053×，均为 5 对全胜。vm 为 1.001×，lru 为 0.960×，收益取决于实际控制流。分配属性没有在不同程序上持续改善结果，也给内存池的复用增加额外约束，因此只采用退出声明。上述短测无法直接推断榜单综合分。
+A [four-way Linux GCC ablation](attrs.log) compared original, nonreturning only, allocation attributes only and both. Nonreturning alone gave median paired speedups of 1.452× on parse and 1.053× on trees, each winning all 5 pairs. VM reached 1.001× and lru 0.960×. Allocation attributes lacked consistent benefits and constrained arena reuse. Only the nonreturning declaration stayed. These short tests cannot predict overall scores.

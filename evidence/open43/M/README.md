@@ -1,27 +1,27 @@
-# 开放式科学发现 · 独立压力组
+# Independent stress bank M
 
-供出题与评测端使用。求解时只提供单台仪器的测量接口。族名、顺序、生成代码、全表和下面的简化假设均应留在评测端。每台的读数只由输入决定，测量顺序与其他仪器无关。24、48、96 次预算由外部评测端控制。
+Only the current query interface is visible to the solver. The evaluator retains families, order, generator, complete tables and simplified hypotheses. Readings depend only on input. The evaluator enforces 24, 48 and 96 probes.
 
-Python 3.11+，仅用标准库。导入 `author`，调用 `author.tasks()` 得到 96 个 `(family, table)` 元组。给定整数 `0 <= x <= 255`，读数为 `table[x]`。开关 j 对应掩码 `1 << j`。每族 24 台。固定摘要排序只用于选取参数、开关位置、极性和输出标签，读数由规则计算。没有外部数据、全局随机状态或跨题学习。
+Use the Python 3.11+ standard library and `author.tasks()` for 96 `(family, table)` pairs, 24 per family. Input `0 <= x <= 255` yields `table[x]`. Switch j uses mask `1 << j`. Fixed digest order chooses parameters, wiring, polarity and labels. Rules generate readings without external data, global random state or cross-task learning.
 
-## 命题原理
+## Construction
 
-每台都有一个可以独立计算的简化假设。代码中各规格的 `read` 返回简化与完整读数，只有完整读数进入公开接口。简化假设用于衡量错误规律得到多少支持，不代表最优拟合。
+Each device has an independently computable simplified hypothesis. Its `read` returns simplified and complete readings, but the public interface exposes only complete readings. The simplified model measures support for a false law and need not be the best fit.
 
-- **A** 用若干共享开关的异或校验控制读数偏移。每项校验有单独的主元。部分仪器允许另一种带条件的校验结果触发偏移。忽略联合校验时，远隔的输入可能一起推翻猜想。
-- **B** 用两侧的加权差给出常规读数，量化方法包括分档、绝对值和余数。总负载过高时发生滑移。相同的差值可以对应不同的总负载，阈值保留同一负载的全部输入。
-- **C** 两路供电分别控制两个指示位。联络线由串联、并联或多数表决等单元构成。只有两侧原本供电不同且联络线导通时，独立供电的假设才会失败。
-- **D** 环上相邻变化、相邻同为一的次数、孤立位或加权计数给出常规读数。沿固定方向循环匹配短串，允许跨越起点与重复命中。环的旋转对称性保留，镜像对称性可能被破坏。
+- **A** shifts readings under shared XOR checks with separate pivot bits. A second conditional check pattern can trigger a shift on some devices. Ignoring joint checks can fail at widely separated inputs.
+- **B** quantizes a weighted difference by bins, magnitude or remainder. Overload causes a slip. Equal differences can have different total loads. Thresholds preserve ties.
+- **C** uses two supplies controlling indicator bits. A tie line combines series, parallel or majority elements. Independent supply fails only when initial states differ and the tie conducts.
+- **D** counts neighboring changes, adjacent one pairs, isolated bits or weighted activity on a ring. Directional pattern matches can wrap and repeat. Rotation symmetry survives while reflection may fail.
 
-## 复验
+## Checks
 
-在本目录运行以下命令。自检需启用 Python 断言，默认即启用。
+Run with assertions enabled.
 
 ```sh
 shasum -a 256 -c freeze.sha256
 nice -n 15 python3 -ISB author.py | diff -u validation.txt -
 ```
 
-自检遍历全部输入。若任一对仅相差开关 j 的输入读数不同，则 j 真正有效。`n3` 至 `n8` 是各有效开关数的台数。每台另取四个读数的频数排序，以及八个开关各自翻转后改变读数的输入数排序。两者组成的签名在开关置换、极性翻转与读数重命名下不变。96 个签名互异，因此在这些变换下也没有重复。
+Exhaustive checks establish dependence whenever toggling switch j changes a reading. `n3` through `n8` count devices by active dimension. Sorted reading frequencies and sorted counts of inputs changed by each switch are invariant under switch permutations, polarity changes and output renaming. All 96 signatures differ.
 
-`D` 为完整读数与简化假设不一致的输入数，按全部 256 个输入计。本组有 34 台的简化假设至少符合 240 个输入，所有例外均由规则生成。该统计只描述反例密度，不预测具体求解器在任一预算下的表现。末行摘要依次拼接每台的单字节 ASCII 族名和 256 字节全表后计算。
+`D` counts disagreements between complete and simplified models over 256 inputs. In 34 devices the simplification covers at least 240 inputs. All exceptions follow rules. These counts measure counterexample density only. The final digest concatenates each one-byte ASCII family name and the 256-byte table in order.

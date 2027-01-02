@@ -1,40 +1,40 @@
-# 连续探测的第二次冻结
+# Second freeze: consecutive probes
 
-[第一次冻结](observer-results.md)时，独立封存的储能容量题 `unseen` 未得到程序。开封后研究者看过题意，再设计连续探测和分段更新。下表中的储能实验全部属于**开发题**。按[第二次冻结约定](second.md)，这次未见的新应用是 `extra`，三个方案都失败。
+The [first freeze](observer-results.md) failed on the held-out energy task `unseen`. Consecutive probes and piecewise updates were designed afterward. All energy runs below are development results. Under the [second protocol](second.md), all three methods failed on the new application `extra`.
 
-## 换一种测量
+## Measurement
 
-初代从同一快照分别试六个动作。修订版从该快照连续追加六次 1000，记第 i 步读数为 Rᵢ。若读数在整数范围内且最后两次增量相等、非零，就从末端直线外推截距 `z = R₆ − 6*(R₆−R₅)`。探测在副本上进行，原始读数 y 仍然保留。训练器在 128 条转移上搜索多个仿射函数的最大值或最小值，分别更新 y 和 z。[第一次修订](observations/revise/program.boy)与[换种子重跑](observations/energy-new/program.boy)生成的程序逐字节相同。两条式子都使用更新前的状态。
+Instead of six independent probes, append 1000 six times to a copy and record Rᵢ at step i. When readings are in range integers and the final increments are equal and nonzero, extrapolate `z = R₆ − 6*(R₆−R₅)`. Keep the original reading y. Given 128 transitions, search for extrema of affine functions updating y and z from the old state. The [revision](observations/revise/program.boy) and [reseeded run](observations/energy-new/program.boy) produced identical code.
 
 ```text
 y′ = max(z+x, y−z−x, y)
 z′ = max(z+x, 0)
 ```
 
-| 组 | 训练追加次数 | 每起点校准追加 | 未来读数正确数 |
+| Configuration | Training appends | Calibration per start | Future correct |
 | --- | ---: | ---: | ---: |
-| unseen，初代首次尝试储能题 | 1088 | — | 未生成 |
-| revise，直接用六步截距和分段更新 | 1088 | 6 | 2048/2048 |
-| energy-rational，六步截距和原有理式拟合 | 1088 | — | 未生成 |
-| energy-short，单步读数和分段更新 | 288 | 1 | 354/2048 |
-| energy-new，换种子，初代失败后再连续探测 | 2048 | 6 | 2048/2048 |
-| extra-old，初代 | 1088 | — | 未生成 |
-| extra-new，初代失败后再连续探测 | 1088 | — | 未生成 |
-| extra-orbit，直接连续探测 | 128 | — | 未生成 |
+| unseen, first attempt | 1088 | — | No program |
+| revise, intercept and piecewise updates | 1088 | 6 | 2048/2048 |
+| energy-rational, intercept with rational fit | 1088 | — | No program |
+| energy-short, one probe with piecewise updates | 288 | 1 | 354/2048 |
+| energy-new, new seeds and consecutive fallback | 2048 | 6 | 2048/2048 |
+| extra-old, original | 1088 | — | No program |
+| extra-new, consecutive fallback | 1088 | — | No program |
+| extra-orbit, consecutive only | 128 | — | No program |
 
-每组另有 32 次新建。训练先取 32×4 条转移，探测覆盖 160 个快照。一次六步探测共需 960 次追加。换种子组先用完初代预算，才支付这 960 次。原训练与盲测种子分别为 814327 和 93249，换种子组为 22715 和 9318873。三组成功生成程序的初始读数均为 32/32，单独排除在未来计分外。逐行重放三个程序的两条更新式，6144 次转移均与归档程序输出一致，包括程序给错读数的步骤。隐坐标没有独立的黑箱真值标签。
+Each group creates 32 histories and takes 32 × 4 transitions. Six steps across 160 snapshots cost 960 appends, paid after the original budget in the reseeded group. Training and evaluation seeds were 814327 and 93249, then 22715 and 9318873. Each generated program matched 32/32 initial readings, excluded above. Replaying both updates matched all 6,144 archived transitions including wrong predictions. The hidden coordinate had no independent truth label.
 
-## 一步为什么会错
+## Why a single probe failed
 
-[短探测](observations/energy-short/blind.csv)和[六步探测](observations/revise/blind.csv)的动作、真实读数及历史长度完全相同。短探测有 1694 步出错，涉及 31 条轨迹，另有 1 条全对。按文件顺序，首错是起点 1 第 48 步，输入 −602，预测仍为 4760，真值已升至 4867。
+The [short](observations/energy-short/blind.csv) and [six-step](observations/revise/blind.csv) runs shared actions, ground truth and history lengths. The short version missed 1,694 steps on 31 trajectories. One trajectory passed. The first mismatch in file order occurred at start 1, step 48. Input −602 yielded 4,760 instead of 4,867.
 
-有两个起点第一步就错了。起点 17 的 y 为 1683，六步截距为 536。只追加一次 1000，536 + 1000 仍低于 1683，探测只看到原来的 1683。随后真正输入 −926，六步模型得到 `1683−536+926 = 2073`，与真值相同。短探测模型给出 1926。训练集上能拟合一步探测结果，仍可能在校准新历史时丢失信息。
+Two starts failed on step 1. At start 17, y was 1,683 and the six-step intercept 536. A single addition of 1,000 kept 536 + 1,000 below 1,683, hiding the change. At actual input −926 the six-step model correctly gave 1683−536+926 = 2073. The short model gave 1,926. A perfect training fit did not ensure sufficient calibration information.
 
-## 新题的失败边界
+## New application
 
-`extra` 的训练种子为 39427。初代遇到同样的 `y=1007/2, x=1`，后继分别为 `1025/2` 和 `1975/2`，其他候选也无法精确拟合。修订版与单独六步版均在第 0 个快照被整数探测条件拒绝，尚未发出连续探测请求。因此两组实际追加数分别停在 1088 与 128。三次均退出 2，预定盲测种子 3925471 未用于预测。末端两次增量相同也无法保证直线会一直延续。
+With training seed 39427, `extra` gave successors 1025/2 and 1975/2 for the same y=1007/2 and x=1. Other candidates failed exact fitting. Both revised variants rejected snapshot 0 on the integer requirement before issuing consecutive probes, ending at 1,088 and 128 appends. All exited 2 before prediction with seed 3925471. Equal final increments alone do not guarantee continuation of a line.
 
-下面的命令在仓库根目录复算初值、未来读数和受影响的轨迹数，直接比较各行的分子分母。归档表将两列随机句柄分别换成起点序号与行序号。
+Run from the project root to recompute initial and future matches and affected trajectory counts. Fraction comparisons use both numerator and denominator. The archive replaces opaque handles with start and row numbers.
 
 ```sh
 for g in revise energy-short energy-new; do

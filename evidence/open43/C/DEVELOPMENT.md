@@ -1,12 +1,12 @@
-# 实验记录
+# Development measurements
 
-全部本地 nice 单进程串行。check.py 用固定种子创建真值，回调只传读数。日志每行依次为类型、样本数、三次的（整表命中数、未测正确率百分数、净分、误采信数）、平均毫秒。时间计入回调检查。重复种子中的固定规则可能相同。
+Low-priority serial runs use `check.py` to generate seeded truths. Callbacks transmit readings only. Logs give family, count, three groups of exact tables, unseen accuracy percentage, net score and false acceptances, then mean milliseconds including callback checks. Different seeds can repeat fixed rules.
 
-1. initial.py，种子 0，initial.log。逐次选最小相容投影，填满就采用。最终 11/24、误采 6、60.30 ms。异或表退到大投影，漏掉稀有值时却过度确信。
-2. design.py 仅用输入覆盖率搜索开局。改用冲突位集、分路与代数候选、整表稳定期。round1.log 是种子 0–1。另用 10–21 的 288 台作后续对照，ablation.log 的命中为 132/193/232。长条件链和相邻对计数均在 96 次全失。
-3. round2.log 同 288 台。用邻点干预查罕见值，探测小叶和有序切分边界，补平移子群及局部计数。命中 133/224/265。两类全失均升至 12/12。24 次时仍有三次将假投影采信。
-4. round3.log 同组。收紧早采，增加极端输入与候选分歧实验，减少邻点挤占投影覆盖。命中 135/225/268，误采 1/1/0。四位稀有事件早期命中从 7 降至 2，故最终对二色投影恢复罕见值邻点探测。上述均为成组改动，不能把改善独归一个因素。
-5. 换种子 1000–1019 验收，另测单点破坏。复现命令在 outputs 内执行。
+1. `initial.py`, seed 0, `initial.log`. Pick the smallest consistent projection and accept when full. Final 11/24 with 6 false acceptances and 60.30 ms. XOR fell back to large projections. Missing rare values produced overconfidence.
+2. `design.py` searched openings by input coverage alone. Conflict bitsets, branch and algebra candidates and whole-table stability were added. `round1.log` uses seeds 0–1. The 288 comparison devices from seeds 10–21 gave 132/193/232 in `ablation.log`. Long condition chains and adjacent-pair counts failed entirely at 96.
+3. `round2.log` uses the same 288. Intervene near rare readings and probe small leaves and ordered split boundaries. Add translation subgroups and local counts. Exact counts became 133/224/265. Both previously missed classes reached 12/12. Three false projections were still accepted at 24.
+4. `round3.log` tightens early acceptance, adds extreme probes and disagreements and limits competition between neighborhood probes and projection coverage. Counts were 135/225/268 with 1/1/0 false acceptances. Early four-bit rare-event hits fell from 7 to 2. The final variant restored rare-neighbor probes for two-color projections. Grouped changes prevent individual attribution.
+5. Validate on seeds 1000–1019 and separately perturb one point. Run in the output directory.
 
 ```sh
 nice -n 15 python3 -B check.py initial 1 0

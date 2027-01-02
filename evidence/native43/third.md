@@ -1,5 +1,7 @@
-# 第三次冻结
+# Third black-box freeze
 
-已开封的位移计量题 extra 属于开发题。前两代失败后，加入对假想快照再次分叉的能力，允许同时保留两个坐标，拟合读数增量和两个坐标更新。研究者读过题意才选择这个候选族。两个坐标的定义、更新和读数系数由编译器选。两个同层扇形与一个延迟扇形各用六次实验，训练输入相同，第二次同层实验重复已有的探测，作为保持动作数的消融。extra 使用第三代默认策略另跑 245349、873915。滑窗也用默认重新试验。
+The opened displacement measurement task `extra` is development data. After both earlier methods failed, the new method can branch again from a hypothetical snapshot, retain two coordinates simultaneously and fit the reading increment and both coordinate updates. The task specification informed the choice of candidate family. The compiler selects both coordinate definitions, updates and readout coefficients.
 
-独立封存的 final 在冻结后首次打开，固定训练种子 726901、盲测 3874519，先试默认再试单独两层探测，无论成败都不按这道题继续修改。预测 32×64，任意一步不符算失败。没有程序也保留错误。若串行尝试更多探测，按实际查询计费。冻结不包含独立的下一项跨题积累实验。
+The two same-level fans and one delayed fan each use six experiments with the same training inputs. The second same-level experiment repeats existing probes as a control with matched action count. Retest `extra` under the third default strategy with seeds 245349 and 873915. Also retry the sliding window with the default.
+
+Open the independently sealed `final` task only after freezing. Fix training seed 726901 and held-out seed 3874519. Run the default first, then two-level probing alone. Keep the methods fixed regardless of outcome. Check 32 × 64 predictions. A single mismatch fails the test. Preserve errors even if no program is generated and charge for all actual queries when trying additional probes sequentially. This freeze excludes the separate subsequent cross-task learning experiment.

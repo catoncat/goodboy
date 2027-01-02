@@ -1,29 +1,27 @@
-# 把旧解拆成可配对的中间结果
+# Recombining intermediate results from earlier solutions
 
-仅用本地课程和开发集。冻结同一代码学后多解 2 道，少用 59910 次尝试（19.2%），误答持平。开发题反复用于调试，增益尚待主会话盲测。
+On the internal course and development set, learning with frozen code added 2 solves, saved 59910 attempts (19.2%) and left errors unchanged. Repeated development use prevents a held-out claim.
 
-|开发 92 题|正确|误答|放弃|总尝试|
+| 92 development tasks | Correct | Wrong | Abstain | Attempts |
 |---|---:|---:|---:|---:|
-|原始 core 空库|65|7|20|528101|
-|冻结空经验|81|2|9|312617|
-|同一课程快照只回放，禁止入表|81|2|9|327426|
-|冻结学后|83|2|7|252707|
+| Original cold core |65|7|20|528101|
+| Frozen cold |81|2|9|312617|
+| Replay only, no insertion |81|2|9|327426|
+| Frozen learned |83|2|7|252707|
 
-课程依次通过 99/100，第 90 题误答。results.csv 列为阶段、序号、表达式、判定、尝试、查询 CPU 微秒。空经验与学后查询 CPU 合计 5694 和 13097 微秒，解释旧式使学后更慢。快照 20744 字节，共 133 条。重启读回 restart.csv 的答案、判定、次数完全一致。开发 12、21 从放弃变为通过，用 12462 和 3164 次。开发 49 在额外点 (-20,0) 给 -19，真值 0。87 在 (1,0) 给 1，真值 0。仅 12 行难以排除其他分支。24 至 28、36、57 放弃。
+Sequential course passes were 99/100 with an error on 90. `results.csv` contains stage, index, expression, verdict, attempts and query CPU microseconds. Query CPU rose from 5694 cold to 13097 learned because replay is expensive. The snapshot contains 133 entries in 20744 bytes. Reloading reproduced answers, verdicts and counts in restart.csv. Tasks 12 and 21 changed from skipped to solved in 12462 and 3164 attempts. Task 49 gave −19 at (−20,0) against 0. Task 87 gave 1 at (1,0) against 0. Twelve samples can conceal alternate branches. Tasks 24–28, 36 and 57 were skipped.
 
-## 机制
+## Method
 
-只从通过的自己答案取长 4 到 47 的完整子树，同一次成功对同一子树仅记一次。按出现次数和内部节点次数分两档，满 384 条淘汰低分且久未用者，本次未满。查询把两种变量方向放到新题重新解释，与基本列按值合并。先在小表内配对，再扩普通语法层及旧式和变量的组合。空表走同一流程。只回放对照保留所有直接命中机会，唯一变化是阻止经验列入表。结果支持重组有用，未区分整式与内部子树的贡献。
+Extract complete subtrees of length 4–47 only from successful answers, once per unique subtree per success. Two tiers use occurrence and internal-node counts. At 384 entries evict stale, low-scoring ones. This run never filled the table. Re-evaluate both variable orientations on each new task and merge with base columns by value. Pair within the small table before expanding grammar layers and fragment-variable combinations. Cold search follows the same steps. Replay-only preserves direct hits while blocking learned column insertion. This supports recombination but does not separate complete solutions from internal subtrees.
 
-加减查逆向目标。乘法在因子和目标同为零时允许任意搭档行，按目标绝对值最大行索引。最大最小判单侧界，再按相等行掩码找覆盖。非负目标用两个坐标枚举符号查绝对和差，最终验全部行。含绝对值的乘积若观察全非负，偏好外层绝对值，可能外推错误。
+Use inverse targets for sums and differences. Products permit any partner where factor and target both vanish, indexing by the largest target magnitude. For extrema, check one-sided bounds and equal-row mask coverage. For nonnegative targets, enumerate signs on two coordinates for absolute sums and differences, then check all rows. Preferring outer absolute value on products with nonnegative observations can extrapolate incorrectly.
 
-按 core 口径，种子、每个候选整列求值（含经验、重复、失败）、每次逆向搭档查询、每列掩码分类、每对掩码检查、零因子桶内逐项兼容检查各记一次。命中后构造另计，绝对和差各索引查询及实际试算分别计，最终加绝对值另计。哈希入表去重、索引维护与普通算术不另计。更新只遍历通过式。最大记录 16000 次，最长提交 25 字符。
+Each seed, complete candidate evaluation including remembered, duplicate and failed candidates, inverse partner query, mask classification, mask pair check and zero-factor bucket compatibility check costs one. Charge hit construction separately. Count absolute sum and difference index queries, actual trials and final absolute value separately. Hash insertion, deduplication, index maintenance and ordinary arithmetic are free. Updates visit passed trees only. Maximum recorded attempts were 16000. The longest submission was 25 characters.
 
-## 实验和复验
+## Experiments and replay
 
-保留各版 CSV 及 work 对应头文件和计时。v1 单坐标乘法碰撞多，空/学 73/77。v2 掩码去重与绝对值扩展 78/79。v3 单行符号索引 79/80。v4 双坐标等改动 81/83。v5 提前配对旧式，学后尝试从 307562 降至 252711。v6 缩库。dualtest 额外交换最大最小仍 83 道却用 265508 次，弃用。fast 专门化基础运算，与 v6 逐题答案和次数一致。多项为联合迭代，单变量证据以 replay 为准。
-
-在本目录依次运行
+See the versioned CSVs, headers and timings in work. v1's one-coordinate product index had many collisions for cold/learned 73/77. v2's mask deduplication and absolute extension gave 78/79. v3's single-row sign index gave 79/80. v4's two-coordinate changes gave 81/83. v5 paired remembered expressions earlier to lower learned attempts from 307562 to 252711. v6 reduced storage. dualtest swapped extrema too, retaining 83 solves but taking 265508 attempts. It was dropped. fast specialized base operations and matched v6 per task in answers and counts. Several changes were grouped. The replay control isolates one variable.
 
     shasum -a 256 -c freeze.sha256
     nice -n 15 python3 -B practice.py > results.csv

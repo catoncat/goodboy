@@ -1,7 +1,17 @@
-# 第 100 题以后 · 预先约定
+# Evaluation after task 100
 
-两名独立作者 G、H 分别出应用题和组合题。新实验不以已知的第 101 题计分。两份题库在评判前封存。每位作者提供两组。第一组只用来选方案和定位错误。第二组在最终机制、消融与选择规则确定前不揭示。题库按作者原顺序取有效且不重复的前 24 个应用和 96 个组合题，若不足就如实缩小。真实的下一题按每组第一道有效应用题报告。用完整 [-28,28]² 输出向量排除与 100 题、开发题、同组和前组重合的函数。样本 12 对输入与答案，另 3,237 点只归裁判。终局按方形内 3,249 个点逐一核对，单独列出错误与放弃。报告按题配对的新增与丢失。通过只指该有限域。
+Independent authors G and H supply application and composition tasks respectively. The known task 101 is excluded from the new score. Freeze both task banks before judgment. Each author supplies two groups. Use the first only for selection and diagnosis. Open the second after fixing the final mechanism, ablations and selection rule.
 
-冻结相同代码，从零依次接触 100 道课程。每次仅给 12 行，学习后可用自己的提案及单比特验证反馈。仅通过的方案是正例。考题不回写。取 0、10、50、100 题快照。考试每题上限 16,000 次，按接口记录构造、打分与检索。按相同策略的有经验和空经验比较，另保留旧空库、旧 grow、整题缓存等对照。独立搜索器的单位工作量可能不同，需报告实际资源。每题重启或批处理时做顺序与重启复核，和 Goodboy 编译结果比对。验证不计入搜索耗时。种子只供出题，学生不接收题号。G、H 命题种子依次为 24398711、78176039，第二组各加 530931。初始采样用课程的坐标发生器，第一组种子 708181，第二组 490531，各加题序。课程/开发使用公开练习。开发与主判分均在本机执行。
+## Task selection
 
-首轮六个独立研究对话同一接口，无前次讨论，不预设知识形式。在选择组上按正确数优先、误答更少其次，同时看与自身空库相比的增益，排除超预算或故意降低空库的方案。允许依据失败改写方案。主会话另做可进入工具链的实现。进入第二组前记录最终候选，主结论依照预选实现，与空经验在相同快照题上比较，不以后验最好者代替。另用无关经验、删除和顺序扰动判断学习效应。任何来自同一作者或生成器的多个题目均不自动视为独立样本。只测定语法内整数函数。
+In author order take the first 24 valid distinct applications and 96 distinct compositions per group. Report smaller counts if the supply runs short. Report the first valid application in each group as the actual next task. Use complete output vectors on [−28,28]² to remove functions matching the 100 lessons, development tasks, the same group or earlier groups. Expose 12 input/answer pairs to the solver. Only the evaluator receives the remaining 3,237 points. Verify all 3,249 points on the square. Report wrong answers, abstentions and paired gains and losses separately. A pass applies only to this finite domain.
+
+## Training and controls
+
+Freeze the same code before training on 100 sequential lessons from scratch. Each lesson exposes 12 rows, the learner's own proposal and one bit of verification feedback. Only a verified pass supplies a positive example. Evaluation never writes back. Take snapshots after 0, 10, 50 and 100 tasks. Limit each test to 16,000 attempts and count construction, scoring and retrieval according to the interface.
+
+Compare the same strategy with and without experience. Other controls include the original empty library, earlier `grow` and whole-task caching. Report actual resources because searchers can have different costs per operation. Check task order and restarts for both fresh-process and batched execution. Compare against compiled Goodboy results. Exclude validation from search time. Seeds are used for task generation only. The learner sees no task IDs. G and H use seeds 24398711 and 78176039, adding 530931 to each for the second group. Use the course coordinate generator for initial samples, with seeds 708181 and 490531 for groups one and two respectively, plus the task index. The course and development data use public practice tasks. Development and scoring run locally.
+
+## Selection
+
+Six independent implementations share an interface without a prescribed knowledge representation. Rank first by correct count and then by fewer wrong answers, also checking gains over the same method with empty memory. Exclude excess-budget runs and intentionally weakened cold starts. Development failures can motivate revisions. A separate implementation targets toolchain integration. Record the final candidate before opening group two. Base the primary result on the selected implementation compared with its empty state on identical tasks. Retain that selection even if another method later scores higher. Test unrelated experience, removal and order perturbations separately. Tasks from the same generator or author may be correlated. Coverage is limited to integer functions within the specified grammar.

@@ -1,17 +1,17 @@
-从 100 道旧课重学。起点数只计有要求的起点，最高频次指同一终点收到的最多要求数。
-  终点种数 × 最高频次 − 起点数 ≤ 12 时选 449，否则选 411。
+Training on 100 tasks. Only constrained starts count. max_frequency is the largest number of starts requiring the same target.
+  If targets × max_frequency − starts ≤ 12, choose 449. Otherwise choose 411.
 
-第 31 课。程序增加 2 个状态、1 条由旧条件推出的要求。现场验证通过，任意按键串的成败不变。
-  答案 acdead。原题用策略 449 查 12968 格。改写后沿用它查 13058 格，改选 411 却要 42944 格。
-  把上限收紧到 16,384 格再跑。沿用原策略成功，自动换法超限。
+Task 31 adds states (2) and implied requirements (1). Every button sequence retains its outcome.
+  Answer acdead. Method 449 took 12968 lookups before the edit and 13058 after it. Switching to 411 took 42944.
+  At 16,384 lookups the original method succeeds and the automatic switch exhausts the budget.
 
-程序在旧课程中构造额外要求，让 93 道题跨过原门槛，再按实际代价重学。
-  按钮数 × 按钮数 − 最高频次 ≤ 7 时选 41，否则选 167。
-  再跑第 31 课改写版。答案 acdead，查 17960 格。16,384 格下依旧超限。
+Adding implied requirements moves 93 tasks across the decision boundary. Retraining uses the measured costs.
+  If buttons × buttons − max_frequency ≤ 7, choose 41. Otherwise choose 167.
+  Edited task 31 returns acdead after 17960 lookups. The 16,384 limit still binds.
 
-未参与训练的双轴光阑。24 个目标，每题上限 50,000 格。
-  双轴分开写，答对 23 题。改成一个读数盘，沿用原策略答对 22 题，允许改选答对 24 题。
-  8 次改选救回 2 题，丢掉 0 题。
-  第 19 题。沿用 167 超限，换成 41 后查 13005 格得到 aeeeeeebd。
-  第 18 题。两边都答对，但换法让查询从 9267 增至 21437 格。
-  旧固定策略 124 在合并读数盘上也答对 24 题。这个例子只说明换法的得失。
+Held-out two-axis aperture, 24 targets and 50,000 lookups per task.
+  Separate axes solve 23. With a single dial, retaining the method solves 22 and allowing switches solves 24.
+  8 switches recover 2 tasks and lose 0.
+  Task 19 exceeds the limit with 167. Switching to 41 takes 13005 lookups and returns aeeeeeebd.
+  Both methods solve task 18. Switching increases lookups from 9267 to 21437.
+  Fixed method 124 also solves 24 on the combined dial. This comparison isolates the effect of switching.

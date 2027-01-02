@@ -1,50 +1,50 @@
-# Goodboy 0.3 有界排序的观测和动作
+# Goodboy 0.3 observations and actions for bounded ranking
 
-2027-01-01，Apple M4，Apple Clang 21，C11，单进程单线程。以下是私有实验，包含生成、排序、间接访问和最终归约。未计进程通信、语言前端启动和键与下标数组的申请。直方图的分配和释放计入时间。[后续完整程序测量](v3/README.md)另用 Linux ARM64、GCC 和上游计时器，含申请和通信。
+2027-01-01, Apple M4, Apple Clang 21, C11, single process and thread. The kernel study includes generation, sorting, indirect access, final reduction and histogram allocation and release. It excludes communication, frontend startup and allocation of keys and indices. [Later complete-program measurements](v3/README.md) on Linux ARM64 with GCC and the upstream timer include allocation and communication.
 
-## 编译器可以证明什么
+## Compiler proofs
 
-[运行库](../runtime/proven_rank.h)要求输入是依次产生的无符号 32 位键，长度和键宽是不同的量。键的排他上界须由前端证明，调用者无法证明时传 0 或沿用原有的受检路径。每次都写出全部原始键、全部稳定排序下标，支持同键按原始下标倒序。禁止源程序在生成过程中别名访问这两块输出。开发构建可用 `GOODBOY_VERIFY_PROVEN_RANK` 检查每个值是否落在已证范围。
+The [runtime](../runtime/proven_rank.h) expects sequentially generated unsigned 32-bit keys. Length and width are distinct. The frontend must prove an exclusive key bound or pass 0 or use the original checked path. Every call writes the original keys and full stable indices, supporting reverse index order on ties. The source may not alias either output during generation. Development builds can define `GOODBOY_VERIFY_PROVEN_RANK` to check every value.
 
-1. 原有流式排序每次产生一个键都要判断直方图是否可用、键是否落在范围内。第一步只将判定移出热循环。它在普通分布上的收益很依赖编译器内联和代码布局。
-2. 两个相同长度和范围的输入，一种随机，另一种成段重复，第二种会反复等待同一桶的写入完成。增加一个观察量，估计相邻键的重复率。直方图仅用于至少 256 个值、桶数不超过记录数且不超过 65536 的输入。看前八分之一，最多 256 个键。缺少升降任一方向时沿用普通排序。如果至少一半位置和上一个值相同，为每个桶增加一个尾游标，额外空间至多 256 KiB。每次把应最早出现的记录放在左端，最晚出现的放在右端。即使两个键相同也保持原定顺序。单调输入无条件用双端写入在开发集只有 0.917×，故保留回退。
-3. 对严格满足 `x = a*x+b; yield x >> k;` 的生产体，编译器还知道整个状态转移。所有运算使用 uint32 模 2³²，a、b、k 是无副作用的不变量，k 在 0 到 31 之间。令 f(x)=a·x+b，则 f⁴(x)=a⁴·x+b·(1+a)·(1+a²)。保存 x、f(x)、f²(x)、f³(x)，每次给最老的状态应用 f⁴，按原顺序旋转并输出。这样可在等前一个乘法完成时继续下一个。末态仍是 fⁿ(x)，无须略过任何记录，不需要区分具体系数、长度、种子或任务。
+1. Earlier streaming rank checked histogram eligibility and key range on every key. Hoisting these checks alone depends strongly on inlining and layout.
+2. Random input and grouped duplicates can have the same length and range yet the latter repeatedly waits on one bucket. Estimate adjacent repetitions for inputs with at least 256 elements and at most as many buckets as elements, capped at 65536 buckets. Inspect the first eighth, at most 256 keys. If either rises or falls are absent, use ordinary sorting. If at least half equal their predecessor, add a tail cursor per bucket for at most 256 KiB extra. Place earliest records on the left and latest on the right, preserving order on ties. Unconditional two-ended writes on monotone development inputs gave just 0.917×, so fallback remains.
+3. For `x = a*x+b; yield x >> k;` the entire transition is known. Arithmetic uses uint32 modulo 2³². Constants a, b and k are effect-free invariants and k lies between 0 and 31. For f(x)=a·x+b, f⁴(x)=a⁴·x+b·(1+a)·(1+a²). Keep x, f(x), f²(x) and f³(x), applying f⁴ to the oldest state and rotating outputs in order. Independent multiplies overlap. The final state remains fⁿ(x). Every record is generated without selecting by coefficients, lengths, seeds or tasks.
 
-## 冻结后对照
+## Frozen comparisons
 
-[普通生产体](proven3.csv)的训练探针比较了 0.2、仅去逐键判定、无条件融合、分半直方图、双端写入和最终的自适应版本。留出组换了长度、位宽及分布，还加入前热后冷和前冷后热两种误导性前缀。每个结果是同例旧时间除以新时间的几何平均，再取三次进程的中位数。
+The [general producer](proven3.csv) compared 0.2, hoisted checks, unconditional fusion, split histograms, two-ended writes and the adaptive policy. Holdouts changed lengths, widths and distributions and included misleading hot/cold and cold/hot prefixes. Results take the median over three processes of geometric mean old/new ratios within each case.
 
-| 留出输入 | 每轮例数 | 自适应相对 0.2 |
+| Held-out input | Cases per round | Adaptive vs 0.2 |
 |---|---:|---:|
-| 密集均匀 | 150 | 1.236× |
-| 区间过宽 | 100 | 0.944× |
-| 升序、降序、常量 | 30 | 1.066× |
-| 分组重复 | 10 | 1.615× |
-| 变化长度的重复段 | 14 | 1.659× |
-| 前段集中，后段均匀 | 14 | 1.213× |
-| 前段均匀，后段集中 | 14 | 1.168× |
-| 全部 | 526 | 1.156× |
+| Dense uniform | 150 | 1.236× |
+| Excessive range | 100 | 0.944× |
+| Ascending, descending, constant | 30 | 1.066× |
+| Grouped repeats | 10 | 1.615× |
+| Variable-length runs | 14 | 1.659× |
+| Concentrated then uniform | 14 | 1.213× |
+| Uniform then concentrated | 14 | 1.168× |
+| All | 526 | 1.156× |
 
-[仿射生产体](proven3-affine.csv)用另一份独立程序固定四种等价的递推写法和 0.2 基线。每个样本按轮换起点的正序和逆序配对。下表单位为微秒，列值是三轮所有同组样本的中位数，最后一列仍按上面的配对方式计算。前四行用了不参与选路的系数、长度和另一种消费公式。
+The [affine producer](proven3-affine.csv) used an independent program with four equivalent recurrences and a 0.2 baseline. Rotate start positions and pair forward and reverse order. Values are median μs across three rounds per group. Ratios follow the previous pairing. The first four rows use unseen coefficients, lengths and a different consumer.
 
-| 长度及分布 | 0.2 | 单路 | 两路 | 四路 | 八路 | 0.2 / 四路 |
+| Length and distribution | 0.2 | One stream | Two | Four | Eight | 0.2 / four |
 |---|---:|---:|---:|---:|---:|---:|
 | 737 | 1.99 | 1.96 | 1.61 | 1.49 | 1.66 | 1.323× |
 | 16381 | 44.00 | 43.75 | 35.50 | 32.00 | 35.62 | 1.375× |
 | 63031 | 213.00 | 213.00 | 181.00 | 169.25 | 179.50 | 1.247× |
 | 120217 | 358.00 | 356.00 | 297.00 | 269.25 | 295.00 | 1.318× |
-| 公开输入，同键稳定 | 219.50 | 216.50 | 165.50 | 143.50 | 165.00 | 1.537× |
-| 公开输入，同键逆序 | 219.50 | 217.50 | 167.00 | 144.50 | 166.50 | 1.522× |
+| Public, stable ties | 219.50 | 216.50 | 165.50 | 143.50 | 165.00 | 1.537× |
+| Public, reversed ties | 219.50 | 217.50 | 167.00 | 144.50 | 166.50 | 1.522× |
 
-每项同时核对完整键、下标排列、答案和递推末态。正常顺序的 24 个公开答案与 [0.2 的运行记录](upgrade/final.json)一致。单路相对旧版的收益在两个独立程序里差异明显，在仿射探针里几乎没有收益，两次实验涵盖了相同工作，两个速度比不能相乘。额外做的[独立归约实验](proven3-fold.csv)显示，生产体已有四路后，拆分乘加归约在公开输入上另有 1.081× 的单轮潜力。该改写只在[实验程序](../tools/proven3_fold.c)中测过。每一步都要独立检查表达式的别名和副作用。
+Check all keys, indices, answers and final recurrence state. The 24 public normal-order answers matched the 0.2 record (local archive, `upgrade/final.json`). One-stream gains varied between the two probes and were negligible for affine. Both cover overlapping work and their speedups cannot be multiplied. An [independent reduction test](proven3-fold.csv) suggested a further 1.081× in one round on public inputs after four-stream generation. Only the [prototype](../tools/proven3_fold.c) tested that rewrite. Every step needs separate alias and effect checks.
 
-## 从实验进入编译器
+## Compiler integration
 
-[前端](../compiler/affine.h)对表达式记录基变量和模 2³² 的一次式。乘法最多一侧依赖变量，调用和多个不同的变量均终止证明，包括乘零的调用。可证明的等价写法都能用同一条生成规则。比较 GCC 的[原始输出](v3/rank-before.s)和[改写后输出](v3/rank-after.s)后，将旋转状态的循环改成一次显式推进四项，尾部单独处理。
+The [frontend](../compiler/affine.h) tracks a base variable and an affine expression modulo 2³². At most one product operand may depend on the variable. Distinct variables and calls invalidate the proof, including calls multiplied by zero. Equivalent proven forms share a generator. Comparing GCC [original](v3/rank-before.s) and [rewritten output](v3/rank-after.s) motivated explicitly advancing four elements with separate tail handling.
 
-独立归约原型已发展为普通的 [fold 语句](../runtime/rc_fold.h)。每一项仍按源程序顺序求值，只有内部不可见的累加器拆成四路。分组的尾项和非零初值均保留。可以单独定义 `GOODBOY_DISABLE_FOLD` 禁用。完整程序的[五组消融](v3/ablation.log)使用同一份前端输出和同一套静态链接参数。
+The reduction prototype became the general [fold statement](../runtime/rc_fold.h). Terms retain source order. Only the invisible accumulator splits across four streams. Partial tails and nonzero initial values are preserved. Define `GOODBOY_DISABLE_FOLD` to disable it independently. The [five application ablations](v3/ablation.log) share identical frontend output and static link options.
 
-## 复现
+## Reproduction
 
 ```sh
 d=$(mktemp -d)
@@ -58,4 +58,4 @@ rm "$d/test" "$d/fold" "$d/ordinary.csv" "$d/affine.csv" "$d/fold.csv"
 rmdir "$d"
 ```
 
-[独立回归测试](../tests/proven_rank.c)还覆盖了 n=0、极值系数、两种相等键顺序、完整排列和表达式求值次数。默认、开启范围检查、禁用四路、禁用全部新路径、禁用全部新路径同时检查范围五组均通过 784 例，另有 ASan 与 UBSan 组合检查。可用 `-DGOODBOY_DISABLE_AFFINE` 只禁用状态变换，或 `-DGOODBOY_DISABLE_PROVEN_RANK` 完整切回原始 RcRank。若只想读取已保存数据，给 Python 命令加 `--read` 并替换成对应的 CSV 路径。
+[Independent regressions](../tests/proven_rank.c) include n=0, extreme coefficients, both tie orders, complete permutations and evaluation counts. Five builds passed 784 cases each, covering default, range checking, no four-stream, no new paths and no new paths with checking. ASan and UBSan also ran together. Define `-DGOODBOY_DISABLE_AFFINE` to disable only the state transform or `-DGOODBOY_DISABLE_PROVEN_RANK` to restore RcRank. For archived data use `--read` and the appropriate CSV path.

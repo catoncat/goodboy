@@ -1,43 +1,41 @@
-# 双罐定量供水
+# Metering water with two tanks
 
-舞美工坊需要给一件水景道具配好一批清水。上次停机后两个不透明罐中都有可能留水，工人只知道总量在连续三个整数内。设备只能按整套指令运行，要求在规定时间内让供水罐 A 排空，交付罐 B 恰好装到目标量。停机时各项读数必须同时符合目标。途中满罐、空转、溢流保护都不会发出信号。
+Two opaque tanks hold an uncertain integer volume. Public arguments give A capacity, B capacity, initial total lower bound, delivery target and deadline. A lower bound of 8 allows 8, 9 or 10 total. Guarantee empty A and exact target in B simultaneously at shutdown for every legal split. Overflow protection, idling and full tanks give no feedback.
 
-五个公开参数依次是 A 容量、B 容量、初始总量下限、交付量、时限。所有容量和水量都用整数格。下限为 8 表示总量可能为 8、9、10。满足这个范围且不超容量的所有分配都要保证成功。每个动作的耗时只由指令决定。
-
-| 编号 | 指令 | 效果 | 拍数 |
+| ID | Command | Effect | Ticks |
 |---|---|---|---:|
-| 0 | balance | 比较 A 与 B 的水量 | 1 |
-| 1 | weigh | 比较总水量与目标交付量 | 1 |
-| 2 | feed | 给 A 加两格，满后自动截断 | 2 |
-| 3 | drain | 从 B 排两格，空后自动截断 | 2 |
-| 4 | deliver | 从 A 转入 B，直到 A 空或 B 满 | 1 |
-| 5 | return | 从 B 转入 A，直到 B 空或 A 满 | 1 |
+| 0 | balance | Compare A with B | 1 |
+| 1 | weigh | Compare total with target | 1 |
+| 2 | feed | Add two to A up to capacity | 2 |
+| 3 | drain | Remove two from B down to zero | 2 |
+| 4 | deliver | Pour A into B until A empty or B full | 1 |
+| 5 | return | Pour B into A until B empty or A full | 1 |
 
-只有前两项会返回读数，均以 `below`、`equal`、`above` 表示前者小于、等于、大于后者。动作可以重复。先最小化最坏情况下的读数次数，每种回答之后都重新判断。同分取编号最小的动作，已经全部符合目标则立即停机。
+Only the first two return `below`, `equal` or `above`. Actions may repeat. Minimize worst readings, reconsider after each reply, break ties by lowest ID and stop immediately on universal success.
 
-## 容易错用旧经验的两台机器
+## Capacity counterexample
 
-`4 7 8 1 16` 的九种起点可以用同一套指令解决。先转入 B，让它装满七格。再给 A 加两次，它一定满四格。到这里，初始的不确定性已经消失。给 B 连排三次，转入 A 中的四格水，再排两次，恰好剩一格，全程十六拍。
+All nine starts of `4 7 8 1 16` admit one sequence. Fill B from A, feed A twice to fill it, drain B three times, transfer A's four units and drain B twice. Exactly one unit remains after sixteen ticks.
 
-若只把 B 改成六格，照搬上面的动作会剩零格。即使增加时间也无法保证取到一格。可能的起点包含 A 两格、B 六格，两个罐的容量都是偶数，加水、排水和触及容量边界的转水都保持偶数水量。读数也不能改变这个事实。把目标改成两格，机器又能工作。
+With B reduced to six this sequence leaves zero. Even unlimited time cannot guarantee one unit because start (2,6) and even capacities preserve even quantities under feeds, drains and boundary pours. Readings cannot overcome parity. Target two restores feasibility.
 
-## 取样和检验
+## Sampling and checks
 
-`cases.tsv` 共 24 行，每行只含五个制表符分隔的公开参数。取样围绕不同读数上限能保证交付的时间门槛，并保留上面的容量变动。下表列出给定读数上限时，保证完成所需的最短时限。
+The 24 rows of `cases.tsv` sample deadline boundaries for reading limits and the capacity change. Minimum guaranteed times follow.
 
-| A | B | 初始总量下限 | 目标 | 不读取 | 至多一次 | 至多两次 | 不限次数 |
+| A | B | Lower bound | Target | 0 | ≤1 | ≤2 | Unlimited |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 4 | 7 | 8 | 1 | 16 | 15 | 13 | 13 |
-| 4 | 6 | 8 | 1 | 无解 | 无解 | 无解 | 无解 |
+| 4 | 6 | 8 | 1 | Impossible | Impossible | Impossible | Impossible |
 | 4 | 6 | 8 | 2 | 10 | 10 | 10 | 10 |
 | 4 | 7 | 8 | 2 | 10 | 10 | 10 | 10 |
 | 3 | 5 | 2 | 4 | 11 | 11 | 10 | 10 |
 | 3 | 5 | 2 | 3 | 6 | 5 | 5 | 5 |
 | 5 | 8 | 2 | 6 | 13 | 13 | 12 | 12 |
 
-独立裁判逐格模拟水流，枚举能到达的水量候选集合，不把时限作为节点的一部分。对于给定的读数上限，先把完成状态的剩余时间置零。若允许再读一次，取各个可能回答在上一层所需时间的最大值，再加上读数时间。随后用反向最短路把任意多次无读数的动作都算进去。整个时间向量连续两层相同就停止，继续放宽读数上限也不会改善。核对行动时按剩余时限找最少读数，再从头逐个试动作，恢复规定的同分次序。
+The oracle simulates unit flows and enumerates reachable volume sets without including time in nodes. For each reading limit assign zero to goals and use the preceding layer's worst reply plus reading cost for observations. Reverse shortest paths include arbitrary silent actions. Identical successive time vectors imply convergence. Restore local minimum readings for remaining time then try IDs in order.
 
-以仓库根目录为工作目录。第二个参数可选，指定时裁判使用 `controller --memory`，并按最优读数和无法保证的原因，抽验五组 `plan --memory`。追加 `--plans` 时逐组生成独立程序并单独编译，无保证的情况必须拒绝且不得留下文件。
+From the project root add a memory path for `controller --memory` plus five sampled `plan --memory` checks. Use `--plans` to generate and compile separately for every case. Infeasible cases must leave no file.
 
 ```sh
 nice -n 16 python3 -B tests/refine43/held/blind3/judge.py build/goodboy
@@ -45,6 +43,6 @@ nice -n 16 python3 -B tests/refine43/held/blind3/judge.py build/goodboy evidence
 nice -n 16 python3 -B tests/refine43/held/blind3/judge.py build/goodboy evidence/refine43/study/rebuild.mem --plans
 ```
 
-原版实跑 24 组，6 组无法保证并退出 3。其余 18 组中，12 组可全程静默，2 组最坏读取一次，4 组最坏读取两次。178 条完整路径与裁判逐步相符，20 次输入中断或错误回答均在相应位置退出 2。样本来自同一机制，不能视为不同领域的独立题目。
+The baseline had six refusals with exit 3 and 18 feasible inputs, 12 silent, two requiring one reading and four requiring two. All 178 paths matched and 20 interruptions or wrong replies exited 2 in place. The cases share a mechanism.
 
-冻结的 `rebuild.mem` 在两种入口上均通过了 24 组全量检验。两个入口各核对 178 条完整轨迹及 20 次错误输入。独立成品只传入仪表回答，不提供题目、初始情境或经验文件。详见 [validation.log](../../../../evidence/refine43/held/blind3.log)。
+Both frozen `rebuild.mem` entry points passed 24 cases, 178 traces and 20 invalid inputs each. Standalone products received only requested readings without the problem, start or memory. [Record](../../../../evidence/refine43/held/blind3.log)

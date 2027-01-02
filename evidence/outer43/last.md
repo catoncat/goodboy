@@ -1,5 +1,5 @@
-# 未见复核的最后一组
+# Last unseen replication
 
-V0 用到了四项输入。原 X 将表限制在三项，未能改善。Y 在构造表失败时不再抛弃依赖图，尝试将可孤立的变量写为延迟求值的恢复指令，其余用穷举并限制同时保留的候选数。对 V 的结果为事后分析。读数实验的第二版在 W1 完全弃答，第三版放弃可交换坐标，尝试用一串已测操作模仿另一个操作。
+V0 uses four inputs. X restricted its tables to three inputs and did not improve the result. When a table cannot be constructed, Y retains the dependency graph. It tries to represent isolatable variables as deferred recovery instructions and enumerates the remainder with a cap on simultaneous candidates. Results on V are retrospective. In the reading experiment the second version abstained completely on W1. The third drops commuting coordinates and tries to emulate one action with a sequence of measured actions.
 
-请一名未接触本实验的作者 Z 同时独立生成三种动作世界和三种不透明读数世界。动作世界编号 9 至 11，按原方案对照 R、X、Y。读数世界种子 5169823 加原来的偏移，检验全部三种方法。最后一次复核后不再按结果选算法。记录完整和失败例。
+An independent author Z with no prior exposure to this experiment supplies three action worlds and three opaque reading worlds. For action worlds 9 through 11 compare R, X and Y under the original protocol. For the reading worlds use seed 5169823 with the original offsets and check all three methods. Keep all successes and failures and make no further selection from the final replication.

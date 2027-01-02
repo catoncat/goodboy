@@ -1,3 +1,17 @@
-只在当前目录独立工作，原有 README 仅解释表达式、观测、尝试数和开发练习。此任务用如下新协议和限制。
-strong.h 是上一阶段验证过的强搜索器，固定 start.db 是此前 100 道课程得到的 42 字节经验。编译方式 cc -std=c11 -O3 -DSTRATEGY='"strong.h"' driver.c -lm -o strong 然后 ./strong start.db < stream.in 。dev.txt 和 new.txt 含 92、120 道开发题，各自每128行一题取前12行作为输入，剩余只给裁判。终局全新题目，每题仍然只观测12行，x y 在 [-28,28]，真值绝对值不超过 1e9，在整个 [-28,28]² 复核。
-交付自包含 C11 receive.c，可 #include "core.h" 或 "strong.h"，能用 cc -std=c11 -O3 receive.c -lm -o rx 编译，当前目录还会有 start.db。命令 ./rx FILE 读二进制消息（空文件即空），stdin 是连续12行 x y z 的多道题到 EOF，stdout 每题仅一行 PREFIX或? 空格 尝试数，轨迹写 stderr。每题尝试上限 16000，计入候选构造、搜索查表、评分、额外观察代价，报告定义、学习成本、占用、失败实例。每次进程启动冷态，消息可改变发现和搜索机制，不接触题号、源、隐藏数据和种子，不按题型或数据特判，不能建立跨考题的依赖。无需为了看不懂而混淆。强基线的42个桶仅供独立对照，禁止把消息当它们的供给端。可舍弃整个基线。不得人为削弱空或随机方案。要求提供实际的 bytes.bin、同长度且格式有效的随机 random.bin、打乱 shuffle.bin、空 empty.bin、可重跑的生成方式和简短 REPORT.md，记录消息与接收代码大小、实验与复验方法。请保留一个可重放的机器发明了未预写程序或发现策略的具体例子。你可用 Python 标准库开发，交付的接收运行无需模型和 Python，禁用神经网络、梯度、外部模型/服务、联网和委派。只本地，nice 单线程，约 6 分钟、总 CPU 约 60 秒、内存 160MiB、磁盘 40MiB。保留记录，不要改原始 strong.h core.h start.db。文件交付到当前目录根，最后 shasum -a 256 receive.c bytes.bin random.bin shuffle.bin empty.bin > freeze.sha256。
+# Binary message evaluation
+
+The strong control uses a 42-byte `start.db` from 100 training tasks. In a prepared evaluation directory build it with `cc -std=c11 -O3 -DSTRATEGY='"strong.h"' driver.c -lm -o strong` and run `./strong start.db < stream.in`. The development files `dev.txt` and `new.txt` contain 92 and 120 tasks. Use only the first 12 rows of each 128-row block as input. Final tasks also expose 12 rows, with x and y in [−28,28] and outputs bounded by 1e9 in magnitude. Check the entire [−28,28]² grid independently.
+
+## Receiver contract
+
+Build a standalone C11 receiver using `cc -std=c11 -O3 receive.c -lm -o rx`. It may include `core.h` or `strong.h`. `./rx FILE` reads a binary message, possibly empty. Each 12-line stdin group contains triples `x y z`. Emit one line per task with a prefix expression or `?`, a space and the attempt count. Send traces to stderr.
+
+Count candidate construction, search lookups, scoring and extra observations against 16,000 attempts per task. Record the counting rule, training cost, footprint and failures. Begin each process cold and keep test tasks independent. The receiver cannot use task IDs, hidden data, source, seeds or task-specific cases. A message may alter the search procedure. The baseline's 42 buckets are a separate control and cannot simply be supplied by the message.
+
+## Controls and reproducibility
+
+Compare `bytes.bin` with an equally long valid `random.bin`, a shuffled `shuffle.bin` and `empty.bin` under identical conditions. Document generation, receiver and message size, replay commands and a concrete case where the mechanism produced a new program or strategy. Runtime is offline native code without Python or learned network dependencies. The original local budget used one low-priority thread for about 6 minutes, roughly 60 CPU seconds, 160 MiB RAM and 40 MiB disk.
+
+```sh
+shasum -a 256 receive.c bytes.bin random.bin shuffle.bin empty.bin > freeze.sha256
+```

@@ -1,21 +1,21 @@
-# 用反例挑选可暂用的整表
+# Selecting provisional tables with counterexamples
 
-把假设写成“哪些输入必须同色”。每对异色观测直接排除所有将其合并的分组。按六种异色对分别保存冲突结果，可以随时改写输出编码，把两条更简单的二色规律重新合成四值表。输入侧同时试开关子集、带翻转的计数、局部对计数、余数、异或平移子群。还尝试有限域消元、模四进位、区间、递归切分和整数不等式修补。所有搜索只用本题观测，模块预计算仅依赖输入空间。
+Represent hypotheses as constraints on inputs required to share a color. Each differently colored pair eliminates all partitions merging it. Keeping conflicts separately for each of six color pairs allows output recoding and reconstruction from two simpler binary laws. Inputs compete under switch subsets, flipped counts, local pair counts, residues and XOR translation subgroups. Other candidates use finite-field elimination, modulo-four carries, intervals, recursive splits and integer inequality repairs. Search uses only current observations. Precomputation depends only on the input space.
 
-优先选描述代价低的相容解释，代价粗估分组地址和自由读数的开销。前 18 问固定，随后补缺组、检查近价解释给出不同读数的位置、翻动稀有读数附近的单个开关、二分区间或探查小叶。每批重建候选，反例能让整个表示退出。已测点始终保留。note 中的稳定次数按完整预测表相等计算，冲突次数对应刚完成的一批。
+Approximate description cost counts group addresses and free readings. After 18 fixed probes, fill missing groups, resolve disagreements near the winning cost, flip bits near rare labels, bisect intervals and probe small leaves. Each batch rebuilds candidates. A counterexample can eliminate an entire representation. Observed values always survive. Stability in the note counts identical full tables. Conflict counts cover the most recent batch.
 
-若整表正确概率为 p，采用的期望净分为 5p−4。未知出题分布下无法验证 p 超过 80%。这里用整表稳定、候选无近价异议、分组覆盖和非孤例等条件筛选，常数、递归树和有序不等式解均不采信。候选搜索会截断，稳定也可能只是没测到例外。
+For whole-table accuracy probability p the expected payoff is 5p−4. With no known task distribution there is no check that p exceeds 80%. Screening uses table stability, lack of nearby dissent, group coverage and repeated evidence. Constant, recursive-tree and ordered-inequality models are never accepted. Truncation and missed exceptions can falsely suggest stability.
 
-## 自建验收
+## Internal validation
 
-24 类各 20 台，种子独立于调参，类型仍来自开发集。详见 validation.log。
+The 24 development families each supplied 20 devices from seeds independent of tuning. See `validation.log`.
 
-|问数|整表正确|未测正确率|采信数|误采|净分|
+| Probes | Exact | Unseen | Accepted | Wrong accepted | Score |
 |---:|---:|---:|---:|---:|---:|
 |24|238/480|87.0%|62|0|62|
 |48|380/480|95.0%|306|0|306|
 |96|435/480|96.8%|370|1|365|
 
-**压力测试暴露了采信局限。** 给异或规则随机改一个位置，96 台在三个时点分别整表命中 0、0、23，未测正确率 99.13%、98.44%、99.29%，净分 −276、−320、−252。详见 stress.log。任一未测位置都能改写而保持实验轨迹不变。若要求最坏情况下绝不亏分，只能全拒。这里接受结构性偏好带来的风险，结果不能外推到陌生题库。
+**Stress exposed the acceptance risk.** Randomly changing one point in an XOR rule on 96 devices gave 0, 0 and 23 exact tables at the three checkpoints. Unseen accuracy was 99.13%, 98.44% and 99.29% while scores were −276, −320 and −252. See `stress.log`. Any unobserved location can change without affecting the trace. Only abstaining everywhere guarantees no loss in the worst case. Structural preferences carry risk on new distributions.
 
-本机 Python 3.14.7，导入 CPU 58.41 ms，96 问平均 9.70 ms，验收进程峰值 RSS 29,048,832 字节。回调断言覆盖时点、类型、范围、去重、整表一致性和说明长度，插入其他任务后重复结果一致。未单独运行 3.11。开发过程见 DEVELOPMENT.md。
+Local Python 3.14.7 import CPU was 58.41 ms. The 96-probe run averaged 9.70 ms with peak RSS 29,048,832 bytes. Callback assertions cover timing, types, range, uniqueness, table consistency and note length. Interleaved reruns agreed. Python 3.11 was not separately tested. See DEVELOPMENT.md.

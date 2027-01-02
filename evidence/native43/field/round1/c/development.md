@@ -1,22 +1,20 @@
-# 观测约束引导的双向程序搜索
+# C1: observation-constrained bidirectional search
 
-首轮已冻结。solve.cpp 的 SHA-256 为 51ee4d2ec3765f5a351510982108dd2d794d3b96e02c18c2c1a8f34044790883。没有读取正式题。正式得分和 DreamCoder 对比均待独立裁判。
+Frozen `solve.cpp` SHA-256 is `51ee4d2ec3765f5a351510982108dd2d794d3b96e02c18c2c1a8f34044790883`. Each subtree has a 12-value vector and a short witness. Root inversion uses linear hashes and full checks for addition and subtraction, free zero coordinates for products, and disjoint uncovered sets for extrema. Absolute values permit pointwise sign reversal. Arithmetic roots first test three coordinates. Under an absolute extremum, classify each observation by negative boundary, interior, positive boundary or exterior. An interior point forces its partner onto the negative boundary. Negation costs one unary operation and nested absolute values incur a small penalty. Difficult tasks try shallow shells or an extra layer.
 
-程序把每个子树压成 12 维执行向量，逐层保留短见证。目标通过根操作反推可行的另一半。加减使用可线性更新的散列及完整向量复核，乘法保留零点自由度，极值通过未覆盖点的互斥关系连接。绝对值允许逐点反号，算术根先用三个坐标筛选。对绝对值下的极值根，把每个观测分成负边界、内部、正边界、外部，内部的另一边必须命中负边界。负号按一元运算计价，略惩罚嵌套绝对值。难题再反推浅层外壳或扩展一层。没有模型、梯度、题号判断或预存答案。
+| Development version | Pass | Wrong | Unsolved |
+| --- | ---: | ---: | ---: |
+| b1 enumeration and root joins | 57 | 6 | 1 |
+| b2 absolute inversion and shallow shells | 60 | 4 | 0 |
+| b3 negation cost and selection | 62 | 2 | 0 |
+| b4 piecewise bounds under absolute value | 63 | 1 | 0 |
+| b5 frozen | 63 | 1 | 0 |
 
-|开发版本|全部点正确|误答|未解|
-|---|---:|---:|---:|
-|b1 语义枚举和根连接|57|6|1|
-|b2 加入绝对值算术逆推及浅层外壳|60|4|0|
-|b3 负号计价和选式调整|62|2|0|
-|b4 绝对值下分段约束|63|1|0|
-|b5 冻结策略|63|1|0|
+Development task 21 cannot distinguish a formula from its lower clipping at zero. On 128 additional development tasks b4 → b5 changed 97/26/5 to 99/27/2. One batch took about 0.02 s user CPU and 5 MiB peak RSS. Mean attempts were 49,337, including vector generation, inverse arithmetic queries, actual wildcard and magnitude probes, extrema pairs and partition classifications. Collisions and empty-mask scans are excluded. Equivalent observations can hide different functions. Coordinates beyond ±28 or target magnitudes above 1.5 billion cause abstention.
 
-以上是顺序迭代，开发验证点用于失败分析。第 21 题观测无法区分预测式和将其负值截零的式子。另造 128 个随机组合题，b4 到 b5 正确数从 97 增至 99，误答从 26 增至 27，未解从 5 降至 2。该组同样用于开发。单批开发题约 0.02 秒用户 CPU，峰值 RSS 约 5 MiB。耗时随难度变化。
+Inputs were `dev.in` and `dev/`. Solver versions, outputs and generated data used `work/`. Score symbols +, ? and − indicate pass, wrong and unresolved respectively.
 
-尝试量是向量生成次数、算术逆查询次数、通配和绝对值匹配中实际探查的候选、极值配对命中及分区分类次数之和。散列冲突和空掩码扫描不单计。开发平均 49337 次。搜索不完备，相同观测会折叠不同函数。实现对输入坐标超出 ±28 或观测目标绝对值超过 15 亿的题返回问号。
-
-在副本根目录复跑，原始开发数据在 dev.in 和 dev/，各轮源文件、输出、评分和自造题记录在 work/。评分日志符号 + 表示通过，? 表示误答，- 表示未解。
+The commands below refer to the original development workspace.
 
 ```sh
 nice -n 15 cc -O2 judge.c -o work/judge

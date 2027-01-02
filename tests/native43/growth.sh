@@ -132,11 +132,11 @@ while [ "$id" -le 116 ]; do
 done
 rm "$out/answer"
 cat > "$out/README.md" <<'GUIDE'
-# 跨题评测复验
+# Reproducing the cross-task evaluation
 
-从仓库根目录执行 `sh tests/native43/growth.sh "$(mktemp -d)" build/goodboy`。训练和考试记录分别在 train.csv 与 exam.csv。每次独立调用只读 cases/ID.sample 的前 12 例。cases/ID.txt 保存全部 128 例，种子为 849221 加题号。用 `bin/judge "$prefix" < cases/ID.txt` 复判。pass 为 128 例全对，wrong 的末列依次记录首错行号、x、y、预测和真值，none 表示未求出候选。
+Run `sh tests/native43/growth.sh "$(mktemp -d)" build/goodboy` from the repository root. See `train.csv` and `exam.csv`. The solver receives 12 examples per call. The independent judge uses all 128 in `cases/ID.txt` with seed 849221 + ID. Check a candidate with `bin/judge "$prefix" < cases/ID.txt`. A pass requires every row. A wrong answer records the first failing row, x, y, prediction and target. `none` means no candidate.
 
-训练按题号顺序只运行 grow。snapshot 表示开始本题前已训练的题数。只有裁判通过才用全部 128 例分别更新三份记忆。memory/0、10、50、100 保存只读快照。考试共 16×4×6 次，fixed 读空库，cache 与 whole 读 whole，open 读 open，grow 与 plain 读 grow。考试不回写。cpu_us 为引擎报告的搜索成本，db_bytes 为搜索前库大小，program_bytes 为生成源码字节数。
+Training runs grow in task order. Only verified solutions update the three memories. Snapshots cover 0, 10, 50 and 100 prior tasks. The 16 × 4 × 6 exam calls are read-only. Fixed uses an empty library, cache and whole use whole, open uses open, grow and plain use grow. The fields `cpu_us`, `db_bytes` and `program_bytes` measure search CPU time, initial library size and generated source size respectively.
 
-生成的源码按 source/阶段/快照-模式-题号.boy 保存。每个考试通过项在 verified/index.csv 都有编译记录。相同源码经 cmp 确认后复用可执行文件，每次重新输入 cases/ID.in 中交替的 x 和 y。用 `cmp cases/ID.expected verified/快照-模式-题号.actual` 复验全部 128 行。缺少输出、编译失败或程序输出不符会终止评测。只有全程完成后才写出本说明。
+Sources are named `source/PHASE/SNAPSHOT-MODE-ID.boy`. The compilation log is `verified/index.csv`. Only identical source bytes can reuse an executable. Each run reads the alternating x and y values in `cases/ID.in`. Compare the result with `cmp cases/ID.expected verified/SNAPSHOT-MODE-ID.actual`. Missing output, compile errors and mismatches stop the evaluation.
 GUIDE

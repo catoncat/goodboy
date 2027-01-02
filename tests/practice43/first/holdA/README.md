@@ -1,24 +1,20 @@
-# 陶板补釉
+# Reglazing ceramic tiles
 
-店里要在装箱前修好一排陶板，起初恰有一片釉裂，位置未知。可以逐片补釉，补在好板上只耗时间，不会产生裂纹。也可以让整排板接受某盏灯的照射，按颜料组合判断尚存的裂纹是否落在某组位置内。灯之间的覆盖可重叠，某盏灯也可能完全失灵。修好后再照永远报阴性。要求任何初态都能按时修好，最小化最坏路径的照射次数。
+One unknown tile has a cracked glaze. Repairing an intact tile only costs time. Lamps indicate whether a remaining crack lies in a pigment-dependent set. Sets may overlap and lamps can fail. After repair all tests are negative. Guarantee completion by the deadline for every start and minimize worst-case exposures.
 
-## 接口
+## Interface
 
-- `model.boy` 只提供规则。公开参数依次为板数、颜料配置、截止时间、是否改编号码。
-- `cases.tsv` 无表头，制表符分隔。第一列为实例编号，第二列为独立裁判计算的最坏询问次数最小值，无法保证按时完成时填 -1。第三列起作为命令行参数，勿把前两列传进求解器。
-- 相邻两行是配对实例。改编版反转初态映射，逆向轮换动作编号，同时更换所有公开动作与回答的文本。两种版本的最小询问数应相同，平局时允许具体动作不同。
-- 所有位置从 0 开始。补釉耗时依次为 3、4、2、3、2、4、3、2。五盏灯耗时依次为 1、1、1、2、2。颜料配置见裁判 `LIGHTS` 的各位置集合，超出板数的部分无效。禁用一盏灯的灵敏度仅使其恒报阴性，照射费用不变。
+- `model.boy` defines the rules. Arguments are tile count, pigment configuration, deadline and recoding flag.
+- Headerless `cases.tsv` gives ID, optimal worst-case query count (−1 for infeasible), then solver arguments. Never pass the first two fields.
+- Adjacent rows are paired. Recoding reverses starts, rotates action numbers in reverse and renames every command and reply. Optima agree but ties may differ.
+- Zero-based repair costs are 3, 4, 2, 3, 2, 4, 3, 2. Five lamp costs are 1, 1, 1, 2, 2. Clip the judge's `LIGHTS` sets to tile count. Failed lamps always return negative at unchanged cost.
 
-## 独立判据
+## Independent check
 
-未知量只需表示为所有仍可能开裂的板位集合 S。可能已经全部修好的情境不会约束后续操作，因为所有操作始终合法，费用不依赖暗藏的事实，而且没有动作会把好板弄坏。对空集合可立即停下，费用为零。
+Keep the set S of still-possible cracks. Already repaired states impose no constraint because actions remain legal, costs are fixed and tiles cannot be damaged. Empty S costs zero.
 
-裁判用允许的最大询问数 k 作为输入，求最小保证完工时间。补一块 i 的代价是其工时加上移除 i 后的最优工时。照射的代价是曝光时间加上两种回答对应子集在 k−1 次照射额度下所需工时的较大值。对这些值取最小。删掉不减少任何可能裂纹的补釉，以及无法切分集合的照射，都是严格安全的，因为它们增加工时却不能改善剩余任务。每次递归都严格减少集合。沿任意路径至多用板数减一次有效照射。逐个增加 k，找到第一个工时不超过截止时间的值，或判定无保证。
+For query limit k minimize guaranteed completion time. A repair costs its duration plus the optimum after removing its tile. An exposure costs its duration plus the slower reply subset with k−1 remaining. Skip non-removing repairs and non-splitting lamps since they waste time. Each recursion shrinks S. At most tile count minus one useful exposures suffice. Increase k to the first deadline-feasible value or report failure.
 
-这个裁判不依赖策略候选的代码、动作顺序或输出。文件中的最优值在执行任何 Goodboy 构建之前生成。同样的输入也由另一种表示直接检验。逐个启动仅含交付策略的独立程序，在真实裂纹位置上模拟每步，核对动作、时间、最终结果和最坏询问数。仅接到询问才发送可见回答。若出现相同公开历史，下一动作必须相同。无保证时要求生成退出码 3 且未生成产物。
+The oracle generated values before compilation and is independent of candidate code, ordering and output. Another representation replays standalone policies on each true crack and checks actions, time, completion and worst-case queries. Provide visible replies only after questions. Identical public histories must lead to identical actions. Infeasibility requires exit 3 and no file.
 
-## 复验
-
-从项目根目录执行 `python3 -IB 题目目录/judge.py "$PWD/build/goodboy"`。裁判不改写题目表。新建题目表使用 `--seal`，仅当原文件不存在时才会建立。
-
-这是一组有限、无噪声的离散任务。三个板数与配置按固定配对取值，不能把改编版或同一组的多个时限计为互相独立的任务族。
+From the root run `python3 -IB tests/practice43/first/holdA/judge.py "$PWD/build/goodboy"`. The table stays unchanged. `--seal` creates one only if absent. This finite noiseless family pairs three tile counts with fixed configurations. Deadlines and recodings are related cases.

@@ -1,28 +1,28 @@
-# 给 Goodboy 的六组干预
+# Six sets of interventions
 
-冻结前的开发实验。两组开发题都参与了迭代，没有正式考试数据。每组只向进程发送每题开头 12 行，bench.py 用全部 128 行逐点检查表达式和 int64 范围，未验证整个网格。
+Both development sets informed iteration. The search process received only the first 12 rows. `bench.py` checked expressions and int64 bounds on all 128 rows. No sealed exam or full-grid results are included.
 
-|处理|课程通过 /100|dev 通过、错、弃 /92|new 通过、错、弃 /120|dev / new 平均尝试|
+| Condition | Course passes /100 | dev pass, wrong, abstain /92 | new pass, wrong, abstain /120 | dev / new mean attempts |
 |---|---:|---|---|---|
-|真实|99|84、3、5|105、1、14|5450.5 / 7071.2|
-|空|95|80、3、9|105、1、14|5868.1 / 7026.6|
-|随机|95|80、3、9|105、1、14|5868.1 / 7026.6|
-|打乱|95|80、3、9|105、1、14|5868.1 / 7026.6|
-|强基线 start.db|95|75、6、11|105、1、14|5186.2 / 5881.1|
-|真实但禁止重接|97|80、3、9|105、1、14|5650.2 / 6985.6|
+| Original |99|84, 3, 5|105, 1, 14|5450.5 / 7071.2|
+| Empty |95|80, 3, 9|105, 1, 14|5868.1 / 7026.6|
+| Random |95|80, 3, 9|105, 1, 14|5868.1 / 7026.6|
+| Shuffled |95|80, 3, 9|105, 1, 14|5868.1 / 7026.6|
+| Strong baseline start.db |95|75, 6, 11|105, 1, 14|5186.2 / 5881.1|
+| Original without rewiring |97|80, 3, 9|105, 1, 14|5650.2 / 6985.6|
 
-消息带来的净增量为 4/212。对强基线多出的 9 题中，5 题的净优势来自共有搜索器。new 第 22 题由弃转对，43 题由对转弃，额外反查挤掉了后续扩展。new 第 20 题给出 +x-+yx*xx，拟合观测却复验失败。没有证据证明跨分布迁移。
+The message gained 4/212. Of 9 gains over the strong baseline, 5 came from the shared searcher. On new, task 22 moved from skipped to solved and 43 from solved to skipped. Extra inverse queries displaced later expansion. Task 20 produced `+x-+yx*xx`, fitting observations but failing verification. Cross-distribution transfer remains unproven.
 
-## 如何改变搜索
+## Search changes
 
-make.py 不读题，写入六块各 64 个三元组的有符号字节，共 1152 B。它们记录两根输入线和响应，来自加、减、乘、取大、取小、绝对值。无运算名、程序或题号。随机版同布局独立抽值，打乱版在每块内置换响应，保留边际分布。二者没有诱导出可用规律，逐题输出与空一致。
+`make.py` reads no tasks. It writes six blocks of 64 signed-byte triples, totaling 1152 B. They record two inputs and one response from addition, subtraction, multiplication, maximum, minimum and absolute value without names, programs or IDs. Random controls sample independently in the same layout. Shuffles permute responses within each block to preserve marginals. Neither control induced useful laws. Both matched empty output task by task.
 
-receive.c 共 10095 B。接收器在启动时独立拟合短前缀式及覆盖响应的曲面集合 Z=aU+bV+cUV+d。把一个实验的响应接到另一个实验的第一根线，第二根接零，重新拟合新点云。六块共得到 22 个不同的前向式。每片曲面自动生成 V 的整除查询，零分母分成任意值和无解。逐行并集、跨行交集产生候选搭档，最后执行前向式核实。覆盖只是必要条件，有限样本归纳和最多检查五个搭档都可能漏解。接收器预写了拟合语言、重接方式和索引解释器，未证明能发明任意算法。
+The 10095 B `receive.c` fits short prefix expressions and covering surfaces Z=aU+bV+cUV+d on startup. It connects one experiment's response to another's first input, sets the second to zero and refits the point cloud. Six blocks produced 22 distinct forward forms. Each surface induces an exact-division query for V. A zero denominator admits either all values or none. Union within rows and intersection across rows give partner candidates. The forward form verifies them. Coverage is necessary only. Finite samples and a five-partner limit can miss solutions. The fitting language, rewiring and index interpreter were predefined.
 
-可重放的 dev 第 50 题见 work/replay.in、.trace、.out。减法与绝对值重接，机器生成两支反查 V=U+Z 或 U-Z，12 行可以分别选不同支。它从 U=x 找到了 V=*-xy+yx，输出 a-x*-xy+yx，11349 次，128 行通过。消息中没有这个复合关系。禁用重接后 dev 的四个增益消失。
+See `work/replay.in`, `.trace` and `.out` for dev task 50. Rewiring subtraction and absolute value yielded V=U+Z or U−Z, with independent choices per row. Given U=x the solver found `V=*-xy+yx`, returning `a-x*-xy+yx` after 11349 attempts and passing all 128 rows. No message encoded this composite relation. Disabling rewiring removed all four dev gains.
 
-## 复验与开销
+## Replay and costs
 
-运行 sh rerun.sh，再运行 nice -n 15 python3 -B ablate.py。结果见 work/final.log、work/final-*.tsv、work/ablate.log 和对应 trace。v1 原始全扩展使索引超容，真实和空都仅 69/91（分别为两组通过数）。v2 缩窄后为 72/92，v3、v4 改变候选排序后为 84/99、79/103。最终补充稀疏配对，删除手给复合响应并改用重接。旧源码及逐题结果在 work 内。
+Run `sh rerun.sh`, then `nice -n 15 python3 -B ablate.py`. See `work/final.log`, `work/final-*.tsv`, `work/ablate.log` and traces. Full expansion overflowed the v1 index. Both original and empty scored 69/91 on the two sets. Narrowing in v2 gave 72/92. Reordering in v3 and v4 gave 84/99 and 79/103. The final solver adds sparse pairing and replaces hand-specified composite responses with rewiring. The work directory retains old sources and results.
 
-种子、每构造或验证一列、每次列评分、每次向量搭档查询各计 1，失败也计。与基线一致，建索引、单个向量查询内部的逐行掩码运算不拆计。每题上限 16000。共有路径用 strong.h 的 bucket 和 signed_join，不读 42 字节经验。冷启动独立归纳无试题，未计入单题。实测冷启动约 0.022 CPU 秒，另一次完整 312 题含启动约 0.23 CPU 秒，峰值常驻约 14 MiB。无跨题学习。
+Charge 1 per seed, column construction or verification, column score and vector partner query, including failures. Like the baseline, indexing and per-row masks within a vector query are not separately charged. Cap 16000 per task. Shared paths use bucket and signed_join from strong.h without reading the 42-byte experience. Cold induction uses no tasks and is excluded from per-task counts. It took about 0.022 CPU seconds. A separate 312-task run including startup took about 0.23 CPU seconds at around 14 MiB peak resident memory. There is no cross-task learning.

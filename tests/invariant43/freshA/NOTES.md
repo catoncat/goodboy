@@ -1,23 +1,23 @@
-# 双轴摄像机的遥控预置
+# Remote presets for a two-axis camera
 
-在看不到当前镜头方向的情况下，远程值班员需要录制一条统一的校准宏。云台有离散的水平和俯仰档位。每个按键同时对两个电机各执行一次固定动作。可能的电机动作包括相对走几档、返回预置位、向某一档靠近、取偶数档、在某个区间限位和保持不动。相对移动时水平可以绕回，俯仰在端点停住。每一轴的下一状态只取决于该轴的当前档位和所按的键。这里模拟了不发生轴间机械耦合的预设控制器。
+An operator must record one calibration sequence without seeing the camera's current orientation. The mount has discrete pan and tilt settings. Each button applies one fixed action to each motor. Actions include moving by a relative offset, returning to a preset, moving toward a setting, selecting an even setting, clamping to an interval and holding still. Relative pan moves may wrap around. Tilt stops at the endpoints. Each new axis setting depends only on that axis and the button. This models a controller without mechanical coupling between axes.
 
-每台设备提供若干个初始姿态和要求到达的最终姿态。求能覆盖所有这些情况的最短按键序列。同长度按按钮字母顺序取第一条，无解记作 `-`。数字输入内没有方向意义、轴名或档位顺序。
+Each device specifies several initial poses and corresponding final poses. Find the shortest common button sequence. Break ties alphabetically and use `-` for infeasibility. The numeric input hides the directions, axis names and setting order.
 
-## 两种输入的等价依据
+## Equivalence of the two inputs
 
-`cases.txt` 的每个状态表示完整姿态 (x,y)。`pairs.txt` 的状态分成两个互不相交的集合，一个表示水平档位，另一个表示俯仰档位。两份表分别打乱状态编号，按键次序相同。原来对一个完整姿态的要求会拆成两条单轴要求，完全相同的重复要求只保留一份。
+In `cases.txt` a state represents a full pose (x,y). In `pairs.txt` the state space consists of two disjoint sets, one for pan and one for tilt. State IDs are independently shuffled. Button order is the same. A constraint on a complete pose splits into two single-axis constraints. Identical duplicates are removed.
 
-设某个按键分别执行 f 和 g，完整姿态就变成 (f(x), g(y))。空序列保持两个分量。若操作串 w 从完整姿态得到 (F(x), G(y))，再按该键会得到 (f(F(x)), g(G(y)))。所以任意长度串的整机结果都恰好等于两个单轴视图的结果配对。整机测试中每条等式成立，当且仅当对应的两条分量等式同时成立。所有测试的合取也保持。生成器按每个轴自身的映射生成目标，轴内重复要求不会互相矛盾。由此两种视图接受完全相同的操作串，包括空串，最短串、同长次序及无解结论也相同。
+If a button applies f and g to the respective axes, it sends a full pose to (f(x), g(y)). The empty sequence preserves both components. If a word w produces (F(x), G(y)), appending that button produces (f(F(x)), g(G(y))). Thus for words of any length the complete result is the pair of results from the two axis representations. A full-pose constraint holds exactly when both component constraints hold. Their conjunction over all tests is preserved. Targets come from a single mapping per axis, so repeated constraints on the same axis cannot conflict. Both representations accept the same words, including the empty word, preserving shortest solutions, tie order and infeasibility.
 
-同一条操作串必须同时作用于两个轴。不能分别寻找两个不同的答案然后直接拼接。负例在每个轴上单独都可达，要求组合后没有任何共同可用的串。实际设备若会依据另一轴的状态改变动作，上述证明失效。
+Each command acts on both axes. Concatenating two separately chosen words need not work. The negative cases are feasible for each axis in isolation but have no common solution. The proof fails if either motor's behavior depends on the other motor's position.
 
-## 生成、筛选与复验
+## Generation, selection and verification
 
-在本目录运行 `python3 -B make.py` 生成三份逐行对应的文件。每四项中，前三项从随机生成的 5 至 12 个按键指令产生整机目标。第四项改用分别生成的两段 3 至 9 步指令产生两个轴的要求，筛选确实没有共同解的情况。每五项中的第一项约束全部姿态，其他项只约束随机一部分姿态。
+Run `python3 -B make.py` in this directory to generate three files aligned by line. In each group of four, the first three use random sequences of 5 to 12 buttons to generate full-pose targets. The fourth uses separate sequences of 3 to 9 buttons for the two axes and retains cases with no common solution. The first case in every group of five constrains all poses. Other cases constrain a random subset.
 
-固定生成顺序，每个编号取第一个达到规模要求的候选。按整机所有初始状态的变换向量做广度优先遍历，以取出最短解或队列穷尽时已发现的不同向量数衡量规模。四个位置的下限依次为 200、650、1,500 和 180，达到 18,000 或未能在 16 层内判定的候选舍弃。正解要求 4 至 12 步。未运行受测模型，也未按受测模型的速度、成功或失败挑题。
+For each index retain the first candidate in a fixed generation order that passes a size filter. Breadth-first search tracks transformation vectors over all initial poses. Size is the number of distinct vectors discovered when the shortest solution is removed from the queue or the queue is exhausted. Minimum sizes for the four positions are 200, 650, 1,500 and 180. Reject candidates reaching 18,000 vectors or undecided at depth 16. Positive cases require 4 to 12 steps. Selection used no speed or success measurements from the system under test.
 
-24 对共 48 行均由既有的 `tests/experience43/judge.py` 中的 `reference` 复核，正解用 `replay` 再度执行，全部与 `answers.txt` 相符。18 对可行，最短 4 至 11 步，6 对无解。完整姿态表有 24 至 48 个状态，拆分表示有 10 至 14 个状态，按键数为 3 至 6。规模筛选的向量数介于 183 至 11,718。
+The `reference` function in `tests/experience43/judge.py` checked all 48 rows in the 24 pairs. The `replay` function executed every positive solution. All answers matched `answers.txt`. There are 18 feasible pairs with shortest lengths of 4 to 11 steps and 6 infeasible pairs. Full tables have 24 to 48 states, split tables have 10 to 14 states, and devices have 3 to 6 buttons. Size counts range from 183 to 11,718 vectors.
 
-此题族由本项目内的子代理在学习器冻结后独立生成。作者先前参加过其他题组的命题、编辑机制的正确性检查和资源计量审查，了解部分算法和项目上下文。此次未打开冻结产物或本轮训练输出。它是已知背景下新出的一个任务族，24 对同源变体不能当作 24 个独立领域或外部双盲验证。
+This family was generated internally after the learner was frozen. Earlier work on other tasks, edit correctness and resource accounting provided some knowledge of the algorithms. The frozen artifacts and current training outputs were excluded from generation. The 24 pairs are related variants from one family. They do not constitute 24 independent domains or external double-blind validation.

@@ -1,18 +1,18 @@
-# 矩阵乘法的离线搜索
+# Offline search for matrix multiplication kernels
 
-2027-01-01，Apple M4、macOS arm64、Apple Clang 21.0.0。单进程串行，未绑核或锁频。运行 `python3 tools/mm_search.py` 可以重做搜索，在命令末尾追加 `--save` 会覆盖 [mm-m4.csv](mm-m4.csv)。离线搜索代码不进入编译器或参赛程序。
+2027-01-01, Apple M4, macOS arm64, Apple Clang 21.0.0. Serial execution in one process without CPU pinning or a fixed frequency. Run `python3 tools/mm_search.py` to repeat. Adding `--save` overwrites [mm-m4.csv](mm-m4.csv). Neither compiler nor entry includes the offline search.
 
-观察到原内核每个 k 都要反复读写整行输出。第一轮保留独立的累加器，生成 30 个明确展开的 M×N 寄存器块，使用 6 至 24 个双精度双通道累加器。小矩形和奇数宽度让宽块的尾部代价变大，训练中 8×2 块胜出。第二轮将候选压缩为固定两列的短循环，试 9 种行高，每种对比单独读取和成对读取相邻的左矩阵元素，共 18 种。配对载入依然先用第 k 项，再用第 k+1 项，避免改变加法先后次序。
+The original kernel repeatedly read and wrote an entire output row at every k. Round one generated 30 explicitly unrolled M×N register tiles with 6 to 24 independent two-lane double accumulators. Wide tiles incurred tail costs on small rectangles and odd widths. The 8×2 tile won training. Round two tried compact two-column loops over nine row heights, each with single and paired loads of adjacent left-hand elements, for 18 candidates. Paired loads still consume k before k+1, preserving addition order.
 
-训练集含 11 种形状，排除 120×120×120。每种形状将候选打乱顺序测 9 轮，对小矩阵批量重复，以单次耗时中位数计算各形状相对原版的加速倍数，再取几何平均。每种形状开始前及每批计时后验证结果。原版、候选和最终函数均以 `-O3 -ffp-contract=off` 编译。参考实现逐点按 k 递增相乘累加，以混合正负、非整数的双精度输入做逐位比较。每次编译后另测 50 个小尺寸边界案例。最终函数在标量和 NEON 模式下各通过 62 个 ASan + UBSan 检查，M4 上的发行版汇编没有融合乘加指令。
+Training used 11 shapes excluding 120×120×120. Each shape ran nine rounds in shuffled candidate order, batching small matrices. Per-shape speedups use median invocation time and aggregate by geometric mean. Verify before each shape and after every batch. All variants compiled with `-O3 -ffp-contract=off`. A scalar reference accumulates by increasing k, comparing mixed-sign fractional doubles bitwise. Each build also checked 50 small boundary cases. Scalar and NEON versions of the final function each passed 62 ASan/UBSan checks. M4 release assembly contained no fused multiply-add.
 
-| 内核 | 训练集相对原版 | 9 个留出形状相对原版 | 120×120×120 中位 µs |
+| Kernel | Training vs original | Nine held-out shapes vs original | Median µs at 120×120×120 |
 |---|---:|---:|---:|
-| 原版逐行 | 1.000× | 1.000× | 172 |
-| 最佳显式展开 8×2 | 1.795× | 1.529× | 116 |
-| 最佳压缩循环 8×2，配对读 | 1.887× | 1.627× | 116 |
-| 实际链接的通用函数 | 未参与选择 | 1.656× | 116 |
+| Original row loop | 1.000× | 1.000× | 172 |
+| Best explicit 8×2 | 1.795× | 1.529× | 116 |
+| Best compact 8×2, paired loads | 1.887× | 1.627× | 116 |
+| Linked general implementation | Excluded from selection | 1.656× | 116 |
 
-只在选定两组赢家后测留出集。最小形状 3×5×13 回退到标量，耗时 0.089 µs，原版 0.088 µs。通用函数对奇数列补一列，奇数内维补一项，剩余行走原版循环。没有按题名、种子或特定尺寸分支。保留一个短循环和通用回退，实际安装版相对自动生成短循环的微小差别不作为有效收益。
+Only after choosing both winners did the test open the holdout. The smallest shape, 3×5×13, used scalar fallback at 0.089 µs versus 0.088 µs original. The general function handles an odd final column and inner dimension separately, then runs the original loop on remaining rows. It has no task, seed or specific-size branches. The small difference between installed and generated compact loops is inconclusive.
 
-这里测的是乘法内核，未计数据生成、折叠与进程通信。M4 上的结果不能直接推断 Neoverse-N2 上的成绩或整题表现。
+These are kernel times excluding data generation, reduction and communication. They cannot predict Neoverse-N2 or full-task results.

@@ -1,27 +1,19 @@
-# 第二轮冻结
+# A2: separate deduplication from lookup
 
-首版保持原样，二版仅需本目录 solve.cpp。独立运行，无模型或外部表。正式题未接触。
+Deduplication uses all 12 outputs, while inverse joins share a three-coordinate index selected by largest target magnitude. Chains retain every collision. Addition, subtraction, exact division and outer absolute value share one inverse loop over at most eight signs, followed by full verification. Ordinary and absolute extrema share coverage masks. Search starts in batches at length six and stops growing the table when a short witness appears. A 0/0 projection skips that product lookup, so valid programs can be lost. Input bounds match A1. Insertions, residual lookups, complete pair checks, extrema pairs and sign substitutions count toward attempts. Construction and collisions do not. Across 512 tasks the mean changed from about 146,270 to 107,319 with differing counting units.
 
-## 保留和舍弃
+Each set of 256 combines random trees with compositions of three small trees and optional outer operators. Each task has 12 examples plus 116 checks. A is development. B uses a fresh seed after freeze. Entries give passes, errors, abstentions and batch CPU seconds.
 
-要去重就必须区分全部 12 个点。反求时只需让错误的配对尽早出局。二版用最大三个目标绝对值所在坐标统一索引，链表保留全部碰撞。加减、整除和外层绝对值共享同一反求循环，枚举至多八种符号，再用全部点判定。极值仍需要不等式，所以保留覆盖掩码，但普通和绝对值共用同一表示。长度 6 起分批尝试，短证据出现即停止扩表。投影中若出现 0/0 会跳过该乘法反求，可能失解。输入和目标的保护界同首版。入库、残差键查询、完整配对核对、极值配对和符号改写各记一次尝试，建索引与哈希冲突不计。512 题平均首版约 146270、二版 107319 次，计数粒度随算法变化。
+| Set | A1 | A2 |
+| --- | --- | --- |
+| A | 175 / 61 / 20, 0.50 | 178 / 61 / 17, 0.13 |
+| B | 188 / 51 / 17, 0.46 | 187 / 52 / 17, 0.12 |
 
-## 比较
+Both passed 63/64 original tasks. Mean CPU across sets fell from 1.88 to 0.49 ms/task without consistent accuracy gain. On A, three-coordinate deduplication passed 173 in 0.89 s. Full deduplication with narrower folding passed 173 in 0.12 s. Stripping shallow additive shells reached 177 and widening search 178. Additional inner absolute-value search gave no gain and was removed.
 
-各组 256 道新题，一半随机树，一半三棵小树复合再加可选外层。每题 12 点输入，另检 116 点。组 A 用于开发，组 B 在固定代码后换种子一次复验。下表依次为通过、错答、弃答和整个批次 CPU 秒。
+Source shrank from 8,340 to 4,669 bytes, executable 51,368 → 51,064, code segment unchanged at 32,768, data including zero-initialized storage 6,029,312 → 3,129,344 and maximum RSS 3,833,856 → 3,555,328. Both depend on libSystem and libc++. See `confirm.summary` for versions. Python is used only for testing. Input files are `cases` and `confirm.cases`. Outputs, verdicts and timings use `.out/.log/.time` and `.confirm/.clog/.ctime`. The digest file is `SHA256SUMS`.
 
-|组|首版|二版|
-|---|---|---|
-|A|175 / 61 / 20，0.50|178 / 61 / 17，0.13|
-|B|188 / 51 / 17，0.46|187 / 52 / 17，0.12|
-
-原 64 题均通过 63。正确率未显示稳定优势。两批合计 CPU 从 1.88 降到 0.49 ms/题。A 上 new 将三点索引用于去重，173 题、0.89 秒。tuned 分离全向量去重并收窄折叠搜索，173 题、0.12 秒。lens 剥离简单加减外层后 177 题，wide 放宽搜索后 178。candidate 另加内部绝对值搜索无增益，冻结时删除。不能将组合修改的增益归于单项。
-
-源码含常量和全部专用数据 8340 → 4669 字节。相同编译方式下可执行文件 51368 → 51064 字节，代码段均 32768 字节，数据段含零初始化 6029312 → 3129344 字节。实测两批峰值 RSS 最大值 3833856 → 3555328 字节。两版动态依赖均为系统 libSystem 和 libc++，共享库不包含在文件体积内，具体版本见 confirm.summary。无预计算文件，Python 只用于生成与评测。
-
-## 复验
-
-在 second/ 中执行，重跑会覆盖同名记录。cases、confirm.cases 保存完整样本和来源表达式。各版 .out、.log、.time 是 A 的原始输出、判定和计时，.confirm、.clog、.ctime 对应 B。SHA256SUMS 为二版哈希。
+In a fresh copy of the original `second/` workspace run the following commands.
 
 ```sh
 nice -n 15 python3 -B fresh.py >fresh.in

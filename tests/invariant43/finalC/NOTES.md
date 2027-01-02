@@ -1,13 +1,15 @@
-# 断电后的双轴光阑
+# Two-axis aperture after a power loss
 
-一台光学设备有两片独立限位的遮光片。断电后失去读数，横、纵两个轴都可能停在各自轨道上的任何刻度。恢复工作时只能按面板上的按钮。每个按钮发出固定的两轴位移脉冲，超出轨道的部分由各自的机械止挡吸收。按钮顺序不能根据位置调整。要让每一种初态都到达同一指定开口。若可行，优先最短，再按面板顺序打破平局。
+An optical instrument has two independently limited shutters. A power loss leaves the horizontal and vertical axes at unknown marks anywhere on their tracks. Each panel button issues a fixed two-axis displacement. Mechanical stops absorb excess movement separately. The button sequence cannot depend on position. It must bring every initial state to the same specified opening. Choose the shortest feasible sequence, breaking ties in panel order.
 
-六种面板每种四个目标，按 make.py 中 RIGS 和 generate 的次序排列。刻度从零开始，按钮按所列次序命名为 a、b 等。原题 cases.txt 为每个轴各建一段独立的刻度编号，横轴长 A，纵轴长 B。每个横轴初始刻度须到 x，每个纵轴初始刻度须到 y。变体 pairs.txt 采用一个共同的读数盘，每格编号 i × B + j。每个初始格都须到 x × B + y。两种写法的状态数分别是 A + B 和 A × B，连目标编号的种类数都变了。
+Six panels have four targets each, in the order of `RIGS` and `generate` in `make.py`. Marks start at zero. Buttons are a, b and so on in their listed order. In `cases.txt`, the two axes have separate ranges of state IDs with A horizontal marks and B vertical marks. Every horizontal start must reach x and every vertical start must reach y. In `pairs.txt`, a single dial numbers each cell i × B + j. Every starting cell must reach x × B + y. The representations have A + B and A × B states respectively. Even the number of distinct target IDs changes.
 
-## 全部按键串的等价性
+## Equivalence of all button sequences
 
-对任意串 w，把横轴和纵轴上执行它的函数分别记为 f 和 g。共同读数盘的起点 (i,j) 最终恰在 (f(i),g(j))。这是对串长的直接归纳，空串时两轴均不动，每多一个按钮，脉冲和止挡仍各自独立。因此所有 (i,j) 均到 (x,y)，等价于所有 i 都到 x 且所有 j 都到 y。反向推导只需两个轨道都非空。两边的可行串集合相同，连无解、最短长度和字典序都保持。若两个轴会互相阻挡，这个论证不成立。
+For any word w let f and g denote its effects on the horizontal and vertical tracks. A starting cell (i,j) on the joint dial ends at (f(i),g(j)). This follows by induction on word length. The empty word leaves both axes in place. Every additional button acts through independent pulses and stops. Thus every (i,j) reaches (x,y) exactly when all i reach x and all j reach y. The reverse direction needs only that both tracks are nonempty. The two sets of feasible words coincide, preserving infeasibility, shortest length and lexicographic order. The proof fails if the axes can obstruct one another.
 
-## 生成与核验
+## Generation and checks
 
-在仓库内执行 `python3 -B make.py`，脱离仓库时也可通过环境变量 ROOT 指定项目根目录。原题、变体、答案各 24 行，按行一一对应。只在原题上调用 tests/experience43/judge.py 的 reference。它给出 20 个精确短词和 4 个无解，没有未知。最初第 5 种面板只有前四个按钮，原裁判对第 19、20 行返回未知，因此给这一面板的全部四个目标统一增加一个反向差动按钮，保留全部题位。没有运行学习器或依据其表现选题。作者此前了解部分实验机制及旧地图，出题期间没有查阅其它题目、当前实现或实验结果。
+Run `python3 -B make.py` in this directory. Outside the repository, set the environment variable `ROOT` to the project root. Original, variant and answer files contain 24 aligned rows each. The `reference` function in `tests/experience43/judge.py` ran only on the original inputs and returned 20 exact shortest words, 4 infeasible cases and no unknowns. Initially the fifth panel had only its first four buttons. The evaluator returned unknown for rows 19 and 20. Adding a reverse differential button uniformly for all four targets on this panel retained every task position.
+
+No learner execution or performance informed selection. The author had prior knowledge of some experiment mechanisms and earlier maps. Other tasks, the current implementation and experimental results were unavailable during generation.

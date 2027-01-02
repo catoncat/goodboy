@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf3df">
-<title>潮汐面包房 · Goodboy 小镇</title>
+<title>Tidewater Bakery · Goodboy Harbor</title>
 <style>
 :root{color-scheme:light;--ink:#183f40;--pine:#115455;--muted:#536e69;--sand:#e6dac2;--ivory:#fffdf5;--tangerine:#b54624;--shadow:0 3px 0 #ded1b9,0 9px 26px #42321708}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;color:var(--ink);background:#f8f2e4;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;color:var(--ink);background:#f8f2e4;font:15px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,select,summary,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button,select{border:0;background:transparent;font-weight:600}
 button{display:inline-flex;align-items:center;justify-content:center;gap:.45em;white-space:nowrap;padding:0;transition:background .14s,color .14s,transform .14s}
@@ -18,7 +18,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e68f39;outline-offset:3px}
 svg.ic{width:20px;height:20px;display:inline-block;vertical-align:middle;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 h1,h2,h3,p{margin:0}
-h1{font:900 clamp(23px,2.2vw,33px)/1.2 "Songti SC","STSong","STSongti-SC-Bold","Noto Serif SC",serif;letter-spacing:.06em}
+h1{font:900 clamp(23px,2.2vw,33px)/1.2 Georgia,serif;letter-spacing:-.025em}
 header,main,footer{width:min(93%,1336px);margin:auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:100px;padding:18px 0}
 .brand{display:flex;align-items:center;gap:13px}
@@ -38,7 +38,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px;mi
 main{display:grid;grid-template-columns:minmax(0,2.37fr) minmax(320px,1fr);gap:22px;align-items:start}
 .board,.panel{overflow:hidden;border-radius:23px;border:1px solid #d9cdb4;background:var(--ivory);box-shadow:var(--shadow)}
 .scene{position:relative;overflow:hidden;border-bottom:1px solid #dfc590;background:#9ccfcc;isolation:isolate}
-#harbor{display:block;width:100%;aspect-ratio:1100/520;font-family:"Songti SC","STSong",serif}
+#harbor{display:block;width:100%;aspect-ratio:1100/520;font-family:Georgia,serif}
 .stamp{position:absolute;left:18px;top:18px;display:flex;align-items:center;padding:8px 14px;gap:10px;background:#163f40ef;color:#fff7de;border-radius:12px;font-weight:700;font-size:14px;line-height:1.3;box-shadow:0 2px 2px #163f401a}
 .stamp .ic{color:#ffd87d}
 .stamp time{padding-left:10px;border-left:1px solid #ffffff5b;letter-spacing:.05em;font-size:16px;font-variant-numeric:tabular-nums}
@@ -137,6 +137,10 @@ summary::-webkit-details-marker{display:none}
 #matches button[aria-pressed=true]{background:var(--pine);color:white}
 #contrast:empty,#matches:empty{display:none}
 @media(max-width:690px){#contrast{grid-template-columns:1fr}#comparison{padding:14px}}
+.track,.sceneText,.panel,.block{min-width:0}
+#progress{min-width:0}
+@media(max-width:430px){.brand h1{font-size:21px}.brand .sub{font-size:9px}.brand>svg{width:36px;height:36px}#narrow{gap:4px;padding:0 7px}.view .group button{gap:3px}#count{letter-spacing:0}}
+@media(max-width:370px){.brand h1{font-size:18px}.brand>svg{width:30px;height:30px}.brand{gap:6px}.transport{flex-wrap:wrap}.track{order:5;flex-basis:100%}#count{margin-left:auto}.solid{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -159,7 +163,7 @@ summary::-webkit-details-marker{display:none}
 </defs></svg>
 <header>
  <div class="brand">
-  <svg viewBox="0 0 72 72" role="img" aria-label="海港小狗" stroke-linecap="round" stroke-linejoin="round">
+  <svg viewBox="0 0 72 72" role="img" aria-label="Harbor dog" stroke-linecap="round" stroke-linejoin="round">
    <circle cx="36" cy="36" r="34" fill="#125958"/>
    <g stroke="#243f3d" stroke-width="2.6">
     <path d="M14 34Q6 32 13 21Q23 13 31 26L50 25Q62 16 65 32Q63 43 56 41" fill="#a85f35"/>
@@ -170,15 +174,15 @@ summary::-webkit-details-marker{display:none}
    </g>
    <path d="M14 53q5-4 11 0q5 4 11 0q6-4 11 0q6 4 11 0m-37 7q5-4 10 0q5 3 10 0q5-3 10 0" fill="none" stroke="#86cdc1" stroke-width="3.3"/>
   </svg>
-  <div><h1>潮汐面包房</h1><p class="sub">GOODBOY &nbsp; / &nbsp; 海港小镇</p></div>
+  <div><h1>Tidewater Bakery</h1><p class="sub">GOODBOY &nbsp; / &nbsp; HARBOR</p></div>
  </div>
- <button id="narrow" class="outline"><svg class="ic"><use href="#i-swap"/></svg>换个开局</button>
- <div class="view"><span>跟谁看</span><div id="views" class="group" role="group" aria-label="选择观看视角"></div></div>
+ <button id="narrow" class="outline"><svg class="ic"><use href="#i-swap"/></svg>Scenario</button>
+ <div class="view"><span>View as</span><div id="views" class="group" role="group" aria-label="Choose a point of view"></div></div>
 </header>
 <main>
- <section class="board" id="stage" aria-label="海港实录">
+ <section class="board" id="stage" aria-label="Harbor replay">
   <div class="scene">
-   <svg id="harbor" viewBox="0 0 1100 520" xmlns="http://www.w3.org/2000/svg" aria-label="清晨的码头，一家系着条纹篷布的面包房，海面上有一艘小渡轮。" role="img">
+   <svg id="harbor" viewBox="0 0 1100 520" xmlns="http://www.w3.org/2000/svg" aria-label="The pier at dawn. A striped awning shades the bakery as a small ferry crosses the harbor." role="img">
  <defs>
   <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ed0d4"/><stop offset=".54" stop-color="#fbe7b1"/><stop offset="1" stop-color="#ffcf92"/></linearGradient>
   <linearGradient id="water" x2=".1" y2="1"><stop stop-color="#89d2cd"/><stop offset="1" stop-color="#389aa3"/></linearGradient>
@@ -269,7 +273,7 @@ summary::-webkit-details-marker{display:none}
     <rect x="-166" y="-42" width="332" height="84" rx="16" fill="#185558"/>
     <rect x="-158" y="-34" width="316" height="68" rx="11" stroke="#ffc570" fill="none" stroke-width="2"/>
     <use href="#longbread" transform="translate(-111 0) rotate(-25) scale(.76)"/>
-    <text x="42" y="13" fill="#ffefd1" font-size="37" font-weight="800" stroke="none" text-anchor="middle" letter-spacing="4">潮汐面包房</text>
+    <text x="42" y="9" fill="#ffefd1" font-size="26" font-weight="800" stroke="none" text-anchor="middle" textLength="205" lengthAdjust="spacingAndGlyphs">Tidewater Bakery</text>
    </g>
    <g transform="translate(529 134)">
     <path d="M-6 13h392l7 10H-9Z" fill="#904c34"/>
@@ -380,47 +384,47 @@ summary::-webkit-details-marker{display:none}
    </section>
    <p id="summary" hidden></p>
    <div class="transport">
-    <button id="back" class="round" aria-label="上一步" title="上一步（←）"><svg class="ic"><use href="#i-back"/></svg></button>
+    <button id="back" class="round" aria-label="Previous event" title="Previous event (←)"><svg class="ic"><use href="#i-back"/></svg></button>
     <button id="play" class="outline"></button>
-    <div class="track"><input aria-label="事件进度" id="progress" type="range" min="0" value="0" step="1"></div>
+    <div class="track"><input aria-label="Replay position" id="progress" type="range" min="0" value="0" step="1"></div>
     <span id="count"></span>
     <button id="next" class="solid"></button>
    </div>
   </div>
  </section>
- <aside class="panel" id="setup" aria-label="对照实验和店内状态">
+ <aside class="panel" id="setup" aria-label="Scenarios, policies and bakery ledger">
   <section class="block">
-   <label for="select"><svg class="ic"><use href="#i-map"/></svg>换个开局</label>
+   <label for="select"><svg class="ic"><use href="#i-map"/></svg>Scenario</label>
    <div class="selectbox"><select id="select"></select><svg class="ic"><use href="#i-down"/></svg></div>
    <p class="desc" id="brief"></p>
   </section>
   <section class="block">
-   <h2><svg class="ic"><use href="#i-branch"/></svg>店主怎么做</h2>
-   <div class="group" id="policies" role="group" aria-label="更换店主策略并从头回放"></div>
+   <h2><svg class="ic"><use href="#i-branch"/></svg>Tang’s policy</h2>
+   <div class="group" id="policies" role="group" aria-label="Choose a policy and replay from the start"></div>
    <p class="desc" id="hint"></p>
   </section>
   <section class="block">
    <h2 id="ledgerTitle"><b><svg class="ic"><use href="#i-bag"/></svg><span id="ledgerLabel"></span></b><span id="ledgerNote"></span></h2>
    <div id="stocks">
-    <div><span>长面包</span><b id="breadN"></b><small>条</small></div>
-    <div><span>杂粮卷</span><b id="rollN"></b><small>只</small></div>
-    <div><span>累计收入</span><b id="cash"></b><small>元</small></div>
+    <div><span>Loaves</span><b id="breadN"></b></div>
+    <div><span>Rolls</span><b id="rollN"></b></div>
+    <div><span>Total sales</span><b id="cash"></b><small>yuan</small></div>
    </div>
-   <div id="holdings"><div class="who"><span class="portrait M"><svg viewBox="-52 -61 104 104"><use href="#faceM"/></svg></span>小满<b id="buyer"></b></div>
-   <div class="who"><span class="portrait L"><svg viewBox="-52 -61 104 104"><use href="#faceL"/></svg></span>阿岚<b id="lan"></b></div></div>
-   <div id="limited" hidden><b id="narrator"></b>这里只显示本人知道的消息。切回「全镇」可看柜台库存、收款和其他居民的经历。</div>
+   <div id="holdings"><div class="who"><span class="portrait M"><svg viewBox="-52 -61 104 104"><use href="#faceM"/></svg></span>Man<b id="buyer"></b></div>
+   <div class="who"><span class="portrait L"><svg viewBox="-52 -61 104 104"><use href="#faceL"/></svg></span>Lan<b id="lan"></b></div></div>
+   <div id="limited" hidden><b id="narrator"></b>Only events known to this person appear here. Select Town to see stock, sales and other people’s experiences.</div>
   </section>
  </aside>
- <section id="comparison" hidden><h2><svg class="ic"><use href="#i-swap"/></svg>同一早晨，不同做法</h2><p class="desc" id="cause"></p><div id="matches"></div><div id="contrast"></div></section>
- <details id="diary"><summary><svg class="ic"><use href="#i-book"/></svg>翻开记事簿<span id="amount"></span><svg class="ic"><use href="#i-down"/></svg></summary><ol id="list"></ol></details>
+ <section id="comparison" hidden><h2><svg class="ic"><use href="#i-swap"/></svg>One morning, two policies</h2><p class="desc" id="cause"></p><div id="matches"></div><div id="contrast"></div></section>
+ <details id="diary"><summary><svg class="ic"><use href="#i-book"/></svg>Event log<span id="amount"></span><svg class="ic"><use href="#i-down"/></svg></summary><ol id="list"></ol></details>
 </main>
-<footer><span><svg class="ic"><use href="#i-chip"/></svg>由 Goodboy 程序实际运行生成 · 离线回放</span><span>改变开局或策略，就从头看另一条记录。</span></footer>
+<footer><span><svg class="ic"><use href="#i-chip"/></svg>Offline replay of a Goodboy program · English translation</span><span>Changing the scenario or policy starts a new replay.</span></footer>
 <script>
 'use strict';
 const DATA=__QUAY_DATA__;
 const $=id=>document.getElementById(id);
-const PEOPLE={T:'阿棠',M:'小满',L:'阿岚',N:'街坊'};
-const AT={door:'店门口',counter:'柜台',pier:'码头',home:'店外'};
+const PEOPLE={T:'Tang',M:'Man',L:'Lan',N:'Neighbor'};
+const AT={door:'Entrance',counter:'Counter',pier:'Pier',home:'Outside'};
 const glyph=ic=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+ic+'"/></svg>';
 const face=k=>'<span class="portrait '+k+'" aria-hidden="true">'+(k==='N'?glyph('sun'):'<svg viewBox="-52 -61 104 104"><use href="#face'+k+'"/></svg>')+'</span>';
 document.querySelectorAll('svg.ic').forEach(s=>s.setAttribute('viewBox','0 0 24 24'));
@@ -430,13 +434,12 @@ const host=()=>DATA.scenes[scene],run=()=>host().runs[policy];
 const choices=()=>host().policies||DATA.policies;
 const record=()=>run().events;
 const indexes=()=>record().map((e,i)=>!pov || e.seen.includes(pov)?i:-1).filter(i=>i>=0);
-const formatDay=d=>d===1?'第一天':d===2?'第二天':'第'+d+'天';
-const recap=r=>r.summary&&!r.summary.startsWith('第一天，')?'第一天，'+r.summary:r.summary;
+const formatDay=d=>'Day '+d;
 function set(id,x){$(id).textContent=x}
 function seenBy(e){
- if(pov)return '只看'+PEOPLE[pov]+'知道的事';
+ if(pov)return 'From '+PEOPLE[pov]+'’s point of view';
  const who=['T','M','L'].filter(k=>e.seen.includes(k));
- return who.length===3?'三人都知道':who.map(k=>PEOPLE[k]).join('、')+'知道';
+ return who.length===3?'Known to everyone':'Known to '+who.map(k=>PEOPLE[k]).join(' and ');
 }
 function stage(e){
  const key=e?Object.keys(PEOPLE).find(k=>PEOPLE[k]===e.actor):'N';
@@ -444,7 +447,7 @@ function stage(e){
  const [h,m]=(e?.time||'00:00').split(':').map(Number);
  hand('hour',30*(h%12)+m/2);hand('minute',6*m);$('clockHands').style.opacity=e?1:0;
  for(const k of ['T','M','L']){
-  const nearby=e?.place==='counter'&&e.actor==='阿棠'&&e.seen.includes(k)&&['sale','empty'].includes(e.code);
+  const nearby=e?.place==='counter'&&e.actor===PEOPLE.T&&e.seen.includes(k)&&['sale','empty'].includes(e.code);
   const on=e && (k==='T'?(!pov || key===k || e.seen.includes('T') && e.place==='counter'):nearby||key===k&&e.place!=='home');
   const g=$('resident'+k);
   g.style.opacity=on?'1':'0';
@@ -456,17 +459,17 @@ function stage(e){
  $('goods').style.display=pov||!e?'none':'';
  $('bread').style.display=!pov&&e?.bread>0?'':'none';
  $('rolls').style.display=!pov&&e?.roll>0?'':'none';
- set('day',e?formatDay(e.day):'尚无消息');
+ set('day',e?formatDay(e.day):'No news yet');
  set('time',e?e.time:'');$('time').hidden=!e;
  $('avatar').innerHTML=face(e?key:pov);
  set('name',e?e.actor:PEOPLE[pov]);set('place',e?(AT[e.place]||e.place):'');$('place').hidden=!e;
- set('seen',e?seenBy(e):'');set('story',e?e.text:'还没收到消息。可以往后看看，或切回全镇视角。');
+ set('seen',e?seenBy(e):'');set('story',e?e.text:'Nothing to report yet. Step forward or switch to Town.');
 }
 function setup(){
- const options=DATA.scenes.map((s,i)=>new Option(pov?'开局 '+String(i+1).padStart(2,'0'):s.title,String(i),false,scene===i));
+ const options=DATA.scenes.map((s,i)=>new Option(pov?'Scenario '+String(i+1).padStart(2,'0'):s.title,String(i),false,scene===i));
  $('select').replaceChildren(...options);
- set('brief',pov?'你正跟着'+PEOPLE[pov]+'看这一天。开局里的私事先不剧透。':host().detail);
- set('hint',pov&&host().policies?'这里只跟随本人看这一趟。':choices()[policy].hint);
+ set('brief',pov?'Follow '+PEOPLE[pov]+' through the day. Private details stay hidden.':host().detail);
+ set('hint',pov&&host().policies?'This view shows only what this person knows.':choices()[policy].hint);
  [...$('policies').children].forEach((b,i)=>{
    b.textContent=choices()[i].name;
    b.setAttribute('aria-pressed',String(i===policy));
@@ -474,15 +477,15 @@ function setup(){
  [...$('views').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.who===pov)));
 }
 function updatePlay(){
- $('play').innerHTML=timer?glyph('pause')+'暂停':glyph('play')+'播放';
+ $('play').innerHTML=timer?glyph('pause')+'Pause':glyph('play')+'Play';
  $('play').setAttribute('aria-pressed',String(!!timer));
 }
 function actors(e){
- set('ledgerLabel',pov?'此刻的视角':'今日账本');set('ledgerNote',pov?'':'随事件更新');
+ set('ledgerLabel',pov?'Point of view':'Bakery ledger');set('ledgerNote',pov?'':'After each event');
  $('limited').hidden=!pov;$('stocks').hidden=!!pov;$('holdings').hidden=!!pov;
- set('narrator',pov?PEOPLE[pov]+'的记录':'');
+ set('narrator',pov?PEOPLE[pov]+'’s log':'');
  for(const [id,key] of [['breadN','bread'],['rollN','roll'],['cash','till'],['buyer','buyer'],['lan','lan']]){
-  const v=pov||!e?'':e[key];set(id,v==='-'?'今天还没拿到':v);
+  const v=pov||!e?'':e[key];set(id,v==='-'?'Nothing yet today':v);
   $(id).classList.toggle('empty',v==='-');
  }
 }
@@ -493,11 +496,11 @@ function compare(active,which){
  history.add(policy);
  const other=[...history].filter(i=>i!==policy);
  if(!other.length){
-   set('cause','换一种店主做法，再从全镇视角看完。这里就会并排标出两次记录最早的分歧。');return;
+   set('cause','Choose another policy and finish the replay in Town view to compare the first event that differs.');return;
  }
  const chosen=which??other[other.length-1];
  if(other.length>1)for(const i of other){
-  const btn=document.createElement('button');btn.textContent='对照 · '+choices()[i].name;
+  const btn=document.createElement('button');btn.textContent='Compare with '+choices()[i].name;
   btn.setAttribute('aria-pressed',String(chosen===i));btn.onclick=()=>compare(true,i);buttons.appendChild(btn);
  }
  const a=record(),b=host().runs[chosen].events;
@@ -505,16 +508,16 @@ function compare(active,which){
  let different=0;
  while(different<a.length&&different<b.length&&fields.every(k=>a[different][k]===b[different][k]))different++;
  const same=different===a.length&&different===b.length;
- set('cause',same?'两份记录的可见事件和交易结果完全相同。':(different?'前 '+different+' 件事相同。':'')+'第 '+(different+1)+' 件事，两次记录开始分岔。');
+ set('cause',same?'Both runs have identical visible events and transactions.':'The first difference occurs at event '+(different+1)+'.');
  for(const i of [policy,chosen]){
   const col=document.createElement('section'),r=host().runs[i],e=r.events[different];
   const row=(tag,msg)=>{const line=document.createElement(tag);line.textContent=msg;col.appendChild(line)};
-  row('h3',choices()[i].name+(i===policy?' · 本次':''));
+  row('h3',choices()[i].name+(i===policy?' · Current':''));
   if(e){
     row('small',formatDay(e.day)+' '+e.time+' · '+e.actor+' · '+(AT[e.place]||e.place));
-    row('p',e.text);row('small',seenBy(e)+' · 长面包 '+e.bread+' · 杂粮卷 '+e.roll+' · 收入 '+e.till+' 元');
-  }else if(!same)row('p','这份记录已在上一步结束。');
-  row('p',recap(r));cards.appendChild(col);
+    row('p',e.text);row('small',seenBy(e)+' · Loaves '+e.bread+' · Rolls '+e.roll+' · Sales '+e.till+' yuan');
+  }else if(!same)row('p','This run ended at the previous event.');
+  row('p',r.summary);cards.appendChild(col);
  }
 }
 function show(){
@@ -523,9 +526,9 @@ function show(){
  if(end)stop();
  stage(e);actors(e);
  const result=!pov&&end&&!!run().summary;compare(result);
- $('summary').hidden=!result;set('summary',result?recap(run()):'');
+ $('summary').hidden=!result;set('summary',result?run().summary:'');
  $('back').disabled=pos<=0;
- $('next').innerHTML=end?'重播'+glyph('again'):'下一步'+glyph('next');
+ $('next').innerHTML=end?'Replay'+glyph('again'):'Next'+glyph('next');
  $('next').disabled=!ids.length;
  $('play').disabled=ids.length<2&&end;
  const bar=$('progress');
@@ -533,7 +536,7 @@ function show(){
  if(pov){
   bar.hidden=true;bar.disabled=true;bar.type='hidden';
   for(const name of ['min','max','value','style'])bar.removeAttribute(name);
-  set('count',past.length+' 条');
+  set('count',String(past.length));
  }else{
   const last=Math.max(0,ids.length-1);
   bar.type='range';bar.min=0;bar.max=last;bar.value=pos;
@@ -541,7 +544,7 @@ function show(){
   bar.style.setProperty('--percent',Math.max(0,pos)*100/(last||1)+'%');
   set('count',past.length+' / '+ids.length);
  }
- set('amount','已记录 '+past.length+' 件事');
+ set('amount',past.length+(past.length===1?' event':' events'));
  $('list').replaceChildren(...past.reverse().map(i=>{
   const event=record()[i],li=document.createElement('li');
   for(const [tag,content] of [['span',formatDay(event.day)+' '+event.time],['b',event.actor],['p',event.text]]){
@@ -571,7 +574,7 @@ function play(){
 }
 for(const k of ['','T','M','L']){
  const b=document.createElement('button');b.dataset.who=k;
- b.innerHTML=k?face(k)+PEOPLE[k]:glyph('people')+'全镇';
+ b.innerHTML=k?face(k)+PEOPLE[k]:glyph('people')+'Town';
  b.onclick=()=>{stop();pov=k;setup();show()};$('views').appendChild(b)
 }
 DATA.policies.forEach((p,i)=>{

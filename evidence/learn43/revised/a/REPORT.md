@@ -1,17 +1,17 @@
-# 第二轮：学习搜索顺序
+# Learning the search order
 
-首版全网格反馈从空库 90 降到学后 84，经验扩展挤占预算。本轮不保存任何子式。仅在通过后按输出正负混合、大幅值、多零、与简单输入重合四个标志分组，累计最外层运算的三类次数。192 字节。忽略短式和误答。相邻特征组平滑计数，证据偏向加减和上下界时，提前在浅层尝试绝对值、平方以外的界限及坐标组合。两个状态都使用相同操作。正负列共用规范方向索引，每个正项只需查一次目标减本列，即可覆盖和及两种差。
+First-pass full-grid validation dropped from 90 cold to 84 learned when remembered expansions crowded out search. This revision stores no expressions. After a pass, four flags classify mixed signs, large magnitude, many zeros and overlap with simple inputs. The state holds 192 bytes of counts for three root-operation classes. Ignore short programs and wrong answers. Smooth across neighboring feature groups. When evidence favors addition, subtraction or bounds, try absolute value, bounds beyond squares and coordinate combinations early. Both conditions use identical operations. A shared sign-normalized index uses one target-minus-column query per positive term to cover a sum and both differences.
 
-|实验|空库通过|学后通过|学后误答|
+| Variant | Cold passes | Learned passes | Learned errors |
 |---|---:|---:|---:|
-|sign 正负合并与平方|99|99|1|
-|route 跳过低频根|99|94|1|
-|extra 扩展绝对值|101|101|1|
-|focus 宽分支|101|101|2|
-|trim 紧凑分支|101|104|1|
-|always 固定提前|104|104|1|
-|final 固定改进加学习调度|104|104|1|
+| sign, sign merge and squares |99|99|1|
+| route, skip rare roots |99|94|1|
+| extra, expanded absolute value |101|101|1|
+| focus, broad branches |101|101|2|
+| trim, compact branches |101|104|1|
+| always, fixed early scheduling |104|104|1|
+| final, fixed improvement with learned scheduling |104|104|1|
 
-trim 新解 106、107、122，固定提前也能解，故把这个改进纳入空库。冻结版课程 97 对 1 错 2 弃。开发 120 题两组各 104 对 1 错 15 弃。学习使尝试 752085 → 705654，减少 6.2%，查询 CPU 51309 → 49321 微秒。没有证据表明学习提升正确数。题 120 的简单多项式在 (-5,26) 给 -9，完整反馈为 -11。新实验只用 128 点判定，可能漏错，须独立全网格复判。
+trim gained tasks 106, 107 and 122. Fixed early scheduling also solved them, so the cold baseline includes it. The frozen course scored 97 correct, 1 wrong and 2 abstentions. Both development conditions on 120 tasks gave 104 correct, 1 wrong and 15 abstentions. Learning reduced attempts by 6.2%, from 752085 to 705654. CPU fell from 51309 to 49321 microseconds. No increase in correct answers was observed. On task 120 a simple polynomial predicted −9 at (−5,26) against −11. The new check covers only 128 points and can miss errors. Full-grid verification remains necessary.
 
-候选按 k_try 逐式计，残差、界限掩码、绝对值锚点逐次查找计一，整除与界限分类各一，命中另计构造。规范哈希索引写入与去重属内存操作。路由仅统计输入目标特征。用 shasum -a 256 -c freeze.sha256 和 nice -n 15 python3 -B practice.py > repeat.csv 复验。logs 含每版代码、原始 CSV 和汇总，failures.csv 为首版反馈。
+Count each `k_try` expression, residual lookup, bound mask lookup, absolute anchor lookup, divisibility filter and bound classification once. Hit construction adds a charge. Hash index writes and deduplication are memory operations. Routing uses only target features. Replay with `shasum -a 256 -c freeze.sha256` and `nice -n 15 python3 -B practice.py > repeat.csv`. Versioned code, raw CSV and summaries are in logs. First-pass feedback is in failures.csv.

@@ -1,3 +1,5 @@
-# 新作者复核
+# Replication with a new author
 
-第二组已开封，原先预选 F2 的 100 题成绩从 86 降至 85。新版本不在已知题上重新声称盲测。第三组仍封存供梦境使用，新作者 I 独立提供第四组，两套按顺序取前 120 个新函数。去重规则沿用前两组，并排除第三组。主分析仍给同一个固定算法 12 个初始样本、16,000 次预算和课程得到的 0、10、50、100 题状态。新增对照可更改 12 个样本中的位置，另计结果。任何在工作中学到的方法都必须与已经冻结的旧方法区分，不能用事后选择的成绩遮盖第二组失败。
+The second group is now open. The preselected F2 fell from 86 correct to 85 after 100 lessons. Subsequent runs on this group are development checks. Keep group three sealed for self-generated practice. Independent author I supplies the fourth group from two sets in author order, taking the first 120 new functions and applying the first two groups' deduplication rule with group three also excluded.
+
+Use the same fixed algorithm with 12 initial samples, 16,000 attempts and course snapshots at 0, 10, 50 and 100 tasks. A supplementary control may change the locations of the 12 observations and has a separate score. Distinguish methods developed after the earlier test from already frozen methods. Retain the negative finding on group two regardless of later selection.

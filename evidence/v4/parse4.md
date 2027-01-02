@@ -1,8 +1,8 @@
 # Checked decimal parsing experiment
 
-A recursive call in a hot loop triggered an arena checkpoint even though this expression reader allocates nothing. I copied the text-only host kit to a temporary directory and simulated a proven nonallocating recursive call by testing only `d->allocates` in the private frontend. This shortcut is unsound for arbitrary functions with unknown effects and must stay out of production. The main development compiler and fighter sources were untouched.
+A recursive call in a hot loop triggered an arena checkpoint even though this expression reader allocates nothing. An isolated compiler build simulated a nonallocating recursive call by checking only `d->allocates`. This shortcut is unsound for arbitrary functions with unknown effects and must stay out of production. The experiment ran in a separate checkout.
 
-On Apple M4 a preliminary comparison at 4,000 terms and 40 rounds gave 17.82 ms/request with checkpoints and 11.48 ms without them. Testing two-digit groups, a branchless range test, packed-byte SWAR and repeated single-digit reads in that same pass produced no decisive win. Later comparisons use the private compiler for both arms.
+On Apple M4 a preliminary comparison at 4,000 terms and 40 rounds gave 17.82 ms/request with checkpoints and 11.48 ms without them. Testing two-digit groups, a branchless range test, packed-byte SWAR and repeated single-digit reads in that same pass produced no decisive win. Later comparisons use this experimental compiler for both arms.
 
 ## Candidate
 

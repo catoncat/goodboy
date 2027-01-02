@@ -1,9 +1,9 @@
-# Goodboy 实测与冻结
+# A3: affine envelopes in the bicycle application
 
-以第二版为基线，源文件保存在 baseline.source。Goodboy 0.4.3-dev 对 first.boy 六个指标分别编译、给出 12 个观测、逐点核对整域，再编译候选并比较两个程序在全部 3249 个点的输出。使用原版工具链，无须修改工具。第一轮五个指标通过，bike_legs 首次猜测在 (-1,0) 失败，收到新观测后返回问号。第三版六个指标均在 round 0 通过，合计 19494 个输入与指标组合。保证限于 [-28,28]²。未接触封存的第二批应用。
+Goodboy 0.4.3-dev supplied 12 observations per function in `first.boy`, checked the full domain, recompiled candidates and compared 3,249 points per function. A2 passed five, failed on bike_legs at (−1,0) and abstained after feedback. A3 passed all six on the first round, covering 19,494 input-function pairs in [−28,28]². The second application was withheld.
 
-|指标|冻结版搜索尝试次数|
-|---|---:|
+| Function | Attempts |
+| --- | ---: |
 |transfer|55457|
 |dispatch|3252|
 |racks|89910|
@@ -11,17 +11,11 @@
 |dock_moves|883|
 |stock_change|70|
 
-短表达式优先和三点索引仍有用。失效的是把复杂目标假定为两个短子树的组合。新版在长度 7 仍无 10 字节以内解释时，另试多个仿射函数的最大值或最小值。对每个整数斜率对（各 -7 到 7），只取使平面刚好触及样本的极值截距，截距绝对值至多 8。把等号成立的行压成掩码，动态规划覆盖所有行，偏好短式与多次接触的面，惩罚单点支持。旧分支搜索中等价的接触掩码也可合并。输入只有 12 行，不保存题名、样例或目标式。尝试量含候选入库、逆向查询与配对、分支核对，另计斜率与覆盖转移，不计散列冲突和逐坐标操作。
+If length-seven search finds no explanation within ten bytes, fit extrema of several affine functions. For integer slopes from −7 to 7, use only tight supporting intercepts of magnitude ≤8. Subset dynamic programming covers the 12 observations with short expressions, rewarding multiple contacts and penalizing singleton support. Merge equivalent branch masks. Count insertions, inverse queries, joins, branch checks, slope tests and coverage transitions. The verified formula `max(-x-2y, y-x, 2x+y)` represents minimum cumulative inventory at the second stop, first stop or departure.
 
-编译器实际验证得到 bike_legs = max(-x-2y, y-x, 2x+y)。三项对应最低累计库存分别出现在第二站、第一站或出发前。由搜索产生，程序中没有该公式。
+On 96 synthetic cases, 32 each of homogeneous envelopes, shifted envelopes and nested branches, 175 check points included overlaps. The baseline solved 25, two contacts per plane 60, one layer earlier 59, costly singletons plus branch merging 62 and added offsets 61. The 62-pass version was selected. Fresh seeds yielded 21/29/46 versus 49/46/1 correct/wrong/abstain. Nested branch passes fell from eight to seven. The compiler must reject false extrapolation. Original logs were `first*.err`, `final*.err`, `verified*.boy`, `rows4b`, `*.results` and `*.clog`.
 
-## 消融和限制
-
-另生成 96 题，分三组各 32 题，使用工具链给出的观测坐标，以 175 个测试点核对（有重叠，非全域）。分别为过原点的平面包络、有截距的包络和嵌套分支。基线通过 25，要求每面至少两次接触通过 60，提前一层通过 59，允许高代价单点面并压缩等价分支通过 62，另试偏移项通过 61。采用 62 题版本。冻结后换种子复测，基线 21 对、29 错、46 弃，第三版 49 对、46 错、1 弃。嵌套分支一组从 8 对降到 7 对，误答增加，须由编译器负责拒绝错误候选。不能用此合成测试替代封存应用。
-
-## 复验
-
-在 third/ 执行，derive.sh 的输出前缀必须未使用。原始诊断见 first1.err 至 first6.err、final1.err 至 final6.err，生成物为 verified1.boy 至 verified6.boy。rows4b 为反例重放后的观测。*.results 与 *.clog 分别是合成开发及换种子复验记录。重跑合成实验会覆盖同名记录。
+Use a new output prefix in the original `third/` workspace. See the [common replay procedure](../../README.md) for archived evaluations.
 
 ```sh
 export TMPDIR="$PWD"

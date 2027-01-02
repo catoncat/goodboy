@@ -1,23 +1,21 @@
-# 三点逆查与分支覆盖
+# E1: three-point inversion and branch coverage
 
-冻结源为当前目录 solve.c。全程仅开发包和本地生成题。未运行正式盲测或 DreamCoder，无法据此比较优劣。程序无外部依赖、训练权重、题号或跨题状态学习。
+The standalone C solver enumerates expressions through length seven and merges identical vectors of 12 observed outputs. It adds negation, absolute value, doubling and squaring. Three dispersed nonzero target rows index inverse arithmetic joins, enumerating signs under absolute value. Every match is checked across all rows. Extrema require both branches within bounds and complete union coverage. For abs(min(A,B)), both must reach at least −g and one must equal −g or the minimum must equal g. Bitmasks encode these conditions. At least one branch must touch six rows. Ranking favors short descriptions and shared subexpressions. Failure triggers removal of one simple outer operator and a retry. Zero projections can miss products. Inputs outside ±32 or targets outside ±2⁶⁰ trigger abstention.
 
-将程序映成 12 个整数，在长度 7 内逐层生成，按观测向量去重。补充取负、绝对值、倍增、平方。选择三个输出非零且输入分散的行做索引，从目标和一个子程序反推出另一侧的加减乘投影，遇绝对值枚举三个符号，最后检查全向量。极值要求两个分支均不越界且触及目标的行并集完整。对于 abs(min(A,B))，每行需两者均至少为 -g，且有一个等于 -g 或较小者等于 g。用位掩码压缩这些约束，至少一支须触及六行。用重复子式折扣和短描述排序。失败才剥去一层简单运算并重新搜索。非完备，投影乘法遇零会漏解，输入超出 ±32 或目标超出 ±2^60 时弃答。
+Attempts include vector generation with duplicates, inverse lookups, branch scan entries and folded-extrema pair checks. Bucket comparisons and ordinary mask merges are excluded. Development mean was 90,525.19.
 
-尝试量按生成向量次数（含重复）、逆向索引查询次数、分支扫描条目及折叠极值的配对检查次数相加。哈希桶内部比较和普通覆盖掩码合并不另计。开发集均值 90525.19。
+| Version | Pass | Wrong | Abstain | CPU ms/task |
+| --- | ---: | ---: | ---: | ---: |
+| v0 length 7 | 31 | 2 | 31 | 0.137 |
+| v1 root joins | 57 | 3 | 4 | 0.500 |
+| v2 inversion and coverage | 61 | 3 | 0 | 0.224 |
+| v3 expansion and ranking | 62 | 2 | 0 | 0.867 |
+| v4 folded extrema | 63 | 1 | 0 | 1.124 |
+| v5 frozen | 63 | 1 | 0 | 0.726 |
 
-|版本|通过|错误|弃答|CPU ms/题|
-|---|---:|---:|---:|---:|
-|v0 长度 7|31|2|31|0.137|
-|v1 根节点组合|57|3|4|0.500|
-|v2 投影逆查与覆盖|61|3|0|0.224|
-|v3 扩展及排序|62|2|0|0.867|
-|v4 折叠极值|63|1|0|1.124|
-|v5 冻结|63|1|0|0.726|
+Single-batch timings fluctuate. V5 peak RSS was about 4.35 MiB. Task 21 supports x+1+y² on all samples but row 29 at (−20,0) expects 0 instead of −19. A 128-task development set selected fallback behavior. V4 scored 95/16/17 versus 100/19/9 for v5 at 0.843 ms/task. Original inputs and outputs used `dev.in`, `dev/` and `work/`. Build v0 with `v1.c -DBASE`.
 
-单批计时有波动。v5 峰值驻留约 4.35 MiB。开发第 21 题 12 行均支持 x+1+y²，复核第 29 行 (-20,0) 期望 0，预测 -19。保留歧义。自造 128 题用于选择回退策略，v4 为 95/16/17，v5 为 100/19/9，后者 0.843 ms/题。这些均为开发结果。原始输入 dev.in、dev/，过程输出、计时、分数、前版源码见 work/。v0 使用 v1.c 加 -DBASE。
-
-复跑时在当前目录执行
+The commands below refer to the original development workspace.
 
 ```
 nice -n 15 cc -O2 judge.c -o judge

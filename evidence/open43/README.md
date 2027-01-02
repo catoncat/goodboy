@@ -1,103 +1,103 @@
-# 在不知道几个开关有用时，什么值得相信
+# Which hypotheses deserve trust when any switch may matter?
 
-[可运行的 Goodboy 源程序](../../examples/inquire.boy)面对有八个二值开关的仪器。每个设置返回 0、1、2 或 3，读数固定。实际起作用的开关可以有零到八个。程序自己决定下一次测量，提出具体规则，并记录推翻旧预测的第一条读数。它在普通电脑上离线运行。这里研究的是用 Goodboy 写出的发现程序，编译器没有给任意业务程序自动加上这种能力。
+The [Goodboy application](../../examples/inquire.boy) probes a device with eight binary switches. Each setting has a fixed reading of 0, 1, 2 or 3. Anywhere from zero to eight switches may matter. The program chooses a measurement, proposes specific rules and records the first reading that refutes its previous prediction. It runs offline. This discovery strategy belongs to the application. Compiling another Goodboy program does not automatically give it the same ability.
 
-**封存后主复核的 192 台里，程序只问 96 个位置就完整预测对了 135 台。** 其中 172 台实际有五至八个开关起作用，完整预测对了 115 台。单纯放开数量限制、随机选点再按最少开关补表，只解出 31 台。对于全部八个开关都有影响的 44 台，程序只解出 16 台。它能推翻很多错误的假设，还不能保证找出正确答案。
+**In the main held-out replication, 96 probes sufficed to predict the entire table for 135 of 192 devices.** Of 172 devices with five to eight relevant bits, 115 were exact. Choosing probes randomly and filling a minimum-support table without a dependency cap solved 31 overall. With all eight switches relevant, the application solved only 16 of 44. Refuting many bad hypotheses still leaves room for error.
 
-## 看两次改变主意的过程
+## Two changes of mind
 
-以下编号来自 [I、J、K 合并的原顺序](final/exam.txt)，从零开始。例子是在计分后挑出来说明行为的，代码和计分没有用这些编号。
+IDs use the zero-based [combined I, J and K order](final/exam.txt). These examples were selected after scoring. The program and scoring rules never used these IDs.
 
-**第 144 台。** 第 24 次测量时，任何解释至少需要五个开关，整张猜想有 200 处错误。第 48 次时下界升为六个，它用五条联合翻转规则填满表，只剩 16 处错误。其中一条是 `26/2`，输入与 26 做异或，读数就与 2 做异或。此前七对完整测量都支持这一条。设置 90 实测为 3，所以它对设置 64 预测为 1。它自己选择的下一问正是 64，实际得到 2。
+**Device 144.** At probe 24, every explanation needed at least five switches. The prediction was wrong in 200 cells. By probe 48 the lower bound had risen to six. Five joint flips filled the table with only 16 errors. Rule `26/2` predicted that XORing the input with 26 would XOR the reading with 2. Seven measured pairs supported it. Setting 90 read 3, so the program predicted 1 for setting 64. It chose 64 next and observed 2.
 
-第 49 次的这条反例排除了旧规则。到第 96 次，它提出八条局部替换，把设置分成十二组。此时能证明至少要看八个开关。独立裁判另行检查 256 处读数，全部正确。[三次预测和反例](analysis/example.json)与[逐行输出](analysis/transcript.txt)可以重放。
+That counterexample at probe 49 invalidated the rule. By probe 96 the program proposed eight local substitutions partitioning the settings into twelve groups. Now all eight switches were provably necessary. The independent judge verified all 256 readings. [Three predictions and a counterexample](analysis/example.json) · [Transcript](analysis/transcript.txt)
 
-**第 70 台。** 只看第 3、5、6 个开关就能解释前 96 次的所有观测。它在第 48、96 次都愿意采信这个猜想。实际仪器在设置 213 上给出 3，程序预测 2。这个位置是全表唯一的错误，直到完整核对的第 234 问才遇到。读完所有位置，最少开关数由 3 升到 8。[错误猜想与完整核对](analysis/miss.json)保留了这次失败。
+**Device 70.** Switches 3, 5 and 6 explained all 96 readings. The program accepted this hypothesis at probes 48 and 96. At setting 213 it predicted 2, but the device read 3. The only error in the table appeared at probe 234 during exhaustive verification. After all settings, the minimum support rose from 3 to 8. [Failed hypothesis and check](analysis/miss.json)
 
-### 一次真正有条件的发现
+### A conditional law
 
-第 113 台最后报告的第一条局部替换是 `0~34`。第 2、6 个开关从都关换成都开，读数保持不变，其他六位任意。程序只亲眼见过其中 12 对完整输入。裁判核对了全部 64 对，零失误。如果省掉“从都关换成都开”这个限制，简单猜同时翻转这两位不影响结果，128 对中错 63 对。
+The first final substitution on device 113 was `0~34`. Changing switches 2 and 6 from both off to both on preserves the reading for any values of the other six bits. The program had seen only 12 complete pairs. The judge checked all 64 with zero errors. Removing the condition and flipping both bits unconditionally failed on 63 of 128 pairs.
 
-这个例子不能代表每条规则。[额外复核](laws/clauses.csv)逐条核对公开报告里的联合翻转和局部替换，后者每次最多显示前五条。第 96 问时主复核共显示 310 条局部替换，其中 211 条在所有适用设置上成立，164 条在放宽到无条件翻转后失效。98 条联合翻转中有 94 条全对。统计按出现次数，包含没有被暂时采信的猜想。核对程序在运行结束后才访问真值。[两个例子的原始证据](laws/two.json)。
+An [additional audit](laws/clauses.csv) checked every reported joint flip and local substitution. Reports show at most five substitutions each. At probe 96 the main replication showed 310 substitutions. Of these, 211 held across their entire domain and 164 failed when relaxed to unconditional flips. Of 98 joint flips, 94 held everywhere. Counts include repeated occurrences and hypotheses the program declined to use. The audit accessed ground truth after execution. [Two cases](laws/two.json)
 
-## 哪些是机器找到的
+## What the program discovered
 
-- 研究阶段设计了三种猜想的构造方式。测量时，程序从异值对排除无法解释读数的开关子集。从任意输入对生成联合翻转，设想其读数也有固定变化。引入新翻转时也检查它与旧翻转组合后的效果。
-- 只猜整体变化会漏掉条件关系。程序还会从同值输入对中抹去没变的位，留下两个可以替换的局部模式。至少在两个不同背景下看到支持后，试着把这种替换应用到所有背景。如果直接或间接把两个实测不同的设置合并，整条替换作废。猜想会随新数据重建。
-- 开始时鼓励测量尚未覆盖的变化。之后优先补齐预算内可以填完的小表，检验相竞争的预测，寻找未覆盖的局部条件。每四步比较整张表。完整投影持续稳定至少 12 步，或其他完整猜想稳定至少 24 步，才考虑采信。没有填满时用相邻观测投票补出一份预测。未采信的预测也要计分。
-- 研究者提供维数、四种读数、确定性、表示方式、优先次序、门槛和预算。程序从读数中产生具体的开关集合、翻转关系、条件替换、组合、反例和下一次测量。它没有从零发明这些表示方式。每台重新开始，不使用跨题记忆。
+- Three hypothesis builders were supplied during development. Pairs of unequal readings exclude inconsistent switch subsets. An arbitrary pair of inputs suggests a joint flip with a fixed output change. Each new flip is also checked in combination with earlier flips.
+- Global transformations miss conditional relations. For equal readings the program drops unchanged bits and retains two interchangeable local patterns. Support in at least two contexts lets it try the substitution in all contexts. If the substitution directly or indirectly merges settings with distinct measured readings, the whole substitution is discarded. New data can rebuild hypotheses.
+- Early probes favor unseen changes. Later probes prioritize small tables that fit the remaining budget, disagreements and uncovered local conditions. The program compares full tables every four steps. It considers accepting a complete projection after at least 12 stable steps or another complete hypothesis after at least 24. Neighbor votes fill any remaining gaps. Even predictions withheld from use are scored.
+- The design supplies dimensionality, four outputs, determinism, representations, priorities, thresholds and budgets. The program derives actual supports, flips, conditional substitutions, compositions, counterexamples and next probes from readings. It starts fresh on each device without cross-task memory.
 
-## 两件能证明的事
+## Two provable properties
 
-1. `min` 是现有读数迫使任何解释至少依赖的开关数。若两个读数不同，选中的开关必须包含至少一个使它们不同的位置。反过来，若选中的集合击中所有这样的差异，按该集合的局部设置查表就不会产生冲突，空处任填即可。取满足条件的集合中最小的一个就得到下界。它在新增测量时只会不变或上升。它并不说明是哪几个开关有用。
-2. `gap` 是一个尚未见过的局部模式最少需要指定位数。`hide=m/p` 给出具体模式。在当前表满足 `(x & m) == p` 的所有位置把读数异或 1，便得到同样符合观测的另一张表。如果一个非零的差异指示函数只依赖更少的位，则这些位的每种设置都已经出现，差异不可能隐藏。这里度量的是**差异本身**的复杂程度，不能从它读出答案正确的概率。
+1. `min` is the least number of switches forced by observations. A support must hit a differing position in every pair with unequal readings. Conversely, hitting all such differences makes a conflict-free local table possible, with arbitrary completion of unseen cells. The smallest such support gives the lower bound. It cannot decrease with more measurements and need not identify the actual switches.
+2. `gap` is the minimum number of specified bits in an unseen pattern. `hide=m/p` gives a witness. XOR every reading satisfying `(x & m) == p` with 1 to obtain another table consistent with the observations. A nonzero difference depending on fewer bits could not hide because every assignment of those bits has been seen. This measures **the complexity of the difference**, not a probability of correctness.
 
-[另一个裁判](../../tests/open43/audit.py)用异值对检查下界、构造第二张表、验证缺失条件和首条反例。对 G 至 K 的 480 台设备核对了 1,440 份预测。倒序重跑得到相同测量和报告。另用完整模式测完 480 张表，逐格和最少开关数均一致。[逐次检查](audit/checks.csv)和[完整模式用时](audit/verify-cost.csv)单列，额外读数不算入预测成绩。
+A [separate judge](../../tests/open43/audit.py) checked the lower bound from unequal pairs, constructed a second table and validated the missing condition and first counterexample. It audited 1,440 predictions on 480 devices G–K. Reversing task order produced identical probes and reports. Exhaustive mode recovered all 480 tables and support counts exactly. [Individual checks](audit/checks.csv) · [Verification costs](audit/verify-cost.csv) Extra readings were excluded from prediction scores.
 
-**按已发现的盲区做的对照。** 给程序一台只返回最低位的仪器。它在第 96 次报告 `min=1 gap=6 hide=63/3`。裁判据此构造第二台，只有 3、67、131、195 四处不同。前 96 问连每一条报告都完全相同。进入完整核对后，程序先选自己指出的设置 3。一台读 1，另一台读 0。只用前 97 条观测，独立算法已经能证明后者至少依赖六个开关。程序在全部核对后报告 `break=97/3/1/0`。这是人为沿着盲区构造的反例，独立命题成绩没有使用它。[全部读数和两张真值表](audit/twins.json)。
+**A control constructed from a reported blind spot.** For a device returning its least significant bit, probe 96 reported `min=1 gap=6 hide=63/3`. The judge constructed a second device differing only at 3, 67, 131 and 195. Their first 96 probes and every report were identical. Exhaustive mode first chose the reported setting 3. One device read 1 and the other 0. An independent algorithm could already prove that the latter required six or more switches from 97 observations. After verification the program reported `break=97/3/1/0`. This deliberately constructed case did not contribute to independent test scores. [Readings and both tables](audit/twins.json)
 
-## 分轮检验
+## Evaluation rounds
 
-共开设十三个独立的 Codex 对话，均核过 GPT-6.3 Astra 和 max。前六个在独立目录里收到同一份中立说明，独立实现求解器，另两个命题。这八个并行开始。主线另用 Goodboy 写程序。其后分两批请三位、两位新作者出题。不同上下文和目录共享一台机器，没有声称操作系统级隔离。重型评测依次执行。主裁判独占真值，交互只送去请求的读数，每台重置。研究使用 Python 做对照和复核，正式的 Goodboy 程序不依赖 Python、神经网络或外部模型。
+Six independent implementations shared a neutral specification. The Goodboy implementation ran alongside them. Test authors supplied two initial sets and later three and two new sets. Thirteen independent development and authoring environments shared a machine and permissions. The evaluation ran heavy jobs serially. Only the main judge had ground truth. Interaction revealed requested readings only, resetting for every device. Python handled comparisons and audits. The deployed Goodboy application needs neither Python nor a model.
 
-1. [自编 88 台](../../tests/open43/dev.py)上，首版只用单开关不变性可完整预测 36 台，允许多个开关联合翻转后 48 台。固定选点降到 33 台。权重、阈值两组全败，促使引入带条件的局部替换。保持首版选点达到 64 台，只追问双方分歧却降到 58 台。[首版开发](translate/summary.csv)和[第二版开发](edits/summary.csv)。
-2. 打开 G、H 前分别锁定了[首版](plan.md)和[第二版](second.md)。192 台中首版完整预测对 114 台，第二版预选的 mixed 对 120 台。追问分歧的 duel 反而对了 133 台，愿意采用的里面却有 11 台错了。随后把这组转为开发题。补齐小表、检查分歧、寻找低维盲区结合后达到 143 台，采信 115 台无错。[首测](first/summary.csv)、[二版](second/summary.csv)、[开发消融](control/summary.csv)。开发数据不能充作最终盲测。
-3. [锁定第三版](final.md)后才请 I、J 出 192 台常规题，K 出 96 台故意误导的压力题。以下是这次复核。G 至 K 的 480 张真值表没有互相重复，也没有与主线 88 台开发题完全相同的表。没有排除数学上的同构，也未逐一检查六个独立会话的私有开发样本。
+1. On [88 development devices](../../tests/open43/dev.py), single-switch invariance predicted 36 complete tables. Joint flips raised that to 48. Fixed probes dropped it to 33. All weighted and threshold cases failed, motivating conditional substitutions. Keeping the first probe policy reached 64. Probing only disagreements dropped to 58. [First development run](translate/summary.csv) · [Second](edits/summary.csv)
+2. The [first](plan.md) and [second](second.md) versions were frozen before opening G and H. On 192 devices the first got 114 complete tables and prespecified mixed got 120. Disagreement-driven duel reached 133 but accepted 11 wrong tables. These sets then became development data. Combining small-table completion, disagreement checks and low-dimensional blind spots reached 143 with 115 accepted and none wrongly accepted. [First test](first/summary.csv) · [Second](second/summary.csv) · [Development ablations](control/summary.csv)
+3. After [freezing version three](final.md), sets I and J supplied 192 standard tasks and K supplied 96 deliberately misleading stress cases. None of the 480 tables G–K duplicated another or any of the 88 development tables. Mathematical isomorphisms and private development sets of the six implementations were not exhaustively checked.
 
-| 组别 | 测量 | 全表正确 | 未测位置正确率 | 采信中对 / 错 | 上份预测被实测推翻 | 其中本次已全对 |
+| Set | Probes | Exact tables | Unmeasured accuracy | Accepted correct / wrong | Previous prediction refuted | Of these, now exact |
 |---|---:|---:|---:|---:|---:|---:|
-| 常规 192 | 24 | 26 | 59.34% | 2 / 0 | — | — |
-| 常规 192 | 48 | 79 | 81.08% | 32 / 1 | 165 | 53 |
-| 常规 192 | 96 | 135 | 92.95% | 121 / 1 | 111 | 55 |
-| 压力 96 | 24 | 7 | 67.36% | 0 / 1 | — | — |
-| 压力 96 | 48 | 25 | 85.70% | 7 / 2 | 87 | 18 |
-| 压力 96 | 96 | 62 | 95.68% | 42 / 0 | 71 | 37 |
+| Standard 192 | 24 | 26 | 59.34% | 2 / 0 | — | — |
+| Standard 192 | 48 | 79 | 81.08% | 32 / 1 | 165 | 53 |
+| Standard 192 | 96 | 135 | 92.95% | 121 / 1 | 111 | 55 |
+| Stress 96 | 24 | 7 | 67.36% | 0 / 1 | — | — |
+| Stress 96 | 48 | 25 | 85.70% | 7 / 2 | 87 | 18 |
+| Stress 96 | 96 | 62 | 95.68% | 42 / 0 | 71 | 37 |
 
-“全表正确”要求 256 个位置全部答对，即使程序保留意见也照样计入。“采信”单独衡量程序愿不愿使用猜想。常规组第 96 问时有 70 台保留意见，其中 14 台其实已全对。压力组第 96 问的 42 次采信恰好都对，较早仍有错信。预先约定的采信效用是每张对表加一分，任意一处错误扣四分，保留意见零分。所有方法都受相同查询预算限制，CPU 用量另列。
+Exactness requires all 256 readings, even if the program abstains. Acceptance separately measures willingness to act. At 96 probes, 14 of 70 withheld standard tables were exact. All 42 accepted stress tables happened to be correct then, with errors earlier. Prespecified utility gives +1 for an accepted exact table, −4 for any accepted error and 0 for abstention. Query budgets match and CPU costs are separate.
 
-| 第 96 问的完整命中 | 常规 / 192 | 压力 / 96 |
+| Exact tables at probe 96 | Standard / 192 | Stress / 96 |
 |---|---:|---:|
-| 最近邻 | 0 | 0 |
-| 不限开关数的最小投影，固定随机测量 | 31 | 14 |
-| 六个独立研究解 A 到 F | 119、120、112、120、110、117 | 43、42、34、38、36、38 |
-| 首版联合翻转 | 123 | 40 |
-| 第二版 mixed | 129 | 44 |
-| 第二版 duel | 126 | 57 |
-| 第三版同时移除以下三项优先条件 | 127 | 58 |
-| 移除优先补齐小表 | 128 | 57 |
-| 移除优先排查低维例外 | 129 | 59 |
-| 移除优先追问分歧 | 127 | 58 |
-| 封存第三版 | **135** | **62** |
+| Nearest neighbor | 0 | 0 |
+| Minimum projection, unrestricted support, fixed random probes | 31 | 14 |
+| Independent A–F | 119, 120, 112, 120, 110, 117 | 43, 42, 34, 38, 36, 38 |
+| First joint flips | 123 | 40 |
+| Second mixed | 129 | 44 |
+| Second duel | 126 | 57 |
+| Third without all three priorities below | 127 | 58 |
+| Without small-table completion priority | 128 | 57 |
+| Without low-dimensional exception priority | 129 | 59 |
+| Without disagreement priority | 127 | 58 |
+| Frozen third | **135** | **62** |
 
-在常规题上，相比 mixed 新增 14 台、丢掉 8 台，未测位置正确率从 93.41% 降到 92.95%。相比同时移除三项优先条件，新增 10 台、丢掉 2 台。各项收益相互影响，不能相加。此处的采信只是启发式选择。旧的四开关程序最多只问 24 次，在常规题中给出 20 张正确和 141 张错误的表，另有 30 次发现矛盾、1 次保留。它需要的前提在大多数题上不成立，不能把这个数字当同预算的提升。
+Against mixed on standard cases, version three gained 14 and lost 8. Unmeasured accuracy fell from 93.41% to 92.95%. Against removing all three priorities it gained 10 and lost 2. Contributions interact and cannot be added. Acceptance remains heuristic. The old four-switch solver used at most 24 probes and returned 20 correct and 141 incorrect tables, 30 contradictions and 1 abstention on the standard set. Its premise failed on most cases and its budget differed.
 
-[分组成绩](analysis/split.csv) · [成对增减](analysis/deltas.csv) · [真实开关数与各家族](analysis/detail.csv) · [逐题原始记录](final/trace.csv.gz) · [旧程序](final/legacy.csv) · [计时](final/cost.csv)。第三版 288 台合计 CPU 807.939 毫秒，含进程及管道交互的墙钟 1151.615 毫秒，折合每台约 2.81 和 4.00 毫秒。完整模式另计。单机短测仅用于估计量级，不能代表编译速度或比赛分数。
+[By group](analysis/split.csv) · [Paired changes](analysis/deltas.csv) · [Supports and families](analysis/detail.csv) · [Raw traces](final/trace.csv.gz) · [Old solver](final/legacy.csv) · [Timings](final/cost.csv). On 288 devices, version three took 807.939 ms CPU and 1151.615 ms wall time including process and pipe interaction, about 2.81 and 4.00 ms per device. Exhaustive mode costs extra. These short single-machine measurements estimate scale only.
 
-## 反例出现后，旧规则该废弃多少
+## How much of a refuted rule should survive?
 
-主成绩封存后的追加实验。先取第 70 台误信的那张表，轮流让 256 个设置中的一个读数异或 1。原先真实的第 70 台也在这个集合里。每台现在都需要八个开关。前 96 次能遇到例外的恰好有 96 台。只要还没碰到例外，整个过程就和原表完全一样，任何确定性的自适应问法沿这条轨迹最多能碰到 96 个位置。剩下 160 台互相不可区分，程序在它们上面全都误信了原表。
+After freezing the primary scores, the study took the falsely accepted table for device 70 and XORed a single reading with 1 at each of the 256 settings in turn. The actual device 70 belongs to this set. All variants depend on all eight switches. Exactly 96 exposed the exception within 96 probes. Until it appears the entire trajectory matches the original, so any deterministic adaptive policy along that path can visit at most 96 such positions. The remaining 160 devices are indistinguishable. The program wrongly accepted the original table for every one.
 
-[逐个移动例外](exception/single.csv)还暴露了可以动手改的问题。碰到例外的 96 台都已经证明至少需要五个开关，程序却只恢复对了 15 张全表。
+[Moving the exception](exception/single.csv) revealed a second failure. All 96 detected exceptions already forced at least five switches, yet only 15 tables were recovered exactly.
 
-[补充实验](mend.md)不改测量顺序和采信，尝试保留旧解释里有用的部分。[Goodboy 实现](../../tests/open43/mend.boy)在每个开关子集上检验每格有没有严格多数的背景读数。先比较背景表加逐个更正的估计长度。用八位选择背景掩码，每格两位，每个已见例外再花十位。只尝试比逐条写读数更短的分解。随后允许更正本身使用另一套开关。只要同一局部模式上更正值一致，就能尝试合并，未见的更正默认为零。长度用来排序，省略了编码边界等开销，没有声称实现最短编码。
+A [follow-up](mend.md) preserved measurement order and acceptance while reusing parts of the old explanation. The [Goodboy implementation](../../tests/open43/mend.boy) asks whether every cell of a projected table has a strict majority background reading. It compares estimated lengths using 8 bits for the background mask, 2 per cell and 10 per observed exception. Only decompositions shorter than listing every reading are tried. Later, corrections could depend on a separate switch set. Corrections consistent on the same local pattern can merge. Unseen corrections default to zero. The length ranking omits framing costs and claims no shortest encoding.
 
-第一版解出 78/96 台已见例外，却在 I、J 上从 135 降到 134 台，压力组从 62 降到 61 台。检查丢题发现它会改坏已覆盖全部设置的局部替换。第二版只在未采信且仍有空位或当前按开关子集直接查表时尝试，结果为 95/96 台。第 237 号设置恰好最后才测到，程序把这处不同推广到额外 15 处，第二版保护已有替换的做法阻止了修正。两版都没有挽救 160 台没碰到例外的错误采信。只记录逐点更正也能得到 95，不能把这个结果归功于自动学习更正规律。所有这些数据都已参与开发。
+Version one solved 78/96 detected exceptions but dropped from 135 to 134 on I and J and from 62 to 61 on stress. It damaged complete local substitutions. Version two tries repair only on unaccepted hypotheses with remaining holes or a direct projection table. It reached 95/96. At setting 237 the exception appeared on the last probe. The program incorrectly extended it to 15 additional settings. Protecting existing substitutions blocked repair. Neither version fixed the 160 invisible exceptions. Point corrections alone also reached 95. All of these cases were now development data.
 
-### 两名新作者的复核改变了结论
+### Replication changed the conclusion
 
-[再次冻结](mend.sha256)后请 L、M 在相同约定下分别设计常规和压力组。192 张表均未与主线开发、单点变体或此前五位作者的真值表完全重复，177 台依赖超过四位。所有版本收到相同的测量，采信标记也相同。单列这次追加试验，避免把针对第 70 台开发的方案倒算进之前的盲测。
+After [freezing again](mend.sha256), L and M supplied standard and stress groups under the same protocol. None of the 192 tables exactly duplicated the development cases, single-point variants or earlier five authors' tables. Of these, 177 depended on more than four bits. All versions received identical probes and acceptance flags. This replication remains separate from earlier held-out scores because device 70 informed the revision.
 
-| 第 96 问 | 常规 L 完整正确 / 96 | 压力 M 完整正确 / 96 | 压力组未测位置总错误 / 15,360 |
+| At probe 96 | L exact / 96 | M exact / 96 | M unmeasured errors / 15,360 |
 |---|---:|---:|---:|
-| 原程序 | 65 | 52 | 2,033 |
-| 背景表加逐点更正 | 65 | 50 | 1,979 |
-| 更正也可组合 | 65 | 51 | 1,965 |
+| Original | 65 | 52 | 2,033 |
+| Background plus point corrections | 65 | 50 | 1,979 |
+| Composable corrections | 65 | 51 | 1,965 |
 
-在常规组最后一次，新增判断没有触发。在压力组触发 12 次，4 次把更正推广到开关子集。少猜错了 68 个位置，**没有新增一台完整正确的仪器，反倒丢掉一台**。追加组的第 157 台涉及两路相互影响的供电。原程序依靠局部替换和投票填对了最后四个空格。新策略把九条观测当成零散的例外，错误外推到设置 131、139、163，三处都把 1 猜成了 3。故保留为研究对照，交付的 [inquire.boy](../../examples/inquire.boy) 维持第一次复核时的版本。[每项增减与失误](mend-summary/comparison.csv) · [增减的题目](mend-summary/switches.csv) · [去重](mend-summary/fresh.csv) · [复核记录](mend-test/trace.csv.gz) · [成本](mend-test/cost.csv)。
+The revision never activated at the last checkpoint on standard cases. It activated 12 times on stress cases, generalizing a correction to a switch subset 4 times. It removed 68 cell errors but **gained no exact table and lost one**. Device 157 involved two interacting supplies. Local substitutions and voting previously filled its final four cells correctly. The new strategy treated nine observations as isolated exceptions and extrapolated 3 instead of 1 at 131, 139 and 163. The repair remains experimental. [inquire.boy](../../examples/inquire.boy) retains the first replication version. [Changes and errors](mend-summary/comparison.csv) · [Affected cases](mend-summary/switches.csv) · [Deduplication](mend-summary/fresh.csv) · [Trace](mend-test/trace.csv.gz) · [Cost](mend-test/cost.csv)
 
-## 本地重放
+## Local replay
 
-在研究包根目录运行下列命令。前两次交互只需本地工具链。完整验证还需 Python 3.11 或更高版本的标准库和 shasum。选择一个尚不存在的目录存放新结果。重放会逐项比较真值、问题顺序、预测表、采信和反例，忽略计时差异。压缩轨迹按解压内容比较。默认使用单个编译任务。
+Run from the research root. The interactive examples need only the local toolchain. Full verification also needs the Python 3.11+ standard library and shasum. Choose an output directory that does not exist. The replay compares truths, query order, tables, acceptance and counterexamples, excluding timings. Compressed traces are compared after decompression. Compilation defaults to one job.
 
 ```sh
 make -s -j1 kit
@@ -107,6 +107,6 @@ build/inquire verify < evidence/open43/analysis/miss-replies.txt
 nice -n 15 sh tests/open43/replay.sh build/replay-open43
 ```
 
-完整复核可从 [重放入口](../../tests/open43/replay.sh) 追到 [主裁判](../../tests/open43/judge.py)、[独立核验](../../tests/open43/audit.py)、[分组统计](../../tests/open43/report.py)、[规则检验](../../tests/open43/laws.py)、[例外移位](../../tests/open43/exception.py)和[追加实验](../../tests/open43/mend_eval.py)。[交互协议](../../LANGUAGE.md)说明报告各列的含义。研究对照通过拼接已冻结的普通 Goodboy 源码构建，运行时没有模型。
+The [entry point](../../tests/open43/replay.sh) links the [judge](../../tests/open43/judge.py), [independent audit](../../tests/open43/audit.py), [group statistics](../../tests/open43/report.py), [law checks](../../tests/open43/laws.py), [exception shifts](../../tests/open43/exception.py) and [follow-up](../../tests/open43/mend_eval.py). The [protocol](../../LANGUAGE.md) explains the reports. Experimental controls assemble frozen Goodboy sources and run without a model.
 
-[首次提示](prompts.md) · [复核提示](replication.md) · [追加提示](mend-prompts.md) · [第一批档位](sessions.tsv) · [第二批档位](replication.tsv) · [第三批档位](mend-authors.tsv)。六份独立探索的过程记录分别是 [A](A/REPORT.md)、[B](B/REPORT.md)、[C](C/REPORT.md)、[D](D/REPORT.md)、[E](E/REPORT.md)、[F](F/REPORT.md)。比较成绩以共同裁判为准。四轮冻结清单为 [一](first.sha256)、[二](second.sha256)、[三](final.sha256)、[补充](mend.sha256)。
+[Initial protocol](prompts.md) · [Replication protocol](replication.md) · [Follow-up protocol](mend-prompts.md) · [First groups](sessions.tsv) · [Replication groups](replication.tsv) · [Follow-up groups](mend-authors.tsv). Independent methods [A](A/REPORT.md), [B](B/REPORT.md), [C](C/REPORT.md), [D](D/REPORT.md), [E](E/REPORT.md) and [F](F/REPORT.md) use the common judge for their comparisons. Frozen manifests cover [one](first.sha256), [two](second.sha256), [three](final.sha256) and [follow-up](mend.sha256).

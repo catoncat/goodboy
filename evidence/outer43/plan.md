@@ -1,9 +1,15 @@
-# 谁来发现一个新世界中的结构
+# Discovering structure in unfamiliar worlds
 
-这是独立的小型研究环境，任务是合成动作序列。实验限制在确定性、完全可见、可任意查询的有限状态。每个状态有六个坐标，每个坐标七种取值，五个匿名动作。没有给学习器动作的公式、名称、奖励函数、世界编号、演示或预期结构。开发时四个研究对话使用同一公开接口和四个例子，可自主设计、推翻机制。S、U 独立各写三个新世界。彼此分开工作，双方源代码和评测计划分别冻结，公开对比所有方案。研究会话和出题人共享物理电脑，靠独立上下文、目录和操作约定隔离。
+This small experiment synthesizes action sequences in finite, deterministic, fully observable worlds that permit arbitrary queries. A state has six coordinates of seven values each. There are five anonymous actions. The learner receives no formulas, names, reward function, world ID, demonstrations or expected structure.
 
-每世界从种子 79170613 加世界序号的 8123 倍生成 24 题。依次取六个 0..6 的独立整数，再随机执行 5 + 题序模 6 次动作。两处序号都从零开始。允许任意不多于 16 步的正确答案。保留所有容易题和起点即终点的题。独立裁判只发起点和目标，逐步重放。
+Four independent approaches used a common public interface and four development examples, with freedom to revise their mechanisms. Authors S and U each designed three new worlds independently. Freeze the source and evaluation plans separately and compare every method. Separate workspaces and responsibilities on one physical computer provide procedural separation only.
 
-发现阶段只发探测结果，没有考题。最多 256 次。将经验冻结到不超过 128 KiB 的本地数据，新进程每题复原一份，相同动作最多 384 次查询。无经验时给每题 395 次，共 9480 次，略多于发现的 9472 次。另以相同预算作普通广度优先搜索。移植前一世界的经验作错配对照，按 S0,S1,S2,U0,U1,U2 循环。每种方法报告全体和逐世界结果、误答、弃答、查询、快照和进程 CPU。发现和作答合计 2 CPU 秒，按已完成的答卷截断。独立判题、管道等待不算作学习器 CPU，另记墙钟。试卷不回流到学习程序。比较单条路线学前学后，观察有没有从行为提取出新结构，绝不给后见选出的最佳拼盘计分。若代码基于固定假设族，注明其限制。
+## Tasks and evaluation
 
-此实验有意和编译器内的二元整数任务分开。只检验生成假设的程序能否在新世界里工作。不能用结果推断开放环境中的普遍能力。
+Generate 24 tasks per world from seed 79170613 plus 8123 times the world index. Draw six independent integers from 0 through 6, then apply 5 + (task index mod 6) random actions. Both indices start at zero. Any correct sequence of at most 16 actions qualifies. Keep easy cases and those whose start equals the goal. The independent evaluator supplies only the start and goal and replays each step.
+
+Discovery receives only probe results, with no evaluation tasks and at most 256 probes. Freeze the experience as at most 128 KiB of local data. A new process restores a copy for each task and permits up to 384 queries over the same actions. Without experience allow 395 per task, totaling 9480, slightly more than 9472 with discovery. Also run ordinary breadth-first search under an equal budget. For the mismatched control, transplant the previous world's memory cyclically in the order S0, S1, S2, U0, U1, U2.
+
+Report totals and per-world results for each method, including errors, abstentions, queries, snapshots and process CPU. Allow 2 CPU seconds for discovery and solving combined, counting only completed submissions at timeout. Independent judging and pipe waits are excluded from learner CPU. Report wall time separately. Test tasks cannot feed back into learning.
+
+Compare each method before and after learning and examine any structure recovered from behavior. Retrospectively selected combinations receive no score. State any restrictions imposed by a fixed hypothesis family. The experiment is separate from the compiler's two-input integer tasks. It tests hypothesis generation in these new worlds only and cannot establish general ability in open environments.

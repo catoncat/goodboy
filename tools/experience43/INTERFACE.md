@@ -1,11 +1,37 @@
-# Offline transfer of executable search restrictions
+# Transferring search restrictions
 
-Goodboy source split into search.boy and experience.boy, compiled together. The only training signal is a collision encountered by the actual solver. The learner must receive no targets, names or ground truth. No network, no host callbacks while running, only one process.
-A world has n symbols 2..64, m total unary buttons 2..12, and target vector g. Pressing buttons successively applies the same chain to every possible starting symbol. Goal: at each x=0..n-1 finish at g[x] (n denotes don't-care). Return the FIRST shortest word in button-id order, empty allowed.
-Input for one test per line, ASCII decimal separated by one space: n m then m*n successors in button-major order then n desired outputs. Inputs are internally generated. One output line per input, except in train mode. No blank lines. Button ids represented by a..l in result. Max depth 16, discovered states 60,000 (including identity). An exhausted search returns '?' at cap or depth limit, or '-' if closure exhausted without solution. Empty solution '_'. Never claim a proof of unreachability for cap.
-Output fields separated by one space: word total_attempts skipped checked_cells inspected_proof_cells validated_rules rejected_rules. total_attempts counts every expanded-parent and proposed button pair, including skipped. checked_cells counts n per full transition vector built by BFS. inspected_proof_cells counts actual symbol transitions applied by the precheck, charged to learned and simple methods. Library text format to come.
-search.boy defines struct World { n:u32, m:u32, step:[u32], goal:[u32] } and fn solve(w:World, b:Book, mode:u32) -> str. Table index is a*n+x. solve writes b.stats[0u]=total_attempts, [1u]=skipped, [2u]=checked_cells. It calls fn avoid(b:Book, suffix:u32, a:u32) -> bool if mode>=2u (suffix is ((0*13+(button+1))*13+(button+1))... mod 13^3 =2197 from last up to three buttons, only preceding ones, a is proposed next zero-based id). For train mode==1u whenever a child vector is identical to an existing one via exact check, calls fn learn(b:Book, old:str, path:str, a:u32) with existing word, parent word (a..l strings, empty string if root), redundant next letter id. Need first shortest word. No literal data in search.boy. No other exports needed. mode=0 cold, 1 train, 2 learned, 3 simple. Support library calls in experience.boy by root, defines Book, avoid, learn, CLI, statistics. No compiler edits.
+The [solver](search.boy) applies a word of button presses to every possible start in a finite system. It must return the first shortest word in button order that meets every specified goal. The [learner](experience.boy) records collisions between words, with no task labels or reference solutions. Before it can prune a word in another system it must verify the corresponding equality there.
 
-Final protocol amendments. The learner records the first four depth levels. learn(b:Book,old:u32,path:u32,a:u32) receives base-13 word codes, zero for empty. At most 60,000 distinct images in one BFS run, including identity. Return '?' if the 60,000th image fails the goal check. At a depth cap an open frontier means '?'. A projected search may restart. Its TOTAL work including retries, prechecks and failed proposals must be reported. This is an effort comparison, not a same-budget solve-rate contest.
+## Input
 
-The executable takes one mode as argv[1]. Modes 1 and 5 learn a law list and a retry schedule separately, returning only the learned data. For mode 2 (transfer) or 4 (transfer and fresh exact collisions) prepend a line containing the number of equations then their numeric codes, space separated. In modes 6, 7 and 8 prepend a single decimal schedule. Mode 8 also needs a second line with the rule book as for mode 2. In modes 6..8 the last two counters in each result are the number of partial searches and failed partial searches. The proof cost includes verifying the proposed word. In modes 0..4 they are accepted and rejected concrete bindings. Values in masks use bits 0..7 for requested prefix sizes 1..8. Bit 8 selects a first pass covering different goal outputs. Mode 7/8 moves the first failing row to the front of the next batch. Mode 6 keeps the original order intact.
+The executable takes a numeric mode as its only argument. After any mode-specific header, each line describes a system in decimal integers separated by spaces. Blank lines are invalid.
+
+1. `n` symbols (2–64) and `m` buttons (2–12).
+2. `m × n` successors in button-major order. The successor for button `a` and symbol `x` is at `step[a*n+x]`.
+3. `n` targets. Target `n` leaves that start unconstrained.
+
+| Mode | Behavior | Header lines |
+| ---: | --- | --- |
+| 0 | Breadth-first search from scratch | None |
+| 1 | Collect equations during search | None |
+| 2 | Use transferred equations | Equation list |
+| 3 | Use collisions from the current search | None |
+| 4 | Combine transferred and current collisions | Equation list |
+| 5 | Fit a retry schedule | None |
+| 6 | Apply the schedule in the original order | Schedule |
+| 7 | Move the first failing row to the front after a retry | Schedule |
+| 8 | Use that feedback and transferred equations | Schedule, then equation list |
+
+An equation list is a count of up to 32 followed by that many numeric codes on one line. A schedule is a decimal integer in 0..511. Bits 0–7 request prefixes of lengths 1–8. Bit 8 starts with distinct target outputs. Modes 1 and 5 emit training results instead of individual answers.
+
+## Results
+
+Each answer starts with a word over `a` through `l`, `_` for the empty solution, `-` for exhaustive failure or `?` for a capacity limit. Search stops at depth 16 or 60,000 distinct images including the identity. Reaching the state limit only counts as exhaustion after checking the last image for success. An open frontier at the depth limit gives no proof of impossibility.
+
+Six counters follow the word. The first four count candidate button extensions including skipped pairs, skipped extensions, table cells read to construct images, and transitions inspected by proofs or prechecks. The last two count accepted and rejected bindings in modes 0–4, or partial searches and failed partial searches in modes 6–8. Measurements include all restarts and verification work.
+
+## Internal encoding
+
+`solve(w: World, b: Book, mode: u32) -> str` updates the search counters in `b.stats`. The training callback `learn(b: Book, old: u32, path: u32, a: u32)` receives a prior word, a parent word and a zero-based candidate button. Words use base 13, with zero for the empty word and digits 1–12 for buttons. The learner records the first four levels. `avoid` checks the preceding suffix of up to three buttons, represented modulo 2,197.
+
+The [study](../../evidence/experience43/README.md) reports work per problem and the effect of the search budget separately.

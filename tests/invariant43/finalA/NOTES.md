@@ -1,25 +1,25 @@
-# 有歧义的穿梭车站码
+# Ambiguous station codes on a sorting line
 
-一台穿梭车在分拣线上按遥控调度。控制台能切换若干个预设的岔道组合。每按一次，车从当前站沿对应线路走一段，到下一站。没有适用线路时可以停在原地。每个组合在每个站点只有一个确定效果。不同站点的车是同一台设备的不同初始假设，彼此没有碰撞约束。
+A remote controller selects preset switch configurations for a shuttle. Each button moves it one segment from the current station along the corresponding route. It may stay put if no route applies. Each configuration has one deterministic effect at each station. Positions describe alternative starting conditions of a single shuttle, so there are no collision constraints.
 
-旧读头有些站码对应唯一站点，有些对应两个无法分清的站点。工单为若干站码规定各自的目的地。要求提前录制一段固定指令，即使中途完全不再读位置，工单里的每种初始情况也都能到达自己的目的地。求最短的统一指令，同长按字母顺序取第一条。不同站码可能要求不同目的地，不能分别录制多条指令。
+An old reader maps some codes to one station and others to two indistinguishable stations. A work order assigns destinations to several codes. One prerecorded sequence must reach the required destination from every possible starting station without further position readings. Different codes can require different destinations. Choose the shortest common sequence and break ties alphabetically.
 
-## 两套表示的独立等价证明
+## Equivalence of the two representations
 
-每个站点属于唯一的一种初始读数。第一份表直接使用物理站点，把某个读数的目标写到它对应的所有站点上。一共 8 到 10 个状态。
+Each station belongs to exactly one initial reading. The first table uses the 8 to 10 physical stations and assigns the target of each reading to every station it represents.
 
-第二份表的每个状态都是一个可能位置的集合。它可以只包含一个站点，也可以包含两个不同站点。每次切换岔道，让集合里的每个车位分别走一步，去掉重复的位置。这个操作不会增大集合，因此所有非空的单点、双点集合已经足够。它们共计 36、45 或 55 个状态。原先一条读数要求现在只占一个起点，目标是只含目的站的单点集合。其他集合只可能作为中间状态，不额外施加要求。
+In the second table, a state is a set of one or two possible positions. Each switch configuration moves every member one step and removes duplicates. This cannot enlarge the set, so all nonempty singleton and pair sets suffice. They give 36, 45 or 55 states. Each reading now constrains one start, whose target is the singleton containing the destination. Other sets have no additional constraints and may occur as intermediate states.
 
-空操作把初始集合留在原处。假如某段指令后，第二份表的状态恰好是第一份表从所有候选站点出发的终点集合，那么追加一个操作会对每个终点应用同一张岔道表，因此这个关系继续成立。由归纳可知，不论指令长度是多少，集合最终只含规定站点，当且仅当所有候选站点都抵达那里。再对工单中每种读数取合取，得到两份表接受完全相同的指令串。两份表的按钮次序相同，状态编号各自随机打乱。
+The empty word leaves each initial set unchanged. Suppose that after a word, the second table holds exactly the set of endpoints reached from the corresponding candidate stations in the first. Appending one button applies the same switch table to each endpoint and preserves that relation. By induction, at any length the final set is the required singleton exactly when all candidate stations reach the specified destination. Conjoining this property for all required readings proves equality of accepted words. Both tables retain the same button order and independently shuffle state IDs.
 
-此外，两条指令在所有物理站点上产生相同的完整映射，当且仅当它们在所有集合上产生相同的完整映射。前向由集合按元素更新得到，反向只需看单点集合。这意味着按所有起点的完整映射去重时，两份输入的搜索节点一一对应，但每个映射的长度、起始要求数量及中途合并方式的表述有很大差异。无需预设哪种表示在其他搜索过程中更快。
+Two words also produce identical complete mappings on physical stations exactly when they do so on sets. One direction follows by elementwise application. The converse follows by inspecting singleton sets. Searches deduplicating by complete mappings over all starts therefore have corresponding nodes. Mapping lengths, the number of initial constraints and the representation of intermediate merges differ substantially. This gives no general speed ordering for other searches.
 
-## 生成与核验
+## Generation and verification
 
-运行 `python3 -B make.py` 在脚本目录生成逐行配对的 `cases.txt`、`pairs.txt`、`answers.txt`。用 3 至 6 种岔道命令和随机 5 至 11 步指令产生候选目标。把目的地相同的站点配成两站共用读数，余下的站点单独可辨。部分工单省略若干读数。只保留至少两条双站读数、至少两个不同目的地的工单。每四项中第四项改动一个双站读数的目的地，改动后的读数单独可达，但与其余要求合并后必须无解。
+Run `python3 -B make.py` to generate line-aligned `cases.txt`, `pairs.txt` and `answers.txt` in the script directory. A random sequence of 5 to 11 actions using 3 to 6 switch commands produces candidate targets. Stations with the same destination can share a two-station reading. Remaining stations are individually identifiable. Some work orders omit readings. Retain only work orders with at least two two-station readings and two distinct destinations. In every fourth case, change the destination of one two-station reading. The changed requirement must be reachable on its own and infeasible together with the others.
 
-每个序号按固定伪随机顺序取第一个通过规模筛选的候选。完整映射广搜处理的不同映射数以恒等变换开始，止于首次命中或穷尽，四个位置的下限分别为 180、700、1,800、350，上限不含 18,000。只保留 16 层内可判、正解长度 4 至 12 的候选。两份表示的完整映射数均已交叉检查。
+Each index takes the first candidate in a fixed pseudorandom sequence passing the size filter. Breadth-first search counts distinct complete mappings from the identity through the first match or exhaustion. The four positions in a group have lower bounds of 180, 700, 1,800 and 350 respectively. All counts must be below 18,000. Keep cases decidable within 16 levels with positive solution lengths from 4 to 12. Complete mapping counts were cross-checked across the two representations.
 
-最终 24 对共 48 份输入，逐一用原有 `tests/experience43/judge.py` 的 `reference` 核验，所有可行解另用 `replay` 重放。18 对可行，最短 4 至 7 步。另有 6 对穷尽无解，答案记为 `-`。不同映射数范围为 210 到 11,399。
+The `reference` function in `tests/experience43/judge.py` checked all 48 inputs in 24 pairs. `replay` checked every feasible solution. Of the 24 pairs, 18 are feasible with shortest lengths 4 to 7. The other 6 exhaust without a solution and have answer `-`. Counts range from 210 to 11,399 distinct mappings.
 
-作者是参与过早期程序审查和其他命题工作的项目内子代理。此次命题仅接触原有独立裁判，未读取这轮学习产物、测试成绩或训练数据，未运行受测模型，也没有按受测模型的表现筛选输入。这是新设计的一个内部题族，不能视作外部独立盲测或 24 个不同领域。
+This is one internally designed task family. The author had experience with earlier code review and task construction. Generation used only the existing independent evaluator, without access to the current learned artifacts, scores or training data. The system under test played no role in task selection. The 24 pairs provide neither external blind validation nor 24 independent domains.

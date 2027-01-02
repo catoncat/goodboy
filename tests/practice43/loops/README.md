@@ -1,8 +1,8 @@
-# 从旧动作串归纳新循环
+# Inferring new loops from successful action sequences
 
-这是一个同族外推实验。目标是从几个已经执行成功的程序里，提取一个可再次执行的 Goodboy 方法。试题改自 [四面转景柱](../../action43/independent/3/moon.boy)。实验设计者见过这个机制和较大规模的解，不能把它列入盲测。
+This within-family extrapolation derives executable Goodboy methods from successful programs. The problem adapts the [four-sided display](../../action43/independent/3/moon.boy). The mechanism and larger solutions were known during design, so this is a development check.
 
-在仓库根目录运行。第一行生成工具链，第二行只用原生工具链和 shell，第三行额外调用 Python 标准库做独立检验。可用 `GOODBOY` 指定工具链路径。所有产物都在本次运行的私有临时目录里，结束即清理。
+From the repository root build the kit, run with Goodboy and the shell alone, then add an independent Python standard-library check. Set `GOODBOY` to override the compiler. Private temporary outputs are removed on exit.
 
 ```sh
 make -s -j1 kit
@@ -10,31 +10,31 @@ sh tests/practice43/loops/run.sh
 sh tests/practice43/loops/run.sh check
 ```
 
-## 哪些来自经验
+## What experience supplies
 
-- [机制](mechanism.boy)与原题相同，每个起点有一个朝向和一个电机方向。改为 3 至 8 面，附有动作换序、故障、目标变化。脚本先用原生求解器得到普通顺序的 3、4 面成品，再取反序的 4、5 面成品。训练用时限依次是 8、15、15、24 拍。脚本编译、运行这四个成品，把实际动作、初态总数和有序动作名表交给提炼器。
-- 人指定了一个归纳偏置。假设无观察的成功串由两种动作组成，以 A 开头和结尾。把相邻 A 之间出现 B 的次数记作间隔，相同的连续间隔合为一段。假设段长和间隔大小随初态总数线性变化。观察到换序反例后，人又选择按两种动作的相对编号将训练样本分组。这些选择都没有由程序自主发现。
-- [提炼器](learn.boy)自己识别角色、分段，拟合每段的间隔与重复次数，生成两个循环方法和一个按动作先后选方法的 `.boy` 函数。它只看到公开信息和成功轨迹。运行脚本会打印生成的源码。
-- [执行器](execute.boy)尝试不同的角色绑定。只有新题的每一个真实起点都能在时限内合法执行整条静默动作串并满足目标，才输出 `witness 0` 和动作。零次观察已是理论最小值。没有通过则输出 `abstain`，退出 4，仍可继续常规搜索。没有默认接管 `goodboy plan` 的同分规则。
+- The [mechanism](mechanism.boy) retains a starting orientation and motor direction. Variants cover 3–8 faces, reordered actions, faults and changed goals. Train on ordinary 3- and 4-face solutions followed by reversed 4- and 5-face solutions, with deadlines 8, 15, 15 and 24. Compile and execute all four. Supply actual actions, number of starts and ordered action names.
+- The assumed pattern uses two silent actions, beginning and ending with A. Count B between consecutive As, combine equal consecutive gaps into runs, and assume gap sizes and run lengths vary linearly with the number of starts. A reordering counterexample motivated grouping examples by relative action ID. These are supplied assumptions.
+- The [learner](learn.boy) identifies roles and runs, fits gap sizes and repetitions, emits two loops and a `.boy` function selecting by action order. It sees only public data and successful traces. The script prints the code.
+- The [executor](execute.boy) tries role bindings. It prints `witness 0` and the silent sequence only if every true start executes legally, on time and reaches the goal. Zero observations is minimal. Otherwise it prints `abstain` and exits 4, leaving regular search available. It does not replace the tie rules of `goodboy plan`.
 
-## 对照与实跑
+## Controls
 
-[裁判](compare.py)先用两个独立方向的搜索确认最短静默时限及对应的逐步最低编号动作串。正向维护按接线分组的两个位置集合，反向从目标取每个动作的前像。两者都用位集合批量计算，均忽略观察动作和只会影响观察的护罩。因为在恰好最短的时限内无法再节约一步，按编号最先到达的最短静默串也是这几道题的规范答案。裁判还从每个原始朝向和方向逐个重放。
+The [judge](compare.py) finds the shortest silent deadline and lexicographically first shortest sequence in two directions. Forward search maintains two position sets by wiring. Reverse search takes action preimages from the target. Both use bitsets, ignoring observations and shields that affect only observations. At the minimum deadline no spare step remains, so the first shortest silent sequence is canonical for these cases. Check each starting orientation and direction separately.
 
-| 顺序与面数 | 原求解器 | 正向搜索边 | 反向搜索边 | 归纳后尝试的动作步数 | 逐起点 step 调用 |
+| Order and faces | Original | Forward edges | Reverse edges | Attempted steps | Individual step calls |
 |---|---|---:|---:|---:|---:|
-| 普通 5 | 成功 | 440 | 262 | 62 | 530 |
-| 普通 6 | 成功 | 1566 | 672 | 84 | 898 |
-| 普通 7 | 未知 | 5326 | 1484 | 110 | 1410 |
-| 普通 8 | 未知 | 17612 | 2914 | 140 | 2090 |
-| 反序 6 | 成功 | 1546 | 672 | 35 | 420 |
-| 反序 7 | 未知 | 5280 | 1484 | 48 | 672 |
-| 反序 8 | 未知 | 17512 | 2914 | 63 | 1008 |
+| Ordinary 5 | Solved | 440 | 262 | 62 | 530 |
+| Ordinary 6 | Solved | 1566 | 672 | 84 | 898 |
+| Ordinary 7 | Unknown | 5326 | 1484 | 110 | 1410 |
+| Ordinary 8 | Unknown | 17612 | 2914 | 140 | 2090 |
+| Reversed 6 | Solved | 1546 | 672 | 35 | 420 |
+| Reversed 7 | Unknown | 5280 | 1484 | 48 | 672 |
+| Reversed 8 | Unknown | 17512 | 2914 | 63 | 1008 |
 
-尝试的动作步数包括错误绑定和成功轨迹。每一步可能调用多次 `step`。搜索边是位集合运算，开销和单次 `step` 不等，表中无墙钟加速主张。生成四个训练成品、提炼和重新编译均有额外成本。要在新任务上保证与默认同分规则相符，还必须另外验证。
+Attempted steps include failed bindings and successful paths. A step can require many `step` calls. A bitset edge has a different cost. No wall-time improvement is claimed. Training programs, extraction and recompilation cost extra. Tie behavior needs separate verification on new tasks.
 
-- 只拷贝 4 面的旧动作串，即使允许重新绑定角色，7 组全未命中。
-- 只使用普通顺序学出的循环，7 组均能完成，反序 3 组都违反最低编号同分规则。加入第二组经验后，7 组均和两种搜索得到的规范串完全相同。8 面再换遍 24 种动作排列，同时改名、倒置初态顺序，也全部一致。
-- [专门手写的公式](manual.boy)来自看过答案后的人，单独编译。它与自动提炼的方案获得相同结果，尝试步数和逐起点检查次数也相同。自动提炼省下了人逐段写公式的工作。没有证据表明能胜过这个专用公式。
-- 8 面少给一拍、反接时压爪失效、目标改为 1 号面，候选都未通过。改目标的 64 拍题实际有解，说明候选未命中不能报告无解。4 面只给 8 拍时，常规求解器能在候选未命中后找到最坏两次观察的策略。
-- 即使加入反序经验，给普通 7 面多一拍仍然暴露同分反例。48 拍串以压爪开始。49 拍时可先点动一拍，全集不变，随后执行同一串。点动编号更小，直接回放 48 拍串虽能保证零问，仍不符合默认规则。故此实验只证明快速产生并验证候选的能力。
+- Copying the four-face sequence with role rebinding solved none of seven.
+- The ordinary loop completed all seven but broke the lower-ID rule in all three reversed cases. Adding reversed experience matched both canonical searches on all seven and all 24 action permutations with renamed actions and reversed starts for eight faces.
+- A separately compiled [handwritten formula](manual.boy) based on known answers matched results, attempted steps and per-start checks. Inference saved writing the formulas, with no demonstrated advantage over this specialized formula.
+- A tick short on eight faces, a clamp failure under reverse wiring and target face 1 all blocked the candidate. The changed target is feasible in 64 ticks, so abstention does not prove impossibility. For four faces in eight ticks, regular search finds a two-observation worst-case policy after abstention.
+- Even with reversed experience an extra tick breaks ties on ordinary seven faces. The 48-tick sequence starts by clamping. With 49 ticks a lower-ID jog leaves the full set unchanged and can precede that sequence. Replaying 48 ticks guarantees zero questions but violates the default ordering. This demonstrates candidate generation and checking only.

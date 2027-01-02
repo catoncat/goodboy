@@ -1,45 +1,45 @@
-# 排序局部性候选的回归测试
+# Regression tests for locality-aware sorting
 
-2027-01-01，Apple M4，macOS，系统 cc -O3，单线程。本地研究版在 [candidate_order.c](../tools/candidate_order.c)，独立替换 [order.c](../runtime/order.c) 编译。公开运行库没有改动。
+2027-01-01, Apple M4, macOS, system cc -O3, one thread. The [experimental candidate](../tools/candidate_order.c) was compiled separately in place of [order.c](../runtime/order.c). The public runtime stayed unchanged.
 
-## 进入条件
+## Eligibility
 
-只在原 AUTO 已选择计数排序时检查额外条件。长度为 24–80 Ki 个元素，实际跨度为 131072–262144，且介于长度的 2 倍和 8 倍之间。高 10 位必须不变，以确保 11 位基数排序至多两趟。跨过 22 位边界、极宽的键域、小数组、单调数组和显式指定的算法均保留原行为。
+Run extra checks only when the original AUTO selector chooses counting sort. Require 24–80 Ki elements, span 131072–262144 and span between two and eight times the length. The top 10 bits must be constant so 11-bit radix sorting needs at most two passes. Keep the original behavior across 22-bit boundaries, for very wide ranges, small or monotone arrays and explicit algorithm choices.
 
-1. [原实验](locality-order.md)在四个窗口统计 4 KiB 计数表区域。每个窗口取 64 个连续键，区域数相加超过 106 才继续。区域索引使用键减去实测最小值，避免移位后访问位图外部。
-2. 只看页数会误判少量重复键分散在远处的场景。例如含 64 种键的六例初测，原 AUTO / 仅看页数的几何均值只有 0.694×。因此增加手写保护条件，另抽八段、每段 64 个连续键，在 512 次观测中至少命中 481 个不同的 16 桶区域才改用宽基数。这个阈值是根据重复键消融选的，未经跨 CPU 验证。原六例加保护后回到 0.993×。
+1. The [initial experiment](locality-order.md) counted distinct 4 KiB regions of the count table in each of four windows of 64 consecutive keys. Continue only if their sum exceeds 106. Subtract the measured minimum before indexing the bitmap.
+2. Few distinct keys at widely separated addresses can give a high page count. Six initial cases with 64 unique keys gave a geometric mean AUTO/page-only ratio of 0.694×. Add a guard sampling eight more windows of 64 consecutive keys. Switch to wide radix only if the 512 observations touch at least 481 distinct 16-bucket regions. This threshold came from the repetition ablation and lacks cross-CPU validation. The six cases recovered to 0.993×.
 
-每次最多额外读取 768 个键，两组位图大小分别为 32 和 2048 字节。第二步只在第一步命中后执行。策略只影响算法选择，两条路径都返回完整排序索引。
+The second test runs only if the first passes. Each call reads at most 768 extra keys and uses bitmaps of 32 and 2048 bytes. Both algorithms return the full sorted index.
 
-## 结果
+## Results
 
-对照为未改动的运行库 AUTO。表内均为对照耗时除以候选耗时，包含取样开销。每例预热一次，再做七轮正反交错比较，两个原始反例做九轮。每轮正序和逆序同键各测一次，交换两程序先后次序。先比较每例跨轮中位耗时，再汇总比值。
+All ratios are unchanged AUTO time divided by candidate time, including sampling. Warm up once per case and measure seven alternating rounds, nine for the original counterexamples. Test both tie directions and reverse implementation order each round. Compare per-case median times across rounds before aggregating ratios.
 
-| 输入 | 例数 | 几何均值 | 中位数 |
+| Input | Cases | Geometric mean | Median |
 |---|---:|---:|---:|
-| 先前留出集复验 | 84 | 1.123× | 1.000× |
-| 键整体右移 19217 | 18 | 1.211× | 1.004× |
-| 最大键为 UINT32_MAX | 18 | 1.223× | 1.019× |
-| 跨 22 位边界 | 18 | 1.010× | 1.000× |
-| 4096 桶窄域 | 18 | 0.990× | 1.000× |
-| 跨度 1321951 | 18 | 0.990× | 1.000× |
-| 全域随机 u32 | 18 | 1.006× | 1.003× |
-| 仅 64 个不同键 | 18 | 0.990× | 0.998× |
-| 长度和跨度边界 | 36 | 1.091× | 1.004× |
-| 新种子，49 至 3001 种键 | 36 | 0.964× | 0.994× |
-| 新种子，7717 或 12323 种键 | 12 | 1.426× | 1.373× |
-| 原始打乱与少量交换反例 | 2 | 1.286× | 1.328× |
-| 官方 100000 个键、4096 桶 | 24 | 0.986× | 1.000× |
+| Previously held-out set | 84 | 1.123× | 1.000× |
+| Add 19217 to all keys | 18 | 1.211× | 1.004× |
+| Maximum key UINT32_MAX | 18 | 1.223× | 1.019× |
+| Cross a 22-bit boundary | 18 | 1.010× | 1.000× |
+| Narrow range of 4096 buckets | 18 | 0.990× | 1.000× |
+| Span 1321951 | 18 | 0.990× | 1.000× |
+| Random full-range u32 | 18 | 1.006× | 1.003× |
+| Only 64 distinct keys | 18 | 0.990× | 0.998× |
+| Length and span boundaries | 36 | 1.091× | 1.004× |
+| New seeds, 49–3001 distinct keys | 36 | 0.964× | 0.994× |
+| New seeds, 7717 or 12323 distinct keys | 12 | 1.426× | 1.373× |
+| Original shuffle and sparse-swap pair | 2 | 1.286× | 1.328× |
+| Public 100000 keys and 4096 buckets | 24 | 0.986× | 1.000× |
 
-原反例打乱时从 154.5 降到 93.0 微秒，少量交换时从 97.0 变为 97.5 微秒。官方规模直接回退，未观察到提速。最慢离群例在 67679 个元素、1871 种键时比值只有 0.234×。对这条输入独立做五组、每组十五轮，五组中位比值 0.993×，范围 0.986–0.997×。表中保留初测。两条官方离群例同样复测后中位比值为 1.000×。这些短测不构成最坏耗时保证，固定采样位置可能遇到不代表整段数据的窗口。
+The original shuffle dropped from 154.5 to 93.0 µs. Sparse swaps moved from 97.0 to 97.5 µs. Public-size inputs fell back with no observed speedup. The worst first-run ratio was 0.234× with 67679 elements and 1871 keys. Five independent groups of fifteen rounds yielded a median 0.993× and range 0.986–0.997×. The table retains the first run. Two public outliers similarly gave 1.000× on retest. These short runs cannot bound worst-case time. Fixed sampling positions may misrepresent the whole input.
 
-## 复验信息
+## Reproduction details
 
-两版用相同编译参数，给原版加 `-Drc_order=baseline_order` 后与候选链接。同一数组上分别调用两个函数，所有输出与字节基数排序的索引逐项比较。ASan 和 UBSan 下 320 例均通过，另通过 2048 项 order 单测。官方 24 条输入的折叠结果与[官方答案](https://compilerbench.github.io/leaderboards/data/numbers.json)相符。
+Compile both implementations with the same flags, adding `-Drc_order=baseline_order` to the baseline before linking. Call both on each array and compare every index to stable byte radix. ASan and UBSan passed 320 cases, along with 2048 order unit tests. Folds of all 24 public inputs matched the [published answers](https://compilerbench.github.io/leaderboards/data/numbers.json).
 
-分布生成器见 [locality_probe.c](../tools/locality_probe.c) 和 [locality.py](../tools/locality.py)。移位、跨界、宽窄域和 64 种键各组用三对长度与跨度 (26003, 151107)、(47309, 211997)、(66551, 230031)，每对依次取布局 0、1、2、4、5、6，种子为 75301 + 7919 × 对号 + 73837 × 布局序号，均从零起算。移位组的局部块长、交织路数、短有序段长分别为 173、5、17。边界组对 24576、81920 两个长度与 131072、262144 两个跨度各取临界点及其前后一格，做笛卡尔积。
+See [locality_probe.c](../tools/locality_probe.c) and [locality.py](../tools/locality.py). Shifted, boundary-crossing, wide, narrow and 64-key groups used length/span pairs (26003, 151107), (47309, 211997), (66551, 230031). For each, use layouts 0, 1, 2, 4, 5 and 6 and seed 75301 + 7919 × pair index + 73837 × layout index, both zero-based. The shifted group uses block length 173, five streams and short runs of 17. The boundary grid takes each length 24576 or 81920 and span 131072 or 262144 together with their immediate neighbors in a Cartesian product.
 
-以下命令可单独编译候选并运行正确性检查。
+Build and check the candidate independently from the repository root.
 
 ```sh
 mkdir -p build

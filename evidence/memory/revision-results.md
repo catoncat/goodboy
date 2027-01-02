@@ -1,76 +1,74 @@
-# 第二轮实验｜怎样记住尚未结束的工作
+# Round 2: representing unfinished work
 
-**单机预约从触及 256 个显式状态的上限，变成用六个整数寄存器就能求解。** 这道题推动了方法设计。唯一的新盲测是环轨巡检，它给出了一个两步反例，排除了同一种六寄存器设计及其任意宽度的同类扩展。更一般的两种方法通过了巡检。四题中，所有通过的生成程序按三种输入分布等权汇总，都慢于各自的手写基线。
+Single-machine scheduling exceeded 256 explicit states but fits six integer registers. This was a development problem. The only new task, rail inspection, refuted the entire delay family with a two-symbol example. Two more general methods passed inspection. Every successful generated program on these four tasks ran slower than its handwritten baseline after equal weighting of three input distributions.
 
-## 哪些结果可以算作迁移
+## Experimental design
 
-[预先约定](revision.md)将已看过的预约、字符串和图三题列为开发数据。巡检由独立协作者封存。[冻结清单](revision-freeze.json)记录了方法、预算、任务摘要和上一轮清单摘要。[驱动](../../tools/remember/second.py)核对清单后才加载任务，用同一套规则依次处理四题。学习器可查询整串得分、提交候选接受校验，拿不到题名、转移规则或手写代码。
+The [protocol](revision.md) classified scheduling, strings and graphs as development data. Inspection was independently held out. The [manifest](revision-freeze.json) records methods, budgets, tasks and the prior manifest digest. The [driver](../../tools/remember/second.py) verifies the manifest before loading tasks. Learners query whole-string scores and receive candidate checks without task identity, transition rules or baseline code.
 
-| 题目 | 显式状态 | 一般加法与取大寄存器 | 跳过后续符号的寄存器 |
-|---|---:|---:|---|
-| [巡检，盲测](revision-transfer.json) | 24，通过 | 21，通过 | 反例推翻 |
-| [预约，开发](revision-optimum.json) | 达到 256 上限 | 26，通过 | 6，通过 |
-| [字符串，开发](revision-strings.json) | 15，通过 | 15，通过 | 反例推翻 |
-| [图，开发](revision-graph.json) | 212，通过 | 达到 32 上限 | 反例推翻 |
+| Task | Explicit states | General max-plus registers | Delay registers |
+| --- | ---: | ---: | --- |
+| [Inspection, held out](revision-transfer.json) | 24 | 21 | Refuted |
+| [Scheduling](revision-optimum.json) | 256 cap | 26 | 6 |
+| [Strings](revision-strings.json) | 15 | 15 | Refuted |
+| [Graph](revision-graph.json) | 212 | 32 cap | Refuted |
 
-每题每种方法最多查询 40,000 个不同串、累计 800,000 个符号，校验 96 个候选，单次校验最多访问 100,000 个状态对。三列的容量上限依次为 256 个显式状态、32 个一般寄存器和 16 个延迟寄存器。一个寄存器可以取多个数值，不能用这三列的数字直接比较内存成本。达到上限只能说明本轮搜索未完成。
+Each task/method allows 40,000 distinct strings, 800,000 symbols, 96 checks and 100,000 product states per check. Capacity limits are 256 states, 32 general registers and 16 delay registers. Registers can take multiple values. Counts across columns do not directly measure memory. Hitting a cap establishes only that the search stopped.
 
-## 从失败到六个寄存器
+## Deriving six registers
 
-显式方法给不同的未来增量行为各分配一个状态。[一般寄存器方法](../../tools/remember/recurrence.py)改为把多个既有历史的未来增量分别加上偏置，再逐项取最大值。如果仍无法覆盖新的响应，就增加一个寄存器。预约题由此通过，但需要 26 个寄存器。
+Explicit states distinguish future increment behaviors. The [general register learner](../../tools/remember/recurrence.py) takes pointwise maxima of biased future increments from existing histories and adds a register when a response remains uncovered. Scheduling required 26.
 
-[延迟方法](../../tools/remember/delay.py)允许寄存器表达假想情况。令 `F(s)` 为整串得分，`s[j:]` 为略过开头 j 个符号后的剩余串，删过末尾按空串处理。它尝试拟合
+The [delay learner](../../tools/remember/delay.py) assigns registers to hypothetical suffixes. Let F(s) be the whole-string score. Removing j initial symbols gives s[j:], empty beyond the end.
 
 ```text
 F(x + s) = max_j (B[x,j] + F(s[j:]))
 ```
 
-对每个偏置，所有已查后缀给出上界 `min_s (F(x+s) − F(s[j:]))`。若每个样本至少有一项达到目标，就尝试缩短宽度，从中选出覆盖样本的少量项，再做完整校验。遇到反例时加入它的非空真后缀。预约题从宽度 1 增至 6，最终用了 31 个探测后缀。第 25 次校验通过了稠密版本，第 26 次又独立通过了只保留 11 个偏置的版本。
+Every sampled suffix bounds each bias above by min over s of F(x+s) − F(s[j:]). If some term reaches every target, try shorter widths and sparse covers before complete verification. A counterexample contributes all its nonempty proper suffixes. Scheduling grew from width one to six with 31 probe suffixes. Check 25 accepted the dense version. Check 26 independently accepted 11 nonzero or active biases.
 
-### 预约程序实际上怎样更新
+### Forward scheduling
 
-在学出的稀疏表中，六类输入 `x = 0…5` 对应的收益为 `R = [1,4,2,6,3,7]`。正向读入时，`v[j]` 表示已经计入开工报酬、接下来还要占用 j 个时刻的方案中最高的总收益。初态为 `[0,−∞,−∞,−∞,−∞,−∞]`。每一步从旧值同时计算新值。
+For inputs x = 0…5, rewards are R = [1,4,2,6,3,7]. Register v[j] stores the maximum reward already credited at job start with j occupied slots still ahead. Initially v = [0,−∞,−∞,−∞,−∞,−∞]. Update all registers from their previous values.
 
 ```text
 h[0…5] = [v[1], v[2], v[3], v[4], v[5], −∞]
-若 x ≠ 0，h[0] = max(h[0], v[0])
+if x != 0 then h[0] = max(h[0], v[0])
 h[x] = max(h[x], v[0] + R[x])
 v = h
 ```
 
-第一行让已有工作走过一个时刻。空闲时可以跳过或接下新工作。类型 0 即时获得 1 且下一时刻仍空闲，跳过必然更差，所以省去该分支。最后取六个值的最大值，未完工的报酬也计入。实际程序用有符号 64 位整数，`−2^60` 代表不可达，输出时才取低 32 位。反向程序从行尾起维护六个后缀值，直接代入上面的 `F` 公式，只适合整行读完后输出。
+Existing work advances one step. Idle time permits skipping or taking work. Type 0 earns one immediately and leaves the next slot free, making skipping strictly worse. The final maximum includes unfinished jobs. The implementation uses signed 64-bit arithmetic with −2⁶⁰ for unreachable, truncating only the final result to 32 bits. The reverse implementation keeps six suffix values and requires the complete input line.
 
-预约题中，反例引导用了 187 个不同串、756 个查询符号和 26 次校验。按长度枚举和随机种子 0、1、2 四组对照都用完了 96 次校验，未通过。它们只能知道候选是否正确。这里能确认反例有助于这道开发题找到递推式，无法据此推断其他任务也会受益。
+Counterexample guidance needed 187 strings, 756 queried symbols and 26 checks. Length enumeration and random seeds 0, 1 and 2 each exhausted 96 pass/fail checks. This advantage is specific to the development task.
 
-## 巡检为什么推翻了延迟方法
+## Why inspection refutes every delay width
 
-巡检要求机器人按序访问指定的候选站之一，求最小能耗。实测 `F(3)=2`、`F(1)=0`、`F(3,1)=3`，空串值为 0。令首符号为 3，后缀为空，则所有可用的 `B[3,j]` 都不超过 2。把后缀换成单个符号 1，删去任意长度只可能剩下 `1` 或空串，两者得分都为 0。公式右边仍至多为 2，与实际的 3 矛盾。**增加宽度无法修复这条公式。** 引导方法只查了 11 个串就找到矛盾。巡检通过的两种方法分别用了 1,249 和 2,565 次查询。
+The robot visits one eligible station per request in order at minimum energy. Observations give F(3)=2, F(1)=0, F(3,1)=3 and F(empty)=0. An empty suffix bounds every B[3,j] by two. With suffix 1, every truncation leaves either 1 or empty, both scoring zero. The right side remains at most two, contradicting three. The learner found the contradiction in 11 queries. Explicit and general methods passed in 1,249 and 2,565 queries.
 
-## 校验证书和实际代价
+## Certificates and costs
 
-校验器把寄存器共同减去当前最大值，单独比较这一步的分数增量。它遍历与独立参考机组成的可达状态对，逐符号检查模 2³² 的增量。预约稀疏版最终展开 15,111 对、检查 90,666 条边。该证书证明候选机对参考机的全串等价，未证明寄存器数最小，也未覆盖编译器或手写基线。成品另对照直接定义和参考机，检查长度 0 到 4 的全部串、三条长 261 的串的每个非空前缀及长输入。
+Subtract the current maximum from all registers and compare each step's increment separately. The verifier traverses reachable joint states with the reference, checking every symbol modulo 2³². The final sparse scheduling check expanded 15,111 pairs and 90,666 edges. The certificate establishes all-string equivalence against the reference. It excludes register minimality, compilation and handwritten baselines. Additional checks compare compiled code with the direct definition and reference on lengths 0–4, every nonempty prefix of three 261-symbol strings and long inputs.
 
-预约一般寄存器版学习约 2,801 毫秒 CPU，延迟版约 728 毫秒。后者累计检查 265,208 条边，查询少仍可能付出较多校验成本。巡检显式版和一般寄存器版的学习 CPU 分别约 4 和 44 毫秒。下表的构建时间是单次构建，运行时间为 24 轮的中位数，每轮含完整输入输出。
+Scheduling took about 2,801 ms CPU to learn general registers and 728 ms for delays. The latter checked 265,208 edges in total. Inspection took about 4 and 44 ms for explicit and general methods. Build values are single measurements. Runtime medians cover 24 runs including all I/O.
 
-| 题目和程序 | 构建 CPU 毫秒 | 可执行字节 | 运行 CPU / 墙钟微秒 | 手写 CPU ÷ 本程序 CPU |
-|---|---:|---:|---:|---:|
-| 预约手写，八槽反向动态规划 | 89 | 74,480 | 5,194 / 6,163 | 1 |
-| 预约一般寄存器 | 162 | 91,008 | 7,074 / 8,116 | 0.7499 |
-| 预约六寄存器正向 | 90 | 74,480 | 5,802 / 6,855 | 0.9207 |
-| 预约六寄存器反向 | 97 | 74,480 | 5,860 / 6,893 | 0.9081 |
-| 巡检手写，两个终点的最低费用 | 90 | 74,480 | 5,490 / 6,618 | 1 |
-| 巡检显式状态 | 104 | 74,480 | 5,924 / 7,135 | 0.9194 |
-| 巡检一般寄存器 | 138 | 74,496 | 6,572 / 7,502 | 0.8183 |
+| Program | Build CPU ms | Bytes | CPU / wall µs | Handwritten / generated CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Scheduling, handwritten eight-slot reverse DP | 89 | 74,480 | 5,194 / 6,163 | 1 |
+| Scheduling, general | 162 | 91,008 | 7,074 / 8,116 | 0.7499 |
+| Scheduling, six forward registers | 90 | 74,480 | 5,802 / 6,855 | 0.9207 |
+| Scheduling, six reverse registers | 97 | 74,480 | 5,860 / 6,893 | 0.9081 |
+| Inspection, handwritten endpoint minima | 90 | 74,480 | 5,490 / 6,618 | 1 |
+| Inspection, explicit | 104 | 74,480 | 5,924 / 7,135 | 0.9194 |
+| Inspection, general | 138 | 74,496 | 6,572 / 7,502 | 0.8183 |
 
-以上程序运行峰值 RSS 的中位数均为 2,144 KiB。测试平台为 macOS ARM64。每题三种分布，每种固定六行共 304,944 个符号，预热后交错运行八轮。末列先取每种分布的配对比值中位数，再取几何平均，不能由表中两列中位数相除得到。预约正向程序在分布 1 的比值为 1.0707，另外两种分别为 0.8166 和 0.8925。重复测量同一批输入不等于独立抽样。
+On macOS ARM64, median peak RSS was 2,144 KiB throughout. Each of three distributions reused six lines totaling 304,944 symbols for eight alternating runs after warm-up. Ratios use the geometric mean of paired medians by distribution. Forward scheduling gave 1.0707, 0.8166 and 0.8925. These repeated runs share data. For strings the explicit and general ratios were 0.9557 and 0.7952, and explicit graph code scored 0.9886. See the [full log](revision.log).
 
-在另两道开发题中，字符串的显式版和一般寄存器版比值分别为 0.9557、0.7952，图的显式版为 0.9886。[完整日志](revision.log)保留各分布的结果。
+**Integer boundary failures.** Both handwritten programs accumulated u32 before optimization. For 2,147,483,647 copies of 1, scheduling returned 4,294,967,292 instead of zero. For 715,827,883 copies of 05, inspection returned 1 instead of 4,294,967,294. [Boundary checks](wide.md) used closed forms, periods and the critical final step. Original timings covered at most 89,131 symbols per line and did not trigger these errors.
 
-**基线存在整数边界错误。** 预约和巡检手写程序都在比较前用 `u32` 累加。预约输入 2,147,483,647 个 `1` 时正确低位是 0，手写版得到 4,294,967,292。巡检重复 `05` 共 715,827,883 次时，正确答案 4,294,967,294 仍在范围内，手写版却因中间候选回绕选中了 1。[边界复核](wide.md)使用闭式、周期和临界一步验证，未实际运行整条超长输入。这里的计时仍对应原手写程序，最长实测行 89,131 个符号，未触发上述错误。
+## Read-only replay
 
-## 只读复验
-
-在研究仓库根目录执行以下命令，从四份冻结记录重新生成摘要。输出与[原日志](revision.log)相比只少了 `begin` 进度行。
+Regenerate the summary from the root. Compared with the [log](revision.log), only the progress lines marked `begin` are absent.
 
 ```sh
 python3 -B tools/remember/second.py report \

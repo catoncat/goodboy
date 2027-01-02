@@ -1,15 +1,15 @@
-# 第二轮开封后的逐路径复核
+# Replaying the second evaluation one path at a time
 
-在仓库根目录先构建 Goodboy，然后串行执行
+Build Goodboy first, then run serially from the root.
 
 ```sh
 nice -n 18 python3 -B tests/refine43/paths/check.py
 ```
 
-只读已归档的 `evidence/refine43/sealed/trials.tsv`、题目和求解器。按原协议复查 64 个原输入和 39 个与原题不同的有解端点。18 个无保证的原题也要核对。这里没有重新训练、选择方法或修改盲测指标。
+Use archived `evidence/refine43/sealed/trials.tsv`, tasks and solver to recheck 64 original inputs and 39 distinct feasible endpoints. Include 18 infeasible originals. This rerun leaves training, method selection and evaluation metrics intact.
 
-- `independent.py` 在每题、每端点独立求解。它复用第一、三族原裁判的物理动作，另写第二族的单世界动作。它按公开回复分组，保留每个可能状态的私有剩余时间，在每个分支重新最小化最坏询问数，平局取原始编号较小的动作。逐一重放全部起点，并检查实际最大询问数与求解值一致。
-- `paths.boy` 依次新建 20 号参照和 25 个候选的求解上下文，使用归档的动作掩码和时限，保留原始命令行参数。先记录搜索账单，再用 `ap_trace` 在所有起点读出原始动作编号。相同起点与动作在确定规则下产生相同回复，因此逐起点核对整个动作串也覆盖了所有实际分支。
-- `check.py` 对照独立解，核验无解、询问数、动作串、两端答案相等和五项搜索计数。统计中路径数按候选与起点计，重复经过同一分支的不同起点分别计入。参照只计入冷求解次数和账单总数。
+- `independent.py` solves each task and endpoint separately. It reuses physical actions from the first and third family judges and reimplements the second family's single-world transitions. Group by visible replies, keep private remaining times per state, and minimize worst-case queries at each branch with original-ID ties. Replay every start and match the maximum query count.
+- `paths.boy` creates fresh contexts for reference 20 and 25 candidates using archived masks, deadlines and original arguments. Record search costs first, then recover original action IDs from `ap_trace` for all starts. Determinism makes identical action sequences from each true start sufficient to cover actual replies.
+- `check.py` verifies infeasibility, questions, action sequences, endpoint agreement and five counters. Paths count candidate/start pairs even when branches overlap. The reference contributes only cold solves and cost totals.
 
-本批没有超限。脚本遇到归档重试或本次超限会明确失败。该项复核针对内部策略与未加探测费的原始搜索账单，未涵盖选择器收费、生成物的输入输出和非法回复，后两项由各族原裁判另验。结果见 `validation.log`。
+No case exceeded limits. Archived retries and new overruns fail explicitly. The audit covers internal policies and raw search costs before probe charges. Selector costs are excluded. Family judges separately test generated I/O and invalid replies. See `validation.log`.

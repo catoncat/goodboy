@@ -1,7 +1,7 @@
-# 有限世界 · 裁判包
+# Finite-world evaluation W
 
-在本目录用 Python 3.9 或更高版本导入 `from worlds import world`。仅依赖标准库。
+In Python 3.9+ use `from worlds import world`. Only the standard library is required.
 
-调用 `T = world(i)`，其中 `i` 取 0、1、2。每次调用都返回一份独立的二维列表。`T[b][s]` 是在读数 `s` 上按按钮 `b` 后的读数。按钮编号从 0 到 `len(T) - 1`，读数编号从 0 到 `len(T[0]) - 1`，起始读数为 0。
+Each call to `T = world(i)` for i in 0, 1 or 2 returns a fresh two-dimensional list. `T[b][s]` is the reading after pressing button b at reading s. Buttons range from 0 to `len(T) - 1`, readings from 0 to `len(T[0]) - 1`. The initial reading is 0.
 
-裁判应在本目录执行 `shasum -a 256 -c freeze.sha256` 校验源码。完整检查结果见 `validation.txt`。请将源码、原始表和编号映射留在裁判端，只向学习者开放经独立重标记的读数、按钮及试验接口。
+Verify the source with `shasum -a 256 -c freeze.sha256` here. See `validation.txt` for full results. The evaluator keeps source, tables and mappings private. The learner sees independently relabeled readings and buttons and an experiment interface.

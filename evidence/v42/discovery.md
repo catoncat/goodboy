@@ -1,81 +1,81 @@
-# 从输入反例到合成排序
+# From counterexamples to synthesized sorting passes
 
-**研究专用，未纳入 Goodboy 0.4.2。** 本文记录在 macOS ARM64 上进行的三阶段实验。没有运行 CompilerBench 对局，结果不能换算为排行榜分数或 Peak。与[周期排名实验](magellan.md)不同，这里的排序器只收到已经产生的无符号整数键。它必须返回完整排列，键值升序，同键保持原下标顺序或按要求反转。
+**Research only, outside Goodboy 0.4.2.** These three macOS ARM64 experiments did not run CompilerBench. They cannot predict leaderboard scores or Peak. Unlike [periodic ranking](magellan.md), this sorter receives a complete array of unsigned keys. It must return the full ascending permutation with equal-key indices in original or reverse order as requested.
 
-最有说服力的结果来自一个按截止时间结算的程序。把固定的 11 位基数排序窗口改成按输入合成的窗口，保留同样的直方图和下标传递方式，整进程 CPU 配对速度比为 **1.428×，12 轮全胜**。与未经修改的发布版对比，完整方案为 **1.462×**。这只是一种应用。另一批数组盲测里，固定窗口加相同的传递方式还略快，不能据此替换通用排序器。
+The strongest result came from deadline accounting. Replacing fixed 11-bit radix windows with input-specific windows, while holding histogram and index handling constant, achieved **1.428× paired whole-process CPU speedup with 12/12 wins**. The full variant reached **1.462×** against release. On another held-out array set, fixed windows with the same index handling were slightly faster. One application cannot justify replacing the general sorter.
 
-## 一、让程序决定观察什么
+## 1. Letting a program choose observations
 
-[初始实验](../../tools/raw42/lab.py)里有两批 58,471 个键，来自同一份数据，值域宽度都是 254,019，同键方向也相同。[原始记录](raw-first.json)中任务 0 的第 21 和 22 号样本从零编号。
+The [initial experiment](../../tools/raw42/lab.py) contained two arrays of 58,471 keys from the same data with width 254,019 and identical tie direction. See zero-based cases 21 and 22 in task 0 of the [raw record](raw-first.json).
 
-| 排列 | 计数排序，μs | 11 位基数排序，μs |
+| Order | Counting, μs | 11-bit radix, μs |
 |---|---:|---:|
-| 全部打乱 | 179 | **110** |
-| 已排序后少量交换 | **137** | 222 |
+| Fully shuffled | 179 | **110** |
+| Sorted with a few swaps | **137** | 222 |
 
-两批都不单调。[发布版 AUTO](../../runtime/order.c)依据长度和跨度都会选计数排序。基于这对反例，先固定排序动作，只让候选程序根据少量键选择左侧或右侧算法。
+Neither is monotone. [Release AUTO](../../runtime/order.c) selects counting for both from length and span. The first experiment fixed the sorting actions and let a candidate select left or right after reading a few keys.
 
-| 任务 | 左侧 | 右侧 | 训练数组 | 冻结后新数组 |
+| Task | Left | Right | Training arrays | New arrays after freeze |
 |---|---|---|---:|---:|
-| 0 | 计数 | 11 位基数 | 42 | 18 |
-| 1 | 8 位基数 | 11 位基数 | 48 | 18 |
-| 2，迁移 | 8 位基数 | 计数 | 42 | 12 |
+| 0 | Counting | 11-bit radix | 42 | 18 |
+| 1 | 8-bit radix | 11-bit radix | 48 | 18 |
+| 2, transfer | 8-bit radix | Counting | 42 | 12 |
 
-[探针](../../tools/raw42/probe.c)复用原运行库。候选可以影响成本，不能自行写排列。单调输入保留原来的快捷路径，计数排序仍检查可用范围。训练先对 AUTO 和两个固定动作各预跑一次、测五轮。以每个数组上右侧耗时中位数除以左侧中位数的对数作为选右的代价，通过排序找一个切点和判断方向，相同观察值必须同选。训练估计没有扣除执行观察程序的成本。
+The [probe](../../tools/raw42/probe.c) reuses the runtime. Candidates influence cost but cannot write the permutation. Monotone inputs keep the shortcut and counting keeps its range checks. AUTO and both actions had one warm-up and five measured rounds. For each array, choosing right costs the log of median right time divided by median left time. Sort observations to choose a cut and direction, requiring identical decisions on ties. Training estimates omit observation cost.
 
-- [named](../../tools/raw42/observe.h)从 12 种人工定义的量中选一个，包括长度、跨度、下降次数、相等次数、跳跃距离和变化位数。可直接用原排序已扫描出的跨度与变化位。
-- [raw](../../tools/raw42/observe.h)生成采样起点、间隔、配对距离、1 到 5 条寄存器指令和归约方式。指令可以比较、移位、取反、计算位数或做无符号运算。每个程序读 12 到 96 对样本，最后也只返回一个数。
+- [named](../../tools/raw42/observe.h) selects one of 12 predefined quantities including length, span, descents, equalities, jump distances and varying-bit count. Span and varying bits are available from the existing scan.
+- [raw](../../tools/raw42/observe.h) generates a start, stride, pair offset, one to five register instructions and a reduction. Operations include comparison, shifts, complement, bit counts and unsigned arithmetic. Each program reads 12 to 96 pairs and returns one number.
 
-首轮每类各随机提出 192 个程序。任务 0 上，固定计数在 42 组里赢 34 组。相对计数的训练估计，named 为 1.0323×，raw 为 1.0296×。任务 1 上，固定 8 位基数在 48 组里赢 28 组，两个估计分别为 1.0671× 和 1.0798×。
+Round one proposed 192 random programs per family. On task 0, counting won 34 of 42 groups. Estimated speedups over counting were 1.0323× for named and 1.0296× for raw. On task 1, fixed 8-bit radix won 28 of 48 groups. Estimates were 1.0671× and 1.0798× respectively.
 
-### 把赢家解开，再平移所有键
+### Decoding the winner and shifting every key
 
-任务 0 的 raw 赢家很容易误读。第一条指令算 `max(key[p], n)`，但第二条指令直接取反 `key[q]`，没有用到第一条的结果。对 48 次采样取最大值，再按切点和翻转位判决，等价于**仅当最小采样键至少为 `0xc00013b9` 时才选 11 位基数**。训练集只有三种起始偏移，这个阈值恰好能区分键值所在的区间。
+Task 0's raw winner computes `max(key[p], n)` but discards it in favor of complementing `key[q]`. Taking the maximum of 48 samples and applying the cut and flip is equivalent to **selecting 11-bit radix only if the minimum sampled key is at least `0xc00013b9`**. Training used just three starting offsets, which this threshold happened to separate.
 
-[平移反例](../../tools/raw42/shift.py)取 `10000 + 6 * ((i * 97) % 24576)`，再把每个键加上 `0xc0000000`。相对顺序、跨度 147,451 和变化位掩码 `0x3fffe` 均不变。用冻结的选择器分别测 17 轮，结果见[原始记录](raw-shift.json)和[摘要](raw-shift.log)。
+The [translation counterexample](../../tools/raw42/shift.py) starts from `10000 + 6 * ((i * 97) % 24576)` and adds `0xc0000000` to every key. Relative order, span 147,451 and varying mask `0x3fffe` remain unchanged. Each case ran 17 rounds with the frozen selector. See [measurements](raw-shift.json) and [summary](raw-shift.log).
 
-| 加到所有键的偏移 | 计数，μs | 11 位基数，μs | raw 决策 | 含决策，μs |
+| Offset | Counting, μs | 11-bit radix, μs | Raw decision | Including decision, μs |
 |---|---:|---:|---|---:|
-| 0 | 90.5 | **79.5** | 计数 | 89.0 |
-| 0xc0000000 | 89.5 | **81.0** | 11 位基数 | 82.0 |
+| 0 | 90.5 | **79.5** | Counting | 89.0 |
+| 0xc0000000 | 89.5 | **81.0** | 11-bit radix | 82.0 |
 
-两组实际赢家相同，选择器却翻转。这是诊断过拟合的开发反例，未计入盲测。它也说明更自由的观察语言可能学到没有迁移价值的相关性。
+The measured winner stayed the same while the selector flipped. This development counterexample was excluded from holdouts. A more expressive observation language can learn correlations that fail to transfer.
 
-## 二、允许记忆和纠错，冻结后再测
+## 2. Memory and error correction before freezing
 
-[第二阶段](../../tools/raw42/evolve.py)复用了第一阶段两个任务的训练计时，验证原 named 和 raw 赢家的代码、阈值、方向和训练选择逐项相同。新增 [bank](../../tools/raw42/circuit.h) 在两组各 512 位的表中保留出现和奇偶历史。每次读取连续几个键，允许上一组的状态影响下一采样位置。它能表达重复、碰撞和局部性，不必先替每个现象写一个统计量。
+[Stage two](../../tools/raw42/evolve.py) reused training times and reproduced the exact code, thresholds, directions and decisions of the earlier winners. [Bank](../../tools/raw42/circuit.h) adds two 512-bit tables for occurrence and parity history. Each read covers consecutive keys. Previous state can affect the next location, allowing repetition, collisions and locality to emerge without dedicated statistics.
 
-每种表示都比较纯随机搜索和带 `+` 的纠错搜索。后者先提 96 个随机程序，按错选的代价分配余下 96 次机会，在误差较大的分支重排候选。每三次提案有一次全新抽样，另外两次从表现靠前的程序拼接片段。随后最多检查 12 种不同的根分区，尝试再读一次输入。子分区至少有四例，额外一次读取要抵消 0.04 的对数代价惩罚，否则剪成常量。
+Each representation used random and corrective (`+`) search. The latter starts with 96 random programs, then allocates 96 proposals according to misselection cost, reranking on costly branches. Every third proposal starts fresh. Others splice fragments from strong candidates. Up to 12 distinct root partitions may take another observation. Each child needs at least four cases. A second read must overcome a 0.04 log-cost penalty or the branch becomes constant.
 
-**预算相同仅指每种方法都评估 192 次提案。** 重复也占一次，树的重新拟合另耗 CPU。任务 0 的 named+ 实际只有 187 份不同代码。[冻结日志](raw-freeze.log)中 named 与 named+ 用了 7.68 和 46.00 ms 搜索 CPU，raw 与 raw+ 为 17.99 和 59.64 ms，bank 与 bank+ 为 11.09 和 33.41 ms。三个家族并未获得等量的物理执行时间。
+**Only proposal counts matched at 192.** Duplicates count, and tree refitting costs extra CPU. Task 0 named+ had 187 distinct programs. [Frozen timings](raw-freeze.log) give named and named+ 7.68 and 46.00 ms search CPU, raw and raw+ 17.99 and 59.64 ms, bank and bank+ 11.09 and 33.41 ms. Compute time differed.
 
-[冻结文件](raw-freeze.json)保存两项原任务的全部提案、来源和选中程序。[迁移记录](raw-transfer.json)在第三对算法上以新种子重新训练同一搜索器。迁移的是搜索方法，没有把前两个任务的赢家直接拿去用。六种方法都在训练时把 42 组全部交给计数排序，故都得到相对左侧的 2.6048×。固定右侧在这一批就能取得相同结果。
+The [frozen file](raw-freeze.json) retains all proposals, origins and winners for both tasks. The [transfer run](raw-transfer.json) retrained the same searcher on a third pair with new seeds. Only the method transferred. All six methods chose counting on all 42 training groups for 2.6048× versus left. Always choosing right matched them.
 
-### 新数组上的失败
+### Failures on fresh arrays
 
-[生成器](../../tools/raw42/blind.py)包含打乱的收据、分页重排、交错重试、稀疏字段、周期锯齿、光标短程移动和最近距离等分布。种子取迁移记录摘要的前 64 位。每批预跑一次后测九轮，交替打乱和反向执行顺序。C 进程 CPU 计时覆盖扫描、观察、决策、分配和排序。按数组计算基线耗时中位数与候选中位数之比，再等权取几何平均。以下训练列的基线是**固定左侧**，盲测列基线是**发布规则 AUTO**，不能将两列直接相除。
+The [generator](../../tools/raw42/blind.py) includes shuffled receipts, page reordering, interleaved retries, sparse fields, periodic sawteeth, short cursor moves and nearest distances. The first 64 bits of the transfer digest supplied the seed. After one warm-up, nine rounds alternated shuffled order and its reverse. C process CPU includes scans, observations, decisions, allocation and sorting. Ratios divide median baseline by median candidate per array, then average geometrically with equal weights. Training uses **fixed left** and held-out evaluation uses **release AUTO**. Do not divide the two columns.
 
-| 策略 | 任务 0 训练估计 | 任务 0 盲测 | 任务 1 训练估计 | 任务 1 盲测 | 迁移盲测 |
+| Policy | Task 0 training estimate | Task 0 holdout | Task 1 training estimate | Task 1 holdout | Transfer holdout |
 |---|---:|---:|---:|---:|---:|
-| 固定左侧 | 1.0000 | 1.0017 | 1.0000 | 0.7712 | 0.5367 |
-| 固定右侧 | — | 0.9070 | — | 0.9979 | 1.0080 |
+| Fixed left | 1.0000 | 1.0017 | 1.0000 | 0.7712 | 0.5367 |
+| Fixed right | — | 0.9070 | — | 0.9979 | 1.0080 |
 | named | 1.0323 | 0.9315 | 1.0671 | 0.8019 | 0.9124 |
 | named+ | 1.0635 | 0.9864 | 1.1568 | 0.9168 | 0.9141 |
 | raw | 1.0296 | 0.9990 | 1.0798 | 0.8286 | 0.9179 |
 | raw+ | 1.0572 | 0.9778 | 1.1566 | 0.8860 | 0.7650 |
 | bank | 1.0632 | **1.0434** | 1.1261 | 0.9398 | 0.9679 |
 | bank+ | 1.0667 | 0.9945 | 1.1562 | 0.7304 | 0.9731 |
-| 逐例事后取左右较快者，免决策成本 | — | 1.1088 | — | 1.1033 | 1.0378 |
+| Faster action in hindsight, free decision | — | 1.1088 | — | 1.1033 | 1.0378 |
 
-[盲测记录](raw-blind.json)与[逐项摘要](raw-blind.log)展示了平均值掩盖的风险。任务 0 的 bank 只赢 4/18。任务 1 的 bank+ 在 98,836 个稀疏字段键上耗时为 AUTO 的 2.164 倍。迁移任务的 raw+ 在 113 个最近距离键上为 3.764 倍。连事后取两个固定动作中的最佳者，平均也只有约 4% 到 11% 的空间。继续在这对动作之间做更贵的判决，收益很容易被观察成本抵消。
+[Holdout records](raw-blind.json) and [individual summaries](raw-blind.log) show the risks behind these averages. Bank won only 4/18 in task 0. Bank+ took 2.164× AUTO time on 98,836 sparse keys in task 1. Transfer raw+ took 3.764× on 113 nearest-distance keys. Even free hindsight selection left only about 4% to 11% average headroom. More expensive observations can consume it.
 
-### 两个独立应用
+### Two independent applications
 
-[应用脚本](../../tools/raw42/application.py)只在临时工具链里更换 `order.o`，确认生成的 C 完全相同，且排名走无已知窄值域的通用路径。[接送清单与库存程序](../../tools/raw42/client.py)分别要求保留预订顺序和同键时较新记录优先。每个进程处理 14 个请求，Python 独立计算答案。每个可执行文件预跑一次，再进行 8 个配对轮次。每两轮随机排列再反向执行。
+The [application harness](../../tools/raw42/application.py) changed only `order.o` in a temporary kit, verifying identical generated C and generic rank without proven narrow bounds. [Pickup lists and inventory](../../tools/raw42/client.py) require reservation order and newer-first ties respectively. Each process served 14 requests checked independently in Python. One warm-up preceded 8 paired rounds in random then reverse order.
 
-下表为同轮原版与候选的**整进程 CPU 比值中位数**。最右列为两个应用等权几何平均。包括启动、生成键、排序、消费排列和输出。构建与离线搜索单列，不计入进程运行时间。[原始记录](raw-app.json)和[完整日志](raw-app.log)也给出墙钟、内存和构建成本。
+Values are **medians of paired whole-process CPU ratios** of release over candidate. The last column weights both applications equally in a geometric mean. Included are startup, generation, sorting, permutation consumption and output. Build and offline search are separate. [Raw records](raw-app.json) and [logs](raw-app.log) also report wall time, memory and build cost.
 
-| 策略 | 接送清单 | 库存 | 等权速度比 |
+| Policy | Pickup | Inventory | Equal-weight speedup |
 |---|---:|---:|---:|
 | named | 1.047× | 1.039× | 1.043× |
 | named+ | 1.157× | 1.004× | **1.078×** |
@@ -84,41 +84,41 @@
 | bank | 1.151× | 0.999× | 1.072× |
 | bank+ | 1.103× | 1.039× | 1.070× |
 
-原版两个应用的 CPU 中位数为 6,554 和 6,564 μs。named+ 为 5,746 和 6,604 μs，分别赢 8/8、5/8。配对速度比不能用两列中位数之比代替。raw+ 在接送清单上墙钟速度比只有 0.963×，可执行文件从 74,512 增至 91,072 字节。六种策略全部保留，表中最优值来自事后比较。这两份程序不能抵消数组盲测的失败，也没有证明自由生成的特征优于人工特征。
+Original CPU medians were 6,554 and 6,564 μs. Named+ took 5,746 and 6,604 μs, winning 8/8 and 5/8. Ratios of aggregate medians differ from paired estimates. Raw+ achieved just 0.963× on pickup wall time and increased binary size from 74,512 to 91,072 bytes. All six strategies remain available. Best table values were selected after measurement. These applications cannot erase the array failures or establish superiority over hand-designed features.
 
-## 三、改为合成实际排序步骤
+## 3. Synthesizing actual sorting steps
 
-既然两种旧算法的选择空间有限，第三阶段把可改变的对象移到稳定基数排序内部。[实验驱动](../../tools/raw42/forge.py)只在原 AUTO 进入基数路径后调用[合成与执行代码](../../tools/raw42/forge.h)，相等、单调、插入和计数等原有分支保留。这里的搜索是每次调用时按变化位做动态规划，与前面的 192 次随机提案是两套机制。
+With little headroom for choosing two old algorithms, stage three changes stable radix sorting itself. The [driver](../../tools/raw42/forge.py) invokes [synthesis and execution](../../tools/raw42/forge.h) only after AUTO enters its radix branch. Existing equal, monotone, insertion and counting paths stay intact. The new search runs dynamic programming on varying bits at each call, independently of the earlier 192 random proposals.
 
-1. **窗口。** 扫描键时已有 `varied = OR(key[i] XOR key[0])`，掩码中为零的位全体相同。固定方案从第 0、11、22 位开始，跳过完全不变的窗口。合成方案把变化位按从低到高排列，每步取一个跨度至多 11 位的连续窗口。窗口成本为 `8192 + 2^跨度`，优先减少趟数，再减少直方图槽数。三个窗口已经能覆盖任意 32 位掩码，最多需要 6,144 个槽。合法性检查要求有序、不重叠、覆盖全部变化位。随后从低到高逐趟稳定分配下标，保持完整排序语义。
-2. **直方图。** `joint` 在同一次键扫描中统计所有窗口，省去逐趟重扫。排列不会改变直方图。每个窗口最多有 2,048 个桶，三张表的静态容量共 24 KiB。多趟时还需要 n 个 32 位下标的临时数组。
-3. **传递下一个桶号。** `carry` 在合并扫描的基础上，倒数第二趟将下一趟的桶号放进下标的高 11 位，最后一趟不再按重排下标回读键。仅当 n ≤ 2²¹ 且有多趟时启用，较大的数组仍用普通下标。`cover` 前缀表示启用合成窗口。每个动作都保留独立消融版本。
+1. **Windows.** The scan already computes `varied = OR(key[i] XOR key[0])`. Zero bits are constant. Fixed windows begin at 0, 11 and 22 and skip constant windows. Synthesis orders varying bits low to high and takes a contiguous span of at most 11 bits per step. Cost `8192 + 2^span` prioritizes fewer passes, then fewer buckets. Three windows cover any 32-bit mask using at most 6,144 buckets. A legality check requires ordered, nonoverlapping windows covering all varying bits. Stable low-to-high scatter preserves complete ordering.
+2. **Histograms.** `joint` counts every window in one scan. Permutations leave counts unchanged. Up to 2,048 buckets per window give 24 KiB total static space. Multiple passes also need n temporary 32-bit indices.
+3. **Next bucket.** With joint counting, `carry` places the final bucket number in the top 11 bits of each index during the penultimate pass. This avoids indirect key reads on the last pass. Enable only for multiple passes and n ≤ 2²¹. Larger arrays use ordinary indices. The `cover` prefix enables synthesized windows. Each action has an isolated control.
 
-### 冻结选择及容易误判的 16/18
+### Frozen selection and the misleading 16/18
 
-[冻结实验](forge-freeze.json)在任务 1 的 48 组训练数组上测七轮，选择几何平均最高的 `coverCarry`。随后用[新生成器](../../tools/raw42/sealed.py)和冻结摘要确定的输入测 11 轮。两列均以各自同场 AUTO 为基线，使用数组耗时中位数之比。[训练摘要](forge-freeze.log)和[盲测摘要](forge-test.log)保留全部七种结果。
+The [freeze run](forge-freeze.json) selected `coverCarry` by best geometric mean over seven rounds on task 1's 48 training arrays. The [new generator](../../tools/raw42/sealed.py) used a digest-derived seed for 11 held-out rounds. Both columns divide per-array median times using contemporaneous AUTO. [Training](forge-freeze.log) and [holdout](forge-test.log) summaries retain all seven variants.
 
-| 窗口与执行方式 | 训练速度比 | 胜组 | 盲测速度比 | 胜组 |
+| Window and execution | Training speedup | Wins | Holdout speedup | Wins |
 |---|---:|---:|---:|---:|
-| fixed 固定逐趟 | 0.958× | 2/48 | 0.960× | 1/18 |
-| joint 固定合并扫描 | 1.030× | 25/48 | 1.044× | 11/18 |
-| carry 固定合并扫描并传递桶号 | 1.075× | 37/48 | **1.137×** | 17/18 |
-| cover 合成逐趟 | 1.352× | 30/48 | 0.967× | 2/18 |
-| coverJoint 合成合并扫描 | 1.407× | 33/48 | 1.046× | 11/18 |
-| coverCarry 合成合并扫描并传递桶号 | **1.509×** | 41/48 | 1.129× | 16/18 |
+| fixed, separate passes | 0.958× | 2/48 | 0.960× | 1/18 |
+| joint, fixed windows and one count scan | 1.030× | 25/48 | 1.044× | 11/18 |
+| carry, fixed joint with bucket transfer | 1.075× | 37/48 | **1.137×** | 17/18 |
+| cover, synthesized per pass | 1.352× | 30/48 | 0.967× | 2/18 |
+| coverJoint, synthesized with joint counts | 1.407× | 33/48 | 1.046× | 11/18 |
+| coverCarry, synthesized joint with bucket transfer | **1.509×** | 41/48 | 1.129× | 16/18 |
 
-**16/18 无法证明合成窗口胜出。** [逐组记录](forge-test.json)的 `routes` 是给掩码单独求出的窗口，不能当作运行时分支命中记录。最后三组 `tied`、`decreasing`、`narrow` 分别直接返回、按下降段处理和进入计数排序，均绕过新代码。前 15 组虽有测量误差、十进制编码、相关字段、跨量级值与联系人等不同分布，变化掩码却全是 `0xffffffff`。它们都需要同样的 11、11、10 位有效分段。只算这 15 组，固定 carry 为 1.156×，合成 coverCarry 为 1.148×，单独 cover 仅 0.952×。这里主要支持合并扫描和传递桶号，不能说明搜索边界有额外收益。
+**Winning 16/18 does not isolate window synthesis.** The [record](forge-test.json) field `routes` lists layouts solved separately for masks, without counting runtime hits. The final `tied`, `decreasing` and `narrow` cases exited directly, used decreasing runs or counted, all bypassing new code. The first 15 covered measurement error, decimal encodings, correlated fields, mixed magnitudes and contacts but all had `0xffffffff` masks. Each needed the same effective 11, 11 and 10 bits. Across those 15, fixed carry achieved 1.156×, coverCarry 1.148× and cover alone 0.952×. The evidence favors joint counting and carrying buckets. Added value from searching boundaries remains unresolved.
 
-### 能区分窗口方案的端到端对照
+### A whole program that distinguishes windows
 
-[credits 程序](../../tools/raw42/sealed.py)按购买任务的截止时间稳定排队，逐项累计工作时长，按逾期秒数和客户等级结算。独立 Python 答案按整秒建立日历并按提交顺序追加任务，不调用待测排序器。每个进程处理相同的 24 个请求。用冻结种子重建这批键可见，截止时间为 1,000 的倍数，低三位始终不变。实际变化位从第 3 位起，最高变化位在第 19 至 23 位之间。所有请求都非单调且跨度超过 8n。
+[Credits](../../tools/raw42/sealed.py) stably orders purchased work by deadline, sums work times and charges by overdue seconds and customer tier. The Python reference builds a calendar of whole seconds and appends tasks in submission order without the tested sorter. All processes served the same 24 requests. Regenerating keys with the frozen seed showed deadlines divisible by 1,000. The low three bits stayed fixed, variation began at bit 3 and ended between 19 and 23. All requests were nonmonotone with span above 8n.
 
-- 14 份请求的变化位覆盖到第 22 或 23 位。固定边界跨三个窗口，合成后按实际范围只需两趟。
-- 另 10 份原来就是两趟，合成后仍是两趟，可以改变桶数。整程序一次运行全部 24 份，没有独立测出两组各自的加速。
+- In 14 requests variation extended to bit 22 or 23. Fixed boundaries required three windows while synthesis used two.
+- The remaining 10 needed two passes either way, with possible changes in bucket count. All 24 ran together. Separate gains for the two groups were not measured.
 
-[应用驱动](../../tools/raw42/forge_app.py)使用原发布驱动，每个可执行文件先校验预跑，再进行 12 个配对轮次，每轮都对照完整输出。下表为[应用记录](forge-app.json)和[摘要](forge-app.log)中的整进程中位数，速度比与胜轮均按同轮配对计算。
+The [harness](../../tools/raw42/forge_app.py) used the original release driver, one verified warm-up per executable and 12 paired rounds with full output checks. [Records](forge-app.json) and [summary](forge-app.log) report whole-process medians with within-round speedups and wins.
 
-| 实现 | CPU μs | 墙钟 μs | 对 AUTO 的 CPU 速度比 | 墙钟速度比 | CPU 胜轮 |
+| Implementation | CPU μs | Wall μs | CPU vs AUTO | Wall speedup | CPU wins |
 |---|---:|---:|---:|---:|---:|
 | AUTO | 8,543 | 9,574 | 1.000× | 1.000× | — |
 | fixed | 8,627 | 9,711 | 0.994× | 0.994× | 4/12 |
@@ -128,21 +128,21 @@
 | coverJoint | 6,075 | 7,226 | 1.410× | 1.343× | 11/12 |
 | coverCarry | **5,872** | **6,882** | **1.462×** | **1.398×** | **12/12** |
 
-把两边的执行方式固定，只改变窗口，直接逐轮计算 `fixed / cover` 为 1.401×，`joint / coverJoint` 为 1.353×，`carry / coverCarry` 为 1.428×。固定合成窗口后，`coverJoint / coverCarry` 为 1.037×。本应用主要受益于重排位窗口。原版与完整方案的峰值 RSS 中位数为 2,816 和 2,848 KiB，可执行文件为 74,512 和 74,576 字节。完整方案运行时已经包含窗口规划、分配与传递成本。离线编译实验对象另用了 92,357 μs CPU，原版对象已预构建。两边单次应用构建分别为 104,208 和 102,681 μs CPU，无法用单次读数推断长期构建成本。
+Holding execution fixed and changing windows alone gave paired `fixed / cover` 1.401×, `joint / coverJoint` 1.353× and `carry / coverCarry` 1.428×. With synthesized windows fixed, `coverJoint / coverCarry` gave 1.037×. Repacking windows drove the gain here. Release and full variants had median peak RSS of 2,816 and 2,848 KiB and binaries of 74,512 and 74,576 bytes. Runtime includes planning, allocation and bucket transfer. Offline compilation of the experimental object took 92,357 μs CPU. The original object was prebuilt. Single application builds took 104,208 and 102,681 μs CPU, insufficient to estimate long-term cost.
 
-## 正确性复查
+## Correctness review
 
-原计时器在批量重复后比较最终排列，复用的输出区可能掩盖漏写。[独立复查](../../tools/raw42/recheck.py)在每次调用前把所有下标重置为 `UINT32_MAX`，确认键数组不变，并与 Python 的完整稳定排序结果逐字节比较。该步骤不计时、不重新拟合，先核对冻结源码、输入生成器和记录之间的摘要关系。
+The original timer checked the final permutation after batch repetition, allowing reused storage to mask missed writes. The [independent review](../../tools/raw42/recheck.py) resets all indices to `UINT32_MAX` before each call, checks keys remain unchanged and compares bytewise with full stable Python sorting. This untimed check first verifies digests linking frozen code, generators and records. It does no refitting.
 
-- [复查日志](raw-recheck.log)中，三项选择任务共 132 组训练、48 组盲测和 2 组平移数组，每组检查 9 种实现。合成排序另有 48 组训练和 18 组盲测，每组检查 7 种实现。
-- 16,384 个变化掩码得到 4,518 种不同窗口布局，另检查 256 个数组，含空、单调、全相等和随机输入。
-- 在 2,097,151、2,097,152、2,097,153 三种长度上交叉覆盖两趟与三趟、固定与合成、两种同键次序。大数组检查首尾哨兵、键不变、下标范围与唯一性、全局有序和同键次序。刚超过上限时必须停用高位传递。
+- The [log](raw-recheck.log) covers 132 training, 48 held-out and 2 shifted arrays for three selector tasks with 9 implementations each. Synthesis covers another 48 training and 18 held-out arrays with 7 variants each.
+- 16,384 varying masks produced 4,518 distinct layouts. A further 256 arrays covered empty, monotone, tied and random inputs.
+- Lengths 2,097,151, 2,097,152 and 2,097,153 crossed two and three passes, fixed and synthesized windows and both tie orders. Large arrays checked guard values, key preservation, index range and uniqueness, total order and tie direction. Bucket transfer must stop just above the limit.
 
-下一步实验分别见[边生成边执行](live.md)和[独立合成程序](offline.md)。这两项的结果未并入本文。
+Follow-up studies of [working during generation](live.md) and [independent synthesis](offline.md) report results separately.
 
-## 复验
+## Reproduction
 
-从包含实验记录的研究目录根部运行。以下命令读取归档并复算，最后一条用 C 编译器在临时目录重建检查程序，不重新计时。保持 Python 断言开启。
+At the research root, recalculate stored results with Python assertions enabled. The last command uses a C compiler in a temporary directory to rebuild untimed checks.
 
 ```sh
 R=tools/raw42
@@ -156,7 +156,7 @@ python3 -B "$R/forge_app.py" report "$E/forge-app.json"
 python3 -B "$R/recheck.py"
 ```
 
-以下复算 15 个全宽掩码与应用中的直接消融，同时根据存档种子重新生成 24 组截止时间键，核对实际变化窗口。此处位号从 0 开始，上界不含端点。
+Recalculate the 15 full-width masks and direct application ablations, then rebuild 24 deadline arrays from the archived seed to verify active windows. Bit indices start at zero and upper limits are exclusive.
 
 ```sh
 python3 -B - <<'PY'
@@ -202,7 +202,7 @@ print(counts)
 PY
 ```
 
-重跑计时可用以下命令。先构建本机工具链，所有结果写入新目录。原实验的盲测种子由冻结文件摘要决定，重新训练会因计时变化而改变摘要。要复测原始输入，可在盲测和应用命令中将新生成的冻结文件和迁移文件换成归档中的对应文件。
+For fresh timings build the host kit first and use a new output directory. Original holdout seeds derive from frozen digests. Retiming changes those digests. For the same inputs substitute archived freeze and transfer files in holdout and application commands.
 
 ```sh
 make -s -j1 kit
@@ -220,4 +220,4 @@ python3 -B "$R/forge.py" test "$D/forge-test.json" "$D/forge-freeze.json"
 python3 -B "$R/forge_app.py" "$D/forge-freeze.json" "$D/forge-app.json"
 ```
 
-平移反例固定使用归档赢家，脚本断言该赢家在平移前后给出不同选择。一次重新训练可能选中别的程序，届时应重新寻找能区分其行为的输入。
+The translation case always uses the archived winner and asserts a changed decision. A newly trained winner may require another distinguishing input.

@@ -1,17 +1,17 @@
-# 第二轮冻结记录
+# C2: indexed partners in observation space
 
-保留首版。新实现把表达式看成观测空间中的点，只需找一对满足目标约束的点。算术根在三个目标绝对值最大的观测上反算搭档，绝对值只增加符号选择。极值根定向为第一棵树覆盖第一个点，另一棵必覆盖前者漏掉的首点。两者都用倒排表取候选并复核 12 点。按层加深，短解即停。删除首版的独立残差哈希、逐类特殊处理和外层递归。尝试计生成向量、算术查询和候选对检测，每题输出。搜索有界且不完备，少于三个非零点时可能漏乘法解，坐标绝对值超过 28 或目标绝对值超过 15 亿时放弃。
+Arithmetic roots infer partners at the three largest target magnitudes. Absolute value adds sign choices. For extrema, orient the pair so the first subtree covers the first point. Its first miss must be covered by the second subtree. Both joins use inverted indices followed by full 12-point checks. Search deepens until a short solution appears. This removes the separate residual hash, operator-specific cases and recursive shell search. Count vector generations, arithmetic queries and candidate pair checks. Fewer than three nonzero points may hide product solutions. Abstain for coordinate magnitude over 28 or target magnitude over 1.5 billion.
 
-开发前固定两组各 240 题，均混合算术、分段及重复子树。每题 12 个输入点加 116 个复核点，含对角线和零点。explore 用来修改算法，confirm 在选定实现后首次比较，均为自造题，独立正式判定另行进行。
+Two prespecified 240-task synthetic sets mix arithmetic, piecewise rules and repeated subtrees with 12 examples and 116 checks including diagonals and zeros. Explore guided revision. Confirm was opened after selection.
 
-|数据|首版 正确/错/未解|第二版 正确/错/未解|CPU 毫秒每题 首/次|
-|---|---|---|---|
+| Set | C1 pass/wrong/unsolved | C2 pass/wrong/unsolved | CPU ms/task C1/C2 |
+| --- | --- | --- | --- |
 |dev|63/1/0|63/1/0|0.480/0.070|
 |explore|188/48/4|188/46/6|0.711/0.550|
 |confirm|202/37/1|200/37/3|0.713/0.482|
 
-初版重写 a 在 explore 过 184 题，b 延迟构建索引、优先根绝对值及提前停止后过 188 题。c 加回外层反推仍为 188，耗时上升，选 b 去掉无用参数。新题未显示泛化提升，正确数优先保留首版。
+Rewrite a passed 184 on explore. Delayed index construction, outer absolute value priority and early stopping raised b to 188. Restoring shell inversion in c also passed 188 at higher cost. The compact solver uses b without unused parameters. Confirmation favors C1 when accuracy takes priority.
 
-所有专用常量在源码内，无外部表及模型，源码 10305 → 4971 字节，二进制 55064 → 34024 字节。首版依赖系统 libSystem 与 libc++，新版只依赖 libSystem。confirm 峰值 RSS 9830400 → 11042816 字节。具体见 costs.log 和 summary。Python 只用于开发复验。
+Source shrank 10,305 → 4,971 bytes and executable 55,064 → 34,024. C1 used libSystem and libc++. C2 uses only libSystem. Confirm peak RSS rose 9,830,400 → 11,042,816 bytes. See `costs.log` and `summary`. Python is used only for evaluation.
 
-在 second 运行 `sh replay.sh`。bench.py make 可重建输入与真值。原始记录为各版本 .log 和 .out，数据和源码哈希见 datasets.sha、frozen.sha。
+Run `sh replay.sh` from the original `second/` workspace. Use `bench.py make` to rebuild inputs and truth. See `.log`, `.out`, `datasets.sha` and `frozen.sha` for raw records and digests.

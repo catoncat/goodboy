@@ -1,17 +1,15 @@
-READY
+# Transfer suite A
 
-# 独立题组 A
+Run `python3 -B make.py` here. Each of the 36 independent rows contains only a button table and target, with no header, labels or generating sequence. The standard-library generator uses an independent random bijection on state IDs and shuffles button order separately. A fixed seed makes the input reproducible.
 
-在本目录运行 `python3 -B make.py`。标准输出共 36 行，按 1 起算。每行独立，无标题、题目标签或生成时的操作串。题面按接口给出按钮表与目标。生成器仅依赖 Python 标准库，未读取求解器、课程或其他题组。标识符经随机双射重新接线，按钮的顺序另行打乱。固定种子仅用于复现。
+| Rows | Task | Target |
+|---|---|---|
+| 1–12 | Tray feeder | Route every original slot to a specified position. Cuts, local reversals, interleaving and occasional full reversal are permutations. |
+| 13–24 | Instrument calibration | Reproduce a curve on tested inputs using saturating offsets, rounded gains and discrete calibration modes. Value n marks an unconstrained input. |
+| 25–36 | Lost cart | Broadcast one sequence of directions to reach the same charger from every legal start. Shelves block motion and wall hits leave the cart in place. |
 
-| 行号 | 任务 | 目标的含义 |
-| --- | --- | --- |
-| 1–12 | 料盘进料器 | 按一段公开控制串使每个原始槽位都落到指定位置。按钮有切盘、局部倒序、交错分送，部分面板还可全盘倒序。每步都是置换，不能靠丢弃信息回到统一位置。 |
-| 13–24 | 量表校准 | 使新面板复现旧仪表在受检输入点的刻度曲线。偏移时带饱和，增益会取整，还有离散校准档。未要求覆盖的输入点用 n 标出，不能把 n 当作额外的读数。 |
-| 25–36 | 失位小车回充 | 仓库有不可通行的货架，碰壁保持原位。无法读取小车位置，需对所有合法起点广播同一串方位命令，最后都停到同一处充电口。 |
+The first two families derive reachable targets from undisclosed, potentially nonminimal sequences. Geometry and charger were sampled independently for the third. Row 26 has three cells disconnected from the charger and is impossible at any depth. All other 35 rows are reachable. The generator contains no enumerator or budgeted solutions.
 
-前两个题族的目标是用一套历史工序算出的效果，因此已知有解。工序既不作为题面提供，也不保证最短。第三族的几何和充电口独立抽取。第 26 行有三个格与充电口不连通，走任意步数都不能完成。其余 35 行可达。生成器不包含枚举器或预算内答案。
+Independent breadth-first sampling started from the identity vector, expanded by button ID and counted each newly found vector through the target. Counts ranged from 61–8,671, 151–12,415 and 122–12,001 respectively. Sampling avoided trivial and very large cases. Within-family structure limits claims about independent worlds.
 
-选题时用临时独立的变换向量广度遍历控制规模。自恒等向量起始，按按钮编号扩展，发现满足目标的新向量即停，计入该向量。三组发现向量数范围依次为 61–8,671、151–12,415、122–12,001。选样有意避开秒答与大规模耗尽，分组内也共享控制模型。本样本只能用于测试这些结构上的迁移，不能将 36 道题当成均匀抽取的独立世界。
-
-冻结时标准输出长 8,532 字节，SHA-256 为 `b0e1abdd81343f437103e7a635cb1a6dea8cba1f234529a4110d701613c5976d`。
+Frozen output is 8,532 bytes with SHA-256 `b0e1abdd81343f437103e7a635cb1a6dea8cba1f234529a4110d701613c5976d`.

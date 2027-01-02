@@ -1,5 +1,7 @@
-# 对自己最新的经验连续提问
+# Repeated challenges to the latest experience
 
-这是第二轮结束后追加的诊断。前两轮验收分数保持原样。保留版和遗忘版使用同一套起点资料和从前两轮训练产生的不同叶方法。先观察原题、结构变化与重新编号，再做八轮。每轮只给自己当前最偏好的公式制造反例，分别在实际改动后的同一张表上执行各方法。保留版对每个候选分支和方法保留历史上最坏的净收益。遗忘版在进入主动挑战阶段后只信最新一轮。规则与阈值每轮重新推导，不给出预选公式。收益计算、合法范围和原题阈值沿用第二轮。所有选择在原生 .boy 程序内完成。
+This diagnostic follows evaluation two and leaves both earlier scores unchanged. The retaining and forgetting variants start with the same data and the distinct leaf methods produced by the first two training runs. Both first observe originals, structural changes and renumberings, then run for eight rounds.
 
-对全部历代策略，把两条分支自行提出的历代题目合在一起逐项重放。再让最后一代各提出一次此前未进入学习的挑战，比较它和遗忘版及固定法。在已看过的数据上检验保留旧反例能否防止重犯，只记为诊断。若有额外新题，以预先设定的最后一代为准，即便较早版本更好也不替换。检查每题 5 万次和 200 万次两档，分别报告原题和改写。前两次实验、追加诊断的样本数不叠加。
+In each round each variant constructs counterexamples only to its current preferred formula. All methods run on the same actually modified table. The retaining version keeps the worst historical net gain for each candidate branch and method. During active challenges the forgetting version uses only the latest round. Rules and thresholds are derived afresh each round without a preselected formula. Gain calculations, validity limits and thresholds on original tasks follow evaluation two. Native `.boy` code makes every selection.
+
+Pool all tasks proposed over time by both variants and replay every historical strategy on every task. Then each final generation proposes one challenge excluded from learning. Compare retention, forgetting and the fixed method. On previously seen data, whether keeping counterexamples prevents repeated errors is a diagnostic only. If new tasks are available, report the preselected final generation even if an earlier one performed better. Test budgets of 50,000 and 2,000,000 reads per task. Report original and rewritten inputs separately. Keep the sample counts of the two evaluations and this diagnostic distinct.

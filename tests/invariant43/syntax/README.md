@@ -1,34 +1,35 @@
-# 让 Goodboy 从无名称的接线里找到保答案改写
+# Discovering answer-preserving wiring
 
-原生程序读不到“把两个状态换名字”这个命令，也没有候选改写清单。它的一个候选是 6 个整数。每个整数可以从所有 6 个输入位中任取一位，原样输出、取反，或者输出常量 0、1。每个输出单元都有 14 种互不相同的选择，允许重复取相同位置，允许由目标生成动作或由动作生成目标。
+Each candidate has six integers. Each output can copy or negate any of six input bits or emit 0 or 1. These 14 choices allow repetition and mixing actions with targets. No explicit rename instruction is supplied.
+
+Run here with ROOT set to a built Goodboy checkout.
 
 ```sh
-# ROOT 指向已 make kit 的 Goodboy 工程，以下在本目录执行
 OUT=$(mktemp -d)
 python3 -B challenge.py "$ROOT" "$OUT"
 python3 -B crosscheck.py "$ROOT" "$OUT"
 ```
 
-## 机器保留了什么
+## Exhaustive small search
 
-[discover.boy](discover.boy) 在二态、两个按钮、目标无通配符的小世界上穷举 14⁶ = 7,529,536 个改写程序。世界占六位。头两位是按钮 a 对两个起点的作用，接下两位是 b，最后两位是最终要求。比较器在新旧世界上同步按相同按钮，跟踪每个起点如今在哪，总共最多 16 种组合状态。只要出现一边满足目标另一边不满足，就得到一条足以推翻候选的最短指令。穷尽闭包仍无区别，才算两个世界在任意长度指令下都等价。
+[discover.boy](discover.boy) enumerates 14⁶ = 7,529,536 rewrites for two states, two actions and fully specified targets. Six bits encode the two successors of a, two of b and the required final positions. Compare synchronized words from every start in both worlds, at most 16 joint states. The first acceptance discrepancy gives a shortest witness. Exhaustion without discrepancy proves all-length equivalence.
 
-在全部 64 种世界上只有两条通过。第一条 [0,2,4,6,8,10] 什么都不改。另一条是 **[3,1,7,5,11,9]**。按程序的布线约定，下标是整数除以 2 的商，低位决定是否取反。这条程序把相邻两位交换再各自取反，同时作用于按钮和目标。候选的编码、反例和淘汰人数见 [raw.log](results/raw.log)。cut 行依次为原图、余量、被拒的一个程序编号、改图、区分词。区分词从二进制最高位 1 之后开始，0 表示 a，1 表示 b，单独的 1 表示空词。共检查 7,783,686 对程序和具体世界，多数程序一题便遭淘汰。
+Only [0,2,4,6,8,10] (identity) and **[3,1,7,5,11,9]** survived all 64 worlds. Integer division by 2 selects the input and the low bit negates it. The latter swaps adjacent bits and negates both, including targets. In [raw.log](results/raw.log), each cut gives original graph, survivors, one rejected ID, rewritten graph and witness. Decode after the highest binary 1 with 0 for a, 1 for b and a lone 1 for empty. Most programs failed on one example. The total was 7,783,686 program/world checks.
 
-[crosscheck.py](crosscheck.py) 用另一套算法，从第一条输出线开始生长。新线出现后，对每个输入问，是否还有任何等价世界与当前输出前缀相符。如果答案为否，这个前缀不可能完成。全语言对照中每一层仅有两个前缀幸存，最后得到相同的两条程序。单独比较最短答案也得到相同两条，不能据此声称更强的验证在此小空间有额外筛选收益。[交叉验证](results/crosscheck.txt)
+[crosscheck.py](crosscheck.py) grows one output wire at a time. A prefix fails if any input lacks a compatible equivalent output world. Exactly two prefixes survive each layer under full language comparison. Comparing shortest answers alone gives the same two final candidates. The stronger test adds no demonstrated filtering benefit here. [Results](results/crosscheck.txt)
 
-## 增加一个状态后如何继续
+## Adding a third state
 
-[lift.py](lift.py) 自动寻找接线在平移下的最短重复单元，非恒等方案得到长度 2。第三个输入符号到来时，两个已有输出单元对新符号的反应分别有三种选择。新增输出可以读取三个输入中的任意一个，再任意指定这三个取值各对应哪个输出。共 3² × 3 × 3³ = 729 种延伸。此处允许重复单元内的任意接线，重复单元是从第一轮产物推出来的，沿用它本身是研究者设定的假设。
+[lift.py](lift.py) infers the shortest repeated wiring unit under translation, length 2 for the nonidentity. Each existing output has three responses to the new symbol. A new output chooses one of three inputs and an arbitrary output for each value. There are 3² × 3 × 3³ = 729 extensions. Reusing the inferred unit is an assumption.
 
-程序在全部 3⁹ = 19,683 个三态世界再次做任意长词同步验证。唯一存活的接线是 `((1,(1,0,2)), (0,(1,0,2)), (2,(1,0,2)))`。第 262 个世界将最后两个候选分开。另一条在单按 b 后给出错误的满足性。[每次淘汰与反例](results/growth.csv)
+Across all 3⁹ = 19,683 three-state worlds, synchronized all-word verification leaves only `((1,(1,0,2)), (0,(1,0,2)), (2,(1,0,2)))`. World 262 separates the last two candidates using b alone. [Eliminations](results/growth.csv)
 
-从获胜程序的来源线反演对应关系 φ。第 0 个旧位置去了 1，第 1 个去了 0，第 2 个留在原地。程序还验证每条真值表也等于这个对应关系。这时才能识别它是重编号。允许对新符号沿用第三个位置的行为是我们的归纳选择，并非从三态数据证明了唯一延伸。
+Invert source wires to derive φ. Positions 0 and 1 exchange, 2 stays put. Every truth table also matches this mapping, establishing a relabeling. Keeping further symbols fixed extrapolates beyond the proof.
 
-## 在旧课程上攻击已学经验
+## Challenging prior experience
 
-[challenge.py](challenge.py) 给新符号扩展原位保留的第三条线，允许把局部位置绑定到任意原状态。每次都重新推导 φ，并核对双射、所有按钮的每一条转移及目标，要求 `T′(φ(x)) = φ(T(x))`、`G′(φ(x)) = φ(G(x))`，通配符对应自身。按指令长度归纳，初始位置对应，任一步后仍对应，所以所有有限长度的答案保持不变。此证书独立于搜索是否成功。
+[challenge.py](challenge.py) extends the third wire by identity and tries arbitrary bindings to old states. Rederive φ and check bijectivity, all transitions and goals under `T′(φ(x)) = φ(T(x))` and `G′(φ(x)) = φ(G(x))`. Wildcards map to themselves. Induction on length proves all finite answers agree independently of search success.
 
-测试程序轮流试局部位置绑定，找到第一条会让旧经验 5576 选择不同物理起点的改写就停。若没有则保留首案。共核验 7,796 次，100 个旧课中 49 个首反例改变。第 2 题选中了 0 与 10。第一个被要求处理的起点由原来的 2 变成原来的 10，答案仍是 bcead，查表由 1,934 增至 4,154。每题保留的变体均经原始 Goodboy 与独立全量映射广搜双重核对。总读取 282,133 → 289,632，28 题减少、45 题相同、27 题增加。改变反例不一定更差。这批是已看过的旧课，程序叠加探测与验证的开销未计入两组正式解题查表数。[逐题数据](results/challenge.csv) · [摘要](results/summary.txt)
+Keep the first binding changing the physical start chosen by rule 5576, or the first candidate if none does. Across 7,796 checks, 49 of 100 old exercises changed first counterexample. Exercise 2 bound 0 and 10. The first selected start changed from original 2 to original 10, retaining `bcead` but raising reads from 1,934 to 4,154. Original Goodboy and independent full-mapping BFS checked every retained variant. Reads changed from 282,133 to 289,632 with 28 decreases, 45 ties and 27 increases. Counts exclude exploration and certification. [Per-case data](results/challenge.csv) · [Summary](results/summary.txt)
 
-核心第一轮穷举、真值比较器和最终解题均运行 .boy。生长、绑定、独立认证与交叉检查使用 Python 标准库。研究者设计了电路原语、真值语义、增长方式和适用性证明。没有预置获胜接线。结果重新发现了计算机科学中已有的状态重命名规律，不能证明任何规模的完整改写空间已经穷尽。
+The initial enumeration, truth checker and final solving run in Goodboy. Python handles growth, binding, certificates and cross-checking. Wiring primitives, truth semantics, expansion and proof were supplied. The successful wiring was rediscovered. This does not exhaust rewrites at arbitrary sizes.

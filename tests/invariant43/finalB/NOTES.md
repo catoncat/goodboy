@@ -1,24 +1,24 @@
-# 独立复核 B · 订单工作流迁移
+# Independent check B · Order workflow migration
 
-一批旧订单的付款、备货、复核、配送、开票和通知状态存放在不同的字段里。新版业务系统将若干字段成对存储，联合字段为每种状态组合分配独立编号。迁移时，多个操作通过同一条命令同时作用于这些字段。若当前字段命中指定旧状态，就迁移至另一个状态，否则保持原样。不同字段没有相互读取，执行顺序必须一致。问题是找到最短的一串命令，修正所有指定状态的订单，同长度取按钮字典序最先的一串。
+An order records payment, preparation, review, delivery, invoicing and notification in separate fields. A new system stores some fields in pairs and assigns an independent identifier to each joint state. During migration one command acts simultaneously on multiple fields. A field in the designated source state moves to another state and otherwise stays unchanged. Fields do not inspect one another. All must receive the same sequence of commands. Find the shortest sequence that corrects every specified state, breaking ties by lexicographic button order.
 
-原题按单字段列出状态与要满足的迁移目标，镜像则改为联合字段。同一对题里的按钮顺序完全一样。两边各自重命名状态。联合版本包含更多状态，却要求核对更少的起点。实际输入只有变换表和目标数字，不给命令生成过程或组合关系。
+The original lists states and migration targets for individual fields. The paired version uses joint fields. Button order stays fixed within a pair. Each version independently renames its states. The joint version has more states and fewer constrained starts. Only the transition table and numeric targets are visible. The solver does not receive the command generation process or the composition of the fields.
 
-## 任意操作串都等价的证明
+## Equivalence for every command sequence
 
-把一组字段的联合状态记作向量 x。对于任一命令以及任一字段，先在联合状态上执行再取该字段，与先取该字段再独立执行相同。由空命令串的恒等性和逐步归纳，此式对所有长度都成立。脚本另对每个联合状态、每个命令、每个坐标直接核对一次。
+Represent a joint state by a vector x. For each command and field, applying the command to x and then projecting the field gives the same result as projecting first and applying the command to that field alone. The empty sequence acts as the identity. Induction extends the property to every length. The script also checks it directly for each joint state, command and coordinate.
 
-原来的每个字段都有一批指定起点，各自要求最终变到某个状态。为避免重复，联合字段只挑少量元组，挑选方法是将各自的起点列表按顺序配对，较短的列表循环使用。每一列的起点集合都恰好覆盖该字段全部指定起点。每个元组目标的各坐标取对应的原始目标。
+Each original field has designated starts and a target for each. To limit redundancy, the joint version pairs the lists of starts in order and cycles shorter lists as necessary. Each column covers exactly the required starts for its field. Each target tuple contains the corresponding original target in every coordinate.
 
-如果一串命令满足所有单字段要求，那么联合元组的每个目标坐标都能满足，因此所有联合元组的目标都满足。反之，任何单字段要求至少在一个联合元组中出现，若所有元组通过，该要求也会通过。此证明不需要枚举所有起点组合，且包括空串和任意长的串。两边接受的指令集合完全相同，因此最短解、同长字典序、无解性也相同。这里的等价改写出自独立命题人，不能据此声称程序自行发明了该改写。
+If a word satisfies every single-field requirement, it satisfies every coordinate of every joint tuple. Conversely, each single-field requirement occurs in at least one joint tuple, so satisfying all joint tuples implies all original requirements. The proof covers the empty word and arbitrary lengths without enumerating every combination of starts. Both versions therefore have identical accepted words, shortest solutions, lexicographic ties and infeasibility. An independent author supplied this rewrite. The test does not show that the program invented it.
 
-## 封卷与复验
+## Selection and reproduction
 
-可行输入使用六个字段、每个三至四个状态、五至七个动作，从随机的 7 至 11 步生成一批目标。较小的不可行输入使用三个字段，每个有三个状态，三至四个动作。第一字段全量要求循环移位，但任何非空命令的第一步都合并两个状态，之后无法再拆开，空命令也不行。
+Feasible inputs have six fields with three or four states each, five to seven actions and targets generated with random sequences of 7 to 11 steps. Smaller infeasible inputs have three fields of three states each and three or four actions. The first field requires a cyclic shift on every state. Every nonempty word merges two states on its first step and cannot separate them again. The empty word also fails.
 
-只按独立的完整映射广搜确认题目规模。可行题依种子从小到大保留前二十道最短长度至少 5、首次满足约束时已发现 1,000 至 23,000 个映射的案例。负例取按序最早四个在 16 层内穷尽且闭包规模介于 90 与 24,000 的案例。映射数含恒等映射与最终发现的解。初版约束较少，按同一标准广搜观察到规模偏小，故改用六字段和部分命令不影响个别字段的设定。所有规模筛选都与被测工具的成绩无关。脚本固定所取生成序号。每五个可行题之后放一条不可行题。总共二十四对，属于同一业务结构。
+An independent breadth-first search of complete mappings controls task size. In ascending seed order, keep the first 20 feasible cases with a shortest length of at least 5 and 1,000 to 23,000 mappings discovered by the first match. Keep the first four negatives exhausted within 16 levels with closure sizes from 90 to 24,000. Counts include the identity and any final matching mapping. The initial version with fewer constraints produced small cases under the same traversal. The revision uses six fields and allows some commands to leave individual fields untouched. The script fixes the selected generation indices. Selection used no performance information from the tested tool. Place an infeasible case after every five feasible cases, giving 24 pairs within one business structure.
 
-在本目录运行以下命令。JUDGE 指向仓库中的 tests/experience43/judge.py。脚本用独立的受约束起点元组遍历求解，每对两边的答案必须相同。公共裁判按全部状态另行确认。原题、改写题和独立答案分别存入 cases.txt、pairs.txt、answers.txt，按行对应。
+Run in this directory with `JUDGE` pointing to `tests/experience43/judge.py` in the repository. The script independently traverses tuples of constrained starts and requires both sides of each pair to have identical answers. The shared evaluator separately checks all states. The files `cases.txt`, `pairs.txt` and `answers.txt` contain aligned originals, rewrites and independent answers.
 
 ```sh
 python3 -B make.py
@@ -26,4 +26,4 @@ python3 -B "$JUDGE" cases.txt | cmp - answers.txt
 python3 -B "$JUDGE" pairs.txt | cmp - answers.txt
 ```
 
-本组出自项目内部子代理，继承主对话背景，曾为较早轮次命题和编写边界测试器。本轮从头独立出题，仅使用公共裁判复验，没有查阅本轮实现、其他试题或被测结果。
+This internal test shares project context with earlier task and boundary tests. The new inputs were designed independently and verified with the public evaluator. The current implementation, other task sets and measured results did not inform generation.

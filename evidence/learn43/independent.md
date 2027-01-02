@@ -1,3 +1,5 @@
-# 独立作者复核
+# Independent author replication
 
-先封存 18 字节、所有接收器和前六组结果，再请没有接触策略的独立作者 O 从相同语言发明两套新问题。取每套前 60 个不同函数，按相同规则排除前六组、开发和课程。种子 973108 与 8260356。采样种子为 9401187 + 32957 × 7 加序号。主判断为原 K 接收器只收 18 字节，对相同接收器的空消息，每题上限 16000 次，按完整方形核验。并列报告原消息、强基线、相同随机与打乱对照。另复核 4 字节的两种行为消息和 100 题前后。保留所有结论，不再调参。固定 K 搜索器和运算解释器的成本不能归功于消息。所有受试题只进裁判。
+Freeze the 18-byte message, all receivers and results from the first six sets. An independent author O with no exposure to the strategies then prepares two sets in the same language. Take the first 60 distinct functions in each, applying the earlier exclusions for all six sets, development and course tasks. Generation seeds are 973108 and 8260356. The sampling seed is 9401187 + 32957 × 7 plus the task index.
+
+Compare the original K receiver given just 18 bytes with the same receiver given no message. Cap attempts at 16000 per task and verify the full square. Also report the original message, strong baseline and matching random and shuffled controls. Recheck both four-byte behavioral messages and performance before and after 100 lessons. Retain every result without retuning. The cost of K's fixed search and operation interpreter is separate from the message's contribution. Only the evaluator receives the held-out tasks.

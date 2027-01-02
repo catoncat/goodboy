@@ -1,31 +1,31 @@
-# 从反例决定保留哪部分假设
+# Retaining parts of a refuted hypothesis
 
-`policy.py` 是唯一求解文件。每次调用从空观测开始。导入只生成与仪器无关的布尔立方体常量。没有外部模型、神经网络、训练权重、随机源、计时或持久状态。
+The entire solver is in `policy.py`. Every call starts empty. Import generates only device-independent cube constants. The policy has no external model, network, trained weights, random source, timer or persistent state.
 
-## 推断与实验
+## Inference and measurement
 
-一次不同读数给出一条可靠约束。若两点差异掩码是 d，任何声称只用 m 中开关的表都必须满足 m & d 非零。用一个 256 位整数同时删除所有冲突掩码。对完整输出、低位、高位及两位异或分别删除。这使得找到不同的输出坐标系成为实验的一部分。最小支持不唯一时，优先考虑覆盖多的解释。
+If two readings differ at inputs with difference mask d, every compatible support m satisfies `m & d != 0`. A 256-bit integer removes all conflicting masks simultaneously. Apply this separately to the complete output, low bit, high bit and their XOR to search alternative output coordinates. Among equally small supports prefer greater coverage.
 
-同一批观测还允许别的压缩方式。按次数消元的布尔多项式、模 3 或 4 加权和、可翻转部分开关的计数分区、整数区间都能生成完整候选。计数分区一旦同桶异值便永久淘汰。只要相容，就用描述所需的项数、分区大小和缺失数估价。代价尺度、候选截断和采信门槛均为启发式。
+Other completions include Boolean polynomial elimination by degree, weighted sums modulo 3 or 4, count partitions with input flips and integer intervals. Unequal readings in one count bucket eliminate the partition permanently. Estimate compatible models by term count, partition size and missing cells. Cost scales, truncation and acceptance thresholds are heuristic.
 
-有两种改写。第一种把每个输出位的仿射背景扣掉，求包含全部同值余差的最小坐标子立方体。若包含任何已知反例就放弃，否则从例外点逐个翻转开关，判断例外能延伸到哪里。第二种在当前区域寻找读数恒定的奇偶半空间，剥去它后在剩余点上重新求支持。局部坐标因此可以随证据改变。
+One revision subtracts the affine background of each output bit and finds the smallest coordinate subcube containing all equal residuals. Reject it if a counterexample is inside. Otherwise flip individual switches around exceptions to test extent. A second strips a constant parity half-space from the current region and recomputes support on the remaining points. Local coordinates can thus change with evidence.
 
-先问固定的 16 点，在 16、20、24、34、42、48、64、80、96 点重算。优先二分跳变区间、检验余差边界或翻转声称无关的开关。其余预算用于区分代价接近但异表的解释和填补多个分区的空格。耗尽后按固定散列顺序探索。批内反例在下次重算时生效。每次输出的 note 记录新解释、上批预测错误数和异表竞争者数。掩码用十六进制，条件串记录依次分支的奇偶掩码。
+Start with 16 fixed probes. Refit at 16, 20, 24, 34, 42, 48, 64, 80 and 96. Prioritize bisection at jumps, residual boundaries and allegedly irrelevant switches. Other probes distinguish near-cost hypotheses predicting different tables or fill several partitions. A fixed hash order supplies further exploration. Batch counterexamples take effect at the next refit. Each note gives the new hypothesis, previous-batch errors and distinct-table competitors. Masks are hexadecimal. Condition strings record successive parity branch masks.
 
-## 采信与局限
+## Acceptance and limits
 
-若整表正确概率为 p，采信期望是 5p−4，盈亏平衡点为 80%。程序没有把样本准确率当作这个概率。要求结构内部证据充分、没有接近的异表竞争者，并对早期有新错、稀有读数、二值简式等情况额外弃权。恒定观测也弃权。选点依赖之前的预测，不能把它们视为独立验证。
+The expected payoff 5p−4 breaks even at 80% whole-table correctness probability p. Sample accuracy is no estimate of p here. Acceptance requires sufficient structural evidence and no near-cost disagreement. Early errors, rare readings and simple binary formulas can trigger abstention. Constant observations always do. Adaptive probes are dependent on past predictions.
 
-任意未测点都可单独改值而保留整个询问历史。开发集的分布决定了以下数字，面对未知仪器没有分布无关保证。特别是单点翻转组在 96 次时未测准确率 99.6%，整表只对 4/10。纯随机组整表全错。分支组在前两档分别错采 1、2 台。其他种子的 96 次也出现过错采。
+Changing any single unmeasured cell preserves the query history. The development distribution determines these numbers. At 96 probes, singleton flips gave 99.6% unseen accuracy but only 4/10 exact tables. No random table was exact. Branching had 1 and 2 false acceptances at early checkpoints. Other seeds also produced false acceptance at 96.
 
-## 新种子验证
+## Validation
 
-固定规则后用种子 49031 对 20 类各生成 10 台。类别与开发集相同，未接触出题方数据。完整分项见 validation.txt。未测准确率只计各档剩余的 232、208、160 点。
+Seed 49031 generated 10 devices in each of 20 development families after the rules were fixed. No independent author data was used. See `validation.txt`. The unseen denominators per device are 232, 208 and 160.
 
-|询问|整表正确|未测准确率|采信正确/采信|弃权|净分|
+| Probes | Exact | Unseen | Correct accepted / accepted | Abstain | Score |
 |---:|---:|---:|---:|---:|---:|
 |24|89/200|82.6%|50/51|149|46|
 |48|148/200|92.3%|129/131|69|121|
 |96|176/200|95.9%|161/161|39|161|
 
-本机 Python 3.14.7 单线程 nice 运行，代码仅用 3.11 已有语法和内置操作。未另跑 3.11。验证集平均每台 CPU 7.689 ms。另做 124 台各重复两次的压力检查，验证询问不重复、输出时点、类型、已测一致、完整事件序列确定性。导入墙钟 0.04021 s，平均 CPU 8.247 ms，最大 24.097 ms，进程峰值 RSS 20,267,008 字节。计时含回调检查。详见 stress.txt。
+Local low-priority single-threaded Python 3.14.7 averaged 7.689 ms CPU per device. The code uses 3.11 syntax and built-ins without a separate 3.11 run. A stress test repeated 124 devices twice to check unique probes, checkpoint timing, types, consistency and trace determinism. Import wall time was 0.04021 s, mean CPU 8.247 ms, maximum 24.097 ms and peak RSS 20,267,008 bytes, including callback checks. See `stress.txt`.

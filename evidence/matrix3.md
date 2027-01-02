@@ -1,40 +1,40 @@
-# 0.3 矩阵乘法的精确性试验
+# Exact products in matrix multiplication, version 0.3
 
-2027-01-01，Apple M4、macOS ARM64、Apple Clang 21，单线程交替测量。所有版本使用 `-O3 -ffp-contract=off`。本机数据不能推定官方 Neoverse-N2 上的收益。
+2027-01-01, Apple M4, macOS ARM64, Apple Clang 21, one thread, alternating order and `-O3 -ffp-contract=off` throughout. These measurements cannot predict the official Neoverse-N2 result.
 
-## 被旧选择器忽略的信息
+## Why value representation matters
 
-[旧搜索](mm-search.md)用形状和尾块选择实现。对相同形状，`x/8192` 与 `x/7193` 这两组小整数缩放值触发了相同动作。前一种可以证明每个乘积都恰好可表示，后一种通常无法证明。一般双精度上直接融合乘加会改变答案，例如先累加 −1 和 2⁻³⁰−2⁻²⁴，再加 (1+2⁻²⁴)(1−2⁻³⁰)，分开舍入得到 0，直接融合则得到 −2⁻⁵⁴。
+The [previous search](mm-search.md) used shape and tails. Equal shapes produced the same choice for small integers scaled by `x/8192` and `x/7193`. The former allows an exact-product proof where the latter generally does not. Unconditional fused multiply-add can change binary64 results. Accumulate −1 and 2⁻³⁰−2⁻²⁴, then add (1+2⁻²⁴)(1−2⁻³⁰). Separate rounding gives 0 and fusion gives −2⁻⁵⁴.
 
-[新实现](../stdlib/mm.c)接受正负零，以及最低 27 个尾数位全零、无偏指数在 −510 到 511 的正规数。每个数至多 26 位有效数字，所以任意两个合格数的积至多 52 位，且非零积的指数在 −1020 到 1023 之间，能够精确表示。此时按原来的 k 顺序使用双精度融合乘加，每步舍入点与原实现一致。无须限制累加和的位数。门槛检查直接读取位模式，无逐元素浮点转换。指令集未提供 ARM64 NEON、矩阵过窄、含非有限或未通过证明的数值时使用原内核。
+The [implementation](../stdlib/mm.c) accepts signed zero and normal values with the lowest 27 fraction bits zero and unbiased exponents from −510 to 511. Each has at most 26 significant bits. A product therefore needs at most 52 bits. The exponent of a nonzero product lies between −1020 and 1023. Every qualifying product is exact. Fusing multiply-add in original k order preserves each rounding point regardless of accumulator precision within binary64. The guard reads bit patterns directly. The original kernel handles missing ARM64 NEON, narrow matrices, nonfinite and unproved values.
 
-## 低成本消融与反例
+## Ablations
 
-[14 种训练形状](matrix3-train.csv)包含 30 个候选和一个原版。每种形状打乱顺序测 7 轮并核对逐位结果。保持 8×2 寄存器布局、仅在证明后融合，几何平均为 1.084×。4×8 配对读取达到 1.461×，8×4 配对读取为 1.451×。最终选用 8×4，因为行高与旧核同为 8，可以把剩余的两列交回旧核，避免原型在宽度无法整除时逐个标量点积。公式仅改变数据布局和指令选择，不按题名、种子和指定矩阵阶数选择。
+[Fourteen training shapes](matrix3-train.csv) covered 30 candidates and one baseline. Shuffle order for seven rounds per shape and compare bits. Retaining the 8×2 register layout and enabling proven fusion alone gave a geometric mean 1.084×. Paired loads gave 1.461× at 4×8 and 1.451× at 8×4. The selected 8×4 shares the original height of eight. Two trailing columns can fall back to the previous kernel instead of scalar dot products. Selection depends on data and layout, with no job, seed or exact order checks.
 
-初版对两侧各自顺序全量检查。如果只有最后一个元素不符合条件，训练集几何平均速度降至 0.921×。现在先看两端，再检查所有将要融合的元素。端点探测只能否决，不能单独放行。内部稀疏异常仍会浪费扫描。
+A full sequential scan of both inputs gave only 0.921× on training cases with a bad final element. The revised guard checks endpoints first, then verifies every element used for fusion. Endpoints can reject early but never authorize alone. Sparse interior exceptions can still waste a scan.
 
-## 冻结后的结果
+## Frozen comparison
 
-[另外 12 种形状](matrix3.csv)，每种分布每个形状轮换顺序测 12 轮，计入所有检测开销。以下倍数均为旧耗时除以新耗时，各形状先取中位数，再算几何平均。120 阶是单个观测点。
+[Twelve additional shapes](matrix3.csv) ran twelve rotated rounds per distribution and shape including all guards. Ratios divide old time by new time, taking per-shape medians and then a geometric mean. Order 120 is a single point.
 
-| 数据 | 12 形状几何平均 | 120 阶旧 / 新，µs |
+| Input | Twelve-shape mean | Order 120 old / new, µs |
 |---|---:|---:|
-| 短尾数混合正负小数 | 1.450× | 107.00 / 65.33 |
-| 普通双精度小数 | 1.000× | 108.17 / 110.00 |
-| 仅末项不符 | 1.004× | 110.00 / 107.83 |
-| 仅右矩阵内部 7/8 处不符 | 0.936× | 107.00 / 113.33 |
-| 生成两矩阵、相乘、折叠 | 1.287× | 144.67 / 102.00 |
+| Mixed signed short-significand fractions | 1.450× | 107.00 / 65.33 |
+| General binary64 fractions | 1.000× | 108.17 / 110.00 |
+| Only last element fails | 1.004× | 110.00 / 107.83 |
+| Only interior 7/8 point of right matrix fails | 0.936× | 107.00 / 113.33 |
+| Generate both, multiply and fold | 1.287× | 144.67 / 102.00 |
 
-内部异常分布最慢的形状为 41×58×51，速度比 0.879×。短尾数数据最小形状走旧核，首批测量为 0.910×。未锁频、未独占机器。单独编译的 Mach-O 对象文件中代码段从 2,068 字节增至 4,100 字节。
+The worst interior exception measured 0.879× at 41×58×51. The smallest short-significand shape used the old kernel and gave 0.910× initially. Neither frequency nor machine sharing was controlled. Standalone Mach-O object code grew from 2,068 to 4,100 bytes.
 
-[完整的请求测量](matrix3-job.csv)用 Goodboy 生成原始 matrix.boy 及 aux.boy 的 C 代码，编译两份相同的解释请求和内存复用逻辑，仅对照组设置 `GOODBOY_MM_NO_FMA`。每个请求单独写入并读回答案，含解析、分配、清零、生成、乘法、折叠和进程通信；不含进程启动。先验证 14 个其他大小共 56 个请求，再交替运行 14 批，每批 112 个新请求。双方 1,624 个结果一致，120 阶中位耗时 159.232 → 116.401 µs，14 批均胜，速度比 1.368×。另一次直接编译修改前的原文件对照为 161.514 → 121.251 µs，14 批均胜。
+[Whole-request measurements](matrix3-job.csv) used Goodboy-generated C for matrix.boy and aux.boy. Request parsing and memory reuse were identical. Only the control defined `GOODBOY_MM_NO_FMA`. Send requests individually and await replies, including parsing, allocation, clearing, generation, multiplication, folding and communication while excluding startup. First verify 56 requests at 14 other sizes. Then alternate 14 batches of 112 new requests. All 1,624 answers matched. Order-120 medians fell from 159.232 to 116.401 µs (1.368×) with wins in all 14 batches. Compiling the pre-change file directly gave 161.514 to 121.251 µs with 14 wins.
 
-[独立测试](../tests/matrix3.c)逐项与每步强制双精度舍入的参考实现比较。含奇偶尾块、非方阵、零长度、输入别名、稀疏、指数边界、非有限数及融合会出错的抵消、上溢和下溢案例，NaN 只比较类别。464 项在 NEON、禁用 NEON 及 ASan+UBSan 三组构建中均通过。
+[Independent checks](../tests/matrix3.c) compare to forced binary64 rounding at every step. Cases include odd and even tails, nonsquare and empty inputs, aliases, sparsity, exponent boundaries, nonfinite values and cancellation, overflow and underflow counterexamples. Compare NaNs by class. All 464 cases passed with NEON, NEON disabled and ASan+UBSan.
 
-## 复测
+## Reproduce
 
-在私有项目根目录运行。工具只使用临时目录，标准库和测试无需切换文件。`--save` 可选，会覆盖对应 CSV。Linux 使用发行版参数时可设置 `MATRIX_FLAGS='-march=armv8-a+crypto -mtune=neoverse-n2'`。
+Run from the root. Tools use temporary directories. Optional `--save` overwrites the corresponding CSV. For Linux release settings use `MATRIX_FLAGS='-march=armv8-a+crypto -mtune=neoverse-n2'`.
 
 ```sh
 python3 -B tools/matrix3_search.py
@@ -44,4 +44,4 @@ MATRIX_FLAGS=-U__ARM_NEON python3 -B tools/matrix3.py --sanitize
 python3 -B tools/matrix3_job.py
 ```
 
-搜索需要 ARM64 NEON。最后一条使用已构建的 `build/goodboy`，可通过 `GOODBOY` 指向其他编译器。官方题目要求见 [CompilerBench JOBS](https://github.com/CompilerBench/leaderboards/blob/main/docs/JOBS.md)。测量没有改变双精度表示、乘法次序、随机序列或输出折叠。
+Search needs ARM64 NEON. The last command uses `build/goodboy` or `GOODBOY`. See [CompilerBench jobs](https://github.com/CompilerBench/leaderboards/blob/main/docs/JOBS.md). The experiment preserves binary64 representation, multiplication order, random sequence and output fold.

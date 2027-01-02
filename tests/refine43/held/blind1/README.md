@@ -1,36 +1,30 @@
-# 合影之前的试闪
+# Test flashes before a group portrait
 
-四盏离机闪光灯刚从器材箱取出。摄影师记得四块电池各剩多少次闪光，却忘了它们分别装在哪一盏灯里。灯的编号清楚，电量显示不可用。需要在预约时段内拍完指定张数的合影，每次正式曝光都必须有光。电量取 0 到 3 格，开拍前所有不同的电池排列都有可能。
+Four labeled flashes contain a known multiset of battery charges 0–3 in unknown order. Complete the requested lit exposures before the deadline from every distinct permutation.
 
-| 动作 | 用时 | 效果 |
+| Action | Ticks | Effect |
 |---|---|---|
-| 试闪指定灯 | 1 拍 | 空电池报告 dark。仅剩一格时闪光后报告 spent。有两格或三格时闪光后报告 ready。试闪成功就消耗一格，不计入合影张数。 |
-| 用指定灯正式曝光 | 1 拍 | 消耗一格，完成一张，不返回信息。只要存在电池已空的可能，就不能用这盏灯拍摄。 |
-| 整盘补电 | 参数给定 | 每盏灯增加一格，最多三格，不报告结果。 |
-| 用影棚常亮灯曝光 | 参数给定 | 不消耗电池，完成一张，不报告结果。摆放及复位时间包含在本次费用中。 |
+| Test a flash | 1 | Empty reports dark. Otherwise consume one unit and report spent if empty afterward, ready otherwise. No portrait. |
+| Expose with flash | 1 | Silently consume one unit and take a picture. Illegal if the battery might be empty. |
+| Charge tray | Parameter | Add one unit to each, capped at three, without feedback. |
+| Expose under studio lighting | Parameter | Take a picture without battery use or feedback. Includes setup and reset. |
 
-重要的是试闪会动用正式拍摄所需的资源。即使看到 ready 也只保证还能闪一次。整盘补电可能令几种不同的电量安排变得相同。必须先保证所有排列都能准时拍完，再最小化最坏路径的试闪次数。同分时按给定编号的先后选择动作。
+Testing consumes usable energy. Even ready guarantees only one further flash in general. Charging can merge different states. Minimize worst-case tests subject to guaranteed completion, then prefer earlier IDs.
 
-## 输入
+## Inputs and oracle
 
-每行依次给出电量串、目标张数、时限、整盘补电用时、影棚单张用时和动作排列。字段以制表符分隔，首尾字段须保留前导零。动作排列中的 0 到 3 为四盏灯的试闪，4 到 7 为对应的正式曝光，8 为整盘补电，9 为影棚曝光。相邻两行只反转编号顺序。
+Rows give charge string, goal, deadline, tray cost, studio cost and action permutation. Preserve leading zeros in first and last fields. IDs 0–3 test, 4–7 expose with the corresponding flash, 8 charges and 9 uses studio lighting. Neighboring rows reverse IDs.
 
-例如电量串 0333 时限三拍、目标两张。任选一灯试闪。若亮，则该灯正好够再拍两张。若不亮，其他三盏都有足够电量。只需问一次，若亮也无需辨清哪一盏灯的电池是空的。换成 0123，时限七拍时能无询问拍满两张，但同样的时间不能保证拍满三张。
+With 0333, two pictures and three ticks, test any flash. If lit it has two charges left. Otherwise the other three are full. A single test suffices without identifying the empty battery in every branch. With 0123 at seven ticks two pictures need no tests but three cannot be guaranteed.
 
-## 独立复验
+Run `nice -n 16 python3 -B tests/refine43/held/blind1/judge.py build/goodboy` with optional memory. The independent Python oracle keeps all original permutations and subsequent charges even after convergence. Increase test allowance from zero, requiring every possible reply branch to work. Recompute each local optimum, restore the earliest action and check time, legality and full output. Supply only public parameters and requested answers. Test interruption and unknown replies per distinct prefix.
 
-在仓库根目录运行 `nice -n 16 python3 -B 路径/judge.py build/goodboy`，或在末尾附加记忆文件路径。使用 Python 标准库和本地工具链。
+The baseline covered 12 pairs or 24 cases. Six were infeasible. Worst counts 0, 1, 2, 3 occurred in 4, 2, 6, 6 cases. There were 196 replays, 40 interruptions and 40 unknown replies within one mechanism.
 
-裁判独立枚举电池排列，保留每个起始编号及其后续电量，即使两个起点已汇合也不去重。先从零逐级放宽试闪次数上限，在每档检查是否存在对全部可能回答都有效的动作。然后在每个实际分支单独求出最小次数，按输入顺序恢复最早的同分动作，核对时限、合法性和完整输出。运行控制器时只传公开参数和已请求的回答。每个不同的询问前缀都另测输入中断与未知回答。
-
-公开原版验证了 12 对共 24 例。6 例不能保证，另外 4、2、6、6 例的最坏试闪次数分别为 0、1、2、3 次。共 196 次逐起点回放，另有 40 次断流和 40 次未知回答检查。这些对照属于同一个机制，不能把每次回放算作一道独立新题。
-
-## 冻结后的复验
-
-在仓库根目录运行以下命令。省略 `--plans` 时只检查全部控制器输入。
+## Frozen memory
 
 ```sh
 nice -n 16 python3 -B tests/refine43/held/blind1/judge.py build/goodboy evidence/refine43/study/rebuild.mem --plans
 ```
 
-[验收结果](../../../../evidence/refine43/held/blind1.log)中的独立计划抽验对应第 3、4、5、7、13、21 行，包含一次无保证拒绝和最坏需要零到三次观察的方案。裁判对可行输入先调用 `plan`，再单独编译生成的源码。执行时只喂给程序它请求的回答，按原判据检查所有初态和每个询问前缀。独立计划的 82 条轨迹是控制器 196 条轨迹的子集。
+Omit `--plans` for controller only. The [record](../../../../evidence/refine43/held/blind1.log) samples standalone plans on rows 3, 4, 5, 7, 13 and 21, covering one rejection and zero through three observations. Compile successful plans separately and feed only requested answers. Check all starts and query prefixes. The 82 plan paths are a subset of 196 controller replays.

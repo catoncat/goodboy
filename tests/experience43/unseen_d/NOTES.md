@@ -1,19 +1,19 @@
-# D 组 · 清洗规则与事件串
+# Set D · Data cleaning and event sequences
 
-运行 `python3 -B tests/experience43/unseen_d/make.py`，标准输出每行一题，以下从第 1 行编号。每个问题独立随机重命名所有状态，操作顺序也单独打乱。只提供数值转换表和最终目标。出题者构造目标用的命令序列未传给解题程序，也无需照原序列实现。
+Run `python3 -B tests/experience43/unseen_d/make.py`. Standard output contains one task per line, numbered from 1 below. Each task independently renames every state and shuffles the operation order. The solver sees numeric transition tables and final targets. The commands used to generate a target are hidden and any sequence with the same effect is valid.
 
-## 第 1–12 行 · 压缩数据库清洗步骤
+## Lines 1–12 · Shortening database updates
 
-表里有三列可空布尔字段，单行的 27 种值都可能出现。每次部署运行一个全表更新步骤。可用命令从三值逻辑的 AND、OR、NOT 和遇空取另一列的 COALESCE 产生，对单列赋值，其余列保持不变。给定多次运行后的效果，求最短的等效更新序列。第 2、5、8、11 行有部分约束，只有第二列开头非空的行需要满足指定输出。这是按行执行的纯更新，不涉及跨行业务约束、并发和 SQL 事务。
+A row consists of three nullable Boolean fields, with 27 possible values for the row. One deployment step updates the whole table, assigning a single field and preserving the others. Commands use three-valued AND, OR and NOT, or COALESCE to take a second column when the first is null. Given the net effect of a series of updates, find the shortest equivalent sequence. Lines 2, 5, 8 and 11 constrain only rows in which the second column starts non-null. The model covers pure row-local updates. It excludes cross-row constraints, concurrency and SQL transaction behavior.
 
-## 第 13–26 行 · 精简审计事件回放
+## Lines 13–26 · Shortening audit event replays
 
-多个独立监听器都在等待各自模板中的事件依次出现。不相干的事件会被忽略，监听器停在一个已完成的前缀长度。完成整条模板的监听器保持完成。一次广播对所有监听器生效，需要让它们从任何可能的断点开始都能得到指定进度。符号空间是各监听器可能进度的不相交并集。同一段广播对所有符号产生作用，不必枚举所有监听器共同起点的笛卡尔积。
+Each independent listener expects an ordered sequence of events. It ignores unrelated events and tracks the length of its completed prefix. Completion is permanent. One broadcast affects all listeners and must produce the specified progress from every possible checkpoint. The symbol space is the disjoint union of all listeners' progress states. Applying the same broadcast to every symbol avoids enumerating a Cartesian product of joint starting states.
 
-第 13–24 行各有七个监听器。第 25–26 行模拟小型系统的取消请求，要求第一监听器从已有一条事件的进度重新开始。但所有广播只会维持或增加进度，所以无法满足，两个负例都能在上限内穷尽。
+Lines 13–24 use seven listeners each. Lines 25–26 model cancellation in a smaller system and require the first listener to restart after one event has already been recorded. Broadcasts only preserve or increase progress, so both requests are infeasible. Both searches exhaust the space within the limit.
 
-## 冻结前核验
+## Checks before freezing
 
-只用公共 `judge.reference` 与 `judge.replay` 判定最优和重放。第 1–12 行最短长度为 4–8，完整映射遍历计入初始及命中映射为 64–1,390 个。第 13–24 行最短长度为 6–8，发现 863–13,069 个映射。负例各穷尽 423 和 530 个。生成器初稿中一组广播长度为 8–10，导致部分问题偏大，故把整个正例组统一改成 7 或 8 个广播，两个负例改成四个监听器。没有根据被测实现的表现筛题，也未读取其他题库。所有结果仅覆盖本组有限确定系统，组内结构重复。
+The shared `judge.reference` and `judge.replay` supplied the optimality and replay checks. Lines 1–12 have shortest lengths 4–8 and visit 64–1,390 complete mappings, counting the initial mapping and first match. Lines 13–24 have lengths 6–8 and discover 863–13,069 mappings. The two negative cases exhaust 423 and 530 mappings respectively. Initial broadcasts of length 8–10 produced some oversized problems. All positive broadcast cases therefore use 7 or 8 steps and the two negative cases use four listeners. Selection did not use solver performance or other task sets. These results cover only the finite deterministic systems in this set, with repeated structure within families.
 
-标准输出共 11,920 字节，SHA-256 为 `eeca1f1abf79ec4b71abf38b879954a70e847e939c13f693552b4b3447532dab`。
+Standard output contains 11,920 bytes. Its SHA-256 digest is `eeca1f1abf79ec4b71abf38b879954a70e847e939c13f693552b4b3447532dab`.

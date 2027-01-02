@@ -1,13 +1,9 @@
-# Goodboy 迁移实验
+# D3: staged affine coverage
 
-交付单文件 solve.c，7,471 字节，C11，无专用数据文件或运行时模型。frozen.c 是第二轮冻结基线，5,687 字节。两者校验值见 SHA256。所有求解只用标准输入的观测行，求解器没有文件、入口编号、固定样本或跨调用记忆。
+The 7,471-byte C11 solver and 5,687-byte D2 baseline require only observations on standard input. Goodboy derives each application function at radius 28, recompiles and compares every point of a 57 × 57 grid. The first application was used for development.
 
-## 真实应用
-
-使用套件的 goodboy derive，半径 28。每个入口由编译好的应用产生真值，工具链对整个 57×57 方格检验，重新编译产物并逐点比较。查看了 first.boy，属于开发实验。未接触第二批正式应用。
-
-|入口|冻结版调用数|新版调用数|新版尝试量|
-|---|---:|---:|---:|
+| Function | D2 calls | D3 calls | D3 attempts |
+| --- | ---: | ---: | ---: |
 |transfer|1|1|44720|
 |dispatch|1|1|2766|
 |racks|1|1|2895|
@@ -15,30 +11,24 @@
 |dock_moves|1|1|300|
 |stock_change|1|1|173|
 
-两版最终都是 6/6，新版首轮 6/6，旧版首轮 5/6。旧版 bike_legs 首次在 (-1,0) 失败，收到反馈后通过。总尝试从 6,025,325 降到 53,653，计数包括原版子树生成和配对，新加每个候选斜率、每次覆盖递归的有效转移各一次。不同操作费用有别，次数不能折算成工具链加速比。
+Both eventually passed 6/6. D2 passed 5/6 immediately and needed the counterexample (−1,0) for bike_legs. D3 passed all six on first contact. Attempts fell 6,025,325 → 53,653, counting subtree generation, joins, candidate slopes and successful coverage transitions. These operations differ in cost.
 
-## 方法
+For a maximum of planes the tight intercept for slope (a,b) is min(f−ax−by). Reverse for a minimum. Dynamic programming over 12-bit sets favors short covers, few planes and small intercepts. Slopes have magnitude ≤4. Try short expressions, then zero intercepts, then intercepts of magnitude ≤4 before fallback. Convexity or concavity may fail outside the samples.
 
-对于分支决定的分段线性函数，可能只需寻找几张平面。对每个整数斜率对 (a,b)，若取多个平面中的最大值，则截距只能至多为所有样本 f-ax-by 的最小值。选择此上界，记录等号成立的行。求最小值时反向做同样的事。用 12 位集合的动态规划，在覆盖全部观测行的方案里按表达式长度、平面数及截距选取低代价答案。斜率绝对值至多 4。先试短子式和零截距，再允许截距绝对值至多 4，无法覆盖则继续原搜索。没有针对具体入口编写公式。该方法有凸性或凹性偏好，有限样本不能保证这种偏好始终成立。
+Two synthetic batches use initial toolchain sample positions and full-grid validation without feedback. Columns cover 60 homogeneous, 60 shifted and 120 mixed functions.
 
-## 额外消融
+| Policy | Homogeneous | Shifted | Mixed |
+| --- | ---: | ---: | ---: |
+| Previous | 39 | 26 | 98 |
+| Supports first | 50 | 43 | 96 |
+| Guard through depth five | 48 | 43 | 98 |
+| Staged | 50 | 43 | 98 |
+| Validation baseline | 19 | 8 | 105 |
+| Validation staged | 36 | 24 | 104 |
 
-两组各 240 个自造函数，沿用工具链首轮采样位置，在完整方格验算一次预测，不回传反例。三列分别为 60 个齐次包络、60 个带截距包络、120 个混合运算树的正确数。
+Post-freeze validation varied seed, coefficient bounds, plane count and operator weights. Total correct increased 132 → 164 but mixed trees lost one. This distribution deliberately favors the new method. Original records used `base`, `env`, `final`, `out` and `product` prefixes plus synthetic input, source, output, result and timing files.
 
-|策略|齐次|带截距|混合|
-|---|---:|---:|---:|
-|基线 previous|39|26|98|
-|先取包络 supports|50|43|96|
-|先跑到第 5 层 guarded|48|43|98|
-|最终分阶段 stages|50|43|98|
-|另留验证集基线|19|8|105|
-|另留验证集最终版|36|24|104|
-
-validation 在冻结之后另换随机种子、系数范围、平面数量和混合算子权重。验证正确合计 132 变为 164，其中混合树少对一题。自造题包含刻意构造的适用分布，不能据此预测第二批真实应用的收益。
-
-## 复验
-
-在 third 中依次执行。为避免覆盖，derive 每次使用新输出前缀。base、env、final 的 err 和 status 是工具链原始记录，out、env、product 对应生成的程序。额外试验的 in、src、out、res、time 及生成脚本均保留。
+Use a new output prefix in the original `third/` workspace. See the [common replay procedure](../../README.md) for archived evaluations.
 
 ```sh
 shasum -a 256 -c SHA256

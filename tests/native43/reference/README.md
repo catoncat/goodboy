@@ -1,10 +1,12 @@
-# DreamCoder 识别网络外部对照
+# DreamCoder recognition baseline
 
-这里单独测一项能力。给出 12 组整数输入输出，让网络估计生成表达式时各个操作出现的概率。调用方可以把这些概率交给同一个搜索器。Goodboy 的构建、执行和训练都不加载这里的依赖。实验没有运行 DreamCoder 的完整搜索、库学习或多轮唤醒与睡眠流程。
+This optional control measures how a recognition network ranks expression primitives from 12 integer examples for a shared searcher. Goodboy builds, runs and learns without these dependencies. The experiment excludes full DreamCoder search, library learning and repeated wake/sleep cycles.
 
-## 使用归档权重
+## Environment and inference
 
-在仓库根目录执行。安装脚本按本次 macOS arm64 环境写成，需要本机已有 uv、Python 3.11.14、curl 和 shasum。安装时联网，模型运行时可以断网。这里使用单线程 CPU，隔离目录实测约 364 MiB。其他平台的 PyTorch wheel 体积和依赖不同。
+The setup script targets macOS arm64 with uv, Python 3.11.14, curl and shasum. It requires network access during setup. Single-thread CPU inference works offline. The isolated environment used about 364 MiB. Other platforms have different wheel sizes and dependencies.
+
+The public repository omits `model.pt`. For a byte-identical replay supply the original local file matching the recorded checksum. For a fresh comparison use the retraining command below after setup and replace the inference path with `"$D/model.pt"`. A new training run may differ from the archived one.
 
 ```sh
 R=tests/native43/reference
@@ -18,25 +20,25 @@ nice -n 15 "$D/venv/bin/python" -B "$R/dream.py" rank "$E/model.pt" --leaves \
     < samples.txt > "$D/logp.txt" 2> "$D/time.log"
 ```
 
-每行用空格分隔三个十进制整数 `x y f`，每 12 行一题。允许连续输入多题，忽略空行，末题不足 12 行时报错。每题输出一行，按 `* + - m n a x y 0 1` 排列自然对数概率。前三项是乘、加、减，随后是最大值、最小值、绝对值。十项分别取指数再相加为 1。省略 `--leaves` 时只返回前六项，保持其原始概率质量。值越大优先级越高。两个变量同为整数，原语法将变量概率均分，所以 x 和 y 的分值相等。
+Supply decimal `x y f` triples separated by spaces, 12 rows per task. Blank lines are ignored and incomplete final tasks fail. Each output line contains natural log probabilities in order `* + - m n a x y 0 1` for multiply, add, subtract, maximum, minimum, absolute value and leaves. Exponentiating and summing all ten gives 1. Omitting `--leaves` retains the first six with their original probability mass. Higher values rank earlier. Equal variable types split probability evenly.
 
-`time.log` 中的 `load_s` 从脚本启动后导入依赖计到权重加载完毕。`predict_s` 对逐题构造 Task、特征提取、生成语法、归一化和数值校验计时，排除等待 stdin 和写结果的时间。`total_s` 包括读取和写入，未计入解释器启动前的开销。用常驻进程连续输入多题即可分摊加载时间。不要把这些数值与包含编译、搜索或外部进程启动的整题时间直接比较。
+In `time.log`, `load_s` includes imports through loading weights. `predict_s` includes Task creation, features, grammar generation, normalization and numeric checks, excluding stdin waits and output. `total_s` includes I/O but excludes interpreter startup. Streaming tasks amortizes loading. Keep these separate from whole-task timings including compile, search and process launch.
 
-## 从零复训
+## Retraining
 
 ```sh
 nice -n 15 "$D/venv/bin/python" -B "$R/dream.py" train "$D/model.pt" 314159 3072 \
     2> "$D/train.log"
 ```
 
-归档中的 `model.pt` 只含这次自训的 PyTorch `state_dict`，共 16,113 个参数。另存了原训练日志与 SHA-256。上游仓库没有发现对应此整数语法的已训练权重。复训固定了 Python、NumPy 与 PyTorch 的随机种子，跨平台浮点差异仍可能影响结果。复核固定模型时应使用归档权重。
+The reference state dictionary has 16,113 parameters. The archive retains the training log and digest. No upstream weights for this integer grammar were available. Python, NumPy and PyTorch use fixed seeds, though floating-point results can vary by platform.
 
-1. 从包含六个操作、常量 0 和 1、两个绑定整数变量的均匀语法抽样，程序类型为 `int -> int -> int`。每次从 2 至 5 均匀选择最大深度。独立抽取一个界限 3、9、31 或 99，在该界限的正负闭区间内均匀抽取 12 对整数。运行程序取得输出，若 12 个输出都相同则重新抽样。没有读取评测输入、题名或答案。
-2. 每个抽样程序形成一个单解 Frontier。取 1,024 个这样的训练任务，沿用原作者的非上下文模型、双向 GRU（每向 32）、均值池化、64 维 tanh 隐层和语法输出层。唯一的特征适配是把每个整数变为带可选负号的十进制符号序列。训练调用原版 `RecognitionModel.train` 的向量化 Frontier KL 路径，学习率 0.001，单 CPU，在线 Helmholtz 比例为零。上游以步数严格大于上限为停止条件，此处传入 3,071 实际更新 3,072 步。
-3. 推断由 `grammarOfTask` 产生语法，用 `Grammar.buildCandidates` 在两个整数变量的环境中归一化。夹在网络与搜索器之间的适配器只按约定顺序输出概率。模型看到的是十进制字符，训练采用 Python 整数运算。训练分布与实际评测分布的差异、合成任务数和模型规模均会影响结果。
+1. Draw `int -> int -> int` programs from a uniform grammar with six operations, 0, 1 and two bound integer variables. Choose depth 2–5 uniformly and an independent bound from 3, 9, 31 and 99. Sample 12 input pairs uniformly in the symmetric inclusive range. Reject constant outputs. Training has no evaluation inputs, names or answers.
+2. Each program yields a single-solution Frontier. Use 1,024 tasks with the upstream noncontextual model, bidirectional GRU (32 per direction), mean pooling, a 64-unit tanh layer and grammar output. Encode integers as decimal symbols with optional sign. `RecognitionModel.train` uses vectorized Frontier KL, learning rate 0.001, one CPU thread and zero online Helmholtz fraction. The upstream strict step cutoff of 3,071 gives 3,072 updates.
+3. `grammarOfTask` yields a grammar and `Grammar.buildCandidates` normalizes it in the two-variable context. The adapter only reorders probabilities. Training executes Python integers. Distribution shift, synthetic task count and model size affect results.
 
-## 上游来源与复验边界
+## Source and scope
 
-官方仓库固定在 [ellisk42/ec 的 cb0e63f5](https://github.com/ellisk42/ec/tree/cb0e63f5c33cd2de360b791038b0f5272750270e)。实际调用的是原版 [识别模型和训练循环](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/recognition.py)、[语法采样与候选概率](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/grammar.py) 和 [Frontier](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/frontier.py)。安装脚本只下载所需的 11 个上游文件，并逐个校验 `upstream.sha256`。这些模块按 Python 命名空间包载入，跳过为历史 pickle 注册其他领域模块的上游 `__init__.py`。上游模块没有打补丁。依赖版本为本次实测环境，包含 PyTorch 2.2.2 和 NumPy 1.26.4，与论文时期的软件版本有差异。
+The experiment pins [ellisk42/ec at cb0e63f5](https://github.com/ellisk42/ec/tree/cb0e63f5c33cd2de360b791038b0f5272750270e), using the original [recognition loop](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/recognition.py), [grammar code](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/grammar.py) and [Frontier](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/frontier.py). Setup downloads 11 files and checks `upstream.sha256`. Namespace package loading bypasses historical pickle imports in upstream `__init__.py` without patching modules. PyTorch 2.2.2 and NumPy 1.26.4 differ from the paper-era environment.
 
-单独的微型对照只能说明这份自训识别网络在给定搜索器中的表现。不能由此推断 DreamCoder 全系统的效果。完成复验、取走所需日志后，可删除自己创建的临时目录。
+The comparison evaluates this specific trained recognizer with the shared searcher. It cannot establish the performance of the entire system. Remove the temporary environment after saving required logs.

@@ -1,5 +1,7 @@
-# 补充实验事前约定
+# Supplementary evaluation protocol
 
-在 I、J、K 的成绩已封存后，才用唯一错信的第 70 号仪器构造 256 个单点变体。已经看过的全部题从此只当开发题。发现 96 台测到例外却只有 15 台预测整表正确。第一种尝试用较短的背景表解释大部分读数，再编码未解释的变化。发现它有时会取代已填完整的局部替换关系而退步，故只在原程序未采信，且存在空格或原方案是投影时才提出替代表。使用与原程序完全一样的提问和采信标记。
+After fixing the I, J and K results, construct 256 single-point variants of instrument 70, the sole false acceptance. All previously seen tasks become development material. Of the 96 devices where measurements encountered the exception, only 15 had complete tables predicted correctly.
 
-选定 adapt 为实验方案，原版 ship 保持不动。direct 把改动逐个记录。adapt 还可令改动本身复用开关子集。对 L（普通）与 M（压力）两个各 96 台的新作者组分别评估三种程序，在 24、48、96 次比较整表正确，记录未测点失误和增减的整题。若实测没有普遍改进，保留作实验。命题前冻结。
+The first repair explains most readings with a smaller background table and encodes the remaining changes. It sometimes displaced a complete local substitution rule and reduced accuracy. The revised alternative is proposed only if the original method abstained and either cells remain missing or the original plan is a projection. Keep questions and acceptance flags exactly as in the original program.
+
+Freeze the methods before new task generation. Keep `ship` unchanged and designate `adapt` as the experimental method. The `direct` condition records changes individually. The `adapt` condition can also represent changes with reused switch subsets. Evaluate all three separately on two new 96-device sets from independent authors, L for ordinary cases and M for stress cases. At 24, 48 and 96 queries compare exact table counts, errors on unobserved inputs, and whole tasks gained and lost. If gains do not generalize, retain the method as experimental.

@@ -1,20 +1,22 @@
-# 追加复核 A · 打印驱动的延迟写入
+# Additional check A · Deferred writes in a print driver
 
-一个打印车间要把旧文件里的部分油墨索引替换成指定的新索引。每条指令会对整张图生效，可轮换调色板、交换油墨、应用配色方案，部分设备还允许把一种索引归到另一种。另有一条提交指令。印刷前必须让所有实际用到的油墨满足目标，且不能有待提交的操作。每个目标对应一个初始油墨。目标之外的状态在数字表内标为不约束。两个驱动使用同一指令顺序，各自重新编号内部状态。
+A print shop needs to replace selected ink indices in an old file with designated new indices. Each command affects the entire image through a palette rotation, ink swap or color scheme. Some devices also allow merging one index into another. A separate command commits the changes. Before printing, every ink in use must meet its target and no operation may remain pending. Each target refers to one initial ink. Other states are unconstrained in the numeric table. The two drivers share command order but independently rename internal states.
 
-第一种驱动立即改变索引，另记本次之后是否需要提交。第二种驱动将最新操作暂存到一个单槽队列，每次调用只会执行上一次暂存的操作。提交也会执行旧操作，随后将队列清空。两种驱动以已提交状态开始，都是完整确定机器，操作中可能经过任意多次提交。
+The immediate driver changes the index immediately and records whether a commit is due. The deferred driver keeps the latest command in a one-slot queue. Each call executes the previous pending command. A commit also executes the old command and then clears the queue. Both deterministic machines start committed and allow arbitrarily many commits within a sequence.
 
-## 对全部指令词的证明
+## Proof for every command word
 
-每个动作 a 在油墨上的函数记作 T(a)。编号 0 表示生成器打乱顺序之前的提交按钮，对油墨的直接效果是恒等。立即执行驱动的状态为 (颜色, 待提交标志)。延迟驱动的状态为 (颜色, 待执行操作 p)，其中 p=0 表示没有待执行操作。定义投影 P(c,p) = (T(p)(c), p≠0)。
+Write T(a) for the function of command a on ink indices. Before the generator shuffles commands, 0 denotes the commit button, which acts as the identity on ink. An immediate state is (color, pending flag). A deferred state is (color, pending command p), where p = 0 means no pending command. Define P(c,p) = (T(p)(c), p ≠ 0).
 
-延迟机在动作 a 后变为 (T(p)(c), a)，再投影得到 (T(a)(T(p)(c)), a≠0)。直接让立即机从 P(c,p) 起步执行 a 也恰好到达该状态。故每个起点在任意长的共同指令串后仍满足同一投影关系，空串亦然。每个要求的立即机终点 (目标色, 假) 只有唯一的原像 (目标色, 0)。因此逐个受约束起点的验收结果都相同，所有条件的合取也相同。两题接受的全部动作词完全一致，最短和同长度的字典序首解随之相同。脚本逐一核对了编码后的所有状态和所有指令的投影交换关系、初值以及目标的唯一原像。这个证明由出题者提供，不表明程序独立发现了该关系。
+After command a, the deferred state is (T(p)(c), a). Its projection is (T(a)(T(p)(c)), a ≠ 0). Applying a directly to the immediate state P(c,p) yields exactly that pair. Thus the same projection relates every start after any common word, including the empty word. Each required immediate endpoint (target color, false) has a unique preimage (target color, 0). Each constrained start therefore agrees on acceptance, as does their conjunction. The drivers accept identical words and have the same lexicographically first shortest solution.
 
-## 抽样与生成
+The script checks the commuting projection for every encoded state and command, the initial conditions and the unique preimage of each target. The task design supplies this proof. The result establishes no independent discovery of the projection by the tested program.
 
-正例使用 7 至 12 种油墨，3 至 5 种配色指令，另加一种提交动作，限制延迟驱动的状态数不超过 48。由随机 7 至 11 次配色后可提交的状态构造目标。负例在 5 或 6 种油墨上只使用可逆配色，却要求两个输入色汇成同一个目标色。两者不相容。
+## Sampling and generation
 
-按各自种子递增顺序选取。对整个状态集合上的映射做普通广度遍历，发现映射数计入初始和命中映射。正例取前 20 组最短至少 6 步、立即驱动发现至少 490 个不同映射时首次命中、两边均不超过 25,000 个的配对。负例取前 4 组两边均在 16 层内穷尽且各自至少 100 个、至多 26,000 个映射的配对。每五个正例后插一个负例。记录固定的生成序号，可仅用标准库按下列命令重建三份文件。JUDGE 指向项目的 tests/experience43/judge.py。
+Positive cases use 7 to 12 inks and 3 to 5 color commands plus commit. The deferred driver has at most 48 states. Targets arise from committing after 7 to 11 random color operations. Negative cases use 5 or 6 inks with reversible color transformations only and require two distinct inputs to reach a single color. This contradicts reversibility.
+
+Candidates are considered in increasing seed order for each group. Ordinary breadth-first traversal counts mappings over the entire state space, including the initial and matching mappings. Keep the first 20 positives of shortest length at least 6 with at least 490 distinct mappings discovered by the immediate driver's first match and at most 25,000 mappings on each side. Keep the first four negative pairs whose two traversals exhaust within 16 levels with 100 to 26,000 mappings each. Insert one negative after every five positives. Fixed generation indices allow reconstruction using only the Python standard library. Set `JUDGE` to the repository's `tests/experience43/judge.py`.
 
 ```sh
 python3 -B make.py
@@ -22,4 +24,4 @@ python3 -B "$JUDGE" cases.txt | cmp - answers.txt
 python3 -B "$JUDGE" pairs.txt | cmp - answers.txt
 ```
 
-生成脚本另用全部指定起点元组进行广度搜索，核对两个版本的精确答案。三份文件逐行对应，分别为立即版、延迟版和标准答案。全部配对来自同一类设备。命题者为项目内部子代理，曾经参与其他题组和早期边界测试。本轮只从接口及真实操作语义重新构造样本，未接触本次学习程序、其他题组数据或成绩。
+The generator also traverses tuples of all designated starts to verify the exact answers for both representations. The files contain the immediate version, deferred version and reference answers in matching rows. Every pair comes from one device family. The internal author had worked on earlier task sets and boundary tests. Generation for this check used the interface and operation semantics without access to the current learner, other task data or measured scores.

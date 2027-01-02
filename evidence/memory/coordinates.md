@@ -1,56 +1,56 @@
-# 从下一笔费用反推该记住什么
+# Learning state from future charges
 
-[开发集](protocol.md)里，包裹只需记总重量，发票的 11 张费率表都能化成 14 个累加量，印刷厂已有的 12 组解却会保留多余区别。**算得对、恰好记住未来需要的信息、跑得快，是三件可以分别检验的事。** 下文的维数均另计总额、必要的长度和撤销栈。实验使用 Goodboy 0.4.2 编译研究程序，未计入发布版或排行榜。
+The [development set](protocol.md) separates correctness, preservation of exactly the distinctions needed by future operations, and speed. Dimensions exclude total, any observed length and the undo stack. These research programs used Goodboy 0.4.2.
 
-## 双向证书
+## Bidirectional certificates
 
-设有序对费用为 `M[a,b]`，历史各类事件的计数为行向量 `h`。若只允许追加，`z = hM` 就是下一笔所有可能的增量。两段历史对任意后缀等价，当且仅当当前可见量和 `z` 相同。空后缀能查当前值，追加一个事件能查出任意一列的差异。反过来，追加 `x` 后两边都把 `z[x]` 计入总额，再令 `z += M[x,:]`，相等关系逐步保持。
+For ordered-pair matrix M and history count row h, z = hM lists all possible next charges. Two append-only histories agree for all futures exactly when their current observables and z agree. The empty suffix exposes current values and one event can distinguish any response column. Appending x charges z[x] and updates z by M[x,:], preserving equality.
 
-[整数消元器](../../tools/remember/coordinates.py)允许将原来的响应列互换、变号、加上另一列的整数倍。它保留更新表 `A`、读出表 `R` 和投影表 `P`，独立逐项检查两个整数恒等式。
+The [integer eliminator](../../tools/remember/coordinates.py) swaps and negates columns and adds integer multiples of other columns. It independently verifies both identities for update A, readout R and projection P.
 
 ```text
 A = M Pᵀ       s = hA = z Pᵀ
 M = A Rᵀ       z = s Rᵀ
 ```
 
-第一式保证内部状态 `s` 可从响应恢复，第二式保证能读回全部响应。追加时先收取 `s·R[x]`，再加上 `A[x]`。两式在模 2³² 下仍成立，无需运行时除法，也没有宣称状态占用的位数最少。允许撤销时须另存栈顶事件，先减回 `A[x]`，再用恢复后的状态退费。栈大小仍随历史增长。
+The first recovers internal state s from responses, the second recovers all responses. Append charges s·R[x] before adding A[x]. The identities hold modulo 2³² without runtime division. This does not prove minimum bit storage. Undo removes A[x] before refunding from restored state, requiring a stack proportional to active history.
 
-## 包裹从三列响应缩到一个累加量
+## Parcels
 
-[费用](../../tests/parcels.future)为 `a·(b+1)`，重量取 1 到 4。若历史总重为 `m`，响应就是 `(2m,3m,4m,5m)`，反向取 `3m−2m` 即得 `m`。直方图用 4 项，[旧方法](../../tools/intent42/future.py)只选原列，用 3 项。自然顺序消元、按行最大公约数分组、尝试五种顺序三者生成了逐字相同的[一项程序](learned-parcels.boy)。
+The [charge](../../tests/parcels.future) is a·(b+1) for weights 1–4. Total weight m gives responses (2m,3m,4m,5m), so 3m−2m recovers m. A histogram uses four cells and the [old column selector](../../tools/intent42/future.py) three. Natural elimination, row-GCD grouping and five-order search emitted byte-identical [one-cell code](learned-parcels.boy).
 
-`[1,3,2]` 与 `[2,1,3]` 的总额都是 16，总重都是 6。仅追加无法区分，最短区分操作是撤销后追加重量 1，所得总额为 12 和 10。[差分检查](parcels.log)覆盖长度至 6 的 5,461 段追加历史、两种契约下共 4,005,540 次短后缀比较和 22,000 次追加的回绕测试。任意长度的结论来自上面的恒等式。
+Histories [1,3,2] and [2,1,3] both cost 16 and weigh 6. Appending cannot distinguish them. Undo then append 1 gives 12 and 10, the shortest distinguishing sequence. [Differential checks](parcels.log) cover 5,461 histories through length six, 4,005,540 short suffix comparisons under both contracts and 22,000 appends testing wraparound. The identities establish the unbounded result.
 
-[整进程实测](coordinates.log)在 macOS ARM64 上包含输入输出。每种分布预热一次，再按打乱及逆序交错跑 8 轮。表中为各基线 CPU 时间除以五顺序生成程序 CPU 时间的配对中位数，最后一列对三种分布取几何平均。
+[Whole-process timing](coordinates.log) on macOS ARM64 includes I/O. Each distribution used a warm-up and eight shuffled and reversed runs. Entries give paired median baseline/five-order CPU ratios and the geometric mean across distributions.
 
-| 契约与基线 | 均匀 | 偏重 | 连段 | 等权 |
-|---|---:|---:|---:|---:|
-| 追加，直方图 | 1.0272 | 1.0234 | 1.0330 | 1.0279 |
-| 追加，旧选列 | 1.0342 | 1.0218 | 1.0977 | 1.0507 |
-| 追加，同源码自然顺序 | 1.0110 | 1.0472 | 1.0048 | 1.0208 |
-| [可撤销](learned-undo.boy)，直方图 | 1.0034 | 1.0019 | 1.0642 | 1.0228 |
-| 可撤销，旧选列 | 1.0130 | 1.0191 | 1.0263 | 1.0195 |
-| 可撤销，同源码自然顺序 | 1.0021 | 1.0149 | 1.0138 | 1.0102 |
+| Contract and baseline | Uniform | Biased | Runs | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Append, histogram | 1.0272 | 1.0234 | 1.0330 | 1.0279 |
+| Append, column selection | 1.0342 | 1.0218 | 1.0977 | 1.0507 |
+| Append, identical natural source | 1.0110 | 1.0472 | 1.0048 | 1.0208 |
+| [Undo](learned-undo.boy), histogram | 1.0034 | 1.0019 | 1.0642 | 1.0228 |
+| Undo, column selection | 1.0130 | 1.0191 | 1.0263 | 1.0195 |
+| Undo, identical natural source | 1.0021 | 1.0149 | 1.0138 | 1.0102 |
 
-追加版按自然顺序、行分组、五种顺序推导分别花 36、12、85 μs CPU。尝试五种顺序后生成的程序编译花 112,123 μs，均匀分布下执行中位数 5,451 μs，直方图为 5,513.5 μs。[逐轮记录](coordinates.json)显示，连完全相同的源码也测出约 2% 的差别，这批结果不足以证明多试顺序有稳定的速度收益。
+Append derivation took 36, 12 and 85 µs CPU for natural, grouping and five orders. Five-order compilation took 112,123 µs. Median uniform runtime was 5,451 µs versus 5,513.5 µs histogram. [Raw runs](coordinates.json) show about 2% differences for identical source, precluding a stable claim about multiple orders.
 
-## 发票的 14 项对费率扰动稳定
+## Invoices
 
-按四个地区分别计数和累计等级得 8 项，按版本 0 至 2 累计等级、按版本 1 至 3 计数各得 3 项。[独立构造](stability.md)在原表和五种费用各 ±1 的十张表上核对了全部 45,056 个系数，同一 14 阶子式均非零，有理数秩恰为 14。早期固定种子、各 144 次提案的随机和引导搜索，在扰动表上都仅有 2/10 首选达到 14 项。
+Counts and level sums for four regions give eight cells. Level sums for revisions 0–2 and counts for 1–3 give three each. An [independent construction](stability.md) checked 45,056 coefficients across the original and ten ±1 perturbations of five rates. The same nonzero order-14 minor proves rational rank 14 given the construction. Earlier random and guided searches with 144 fixed-seed proposals each returned 14 terms on just two of ten variants.
 
-[新对照](coordinate-eval.log)中，自然顺序、五顺序和旧自然选列在 11 张表上全部得到 14 项。三者推导 CPU 中位数依次为 9.726、67.579、32.034 ms，更新表和读出表合计非零项为 12,018、11,706、12,100。五顺序只在 5 张表上减少非零项，原表仍以旧选列的 1,100 项少于五顺序的 1,128 项。行分组虽只用 0.243 ms，却需 64 个累加量。
+The [comparison](coordinate-eval.log) obtained 14 on all 11 matrices with natural elimination, five orders and old natural column selection. Median CPU times were 9.726, 67.579 and 32.034 ms. Combined update/readout nonzeros were 12,018, 11,706 and 12,100. Five orders reduced sparsity cost on only five tables. On the original, column selection used 1,100 versus 1,128 nonzeros. Grouping took 0.243 ms but needed 64 cells.
 
-## 印刷厂的行分组能算对，却能记得过多
+## Printing and excess distinctions
 
-每个非零行除以该行最大公约数 `g`，相同结果合并，每次只往一组加 `g`。这恰好按 4 台机器和 3 个等级分成 12 组。[直接构造、随机、引导和归档赢家](stability.md)的系数按组排序后完全相同。60 个合法事件上，行分组和旧选列各有 240 个非零项，自然和五顺序各 260 个，扩成 64 个内部编码后分别为 256 和 272。[旧应用计时](../v42/intent-blind.log)中直方图与归档赢家 CPU 中位数为 8,383.5 和 6,717 μs，配对比 1.2302×。这支持稀疏表示的价值，不能归功于引导搜索，也没有测新消元程序。
+Divide each nonzero row by its GCD g, merge identical normalized rows and add g to one group per update. Four machines and three levels yield 12 groups. [Direct, random, guided and archived solutions](stability.md) have identical sorted coefficients. Across 60 events, grouping and old selection use 240 nonzeros each versus 260 for both elimination methods. With 64 internal codes the totals are 256 and 272. [Earlier application timing](../v42/intent-blind.log) gave median CPU of 8,383.5 µs for histograms and 6,717 µs for the archived solution, paired ratio 1.2302×. This supports sparse storage without isolating a guided search benefit or timing the new elimination code.
 
-**回绕反例。** 分别将编码 4 或 32 重复 `N = 2³¹` 次。它们是同台机器的 3 分钟一级、5 分钟二级任务。对同机三个后续等级的费用行分别为 `(15,57,114)` 与 `(25,75,170)`，异机均为零。逐项差为偶数，乘以 `N` 后响应模 2³² 完全相同。两段历史的总额分别是 `C(N,2)×15` 和 `C(N,2)×75`，回绕后都为 1,073,741,824。长度也相同，任何追加都无法区分。行分组却把 `3N` 和 `5N` 分别记入不同组，两者回绕后均为非零的 `2³¹`。因此从响应甚至加上总额和长度，也无法恢复这个分组状态。[符号验算](coordinate-eval.json)未分配巨型输入。
+**Wraparound counterexample.** Repeat code 4 or 32 exactly N = 2³¹ times. These represent the same machine at three minutes, level one and five minutes, level two. Responses for three same-machine levels are (15,57,114) and (25,75,170), zero elsewhere. Differences are even, so multiplication by N makes them equal modulo 2³². Totals C(N,2)×15 and C(N,2)×75 both wrap to 1,073,741,824. Lengths match. No append can distinguish them. Grouping puts 3N and 5N in different cells, each wrapping to nonzero 2³¹. Even responses plus total and length cannot recover that grouping. The [symbolic check](coordinate-eval.json) allocates no huge input.
 
-## 成本边界和复验
+## Limits and reproduction
 
-[评估脚本](../../tools/remember/coordinate_eval.py)对 113 张矩阵复核双向证书及回绕。五种顺序按维数、非零项、系数位长依次选优。在 70 张普通小表中，比旧自然选列少用维数的有 29 张，其余持平。另 30 张带符号或大整数压力表中，15 张触发变换系数 2,048 位上限，所有顺序都失败，回退保存全部响应，其中 10 张从旧法 1 项退化为 2 项。推导成本为单进程每表一次，五顺序与旧选列含内置证明，自然消元与行分组不含独立复核。非零项只衡量静态系数数量。
+The [evaluator](../../tools/remember/coordinate_eval.py) checked both directions and wraparound on 113 matrices. Five orders minimize dimension, nonzeros and coefficient bit length in sequence. On 70 ordinary small tables, 29 used fewer cells than old natural selection and the rest tied. Of 30 signed or large-integer stress cases, 15 exhausted the 2,048-bit coefficient cap for every order and fell back to all responses. Ten regressed from one cell to two. Derivation timing uses one process per table. Five-order and old selection include built-in proofs. Natural elimination and grouping exclude independent verification. Nonzeros measure static coefficients only.
 
-在仓库根目录使用 Python 3.11 或更新版本。前三条只读归档，接着两条复核构造与程序。最后两条会重新测量并覆盖相应记录。
+Use Python 3.11+ from the root. The first three commands read archives, the next two check constructions and code, and the last two overwrite timings and records.
 
 ```sh
 python3 -B tools/remember/stability.py --read

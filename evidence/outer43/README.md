@@ -1,51 +1,51 @@
-# 一个没有说明书的新世界
+# Learning a world without instructions
 
-问题来自[第 101 题](../learn43/README.md)。假如换掉表达式、运算和题目，能不能只凭试验，自己找出哪些结构可以利用？这批是研究包内的离线 Python 原型。数学假设的种类和检验步骤由研发者提供，程序从交互中决定每个世界采用哪些依赖、查表和反向操作。
+[Task 101](../learn43/README.md) raised a broader question. After changing the expressions, operations and tasks, can experiments alone reveal exploitable structure? These offline Python prototypes use research-defined hypothesis classes and tests. Interaction determines which dependencies, tables and reverse operations to use in each world.
 
-## 先摸清动作，再去指定的地方
+## Explore actions, then navigate
 
-每个世界有六个显示器，各显示七种值。有五个匿名按钮。一次提问可以指定任意状态和一个按钮，查看操作之后的状态。独立作者 S、U 各写三个世界，研究者 P、Q、R、T 在各自独立的对话和目录里，只看[相同协议](../../tests/outer43/README.md)和公开练习。实际运行时，学习器在独立进程通过管道收发数据。它看不到题目生成器、世界名或正确路径。研发对话共用本机的文件权限，未做系统级隔离。[冻结约定](plan.md) · [提示](prompts.md) · [模型与档位](sessions.tsv)
+Six displays each show one of seven values. A query supplies any state and one of five anonymous buttons and returns the next state. Independent sets S and U each contain three worlds. Strategies P, Q, R and T received the [same protocol](../../tests/outer43/README.md) and public exercises. A separate process communicates over pipes and cannot see the task generator, world name or solution. Development directories shared machine permissions. [Frozen plan](plan.md) · [Task specifications](prompts.md) · [Experimental groups](sessions.tsv)
 
-每个世界先给 256 次发现机会，然后保存不超过 128 KiB 的数据。答题进程在每题恢复同一份快照，不把考试中获得的经验写回。每世界 24 题，每题再给 384 次。无记忆组每题可用 395 次，可以临时重学。两组总上限分别为 9,472 和 9,480。按世界计时，发现和作答累计上限 2 CPU 秒。终点由随机走 5 至 10 步产生，裁判接受任意不超过 16 步的正确走法并逐步重放。
+Discovery allows 256 probes and a snapshot of at most 128 KiB per world. Each of 24 tasks restarts from that snapshot with 384 additional queries. No test experience is written back. Cold starts can relearn with 395 probes per task. The respective total limits are 9,472 and 9,480 queries, with 2 CPU seconds per world including discovery. A random walk of 5–10 steps sets the goal. The judge replays any proposed route of at most 16 actions.
 
-|第一轮六个世界|无记忆答对|本世界经验|错配经验|无记忆查询 → 含发现的总查询|
+| Initial six worlds | Cold solves | Matched memory | Mismatched memory | Queries, cold → including discovery |
 |---|---:|---:|---:|---:|
-|广度优先搜索|3|—|—|56,290|
+|Breadth first|3|—|—|56,290|
 |[P](agents/P/REPORT.md)|104|109|0|34,876 → 14,322|
 |[Q](agents/Q/REPORT.md)|76|77|3|46,708 → 28,103|
 |[R](agents/R/REPORT.md)|105|114|15|43,481 → 16,534|
 |[T](agents/T/REPORT.md)|100|102|1|43,855 → 18,800|
 
-每列满分 144。T 空库误答 2，本世界经验误答 0，错配误答 4，其余方案没有错误提交。R 总 CPU 从 1,247 降至 903 毫秒，独立裁判等待和墙钟另列。[成本与错误](cost.csv) · [逐题动作](routes.csv) · [假设与反例](hypotheses.csv)
+Each solve column is out of 144. T submitted 2 wrong routes cold, 0 matched and 4 mismatched. Other methods submitted no wrong routes. R's CPU dropped from 1,247 to 903 ms. Judge wait and wall time are separate. [Costs and errors](cost.csv) · [Routes](routes.csv) · [Hypotheses and counterexamples](hypotheses.csv)
 
-四个设计都尝试从少数输入解释单列输出。R 给每个动作 49 个实验，让任何两列的 49 种取值都出现一次。坏处是任意一对列都能用查表解释这批读数。因此它另选两个挑战点，必要时继续检验。S2 的第一个动作在输入 (5,5,1,2,1,3) 上推翻了第四列的仿射预测，预测 6，实测 1。程序保留未能解释的列，遇到新证据再尝试恢复。
+All four try to explain a single output column with a small set of inputs. R allocates 49 probes per action so each pair of columns takes each of the 49 possible values once. Any two columns can therefore explain these readings with a lookup table. R adds two challenge points and tests further as needed. For S2's first action, input (5,5,1,2,1,3) falsified the fourth column's affine prediction of 6. The reading was 1. R retains unexplained columns for recovery with later evidence.
 
-**反例也能推翻实验的对照。** U2 上 R 的空记忆只过 3 题，本世界经验过 12 题，错配经验却过 14 题。空记忆会先花掉 255 次查询重新学习。再做一次[彻底关闭发现](verification/no_discovery.csv)，直接搜索也过 14 题。其他五个世界直接搜索合计只过 1/120，本世界经验过 102/120。多问问题有机会成本。
+**A control can fail too.** On U2, R solved 3 cold, 12 matched and 14 mismatched. The cold version spent 255 probes relearning. [Disabling discovery](verification/no_discovery.csv) and searching directly also solved 14. In the other five worlds direct search solved only 1/120 against 102/120 with matched memory. Probing has an opportunity cost.
 
-## 让机器生成往回走的程序
+## Synthesizing reverse programs
 
-- [X](../../tests/outer43/eliminate.py)从已学的依赖中找出只剩一个未知量的方程，按上下文枚举并验证可唯一反推才纳入计划。初版最多同时看三项输入。S2 从 6 题到 24 题。编号 2 的起点为 134641，目标为 235112，旧方法用完 384 次未解。新方法用 66 次，返回 2102232。[逐步路径和推导](verification/XS2.json)包含每个动作生成的逆向表。此时 S2 已经是开发题。
-- [第三位作者 V](transfer.md)的 72 道新题，R 和 X 都只过 45 题。V0 需要四项输入。[Y](../../tests/outer43/late.py)尝试把能分离的项变成延后执行的指令，在已见 V0 上从 8 题提高到 24 题。对 [V0](verification/YV0.json) 和 S2，分别枚举 117,649 个起点与 5 个动作，前向预测和合成的逆向程序各通过 588,245 次检查。
-- [最后一位作者 Z](last.md)的三种新世界上，R、X、Y 各自从 49/72 到 61/72，学习后分别过 24、24、13 题，查询均从 22,016 降到 8,220。这次没有测出增加两种反推能力的额外解题收益。Z2 错配过 14 题，再次提醒有时应把时间留给直接搜索。[原始数据](final/cost.csv)
+- [X](../../tests/outer43/eliminate.py) finds equations with one remaining unknown among learned dependencies, enumerates every context and accepts only uniquely reversible steps. The first version considered up to three inputs. S2 went from 6 to 24 solves. On task 2, start 134641 and goal 235112, the previous method exhausted 384 probes. X used 66 and returned 2102232. The [trace and derivation](verification/XS2.json) include an inverse table per action. S2 was now a development case.
+- On 72 [fresh V tasks](transfer.md), both R and X solved 45. V0 needed four inputs. [Y](../../tests/outer43/late.py) deferred separable terms as instructions and improved the already seen V0 from 8 to 24. For each of [V0](verification/YV0.json) and S2 the forward predictor and synthesized inverse each passed 588,245 checks over 117,649 starts and 5 actions.
+- On three [new Z worlds](last.md), R, X and Y each rose from 49/72 to 61/72, with 24, 24 and 13 solves after learning. Queries fell from 22,016 to 8,220 in all three. Neither reverse extension added solves here. Mismatched memory solved 14 on Z2, another case for saving time for direct search. [Data](final/cost.csv)
 
-## 只给无序符号，能否造出一把尺
+## Finding a scale for unordered symbols
 
-Philipona、O’Regan 与 Nadal 研究模拟系统如何利用感知和动作之间的依赖恢复空间变换的维度。[论文原文](https://redwood.berkeley.edu/wp-content/uploads/2020/08/philipona-oregan-nadal-out-there.pdf#page=1) 我们把观察的坐标系也作为可推翻的假设，设计了一个不同的离散实验。
+[Philipona, O’Regan and Nadal](https://redwood.berkeley.edu/wp-content/uploads/2020/08/philipona-oregan-nadal-out-there.pdf#page=1) studied how sensorimotor dependencies reveal dimensions of spatial transformations in simulated systems. This separate discrete experiment treats the observation coordinates themselves as hypotheses.
 
-只给可判相等的符号、起点和按钮。没有标签的数字意义。程序仍拥有计数、比较、复合等能力。对 N 个符号、B 个按钮，最多询问 2N + 2B 次。每张表重命名 40 次。下列数字按未询问的输入累计，每个方法可能询问不同位置，因而分母也不同。40 种命名共享同一张表。[实验计划](measure-plan.md)
+The learner sees symbols comparable for equality, a start and buttons. Labels have no numerical meaning. The learner can still count, compare and compose operations. For N symbols and B buttons it may query at most 2N + 2B times. Each table is relabeled 40 ways. Counts cover unqueried inputs. Different queries produce different denominators, and 40 labelings share one table. [Plan](measure-plan.md)
 
-1. [最初的尺](../../tests/outer43/ruler.py)用一次可重复动作定义一步。遇到从一条环走不到的读数，第二版会尝试增加坐标，允许绕一圈后落到原有坐标的另一个位置。在四乘六的开发世界上，第一版答对 543 次，放弃 6,571 次。第二版答对 5,120 次，没有余下错误或放弃。[开发记录](scale-dev/scores.csv)
-2. 作者 W 交出的 W0 上第二版答对 3,068 次、错 528 次、放弃 4,164 次，W1 的 10,048 项全放弃。[首轮原始记录](scale-blind/scores.csv) 第三版取消可交换坐标的要求。程序学习哪些按钮值得完整测量，组合出能模仿其他按钮的动作串，再用分歧找反例。[实现](../../tests/outer43/transport.py)允许至多 512 个不同变换。回看 W0 答对 5,922 次，误答仍有 558 次。W1 只答对 10 次，误答 18 次。[事后重测](scale3/scores.csv)
-3. 在新作者 Z 的第二张表，第二版答对 3,060、错 73、放弃 3,845 次。第三版答对 3,726、错 0、放弃 3,074 次。同样提问但按任意显示顺序做加法只对 192 次。一次[真实轨迹](scale-last/1-3.json)中，程序用按钮串 010 模仿另一个按钮。然而 Z 的另外两张表上第三版放弃全部 7,580 和 11,227 项。[复核数据](scale-last/scores.csv)
+1. The [first ruler](../../tests/outer43/ruler.py) defines a unit by a repeatable action. The second adds coordinates when one cycle cannot reach every reading and allows a full turn to shift an existing coordinate. On a 4 by 6 development world, version one was right 543 times and abstained 6,571 times. Version two was right 5,120 times with no errors or abstentions. [Development](scale-dev/scores.csv)
+2. On W0, version two had 3,068 correct, 528 wrong and 4,164 abstentions. On W1 it abstained on all 10,048. [Initial measurements](scale-blind/scores.csv) Version three dropped commutativity, chose buttons to measure fully, composed sequences to mimic others and used disagreement to look for counterexamples. The [implementation](../../tests/outer43/transport.py) allows up to 512 transformations. Retesting W0 gave 5,922 correct and 558 wrong. W1 had only 10 correct and 18 wrong. [Retest](scale3/scores.csv)
+3. On Z's second fresh table, version two had 3,060 correct, 73 wrong and 3,845 abstentions. Version three had 3,726 correct, 0 wrong and 3,074 abstentions. Adding in arbitrary display order with the same queries got only 192 right. In one [trace](scale-last/1-3.json), sequence 010 mimicked another button. On Z's other tables version three abstained on all 7,580 and 11,227 cases. [Replication](scale-last/scores.csv)
 
-程序可以在部分有限系统里构造有用坐标和操作，仍远不足以说明它能发明自然数或普遍找出正确的假设族。
+Useful coordinates and actions emerged in some finite systems. The experiment does not establish discovery of natural numbers or a general ability to select the right hypothesis class.
 
-## 离线重放
+## Offline replay
 
-从研究包根目录运行。脚本会生成新目录，核验冻结文件，重建各组实验，比较除时钟外的表格，逐条复查 3,960 条解答或弃答记录。两份反向程序另做全状态复核。[运行日志](verification/replay.log)
+Run from the research bundle root. The script creates a fresh directory, checks frozen files, rebuilds the experiments, compares tables except for timings and rechecks 3,960 route or abstention records. Two inverse programs receive exhaustive state checks. [Log](verification/replay.log)
 
 ```sh
 nice -n 15 python3 -B tests/outer43/replay.py "$(mktemp -d)/outer"
 ```
 
-继续阅读[只允许看到上一代的行为](../culture43/README.md)和[查明一种解释是否唯一](../cert43/README.md)。
+Related work covers [partial observation of a previous generation](../culture43/README.md) and [uniqueness of explanations](../cert43/README.md).

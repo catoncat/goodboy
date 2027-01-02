@@ -1,24 +1,24 @@
-# snapshots 单项消融
+# Snapshots ablation
 
-2027-01-01，在 Apple M4 上的 Debian ARM64 虚拟机，用 `taskset -c 1` 固定一个虚拟 CPU。Racce 0.1.0 只编译该题，使用 `/kit/racce release` 的 GCC 后端。对手是 TAS 5.114.514 的完整参赛程序。以下为本地短测，不能代替官方 15 轮成绩。
+2027-01-01, Debian ARM64 VM on Apple M4, one virtual CPU pinned with `taskset -c 1`. Racce 0.1.0 built only this job with the GCC backend of `/kit/racce release`. TAS 5.114.514 used the full entry. This local short run cannot substitute for 15 official rounds.
 
-保留的实现为每次插入复制搜索路径，未修改的子树继续共享，所有旧根保留到最后。每次插入前检查整条路径的容量，避免逐节点扩容检查。查询每组最多八个，在同一线程交替访问八条路径，使处理器可以同时等待多次访存。每个查询仍从指定历史版本的根开始，结果按原序折叠。
+The retained variant path-copies on insertion, shares untouched subtrees and retains all earlier roots. It checks capacity once for the whole path before insertion. A single thread interleaves up to eight queries to overlap memory latency. Each query begins at the requested historical root and folds results in input order.
 
-官方 `engine/clock.c` 循环发送 24 个规模为 10,000 的输入，每轮至少 0.30 秒，取后半段响应时间中位数。四轮依次为正序、逆序、正序、逆序。耗时单位为毫秒，峰值为进程最大 RSS 的中位数，未减启动基线。每次响应均与[官方答案](https://compilerbench.github.io/leaderboards/data/numbers.json)逐条比对。
+Official `engine/clock.c` repeated 24 inputs of size 10,000 for at least 0.30 seconds per round. Four rounds alternated forward and reverse order. Values are second-half median latency in milliseconds and median peak RSS without subtracting startup. Every response matched the [official answers](https://compilerbench.github.io/leaderboards/data/numbers.json).
 
-| 实现 | 轮 1 | 轮 2 | 轮 3 | 轮 4 | 中位数 | 峰值 MiB | 源码 tokens |
+| Implementation | Round 1 | Round 2 | Round 3 | Round 4 | Median | Peak MiB | Tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 原版 | 1.8870 | 1.9126 | 1.8993 | 1.9796 | 1.9059 | 2.064 | 395 |
+| Original | 1.8870 | 1.9126 | 1.8993 | 1.9796 | 1.9059 | 2.064 | 395 |
 | TAS | 1.4608 | 1.4613 | 1.4745 | 1.4402 | 1.4611 | 1.375 | — |
-| **保留版** | 1.0455 | 1.0446 | 1.0237 | 1.0419 | **1.0432** | 2.250 | 480 |
+| **Retained** | 1.0455 | 1.0446 | 1.0237 | 1.0419 | **1.0432** | 2.250 | 480 |
 
-保留版耗时比原版少 45.3%，比 TAS 少 28.6%。代价是相对原版多 85 个 tokens，占用的峰值内存增加约 0.19 MiB。tokens 按官方 `engine.code.tokens(bare(path))` 计算。
+Time fell 45.3% versus original and 28.6% versus TAS at the cost of 85 additional tokens and about 0.19 MiB peak memory over original. Tokens use official `engine.code.tokens(bare(path))`.
 
-初筛采用两轮正反序，各至少 0.12 秒。只预留空间为 1.9008 ms，改用请求级内存池为 1.7598 ms。预留空间并交替查询为 1.2067 ms。再用每条路径一次的容量检查，普通分配器为 1.1694 ms，请求级内存池为 1.0329 ms。另一个版本将复制路径的下一条边隐含在连续下标中，每节点从 12 字节减到 8 字节，进程峰值降至 1.500 MiB，但耗时升至 1.2851 ms，源码增至 593 tokens，未采用。
+Initial screening ran forward and reverse for at least 0.12 seconds each. Reserving space alone took 1.9008 ms, a request arena 1.7598 ms and reservation plus interleaving 1.2067 ms. One capacity check per path gave 1.1694 ms with ordinary allocation and 1.0329 ms with the arena. Inferring the next copied edge from consecutive indices shrank nodes from 12 to 8 bytes and peak RSS to 1.500 MiB, but latency rose to 1.2851 ms and source to 593 tokens. That variant was dropped.
 
-额外用官方 `engine.oracle.answer` 比对 152 个输入。Linux 上的开发版 TinyCC 和发布版 GCC 均通过。macOS Clang ASan、UBSan 也通过这 152 个输入和 24 个正式规模输入。旧版把键 0 误认为查找结束的标记，例如 `snapshots 2110910666 1` 返回 `00000000`。保留版先访问根节点，正确返回 `000c9c2a`。
+Linux TinyCC development and GCC release passed 152 extra `engine.oracle.answer` inputs. macOS Clang ASan and UBSan passed these and 24 full-size cases. The old implementation mistook key 0 for the end of lookup, returning `00000000` for `snapshots 2110910666 1`. The retained implementation first visits the root and returns `000c9c2a`.
 
-以下代码可生成这 152 个额外输入。将官方仓库加入 `PYTHONPATH` 后运行，输出可直接供 `app --test` 使用。
+To generate these 152 additional inputs, add the official checkout to `PYTHONPATH` and run the following. The output works directly with `app --test`.
 
 ```python
 import random
@@ -36,7 +36,7 @@ for seed, n in cases:
     print(q, "0x" + oracle.answer(q))
 ```
 
-同环境下可从仓库根目录复测保留版。
+Recheck the retained version from repository root in the same environment.
 
 ```sh
 mkdir -p build/snapshots
@@ -45,4 +45,4 @@ python3 -c 'for i in range(24): print("snapshots", 2774813107 + i * 7919, 10000)
 taskset -c 1 /fast/clock build/snapshots/questions .30 24 30 build/snapshots/errors -- build/snapshots/app
 ```
 
-原版 SHA-256 为 `182931195880cceda778b098aec2b378ca0e66c2e5dbab82aae11d3f540646db`，保留版为 `df0667bb252de21a01ecd9122d46e84cfe2247dc20b99dfae02ac4982def53ca`。
+Original SHA-256 `182931195880cceda778b098aec2b378ca0e66c2e5dbab82aae11d3f540646db`. Retained SHA-256 `df0667bb252de21a01ecd9122d46e84cfe2247dc20b99dfae02ac4982def53ca`.

@@ -1,5 +1,7 @@
-# 改变异常的可见性
+# Changing the visibility of exceptions
 
-第一轮里，探测的前半程很少错过例外，尾部识别率急降。用原考题和新增的稀有例外组作开发。方案 7 保留原取点方法，解已唯一时允许停。方案 8 当单开关假设仍未破灭时，从初始 12 行的反码中选还能分开最多解释的设置，提前排除后半程难以发现的区别。方案 9 强制做完前 12 次。选 8 作为新版本。按原顺序逐题对照 7 并独立验收删去所有可选分支的 Goodboy 示例。
+In the initial evaluation the first half of the probes rarely missed an exception, but identification dropped sharply for exceptions encountered late. The original tasks and the additional rare-exception group are now development data.
 
-第二次测试沿用 4,480 种隐藏位置，但是将例外处的读数反转成另一个常见读数。仪器不会再用第三个值直接提示异常。生成的完整函数与前轮不同，数学结构相近，属于相关的分布变化，不能作为新作者的跨领域验证。不按结果挑选方案。固定总上限、报告成功与失败、实际提问、选择与执行成本。
+Mode 7 keeps the previous point selection and can stop once the solution is unique. While a single-switch explanation remains possible, mode 8 selects the complement of one of the first 12 rows that best separates the remaining explanations. This targets distinctions that might otherwise appear too late. Mode 9 requires completing the first 12 probes. Mode 8 is the designated revision. Compare against 7 in original task order. Check the standalone Goodboy example with all optional branches removed separately.
+
+The second test retains the 4,480 hidden positions but flips the exceptional reading to the other common value. There is no third value to signal the exception. The resulting functions differ from the previous ones but have similar mathematical structure. This is a related distribution shift, with no independent cross-domain claim. Keep the total budget fixed and report successes, failures, actual questions, selection cost and execution cost without choosing a method after scoring.

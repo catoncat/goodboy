@@ -1,25 +1,25 @@
-# 第三次冻结，换到下一快照再问
+# Third freeze: probing a successor snapshot
 
-三次冻结中，首次面对未开封应用时，储能、位移计量、封箱都没有生成程序，**首试通过 0/3**。储能与位移计量在开封、分析和修改发现器之后才通过新历史测试。这个结果支持针对已知问题改进状态表示，尚未显示跨应用的首试泛化能力。见[第一轮](observer-results.md)、[第二轮](orbit-results.md)和[第三次约定](third.md)。
+Across the [first](observer-results.md), [second](orbit-results.md) and [third](third.md) freezes, none of three new applications yielded a program on first contact. Energy and displacement passed new histories only after redesign. Packing remained unsolved.
 
-## 同样六次探测能得到什么
+## Six probes at two depths
 
-位移计量 `extra` 已是开发题。每个快照分别追加 0、1、−3，把三个结果和原读数组合成六个差值。对照组在原处重复三次探测。两层组改从追加 0 的副本继续做相同的三个探测。每层取一个差值，组合出 36 对坐标。表中三列存活数依次表示还能拟合读数增量、第一坐标更新和第二坐标更新的候选数，后一列只检查前一列的幸存者。
+Displacement (`extra`) was a development task. Appending 0, 1 and −3 separately gives four readings including the original and six pairwise differences. The control repeats these probes at the same snapshot. The two-level method repeats them on the successor obtained by appending zero. One difference per level gives 36 coordinate pairs. The three counts are successive survivors of checks for the reading increment, first-coordinate update and second-coordinate update.
 
-| 组 | 训练追加次数 | 通过三道拟合检查的数量 | 未来读数 |
+| Configuration | Training appends | Survivors | Future readings |
 | --- | ---: | ---: | ---: |
-| extra-flat，同层重复 | 1088 | 33 / 0 / 0 | 未生成 |
-| extra-lag，两层 | 1088 | 18 / 9 / 9 | 2048/2048 |
-| extra-restore，换种子后按默认顺序尝试 | 2048 | 18 / 9 / 9 | 2048/2048 |
-| sliding-all，已知滑窗 | 2048 | 18 / 9 / 0 | 未生成 |
-| final-default，首次封存题 | 2054 | 0 / 0 / 0 | 未生成 |
-| final-lag，单独两层 | 1088 | 0 / 0 / 0 | 未生成 |
+| extra-flat, repeat | 1088 | 33 / 0 / 0 | No program |
+| extra-lag, two levels | 1088 | 18 / 9 / 9 | 2048/2048 |
+| extra-restore, new seeds and default order | 2048 | 18 / 9 / 9 | 2048/2048 |
+| sliding-all, known window | 2048 | 18 / 9 / 0 | No program |
+| final-default, held out | 2054 | 0 / 0 / 0 | No program |
+| final-lag, two levels only | 1088 | 0 / 0 / 0 | No program |
 
-各组另有 32 次新建。单独两层用 128 条父子转移和 160×6 次探测。默认顺序先试初代、连续探测，最后试两层，按实际动作计费。两批成功实验各用 32×6 次追加校准，初值各 32/32，未计入未来读数。
+Each run creates 32 histories. Two levels alone consume 128 transitions plus 160 × 6 probes. The default first tries the original method, then consecutive probes, then two levels. Counts reflect actual operations. Each successful run needed 32 × 6 calibration appends. Initial readings matched 32/32 and are excluded from future scores.
 
-## 两个坐标的含义
+## Recovered coordinates
 
-[两层组](observations/extra-lag/plan)和[换种子组](observations/extra-restore/plan)选出相同的 5、5 号差值，即每层的 `R(−3)−R(1)`，成本均为 71，程序逐字节相同。按[位移题定义](../../tests/native43/extra.c)，当前位置为 p，上次速度为 v，追加 x 时读数增加 `(x−p−v)²/100`。对两层分别展开差值，得到
+[Two levels](observations/extra-lag/plan) and [new seeds](observations/extra-restore/plan) selected difference 5 at both levels, `R(−3)−R(1)`, scoring 71 and generating identical programs. The [displacement rule](../../tests/native43/extra.c) adds `(x−p−v)²/100` at position p and previous velocity v. Expanding the differences gives
 
 ```text
 z = 2(1+p+v)/25      w = 2(1−p)/25
@@ -27,8 +27,8 @@ y′ = y + (x+1−25z/2)²/100
 z′ = w + 4x/25       w′ = 2(1−x)/25
 ```
 
-两个差值一起可以还原位置和速度。按盲测种子 3925471、873915 分别重建起点历史，逐条追加归档输入，按起点序号和步号对齐 `blind.csv` 与 `blind-w.csv`。每批的 z 与 w 分别有 2080/2080 项满足上式，三条更新式各通过 2048 次。两批起始长度范围分别为 241–10000、336–9277。真实位置与速度仅用于事后核对。
+Together the differences recover position and velocity. Reconstructing histories with seeds 3925471 and 873915, replaying recorded inputs and aligning `blind.csv` with `blind-w.csv` by start and step verified 2,080/2,080 coordinates per variable and 2,048 updates per formula in each batch. Initial lengths were 241–10,000 and 336–9,277. True positions and velocities were used only afterward.
 
-## 新题的反例
+## Failure on a new task
 
-[封箱题](../../tests/native43/final.c)中，正数每满 36 件封箱，负数每满 48 件单独封箱。默认组实测同为 12 箱，追加 8 可变成 13 箱或仍为 12 箱。默认组两层探测只用了 7、8、4，全部为正。开封后可以构造历史 [1,−1] 与 [1,−47]，两层探测的所有读数都相同，追加 −1 后却分别得到 0 和 1。所选探测看不到退货线的余数。两种配置均在训练时退出 2，没有可计分的未来预测。
+The [packing rule](../../tests/native43/final.c) seals each 36 positive items and 48 negative items separately. Starting at 12 boxes, adding 8 could yield either 13 or 12. The default two-level probes 7, 8 and 4 are all positive. Histories [1,−1] and [1,−47] agree under every such probe but appending −1 gives 0 and 1. The probes miss the return-line remainder. Both configurations exited 2 during training without future predictions.

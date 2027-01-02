@@ -1,28 +1,21 @@
-# 首轮冻结
+# D1: indexed subtree completion
 
-求解器只读取当前题的 12 个样本，不跨题记忆。用表达式在样本上的值向量合并等价子树，按长度逐层生成，最大子树长 9，至多 99999 个不同向量。用目标直接索引尚缺的子树。
+Each task starts with 12 observations and no prior state. Enumerate by length up to nine bytes, merging equal outputs into at most 99,999 vectors. Linear projections index additive complements, then all points are checked. Extrema test a one-sided bound and pair disjoint mismatch masks, retaining the cheaper representative. Absolute values and short products filter at the largest target magnitude. Longer products index absolute quotients on nonzero targets before verifying every row. Zero minus a subtree has near-unary cost. The bounded search is incomplete. Abstain for coordinates beyond ±28 or target magnitude over two billion. Nine-byte subtrees have at most five leaves and magnitude at most 28⁵. Long products use 64 bits.
 
-- 加减用线性投影计算所缺向量的指纹，命中后逐点检查。
-- 最大和最小先检验单边界，再找未命中样本集合互斥的两棵树。相同集合保留代价更低者。
-- 绝对值和短乘积先在目标绝对值最大的点筛选。长乘积只在非零目标点做整除检验和商的绝对值索引，最后复核全部点，包括零点。
-- 简短表达式优先。把 0 减子式视作代价接近一元操作的取负。枚举与早停有界，不保证完备或唯一。输入坐标绝对值超过 28 或目标绝对值超过二十亿时弃答。长度 9 的子树最多五个叶子，在规定域内中间值至多 28 的五次方，长乘积用 64 位运算。
+Attempts include generated candidates, additive queries, coverage pairs, short-pair operator classes (five or one depending on sign), factor filtering, duplicates and early rejection. Counts appear in `work/final.out` and `work/final.rand` in the workspace.
 
-尝试量为每题生成候选、加减查询、覆盖配对、短配对筛选的运算类别、因子筛选与配对次数总和，包含提前淘汰和重复项，不等于完整执行次数。短配对按正负性计 5 或 1。每题明细在 work/final.out 和 work/final.rand。
+| Version | Development pass/wrong/unsolved | Synthetic |
+| --- | --- | --- |
+| a, length 7 | 56/3/5 | Untested |
+| b, length 9 | 58/6/0 | Untested |
+| c, absolute value, short products and negation | 62/2/0 | 122/22/6 |
+| d, coverage cost and early stopping | 63/1/0 | 122/22/6 |
+| e, quotient index | 63/1/0 | 125/22/3 |
+| f, clip when all observations are nonnegative | 64/0/0 | 123/24/3 |
 
-|版本|开发通过/误答/未解|随机通过/误答/未解|
-|---|---|---|
-|a 子树长 7|56/3/5|未测|
-|b 长 9|58/6/0|未测|
-|c 加绝对值与短乘积、取负代价|62/2/0|122/22/6|
-|d 改进覆盖代价与早停|63/1/0|122/22/6|
-|e 定稿，增加商索引|63/1/0|125/22/3|
-|f 对观测全非负的输出统一截负|64/0/0|123/24/3|
+The synthetic regression favored e over f. Task 21 first diverged on row 29, predicting −19 instead of 0. Synthetic trees of five to nine operations used a fixed seed and the same judge. Both sets informed development. Twenty-four warm batches totaled 1,536 tasks in 0.22 s CPU (about 0.14 ms/task, 204,490 attempts). The 150 synthetic tasks took 0.15 s (1.0 ms/task, 472,170 attempts). Timing files were `work/warm.time` and `work/final.bench`. Build b from a with `-DDEPTH=9`.
 
-f 在随机题上退步，故交付 e。开发第 21 题在第 29 行首次分歧，预测 -19，真值 0。随机题由 work/stress.py 固定随机种子生成 5 至 9 个操作的树，使用同一裁判。两套都是开发实验。未读取正式题，未做 DreamCoder 比较。
-
-开发集 24 遍热跑 1536 题 CPU 0.22 秒，约 0.14 ms/题，平均尝试 204490。随机 150 题 CPU 0.15 秒，约 1.0 ms/题，平均尝试 472170。原始计时见 work/warm.time、work/final.bench。单进程单线程。
-
-从根目录复跑，使用新标签避免覆盖原始实验。b 使用 a 同一源码，另加 -DDEPTH=9。
+The commands below refer to the original development workspace.
 
 ```sh
 shasum -a 256 solve.c

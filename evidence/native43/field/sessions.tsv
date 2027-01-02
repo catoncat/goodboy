@@ -1,7 +1,7 @@
-session	model	reasoning_effort	directory	assignment
-A	gpt-6.3-astra	max	goodboy-search-20270101-a	independent search
-B	gpt-6.3-astra	max	goodboy-search-20270101-b	independent search
-C	gpt-6.3-astra	max	goodboy-search-20270101-c	independent search
-D	gpt-6.3-astra	max	goodboy-search-20270101-d	independent search
-E	gpt-6.3-astra	max	goodboy-search-20270101-e	independent search
-F	gpt-6.3-astra	max	goodboy-programs-20270101	application author
+trial	role
+A	independent search
+B	independent search
+C	independent search
+D	independent search
+E	independent search
+F	application author

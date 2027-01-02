@@ -1,31 +1,31 @@
-# 稳定排序的离线策略学习
+# Offline strategy selection for stable sorting
 
-2027-01-01，Apple M4，macOS，单进程、单线程，系统 cc -O3。保留[逐例耗时](order-m4.csv)和[训练器](../tools/learn_order.py)。训练和推理都只用本机 CPU。
+2027-01-01, Apple M4, macOS, one process and one thread, system cc -O3. Both training and inference use only local CPU. See [case timings](order-m4.csv) and [trainer](../tools/learn_order.py).
 
-## 盲测结果
+## Held-out results
 
-表内为每例的对照耗时除以新 AUTO 耗时，再取几何均值。大于 1 表示新策略更快。旧 AUTO 在本轮称为 LEGACY。训练集选出的最佳固定策略是 RUNS，单调输入走直接输出或反转等键组，其他输入使用字节基数排序。
+Take geometric means of per-case control time divided by new AUTO time. Above 1 favors the new policy. LEGACY is the earlier AUTO. The best fixed training policy was RUNS, which emits monotone input directly or reverses equal-key groups and otherwise uses byte radix.
 
-| 采样范围 | 样本 | LEGACY / AUTO | RUNS / AUTO | AUTO 胜 LEGACY | LEGACY / AUTO 中位数 |
+| Sample | Cases | LEGACY / AUTO | RUNS / AUTO | AUTO wins over LEGACY | Median LEGACY / AUTO |
 |---|---:|---:|---:|---:|---:|
-| 未见长度、跨度和重复率 | 320 | 2.365× | 1.342× | 194 | 1.200× |
-| 另留出的双有序段布局 | 80 | 1.626× | 1.920× | 49 | 1.061× |
-| 官方 sort 外部核验 | 24 | 0.993× | 2.270× | 5 | 0.995× |
+| Unseen lengths, spans and duplication | 320 | 2.365× | 1.342× | 194 | 1.200× |
+| Held-out two-run layout | 80 | 1.626× | 1.920× | 49 | 1.061× |
+| Official sort check | 24 | 0.993× | 2.270× | 5 | 0.995× |
 
-第一组四种布局中，相对 LEGACY 的几何均值分别为打乱 1.548×、升序 1.018×、倒序 13.700×、少量交换 1.449×。大部分总体收益来自倒序。双有序段中，即使事后再挑最快的固定策略 INSERT，新 AUTO 仍快 1.269×。少数输入有明显回退，第一组中最差比值为 0.405。
+In the first set, geometric mean speedups over LEGACY were 1.548× shuffled, 1.018× increasing, 13.700× decreasing and 1.449× with few swaps. Decreasing inputs drove most of the improvement. On two runs, AUTO beat even a retrospective choice of the best fixed INSERT by 1.269×. The worst first-set ratio was 0.405.
 
-官方 100000 个键、4096 桶的输入始终单列，未参加规则选择。两种 AUTO 在此都选计数排序，旧版和新版中位数为 94.00 和 94.75 微秒。另将改动前的原始 C 实现独立编译做复核，以排除共用特征扫描对 LEGACY 的影响，三组比值为 2.305×、1.641×、0.967×。**没有证据表明这次学习改善了官方 sort，可能略慢。** 这些耗时只覆盖生成排序索引，不能代替完整程序在 Linux ARM64 上的实测。
+Official inputs with 100000 keys and 4096 buckets were excluded from selection. Both policies counted, at 94.00 and 94.75 μs median for old and new. Separately compiling the original C to exclude shared feature scanning produced ratios of 2.305×, 1.641× and 0.967×. **The official sort showed no gain and may be slightly slower.** These timings cover index generation only. Linux ARM64 full-program tests remain separate.
 
-## 方法
+## Method
 
-1. 固定随机种子 390271。训练集有 320 个样本，长度从 8 到 49152，键跨度从 19 到 4294967295。交叉两种重复程度与四种布局。盲测更换全部长度、跨度、重复参数和种子。另将两个升序段互换位置，只在留出集测量。CSV 的 layout 依次为 0 打乱、1 升序、2 倒序、3 少量交换、4 双有序段、5 官方生成器。
-2. 实测 8 位和 11 位基数排序、受限计数、短数组插入、单调段处理。插入最多处理 128 个元素。计数表至多 1 MiB，过大或过疏时退回 8 位基数。每个候选都在正反两种同键次序上检查索引完整性、单调性和同键顺序，生成和校验不计时。每例预热一次，轮换起点并反转测试次序，取三次配对平均耗时的中位数，官方输入取五次。CSV 中训练阶段的 auto 列是旧规则的复测，拟合只读五个固定候选列。
-3. 以对数耗时总和为损失，贪心选择深度最多 4 的树。每个叶子至少 8 例，每次分裂至少改善 2%。只允许使用实际观测的长度、跨度、跨度与长度之比、是否单调。拟合后冻结 C 表达式，重新编译，再生成留出输入并实测。运行时不会读取样本、计时或调用模型。
-4. 本次得到的规则先处理双向单调输入。其余输入在跨度不超过长度的 8 倍时选受限计数，否则长度不超过 1536 时选受限插入，较大数组选 11 位基数。受限插入在 129 到 1536 之间实际走 8 位基数。未改变排序接口。把现有 order 单测的策略上限扩至 RUNS 后，ASan 和 UBSan 下 2048 项检查全部通过。新 AUTO 的 24 条正式输入及 3 条同键倒序变更输入均与官方答案一致。
+1. Seed 390271 generated 320 training cases with length 8 to 49152 and span 19 to 4294967295, crossing two duplication levels with four layouts. Holdouts changed all lengths, spans, duplication parameters and seeds, adding swapped ascending runs. CSV layout codes are 0 shuffled, 1 increasing, 2 decreasing, 3 few swaps, 4 two runs and 5 official generator.
+2. Measure 8- and 11-bit radix, bounded counting, short insertion and monotone handling. Insertion handles up to 128 items. Counting uses at most 1 MiB before falling back to 8-bit radix for excessive or sparse ranges. Verify every candidate's complete indices, monotonicity and tie order in both tie directions outside timing. Warm up once, rotate start and reverse order. Take the median of three paired mean times, five for official inputs. Training CSV auto retimes the old rule. Fitting reads only the five fixed candidates.
+3. Minimize summed log time with a greedy tree of depth at most 4, at least 8 cases per leaf and at least 2% improvement per split. Allowed observations are length, span, span/length and monotonicity. Freeze the C expression, recompile, then generate and measure holdouts. Runtime reads no training cases or timers and calls no model.
+4. Handle monotonicity in either direction first. Otherwise use bounded counting for span at most 8 times length, bounded insertion for lengths through 1536 and 11-bit radix beyond. Bounded insertion actually uses 8-bit radix from 129 to 1536. The interface stayed unchanged. Extending the order test through RUNS passed 2048 ASan/UBSan checks. AUTO matched official answers on 24 ordinary and 3 reversed-tie variant inputs.
 
-## 复验
+## Reproduction
 
-从仓库根目录运行。第一条只读归档并重新拟合。第二条重新计时和盲测，机器负载可能改变树。显式加 `--install` 才会替换运行库中的规则。
+Run at repository root. The first command refits archived data. The second repeats timing and holdouts. Machine load may change the tree. Only explicit `--install` replaces the runtime rule.
 
 ```sh
 python3 tools/learn_order.py --replay evidence/order-m4.csv

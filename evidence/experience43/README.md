@@ -1,74 +1,74 @@
-# 做了 100 题的 Goodboy，能更快解决第 101 题吗？
+# Can Goodboy solve problem 101 faster after 100 lessons?
 
-**在第 101 题，能少试很多次。在其他题上，经验也可能帮倒忙。** 我们把这个问题变成了两个离线实验。[第一个](#第一次试验为什么推翻原方法)给出了反例。第二个让一份冻结的 Goodboy 程序自己积累经验，在同一份二进制上从头比较有无经验。
+**It needed far fewer attempts on problem 101. On other problems, experience could hurt.** The [first offline experiment](#why-the-first-method-failed) exposed a counterexample. In the second, a frozen Goodboy executable accumulated experience. We then compared fresh processes of the same binary with and without that experience.
 
-可以先从本地试一次。以下路径从项目根目录算起。使用 Goodboy、系统 C 工具链和 POSIX 命令，无需 Python、网络或模型服务。
+Run this from the project root with Goodboy, the system C toolchain and POSIX utilities. No Python, network or model service is needed.
 
 ```sh
 make -s -j1 kit
 sh tests/experience43/offline.sh
 ```
 
-[脚本](../../tests/experience43/offline.sh)从[100 题数字表](../../tests/experience43/course.txt)重新开始。训练进程退出后，只有一个数传给新进程。两份程序分别解 [C 组](../../tests/experience43/exam-c.txt)和 [D 组](../../tests/experience43/exam-d.txt)，交卷后再由脚本对照裁判结果。更换题面时可用[独立裁判](../../tests/experience43/judge.py)重新计算最优答案。
+The [script](../../tests/experience43/offline.sh) starts from the [100 numeric tables](../../tests/experience43/course.txt). After the training process exits, a single number passes to a new process. Both conditions solve [set C](../../tests/experience43/exam-c.txt) and [set D](../../tests/experience43/exam-d.txt) before the script checks the judge's results. Use the [independent judge](../../tests/experience43/judge.py) to recompute optimal answers for new inputs.
 
-## 第 101 题发生了什么
+## What happened on problem 101
 
-一块继电器面板有好几种按法。无论开机时各开关停在哪个规定状态，都要用**同一串按键**产生订单指定的效果。求最短序列，同长度选字典序最先的一条。解题程序只看到匿名编号、每个操作对每个状态的作用和所需终点。没有物理名称、作者原来的操作串或最短答案。
+A relay panel must apply **the same sequence of buttons** to every specified startup state and reach each requested destination. Find the shortest sequence, breaking ties lexicographically. The solver sees anonymous IDs, each button's effect on every state, and the required endpoints. It never sees physical names, the author's original sequence or the shortest answer.
 
-程序先试什么都不做。它找一个能证明当前猜想有错的起点，要求下一份候选程序必须在这个起点上通过。再找反例，直到某个候选通过所有指定起点。每一轮都从短到长搜索。任何合法答案都必须满足这一小组已选条件，所以一旦这个小问题的最短解通过全体验证，就同时是原问题的最短解。若穷尽小问题仍然无解，原问题也无解。耗尽资源则报告未知。
+The program starts with the empty sequence. It finds a start that disproves the current guess and requires the next candidate to satisfy that start. It adds counterexamples until a candidate works on every required start. Each search tries shorter sequences first. Every valid solution must satisfy the selected subset. If that subset's shortest solution passes full verification, it is also shortest for the whole problem. Exhausting the subset without a solution proves impossibility. Exhausting resources yields an unknown result.
 
-| 同一题、同一二进制 | 优先保留的反例起点 | 依次提出的程序，省略最初空操作 | 尝试扩展 | 读取表格 |
+| Same problem and binary | Counterexample starts in order | Candidate programs after the empty sequence | Expansion attempts | Table reads |
 |---|---|---|---:|---:|
-| 空经验 | 0、1、6、10 | b → df → bcbdf → cbcdf | 1,586 | 5,919 |
-| 学过 100 题 | 9、1、15 | c → cbdf → cbcdf | 489 | 1,575 |
+| No experience | 0, 1, 6, 10 | b → df → bcbdf → cbcdf | 1,586 | 5,919 |
+| 100 lessons | 9, 1, 15 | c → cbdf → cbcdf | 489 | 1,575 |
 
-程序都找到了 `cbcdf`。有经验的一份先检查 9 号起点。它要去 5 号，但有五个按钮都让它原地不动。单按 c 可以过这一关，又会把 1 号留在原地，而 1 号要去 11 号。满足前两条的 cbdf 又把本应不动的 15 号送去了 1 号。第三次加入反例就得到了最终程序。[独立重建的轨迹](questions/audit.txt)由裁判逐次重解相同的部分约束得到。尝试次数和表格读取来自实际二进制。
+Both found `cbcdf`. The trained process first checked start 9. Its target was 5, but five buttons left it unchanged. Button c passed that test and left start 1 unchanged, although 1 needed to reach 11. The next candidate, cbdf, met both constraints but sent start 15 to 1 instead of leaving it in place. Adding this third counterexample yielded the final program. The judge [reconstructed the trace](questions/audit.txt) by solving each subset independently. The actual binary supplied the expansion and read counts.
 
-### 它究竟学会了什么
+### What it learned
 
-研究者提供了四种基础观察。可以看一种目标出现几次、有多少条转移指向这个目标、从某个起点一步能到达几个不同位置、多少种动作让起点不动。程序能选择这些观察的方向和主次。它在每道练习题先按已有经验作答，再对比 57 种优先顺序的成本。按照各起点所需目标的重复次数是否均匀，独立积累两份成绩。每道题都不等于一个新的数学领域。
+Researchers supplied four observations. The solver could count how often a target occurs, how many transitions enter the target, how many distinct states are reachable from a start in one step and how many actions leave that start unchanged. It could select their direction and priority. On each lesson it first solved using prior experience, then compared the costs of 57 priority orders. It tracked separate scores for uniform and nonuniform target multiplicities. The lessons share a mathematical domain.
 
-最后两种情况恰好都选中了同一个顺序。**先找那些很多操作都改变不了的起点。并列时，优先试能去更多不同位置的起点。** 这个选择用 68 表示，两份记录按 81 进制合为 [5576](questions/memory.txt)。丢掉它，程序恢复按输入顺序找反例。用它不能直接算出任何一道题的答案。
+Both conditions eventually chose the same order. **Start where many actions have no effect. Break ties in favor of starts that can reach more distinct states.** This choice has code 68. Packing the two records in base 81 gives [5576](questions/memory.txt). Removing it restores input order. The number alone solves no task.
 
-这份经验只是挑选和组合现有观察的结果。四种观察、组合规则、搜索、评分和验证由研发者编写。没有测到系统能自己创造任意一种观察。约 91 KB 的可执行程序一直都在，不能把四位数当成所有智慧的体积。[选择与学习源码](../../tools/experience43/questions/ask.boy) · [按证据搜索的源码](../../tools/experience43/questions/queue.boy) · [逐题更新轨迹](questions/course.tsv)
+The program selected and combined existing observations. The researchers wrote the four observations, composition rules, search, scoring and verification. The experiment provides no evidence of unrestricted invention of observations. The roughly 91 KB executable remained present throughout. Four digits describe only the learned choice. [Selection and learning](../../tools/experience43/questions/ask.boy) · [Evidence-driven search](../../tools/experience43/questions/queue.boy) · [Per-lesson updates](questions/course.tsv)
 
-## 有无经验的自身对照
+## Same program with and without experience
 
-[预先约定](questions/plan.md)和[冻结摘要](questions/FROZEN.sha256)在读入新题前保存。三个独立子代理分别出[100 题课程](../../tests/experience43/course_independent/NOTES.md)、[继电器与报警记录器](../../tests/experience43/unseen_c/NOTES.md)、[数据库清洗与事件监听](../../tests/experience43/unseen_d/NOTES.md)。研发和出题使用了 Astra Max。作者继承项目背景，按职责隔离，题目在冻结前编写并封存，主线冻结后才取用。**这是同一项目内的独立出题预试。严格的外部第三方、无预定领域实验仍未完成。** 所有题共享有限确定变换这个接口。
+The [plan](questions/plan.md) and [freeze hashes](questions/FROZEN.sha256) were saved before reading the new tasks. Three independent authors prepared the [100 lessons](../../tests/experience43/course_independent/NOTES.md), [relays and alarm recorders](../../tests/experience43/unseen_c/NOTES.md), and [database cleaning and event listeners](../../tests/experience43/unseen_d/NOTES.md). External models participated in development and task creation. Authors shared project context but had separate roles. They wrote and sealed the tasks before the solver freeze. The main team opened them afterward. **This was an internal pilot with separate authors. A domain-free evaluation by outside third parties remains open.** Every task used finite deterministic transformations.
 
-训练和正式判题阶段只运行本机程序。求解与经验累积在 .boy 里，独立裁判用 Python 标准库完整遍历所有起点组成的映射，再逐符号回放。两份求解程序都可以在新题内反复用错例修正当前答案。同一组的每题都从同一份经验出发，不写回测试反馈。输入、搜索深度 16、每次搜索最多 60,000 个不同映射、每题累计转移表读取额度一致。顺序特征、搜索、重试、验证都付费。读取数没有覆盖每条 CPU 指令，程序用时另计。
+Training and formal evaluation ran locally. Goodboy code handled solving and learning. A Python standard-library judge enumerated the full mappings over all starting states and replayed the result symbol by symbol. Both conditions could revise guesses within a problem. Each test started from the same memory snapshot for its group and wrote back no test feedback. Both had identical inputs, depth 16, at most 60,000 distinct mappings per search and the same cumulative per-task table-read budget. Feature extraction, search, retries and verification all incurred charges. CPU time is reported separately because reads omit some work.
 
-| 每题 50,000 次读取 | C 组 32 题 | D 组 26 题 | 合计 | 对比空经验新增 / 丢失 |
+| 50,000 reads per task | C, 32 tasks | D, 26 tasks | Total | Gained / lost vs fresh |
 |---|---:|---:|---:|---:|
-| 0 题 | 27 | 20 | 47 | — |
-| 10 题 | 30 | 22 | 52 | 7 / 2 |
-| 50 题 | 31 | 20 | 51 | 4 / 0 |
-| 100 题 | 31 | 20 | 51 | 4 / 0 |
+| 0 lessons | 27 | 20 | 47 | — |
+| 10 lessons | 30 | 22 | 52 | 7 / 2 |
+| 50 lessons | 31 | 20 | 51 | 4 / 0 |
+| 100 lessons | 31 | 20 | 51 | 4 / 0 |
 
-结果包括正确证明无解。未通过的都是超限报告未知，没有交出错误程序。100 题的净新增全部来自继电器组第 3、9、11、13 题。第 3 题用 15,205 次读取找到了 `adbdbfa`，空经验在 49,999 次后无法容纳下一次试探。**10 题的经验通过数更高，100 题没有稳定胜过 10 题。** 第 50 和第 100 题之后记住的优先顺序一样，期间也换过。
+Results include correct impossibility proofs. Every miss was an unknown due to a limit. No incorrect program was submitted. The 100-lesson gains all came from relay tasks 3, 9, 11 and 13. On task 3 the trained process found `adbdbfa` in 15,205 reads. The fresh process could not afford its next probe after 49,999. **Ten lessons solved more tasks here. A hundred lessons did not consistently beat ten.** The order at lessons 50 and 100 was identical, with changes in between.
 
-每题放宽到 2,000,000 次读取时，两边都是 58/58。总读取从 1,426,433 到 1,412,310，约少 1%。20 题读取减少，38 题增加。只有继电器组总读取下降。第 5 题从 101,506 增至 166,921，说明按经验找错例也会走弯路。C 组整批五次耗时中位数 3.503 → 3.529 毫秒，D 组 4.368 → 4.321 毫秒。没有证据表明整批执行稳定变快。此前另花 49.37 毫秒、19,545,318 次表格读取进行训练。编译 163.23 毫秒，程序 91,072 字节。
+At 2,000,000 reads per problem both scored 58/58. Reads fell from 1,426,433 to 1,412,310, roughly 1%. Reads decreased on 20 tasks and increased on 38. Only the relay group improved in aggregate. Task 5 rose from 101,506 to 166,921. The median of five full-batch timings changed from 3.503 to 3.529 ms on C and 4.368 to 4.321 ms on D. There is no evidence of consistent batch speedup. Training cost an additional 49.37 ms and 19,545,318 reads. Compilation took 163.23 ms and the binary was 91,072 bytes.
 
-[含时间的完整结果](questions/results.txt) · [C 组逐题](questions/unseen_c.csv) · [D 组逐题](questions/unseen_d.csv)
+[Full results and timings](questions/results.txt) · [C by task](questions/unseen_c.csv) · [D by task](questions/unseen_d.csv)
 
-### 删掉它、换掉它、改掉编号
+### Deletion, substitution and renumbering
 
-以下是正式评分结束后的诊断，未据此修改学习器。
+These diagnostics followed formal scoring and did not change the learner.
 
-- 删除全部经验，判对 47 题。只保留第一项优先顺序为 50 题，只保留第二项为 47 题，两项同时使用为 51 题。把主次交换则为 49 题。穷举 57 种跨组共用的固定顺序，有 6 种达到 52 题。没有把事后更好的顺序写回程序。[逐条消融](questions/ablation.csv)
-- 对每题做 16 次可逆的状态重编号，保留操作顺序、目标和答案不变。在 928 次重复中，798 → 837，新增 50 次、丢失 11 次。净增仍全部在继电器题。各批净增 0 到 4。**这是同一批 58 道题的重复，不是 928 道新题。** [重编号记录](questions/renamed.txt) · [逐条数据](questions/renamed.csv)
+- Removing all experience yielded 47 correct. Keeping only the first criterion gave 50, only the second 47, both 51, and reversing them 49. Of 57 fixed orders shared across groups, 6 reached 52. None of these post hoc winners went back into the program. [Ablation](questions/ablation.csv)
+- Each problem received 16 reversible state renumberings, preserving operation order, targets and answers. Over 928 repeats, correctness rose from 798 to 837, with 50 gains and 11 losses. All net gains remained in the relay group. Net gains per batch ranged from 0 to 4. **These are repeats of 58 problems, not 928 new problems.** [Renumbering log](questions/renamed.txt) · [Individual data](questions/renamed.csv)
 
-## 第一次试验为什么推翻原方法
+## Why the first method failed
 
-第一次让 Goodboy 从 100 个开发世界中的重合路径提炼匿名等式。把按钮名换成变量，在陌生世界先证明每个绑定对全部符号都成立，然后才能跳过较长或同长度靠后的路径。比如 XX 与 X 相同、XX 与空操作相同，两种猜想被分别检验。省略必须有本题的依据。仅在局部起点上的相同不能当作全局规律。
+The first experiment extracted anonymous equations from coincident paths in 100 development worlds. Button names became variables. In a new world, each binding had to hold for every symbol before the solver could skip a longer or lexicographically later path. For example, it tested XX = X and XX = the empty operation separately. Agreement at a few starting states cannot establish a global rule.
 
-[开发集](screen.txt)里，直接记等式后从 1,924,883 次读取减少到 1,701,269。当题内从搜索碰撞直接记录则只用 1,592,869 次，免去了提前核验的费用。随后让它积累分批加入起点的次序。它学到先覆盖不同结果的代表，再按 3、4、7 个起点试探。练习中 98/100 在上限内有完整答案，另外两题不投次序票。[学习记录](lessons.tsv) · [第一代方法](../../tools/experience43/evidence.boy)
+On the [development set](screen.txt), storing equations reduced reads from 1,924,883 to 1,701,269. Recording collisions during each new search used only 1,592,869 and avoided up-front verification. The program then learned an order for adding starts in batches. It chose representatives of different outcomes first, then probes with 3, 4 and 7 starts. On the course, 98/100 had full answers within budget. The other two cast no ordering votes. [Learning record](lessons.tsv) · [First implementation](../../tools/experience43/evidence.boy)
 
-在[作者 A](../../tests/experience43/unseen_a/NOTES.md)与[作者 B](../../tests/experience43/unseen_b/NOTES.md)的 68 道题上，各方法都给出了正确判定。主方法合计读取 3,178,258 格，少于当题记录碰撞的 5,379,976 格。但只从一条要求开始、每次按顺序加一条反例的无经验方法仅用 1,958,819 格。原方法反而多读约 62%。不同方案每轮有相同容量，重试累加，第一轮没有统一每题的硬额度。第二轮保留这个强对照，改成让程序学应该先看哪一条反例。[第一轮预先约定](protocol.md) · [轮换计时与搜索量](trials.txt)
+Every method correctly judged all 68 problems from [author A](../../tests/experience43/unseen_a/NOTES.md) and [author B](../../tests/experience43/unseen_b/NOTES.md). The main method read 3,178,258 cells versus 5,379,976 for within-task collision recording. A fresh solver starting with one requirement and adding one counterexample at a time in input order needed only 1,958,819. The original method spent roughly 62% more. Each search had the same capacity and retries accumulated, but the first experiment imposed no common hard per-task budget. The second kept this strong baseline and learned which counterexample to examine first. [First protocol](protocol.md) · [Rotating timings and search volume](trials.txt)
 
-## 完整复验
+## Full replay
 
-在项目根目录或解开的研究包中执行。第一行核对的是两轮各自的冻结文件。以下评测会重新生成对应目录中的结果，运行时间随机器而变。求解器没有接收出题器源码或裁判答案。
+Run from the repository root or the unpacked research bundle. The first two commands check each round's frozen files. The evaluations regenerate results in their respective directories. Timing depends on the machine. The solver has no access to task-generator source or judge answers.
 
 ```sh
 shasum -a 256 -c evidence/experience43/FROZEN.sha256

@@ -1,9 +1,9 @@
-# 跨题评测复验
+# Cross-task evaluation
 
-下文路径相对复跑时的临时目录。归档保存关键源码、快照、汇总表和编译索引 `verified.csv`。逐题输入、二进制和输出由脚本重新生成。
+After building the toolchain, run `sh tests/native43/growth.sh "$(mktemp -d)" build/goodboy` from the repository root. Paths below refer to the output directory. The archive retains source, snapshots, summaries and the compilation index `verified.csv`. The script regenerates inputs, executables and outputs.
 
-从仓库根目录执行 `sh tests/native43/growth.sh "$(mktemp -d)" build/goodboy`。训练和考试记录分别在 train.csv 与 exam.csv。每次独立调用只读 cases/ID.sample 的前 12 例。cases/ID.txt 保存全部 128 例，种子为 849221 加题号。用 `bin/judge "$prefix" < cases/ID.txt` 复判。pass 为 128 例全对，wrong 的末列依次记录首错行号、x、y、预测和真值，none 表示未求出候选。
+Each process sees only the first 12 examples in `cases/ID.sample`. The full 128 rows in `cases/ID.txt` use seed 849221 plus the task number. Check a candidate with `bin/judge "$prefix" < cases/ID.txt`. In `train.csv` and `exam.csv`, `pass` means all rows agree, `wrong` ends with the first failing row, x, y, predicted and expected values, and `none` means no candidate.
 
-训练按题号顺序只运行 grow。snapshot 表示开始本题前已训练的题数。只有裁判通过才用全部 128 例分别更新三份记忆。memory/0、10、50、100 保存只读快照。考试共 16×4×6 次，fixed 读空库，cache 与 whole 读 whole，open 读 open，grow 与 plain 读 grow。考试不回写。cpu_us 为引擎报告的搜索成本，db_bytes 为搜索前库大小，program_bytes 为生成源码字节数。
+Training uses `grow` in task order. The snapshot counts previous training tasks. Verified solutions alone update three stores with all 128 rows. Read-only snapshots at 0, 10, 50 and 100 tasks support 16 × 4 × 6 evaluations. The fixed policy reads an empty store. Cache and whole read `whole`, open reads `open`, and grow and plain read `grow`. Tests never update memory. Columns give search CPU in µs, pre-search library bytes and generated source bytes.
 
-生成的源码按 source/阶段/快照-模式-题号.boy 保存。每个考试通过项在 verified/index.csv 都有编译记录。相同源码经 cmp 确认后复用可执行文件，每次重新输入 cases/ID.in 中交替的 x 和 y。用 `cmp cases/ID.expected verified/快照-模式-题号.actual` 复验全部 128 行。缺少输出、编译失败或程序输出不符会终止评测。只有全程完成后才写出本说明。
+Generated files follow `source/phase/snapshot-mode-ID.boy`. Each successful test has a compilation record in `verified/index.csv`. Byte-identical sources share a binary after a `cmp` check. Every run receives alternating x and y from `cases/ID.in`. Check all rows with `cmp cases/ID.expected verified/snapshot-mode-ID.actual`. Missing output, compilation failure or mismatches abort the evaluation.

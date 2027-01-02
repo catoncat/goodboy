@@ -1,3 +1,7 @@
-# 传代冻结
+# Frozen transmission protocol
 
-开发用两条各八代链。祖先 129/288，传承 155，单代 146，只压缩 14。第一条链第四代后不再变化，说明固定日程会过早停滞。增加一种能读前半轮反馈的执行方式。程序前三字节同时决定比较哪两次读数、如果它们不同，在第二段开始时额外翻转哪些开关。这使同一段消息能按仪器表现改变问题。与仅执行日程的版本同时从各自祖先开始。另将学得的反馈程序关掉反馈复核。反馈方案单独报告。其余既定方案不变。每个世界最多 24 次读数，每段程序最多 16 字节。三开关训练，独立留出同类 48、二开关 24、四开关条件选择 24、四开关计数 24、五开关 24。最后一项超出解码器上限，用来测量错误确信。各组按完备输入验证。六条链共用同一套留出题，训练环境各不相同。种子按 run.py 冻结，正式环境排除预跑中同值的函数。
+Development used two chains of eight generations. The ancestor scored 129/288, inheritance 155, single-generation search 146 and compression alone 14. The first chain stopped changing after generation four, suggesting that fixed schedules can stagnate early.
+
+A second execution mode uses feedback from the first half. The first three bytes determine both which two readings to compare and which extra switches to flip at the start of the second segment if those readings differ. One message can therefore ask different questions on different instruments. Run this condition and the schedule-only condition from their respective ancestors. Also replay learned feedback programs with feedback disabled. Report the feedback condition separately and retain the remaining planned comparisons.
+
+Each world permits at most 24 readings and each program at most 16 bytes. Training uses three-switch devices. Independent holdouts comprise 48 similar devices, 24 two-switch devices, 24 four-switch selectors, 24 four-switch counters and 24 five-switch devices. The last group exceeds the decoder's limit and tests false confidence. Verify each group on the full input domain. The six chains share the holdouts but use different training environments. Seeds are fixed in `run.py`. Exclude functions identical to pilot functions from the formal environments.

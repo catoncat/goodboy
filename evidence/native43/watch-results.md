@@ -1,56 +1,52 @@
-# 包裹计费的原生增量计算
+# Native incremental parcel charges
 
-这是 [Goodboy 0.4.3-dev 第一版冻结机制](freeze.sha256)的开发集实验，按[预先约定](protocol.md)在 macOS 27.3 ARM64、Apple Clang 21.0.0 上串行执行。没有使用后续修订版，也没有运行 CompilerBench 对局。
+The [first frozen compiler](freeze.sha256) ran the [development protocol](protocol.md) serially on macOS 27.3 ARM64 with Apple Clang 21.0.0. Automatic and explicit aggregates produced byte-identical release executables. Against batch recomputation, paired whole-process CPU speedups were 1.663× for appends, 1.302× for random undo and 1.032× for frequent rollback. No stable gain appeared over handwritten incremental code.
 
-**自动推导与显式写出聚合的两个程序，发布构建后逐字节相同。** 相对每次编辑后批量重算，自动版在纯追加、随机撤销和频繁回退上的整进程 CPU 配对速度比分别为 1.663×、1.302× 和 1.032×。与手写增量版本的差距很小，样本没有显示稳定优势。
+## Generated computation
 
-## 编译出了什么
+The [source](../../examples/parcels.boy) sums `w[i] × (w[j] + 1)` for i < j modulo 2³². Each line starts empty. Digits append, `-` undoes the latest item if present, and `?` and line end each emit the current charge.
 
-[原始程序](../../examples/parcels.boy)对当前历史的每一对位置 i < j 累加 `w[i] × (w[j] + 1)`，以低 32 位为结果。每行从空历史开始，数字表示追加，`-` 撤销最近一项，空历史上撤销无效。每个 `?` 和行末均输出一次当前费用。
+| CSV | Build | CPU µs | Wall µs | Binary bytes |
+| --- | --- | ---: | ---: | ---: |
+| hand | [Handwritten incremental](../../tests/native43/parcel-hand.boy) | 115,256 | 79,317 | 74,480 |
+| batch | Source with `--history=batch` | 117,170 | 82,649 | 74,512 |
+| native | Default inference | 111,359 | 75,879 | 74,512 |
+| direct | [Explicit aggregate](../../tests/native43/explicit.boy) with `--history=source` | 106,495 | 75,645 | 74,512 |
 
-| CSV 名 | 版本 | 单次发布构建 CPU μs | 墙钟 μs | 程序字节 |
-|---|---|---:|---:|---:|
-| hand | [手写增量](../../tests/native43/parcel-hand.boy) | 115,256 | 79,317 | 74,480 |
-| batch | 原始程序加 `--history=batch` | 117,170 | 82,649 | 74,512 |
-| native | 原始程序，默认自动推导 | 111,359 | 75,879 | 74,512 |
-| direct | [显式聚合](../../tests/native43/explicit.boy)加 `--history=source` | 106,495 | 75,645 | 74,512 |
+The `--explain` output shows an inferred total weight M absent from the source. Both generated paths maintain M and charge T. Append x first adds M × (x+1) to T and then x to M. Undo restores M before subtracting that charge. Active events each require another u32 for undo. Both generated executables had SHA-256 `da0d69040b5641142f7a0c48d5f465abac9ed18c10f865312f5a3c7fb75c849f`. Build figures are single user-plus-system CPU and elapsed measurements, excluded from runtime.
 
-`--explain` 显示自动版提取了一个原式未单独写出的总重量 M。它与显式聚合版都维护 M 和总费用 T 两个槽。追加 x 时先将 `M × (x+1)` 加入 T，再把 x 加入 M。撤销先恢复旧 M，再从 T 扣除对应费用。每个未撤销事件另记一个 `u32`，故支持撤销所用存储随历史深度增长。两版保留的原批量函数写法不同，但生成的增量更新一致，本次可执行文件的 SHA-256 均为 `da0d69040b5641142f7a0c48d5f465abac9ed18c10f865312f5a3c7fb75c849f`。
+## Correctness and wraparound
 
-构建数字只采一次，CPU 为系统对发布命令返回的用户和系统 CPU 时间之和，墙钟从启动命令到回收子进程。两者不计入应用耗时。单次构建不足以判断哪种写法编译得更快。
+The [oracle](../../tests/native43/oracle.c) maintains total weight, squared weight sum and position-weighted sum. It also checks direct pair summation up to depth seven. Exhausting lengths 0–7 over `1234?-` plus one eight-character input gave byte-identical results on **335,924 lines and 716,640 answers**.
 
-## 正确性和回绕
+The three incremental variants passed another 369 answers on three long inputs, the longest 196,662 characters. Starting with 20,724 copies of weight 4 and appending, undoing and reappending gave 4,294,634,520, 81,704, 4,294,634,520 and 81,704. Other cases included undo past empty, fresh appends, mixed weights and interleaving. Batch recomputation after each edit was excluded from long inputs.
 
-[独立裁判](../../tests/native43/oracle.c)维护重量和、平方和与按位置加权的和。历史深度不超过 7 时，另逐对求和交叉核对。四版在字符集 `1234?-` 上穷举长度 0 到 7，再加一行 8 字符输入，共 **335,924 行，716,640 个答案**，输出逐字节相同。
+## Small batches
 
-只给 hand、native 和 direct 运行另外 3 条长输入，共 369 个答案，全数通过。最长一行 196,662 个字符。首行连续放入 20,724 个重量 4，增加一项、撤销、再增加一项，前四次查询依次为 4,294,634,520、81,704、4,294,634,520、81,704。其余操作覆盖撤销过空、重新追加、非均匀历史和大量交错编辑。batch 在每次有效编辑后重算当前全部有序对，因此没有给它输入这些长串。
+The [benchmark](../../tests/native43/bench.c) uses digits 0–9, seven batches per distribution, 12–20 lines per batch, 160–230 edits per line and a query every 6–10 edits. Random undo probability is about one third. Frequent rollback alternates runs of appends and undos. The 21 batches contain 343 lines, 67,149 edits and 8,244 explicit queries. Independent reverse summation checks all outputs.
 
-## 小批次实测
+One verified append-only warm-up per binary is excluded. Execution order rotates and reverses every two batches. Startup, I/O and computation count. Input generation and verification are outside timing. Runs use `nice -n 15`. The [CSV](watch-runs.csv) contains all 84 samples.
 
-[基准器](../../tests/native43/bench.c)使用数字 0 到 9。每种分布有 7 批不同输入，每批 12 到 20 行，每行 160 到 230 次编辑，每隔 6 到 10 次编辑查询。随机撤销以约三分之一概率选择撤销，频繁回退交替成段追加和撤销。21 批共 343 行，包含 67,149 次编辑和 8,244 次显式查询。每次查询与行末都用独立逆向求和核对完整输出。
-
-每个程序先用第一批纯追加输入预跑一次并核对，不计入下表。随后轮换同场顺序，每两批镜像翻转。测量覆盖进程启动、读写和计算，不含生成输入与核验输出。计时程序的低优先级为 `nice -n 15`。[原始 CSV](watch-runs.csv)保留 84 条逐次记录。
-
-| 模式 | 对照 | 整进程 CPU 中位 μs | 墙钟中位 μs | 对照 / native 的 CPU 配对中位数 | 墙钟配对中位数 |
-|---|---|---:|---:|---:|---:|
-| 纯追加 | hand | 2,172 | 2,963 | 1.035× (4/7) | 0.995× (3/7) |
+| Workload | Variant | Median CPU µs | Median wall µs | Paired CPU ratio | Paired wall ratio |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Append | hand | 2,172 | 2,963 | 1.035× (4/7) | 0.995× (3/7) |
 | | batch | 3,390 | 4,414 | 1.663× (7/7) | 1.482× (6/7) |
 | | native | 2,384 | 3,281 | — | — |
 | | direct | 2,143 | 3,054 | 0.977× (3/7) | 0.977× (2/7) |
-| 随机撤销 | hand | 2,128 | 2,949 | 1.024× (4/7) | 0.964× (3/7) |
+| Random undo | hand | 2,128 | 2,949 | 1.024× (4/7) | 0.964× (3/7) |
 | | batch | 2,916 | 3,827 | 1.302× (6/7) | 1.209× (6/7) |
 | | native | 2,358 | 3,308 | — | — |
 | | direct | 2,097 | 2,972 | 0.937× (2/7) | 0.952× (1/7) |
-| 频繁回退 | hand | 2,136 | 2,953 | 0.976× (3/7) | 1.028× (5/7) |
+| Frequent rollback | hand | 2,136 | 2,953 | 0.976× (3/7) | 1.028× (5/7) |
 | | batch | 2,137 | 2,951 | 1.032× (5/7) | 1.033× (6/7) |
 | | native | 2,121 | 2,770 | — | — |
 | | direct | 2,479 | 3,387 | 1.013× (4/7) | 1.048× (4/7) |
 
-每批先算对照耗时除以自动版耗时，再对七个比值取中位数。括号表示自动版更快的批数。这和两列耗时中位数直接相除可能给出不同方向。频繁回退缩短了需要重算的历史。相同二进制的 direct 与 native 在随机撤销时也有约 6% 的 CPU 配对差异，故这里几个百分点的优势不宜作性能结论。
+Ratios are medians of seven per-batch control/native quotients. Parentheses count native wins. Dividing marginal medians can reverse the comparison. Frequent rollback shortens the histories requiring recomputation. Even identical direct and native binaries differed by about 6% in paired random-undo CPU, so small gains are inconclusive.
 
-## 复验
+## Replay
 
-在仓库根目录将 `GB` 设为第一版冻结工具链的 `goodboy` 路径，再运行[脚本](../../tests/native43/watch.sh)。本次 `goodboy-cc` 的 SHA-256 为 `e941fc019dabff24e88ddc31ff7f43ca1c962c63787b535c79cfe19474b80026`。若省去第二个参数，脚本会使用当前的 `build/goodboy`，可能是其他版本。
+Set `GB` to the first frozen driver and run the [script](../../tests/native43/watch.sh) from the project root. The measured `goodboy-cc` had SHA-256 `e941fc019dabff24e88ddc31ff7f43ca1c962c63787b535c79cfe19474b80026`. Omitting the second argument uses the current `build/goodboy`.
 
 ```sh
 D=$(mktemp -d)
@@ -59,4 +55,4 @@ cmp "$D/native" "$D/direct"
 cat "$D/build.csv" "$D/checks.csv" "$D/summary.csv"
 ```
 
-脚本拒绝覆写非空目录。所有中间产物留在 D 内，包含四份生成的 C、各自的 `.plan`、检查输入与预期输出、每批实际输出、构建记录和 `runs.csv`。重新运行时输入由固定种子决定，时间随机器与负载变化。
+The script refuses a nonempty directory. It leaves generated C, plans, inputs, expected and actual outputs, build records and `runs.csv` in D. Seeds fix the inputs. Timings vary with hardware and load.

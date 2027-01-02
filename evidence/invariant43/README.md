@@ -1,87 +1,81 @@
-# Goodboy 能否推翻自己学到的经验？
+# Can equivalent problems expose a bad search policy?
 
-[打开双轴光阑互动回放](replay.html) · [看现场演示输出](demo.txt) · [用自己的课本](../../tools/invariant43/README.md) · [离线复核](../../tests/invariant43/recheck.sh)
+A transformation can preserve every valid solution and still make the solver slower. Goodboy found examples of that mismatch and retrained its search policy. After eight rounds, the revised policy solved **32 of 48 pairs** within budget. The old policy solved **33**. No new pair was gained.
 
-**有限状态任务上，自动造反例、核验、重建、再次推翻都跑通了。旧经验在两轮新原题上仍然更强。** 我们保留了这一套可以继续实验的工具，未替换编译器或原求解器的默认行为。
+[Run the study](../../tests/invariant43/recheck.sh) · [Example output](demo.txt) · [Search tools](../../tools/invariant43/README.md) · [Local replay](replay.html)
 
-最重要的修正是把两个问题分开。字面不同的题能否接受完全相同的指令？换了一种写法之后，怎样搜索才更便宜？前者可以证明。后者需要在同一份改写上实际跑对照。
+## One counterexample
 
-## 一道题怎样推翻一条经验
+A controller must send the same button sequence from any possible initial position. In lesson 31, 24 start states map to two destinations, with 16 mapping to the more frequent one. A learned rule compares the number of destinations times the largest multiplicity, minus the number of constrained starts, with 12.
 
-断电的机器可能处在许多位置。控制器只能发一串固定按键。第 31 道练习需要 24 个起点去两个目的地，其中 16 个起点指向同一处。第一版从课本选出一条经验，用「目的地种类 × 最高重复次数 − 有要求的起点数」是否大于 12 来决定先检查谁、要不要合并状态。
+The learner generated two more positions and proved that the original conditions implied a new requirement. Adding it preserved exactly the same successful and unsuccessful words. The feature changed from 8 to 23.
 
-程序自己造了两个新位置，证明旧要求成立时，其中一个位置必定抵达一个新目标。加上这条要求后，原来正确的任意按键串仍然正确，失败的仍然失败。旧经验算出的数却从 8 变成了 23。
+| Input and choice | Policy | Reads to find `acdead` |
+| --- | ---: | ---: |
+| Original | 449 | 12,968 |
+| Rewrite, keep the original choice | 449 | 13,058 |
+| Rewrite, select again | 411 | 42,944 |
+| Rewrite, select after retraining | 167 | 17,960 |
 
-| 对照 | 策略 | 找到同一答案 `acdead` 的查表次数 |
-|---|---:|---:|
-| 原题 | 449 | 12,968 |
-| 同一份改写，沿用旧选择 | 449 | 13,058 |
-| 同一份改写，按原经验重新选择 | 411 | 42,944 |
-| 同一份改写，重学后重新选择 | 167 | 17,960 |
+The rewrite alone cost 90 reads. Choosing a different strategy added 29,886. Retraining recovered much of the loss but still exceeded 16,384 reads. Run `sh tests/invariant43/demo.sh` after building the kit. The automatic rewrite appears as g4 in the [trials](rebuild/attacks/trials.csv). An independent [one-condition control](../../tests/invariant43/critique/NOTES.md) took 12,994 and 42,923 reads.
 
-只改变写法多花了 90 次。选错方法又多花 29,886 次。重学能挽回大部分损失，但在 16,384 次的上限下仍然失败。可用 `sh tests/invariant43/demo.sh` 在已经构建的项目里当场证明并重跑。[原始记录](rebuild/attacks/trials.csv)里的 g4 表示自动生成的第一组改写。另一个[手工只加一条恒真条件的对照](../../tests/invariant43/critique/NOTES.md)得到 12,994 与 42,923，两个改写不要混用。
+## What is proved?
 
-## 谁在做发现
+The research implementation defines the task semantics, primitive transformations, proof procedures, search space and cost function. Goodboy programs perform the learning and repeated challenges offline. Python generates test cases, judges the results and summarizes data. These capabilities belong to the programs in this study.
 
-研发阶段使用 GPT-6.3 Astra Max。研究者提供任务语义、接线和观察原语、证明方法、候选搜索空间及学习代价。题目生成、独立判题、数据汇总有 Python 参与。正式学习和八轮连续挑战由 Goodboy 源码离线执行，不访问模型、题名或答案。它是用 Goodboy 写成的求解工具，现阶段普通的任意函数不会自动获得这种能力。
+1. **Equivalent wiring.** For two states, two buttons and two fixed destinations, the solver tested 7,529,536 wirings on 64 worlds. Only identity and `[3,1,7,5,11,9]` survived equivalence for words of arbitrary length. An independent prefix search agreed. Of 729 extensions to three states, one passed all 19,683 worlds. This recovers state renaming. The general interpretation of the permutation was supplied separately. [Wiring controls](../../tests/invariant43/syntax/README.md)
+2. **Equivalent states.** Start with a class for each named destination and one for all other states. Split classes whenever a button leads to distinguishable successors. At convergence, states in one class agree on reaching each target after any common suffix. Rewiring or merging changed 92 of 100 lessons. All 93,600 rewrites of 46,800 small worlds passed an [independent equivalence check](../../tests/invariant43/check.py). Testing only immediate observations produced 9,780 failures.
+3. **Indistinguishable selection rules.** Two candidate rules made identical choices on the original course, each using 235,137 reads. One compared buttons × constrained starts − states with 76. Replacing states with maximum multiplicity and changing the threshold to 84 removed 11 choice reversals. Reads on the rewrites fell from 355,710 to 297,836, yet 87 search counts still changed. [Independent analysis](../../tests/invariant43/auditgate/README.md)
+4. **Implied requirements.** Construct a small graph and enumerate synchronized reachable pairs. If satisfying an old condition always reaches one specific destination in the new graph, that destination is an implied requirement. Of 23,961 proposals on 100 lessons, 2,274 were proved and 295 used. The 93 changed choices included 51 improvements and 42 regressions, adding 37,330 reads overall. [Cost breakdown](rebuild/learned.txt) · [Per-task results](rebuild/attacks/summary.csv)
 
-1. **发现可行改写。** 在二态、两按钮、两个起点均有目标的小世界里，一个改写的每个输出位可读任意输入位、取反或使用常数。原生程序试了 7,529,536 种接线，对 64 种世界做任意长指令的等价检查。只剩恒等和 `[3,1,7,5,11,9]`。后一条把每一对输入换位、取反。独立程序按前缀生长得到相同的两条，另在三态上检验 729 种延伸，只有一种通过全部 19,683 个世界。放大到任意题时，研究者限定了两点双射的解释和组合方式。每张表的所有引用都会回读核验。这是对状态重命名的重新发现。手写同一双射也能做到，不能把这条发现单独算成后续提速。[接线与反例](../../tests/invariant43/syntax/README.md)
-2. **发现可以忘掉的区别。** 以每个命名目标为单独类别，非目标先放在一起。只要按某个按钮后会进入可区分的类别，就继续拆分。直到稳定，处于同类的状态在任意共同后续指令下都同时达到或错过每个目标。程序据此改接边、添加等效中间状态，也能在解题前把它们合并。100 道旧课有 92 道产生实际变化。完整划分在 46,800 个小世界上做两档改写共 93,600 对，逐对全词核对无误。只看眼前就改有 9,780 对错误。[证明和穷举](../../tests/invariant43/check.py)
-3. **发现训练中分不清的假设。** 原题上两条分支规则逐题选择相同，合计都读 235,137 格。第一条比较「按钮数 × 有要求的起点数 − 总位置数」与 76，另一条把末项换成「最高重复次数」，门槛重选为 84。结构改写使前者 11 次翻转，后者 0 次。后者在这些改写上从 355,710 格降到 297,836 格，但搜索次数仍有 87 题变动。它对新题也没有稳定的胜率优势。[独立复算](../../tests/invariant43/auditgate/README.md)
-4. **新约束也可以自动发现。** 机器提出新的小状态图。每当某个旧条件满足，就记录这时新图的落点。穷尽所有同步可达对，若落点始终只有一个，就可以加上一个旧条件已蕴含的新要求。如此反复，向当下最容易误信的分支施加变化。冻结的第二版为 100 题审查 23,961 个提案，2,274 个获证，实际采用 295 条要求，推翻了 93 次原选择。这里的推翻仅指选法被改变。在这一批题上有 51 次变便宜，42 次更贵，合起来多读 37,330 格。[计费与判定](rebuild/learned.txt) · [逐题复验](rebuild/attacks/summary.csv)
+A shallow check on lesson 71 accepted all 9,841 words of length at most eight. The first disagreement was the length-nine word [`caaabacbb`](../../tests/invariant43/truncate/NOTES.md). Removing several individually redundant requirements at once also failed on 46 of 158 tasks because of circular dependencies. The [removal test](../../tests/invariant43/implications/README.md) rechecks each step.
 
-两个失败同样值得保存。第 71 课某个浅层改写和原题连最短答案都一样，长度不超过 8 的 9,841 串全部一致，直到第 9 步 `caaabacbb` 才第一次不同。[最短反例](../../tests/invariant43/truncate/NOTES.md) 另一条线尝试同时删除多项分别冗余的条件，存在循环依赖，158 道旧题里找到 46 个区分反例。逐项重证才安全。[推导与消融](../../tests/invariant43/implications/README.md)
+## Held-out results
 
-## 用陌生题核对
+Each instance allows 50,000 transition-table reads. A correct result is the lexicographically first shortest word or a proof of impossibility. Exhaustion counts as unsolved. Each original and its rewrite form one pair. These internal sets differ in difficulty. Some authors had reviewed earlier versions. The first 76 arrived before the first freeze, with another 48 after the core was fixed. Later rounds used fresh sets.
 
-每题查表上限 50,000。数字是精确给出最短且同长度字典序最前的指令，或正确证明无解的题数。任何超限均记未解。每一行的原题与改写成对，不重复计算独立题数。题组来自继承上下文的内部作者，分目录、按约定隔离。前两组 76 题在首版冻结前交卷，追加的 48 题在首版核心冻结后命制。第二版及连续挑战另备新卷。作者有时参与过旧版审查，这些数据无法代替严格外部第三方盲测。各批的数学结构和难度都不同，不能把不同批次的分数相减当作进步。
+| Set | Policy | Original | Rewrite | Both |
+| --- | --- | ---: | ---: | ---: |
+| 76 | Prior 124 | 67 | 59 | 57 |
+| 76 | Fixed 167 | 68 | 65 | 65 |
+| 76 | First revision g4 | 63 | 59 | 59 |
+| 76 | 167 with state merging | 68 | 68 | 68 |
+| 72 | Prior 124 | 66 | 68 | 65 |
+| 72 | Retrain on originals r0 | 65 | 68 | 65 |
+| 72 | g4 | 64 | 65 | 63 |
+| 72 | Full retraining r3 | 64 | 64 | 62 |
+| 48 | Prior 124 | 37 | 37 | 33 |
+| 48 | Latest round only | 36 | 38 | 33 |
+| 48 | Retain worst gains | 36 | 35 | 32 |
 
-| 测试 | 方案 | 原题 | 独立作者改写 | 两边都能解 |
-|---|---|---:|---:|---:|
-| 首轮 76 题 | 旧经验 124 | 67 | 59 | 57 |
-| 同上 | 只看原题总读取 167 | 68 | 65 | 65 |
-| 同上 | 首版主方法 g4 | 63 | 59 | 59 |
-| 同上 | 给 167 单独加状态合并 | 68 | 68 | 68 |
-| 第二轮 72 题 | 旧经验 124 | 66 | 68 | 65 |
-| 同上 | 原题重学 r0 | 65 | 68 | 65 |
-| 同上 | 第一版 g4 | 64 | 65 | 63 |
-| 同上 | 完整重学 r3 | 64 | 64 | 62 |
-| 连续挑战后 48 题 | 旧经验 124 | 37 | 37 | 33 |
-| 同上 | 只信最后一轮 | 36 | 38 | 33 |
-| 同上 | 记住历次最差收益 | 36 | 35 | 32 |
+On the first set, g4 gained two originals and lost six. On 48 additional camera and film tasks, both methods solved 33 originals. The prior and revised methods solved 30 and 26 rewrites respectively. [First set](primary/summary.csv) · [Additional set](further/summary.csv) · [Keep the original method](../../tests/invariant43/debt/README.md)
 
-首轮保稳定的方法在新原题上比旧经验多解 2 题，丢掉 6 题。在另外 48 道摄像机和胶片题上，旧经验与首版原题均为 33，改写后分别为 30 和 26。两种策略对同一道线路题的反应方向甚至相反。允许换法，g1 从超限到成功，g4 从成功变超限。[首轮原始分数](primary/summary.csv) · [追加题](further/summary.csv) · [固定原选择再跑](../../tests/invariant43/debt/README.md)
+The [second revision](../../tests/invariant43/SECOND.md) compared each leaf with the cheapest fixed policy from training. It removed the largest gain in each of four representations and maximized the minimum remainder. The selected rule used policy 41 if buttons squared minus maximum multiplicity was at most seven, otherwise 167. Without extra requirements it selected 40 or 167 based on whether constrained starts minus maximum multiplicity was at most two. Retaining the largest gain made no difference here.
 
-第二轮把分支改成由实际收益决定。每个叶子都跟原始练习中最便宜的固定法比较，在四种写法上各扣掉最赚钱的单题，按剩下的最小净收益选择。允许退回固定法。机器选出「按钮数平方 − 最高重复次数 ≤ 7」用 41，否则用 167。去掉额外新义务后，选出的条件变成「有要求的起点数 − 最高重复次数 ≤ 2」用 40，否则用 167。取消扣掉最赚钱单题这一项并未改变本次成品，不能把结果归功于这一项。
+Only eight of 72 rewrites changed choices, all on a two-axis aperture. Seven improved. Task 19 fell from 54,742 to 13,005 reads for `aeeeeeebd`. Task 18 rose from 9,267 to 21,437. With two million reads all methods solved all 72. On originals r3 used 1,405,287 reads against 1,337,375 for the prior policy. On rewrites it used 1,193,400 against 1,268,164. [Comparison](rebuild/final/summary.csv)
 
-第二轮的改选在 72 道改写上只发生 8 次，全部集中在双轴光阑。7 次更便宜、1 次更贵，沿用原选择 62 题，允许改选 64 题。第 19 题同一张表 54,742 → 13,005，最短串 `aeeeeeebd`。第 18 题则 9,267 → 21,437。旧固定法在这组光阑上本来也能全部通过。把上限放到 200 万，72 题所有方法都答对，但第二版原题合计 1,405,287 格，高于旧经验 1,337,375 格，改写后为 1,193,400 格，低于旧经验 1,268,164 格。[第二轮协议](../../tests/invariant43/SECOND.md) · [完整对照](rebuild/final/summary.csv)
+## Eight challenges
 
-## 让新规则再次成为靶子
+Targeting r3 on the 100 lessons changed 73 choices. Of these, 35 improved and 38 regressed, adding 63,941 reads. The [next experiment](../../tools/invariant43/session/circle.boy) ran eight rounds without external changes. The learner selected a condition to challenge, generated certified extra requirements, measured performance and refit the decision rule.
 
-重新瞄准 r3，100 道旧课上又有 73 次切换，35 次更好、38 次更差，净多读 63,941 格。由此开始了独立的八轮诊断。程序沿用之前学出的叶方法，自行选择要攻破的条件、生成有证明的新要求、测量收益、重学门槛。研发者未逐轮改代码或选结果。
+One version [retained the worst observed gains](session/keep.txt). The other [used the latest challenge](session/forget.txt). On the 15 shared challenges, retaining history cost 3,955,301 reads against 3,759,453. With one additional challenge from each version, all 1,700 pairs passed independent equivalence checks. [Cross-replay](session/envelope.csv) · [Final pairs](session/comparison.csv)
 
-保留版为每个分支和叶方法积累见过的最坏净收益，遗忘版从主动挑战开始只信最近一组改写。每次都可重选规则。保留版走过 `106 ≤ 2 → 46 ≤ 7 → 127 ≤ 20 → 46 ≤ 5` 等条件，左侧数字为表达式编号。最终留下的条件是「按钮数平方 − 位置数 ≤ 5」，选择 167 或 122。旧题的 15 组不同挑战合起来，保留版读 3,955,301 格，遗忘版读 3,759,453 格。每边再各提一组新挑战，17 组共 1,700 对全部通过独立全词判定。这个回放给出一个负结果。长期记忆压低了它愿意相信的收益，却没让它在旧题全集或新的打印机和转盘题上更会解题。
+The [eight checkpoints](session/readback.txt) explain the regression. Some intermediate versions gained A17 or A23 while losing A2. The final version kept the loss and neither gain. With the cap lifted, both solutions for [A2](session/answers.csv) were `beaecad`. The original used 26,011 and 10,512 reads, the final version 54,586 and 61,514. Despite that loss, total reads over all pairs with the relaxed cap fell from 4,428,976 to 4,390,554. Aggregate work and per-task success can move in opposite directions. This diagnosis was performed after evaluation.
 
-[原生循环](../../tools/invariant43/session/circle.boy) · [保留版轨迹](session/keep.txt) · [遗忘版轨迹](session/forget.txt) · [逐代交叉重放](session/envelope.csv) · [最后 48 题](session/comparison.csv)
+## Controls and cost
 
-## 证据范围、成本和复跑
+- Later verification resolved 24 previously inconclusive pairs from the extra 48 and eight from the next 72 using [closed components](../../tests/invariant43/extended/NOTES.md) and [bidirectional implication](../../tests/invariant43/confirm/NOTES.md). No training data changed.
+- On 125 previously seen [cave goals](../../tests/invariant43/transfer/README.md), policy 124 solved 99 originals and 86 rewrites. The revision solved 110 of each but always took the same branch. Removing state merging reduced the totals to 98 and 83.
+- Simply duplicating rows or requiring a nonempty word reproduced 314 identical branch changes. The learned feature only saw counts. [Negative control](../../tests/invariant43/forge/NOTES.md)
+- The two training runs used 485,037,374 and 658,319,047 transition reads. Single local runs took roughly 1.40 and 1.73 s with peak memory near 97 and 147 MiB. These counts exclude some search, compilation and setup. On the original test sets the median [first-round times](primary/timing.csv) were 4.97 and 4.98 ms, and [second-round times](rebuild/final/timing.csv) were 3.21 and 3.33 ms. Five alternating runs timed four batches per process, including startup. These differences do not establish a speedup.
 
-- 第一轮的独立判定在某些改写上达到工作上限。追加 48 对中的 24 对，第二轮 72 对中的 8 对，已分别通过[去掉共有封闭分量](../../tests/invariant43/extended/NOTES.md)和[从原表寻找双向蕴含证书](../../tests/invariant43/confirm/NOTES.md)完成复核。原先的未知字段保留。这两个方法在验收后补写，只用来核验，不向训练反馈。
-- 公开的 Google 洞穴题是旧开发材料。125 个目标里，旧经验在原图和改写上解出 99 和 86，首版两边均为 110，而且全部走同一分支。在这一分支上只去掉状态合并，降到 98 和 83。这是合并本身有用的证据，不能归功于动态挑选。[旧地图对照](../../tests/invariant43/transfer/README.md)
-- 改进过的反例生成器能产生不同于任何单个旧要求的约束，但只复制旧行或要求按键非空，也能重现 314 次相同分叉。旧选择器只能看到数量，这些新语义没有帮它多击穿一个分支。[负对照](../../tests/invariant43/forge/NOTES.md)
-- 试验用冻结的 0.4.3-dev 离线包。第一轮和第二轮分别读 485,037,374 与 658,319,047 个转移单元。第二项含制造提案的开销，另有微型接线试验、判据搜索、目标读取和编译等费用。单次 Mac 本机运行分别约 1.40 秒和 1.73 秒，最大常驻集约 97 和 147 MiB。每题成本和总训练成本分开。第一批 76 原题旧策略与 g4 的整批墙钟中位约 4.97 和 4.98 毫秒，第二批 72 原题旧策略与 r3 约 3.21 和 3.33 毫秒。每轮新进程处理同一批四份，除以四，轮换五次。含解析、输出和启动，不含训练，机器同时还有别的任务。差距很小，无法认定运行提速。[原计时](primary/timing.csv) · [第二轮计时](rebuild/final/timing.csv)
-- 源码散列、题目与原始记录随包提供。散列用于核对复跑版本，不证明第三方托管或冻结日期。两轮学习、作答和反例发生均可脱离网络和 Python 单独运行。独立测试需要 Python 标准库。
+## Reproduce
 
-项目或解包根目录下运行下列命令。第一条是无 Python 演示，第二条重建学习记录和新题结果，第三条加跑旧地图、语义穷举、逐代回放和其他消融。构建在临时目录串行进行，退出后清理。
+The first command needs no Python. The second rebuilds the study, and the third also checks old maps, equivalence and controls. The last command reports the archived checkpoints.
 
 ```sh
 sh tests/invariant43/recheck.sh --demo
 sh tests/invariant43/recheck.sh
 sh tests/invariant43/recheck.sh --all
+python3 -B tests/invariant43/readback.py
 ```
-
-## 事后逐轮回放
-
-这次改用更严格的联合指标。相同的题，原题和等价改写都在每份 50,000 次查表内解出，才记为通过。按原始顺序重跑 [八个中间版本](session/readback.txt)，与固定策略 124 相比，最后一轮 33 → 32，新增 0 道，丢了打印机 A2。中途确实有过新增 A17 和 A23 的版本，都同时丢掉 A2。这里的变化属于已有搜索方法的取舍，不能据此说程序发明了新算法。用 `python3 -B tests/invariant43/readback.py` 可以重现。
-
-[A2 的完整记录](session/answers.csv)显示，放宽上限后原方法的两次查表量为 26,011 和 10,512，末轮改成 54,586 和 61,514。两种方法都能找到 `beaecad`。同样放宽后，48 对全体的总读数却从 4,428,976 降到 4,390,554。降低总工作量与在每题时限内多解题可以给出相反的判断。以上诊断发生在开封后，未用来更换获评版本。

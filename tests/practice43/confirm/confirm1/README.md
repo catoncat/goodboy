@@ -1,22 +1,22 @@
-# 双语封面的远程校样
+# Remote proofing of a bilingual cover
 
-出版社要让封面上下两行标题分别贴合各自的版心。换字库后，远程终端仍知道可能的排版版本，但不知道当前启用了哪一版。每个版本给出一对起始标尺读数。每行标尺范围为 0 到 7，停在 3 或 4 才算合格。不要求识别版本。
+The active font version is unknown. Each possible version gives two initial line widths on a 0–7 scale. Both must reach 3 or 4 before printing. There is no need to identify the version.
 
-每次可以为上行、下行或两行同时增减一格字距。越过量程的指令禁用。也可以调取一行的溢出指示灯，只有大于 4 时才亮，不能分辨太短和合格。这些操作各需一拍。还可付出指定拍数，让排版机把某一行自动适配到 3，随后仍能调整。开印时两行必须同时合格。要求所有版本都准时，在此前提下最小化最坏检查次数，同分时按给定指令顺序择先。
+Adjust tracking by one on either line or both, staying in range. An overflow lamp reports only whether one line exceeds 4. These operations take one tick. Auto-fit sets a line to 3 in its specified time and permits further adjustment. Guarantee the deadline for all versions, minimize worst-case checks, then prefer the earliest command.
 
-`cases.tsv` 每行是一个参数，按以下顺序连接。
+Each `cases.tsv` row concatenates one argument.
 
-- 两位十进制时限，随后各一位上下行自动适配用时。
-- 字母 A 或 B。A 为原指令和回答名称，B 以无语义代号替代二者。
-- 十位排列决定指令编号。0 和 1 减增上行，2 和 3 减增下行，4 和 5 同减同增，6 和 7 查上下行，8 和 9 自动适配上下行。
-- 剩余数字每两位表示一个可能版本，先上后下。
+- Two decimal deadline digits and one auto-fit cost digit per line, top first.
+- A for original command and reply names or B for opaque names.
+- Ten digits giving command order. 0/1 decrease/increase the top, 2/3 the bottom, 4/5 both, 6/7 inspect top/bottom, 8/9 auto-fit top/bottom.
+- Each remaining pair gives one possible version, top first.
 
-六组分别从第 1、7、13、20、29、35 行开始。每组前六行依次为短一拍、最紧时限、换名、换名并逆序、较宽时限、较宽时限逆序。第 19、26、27、28 行另外补测中间时限。第二组在最紧时限已能静默完成，作为对照。
+Groups start at rows 1, 7, 13, 20, 29 and 35. Their first six rows give one tick short, tightest feasible, renamed, renamed and reversed, relaxed, and relaxed reversed. Rows 19, 26, 27 and 28 add intermediate deadlines. Group 2 needs no checks even at its tightest deadline.
 
-用独立枚举按允许检查次数逐档判定可行性，再逐步按题面顺序恢复最优动作，与原版控制器核对。下表给出每组在不同检查次数上限下所需的最短时限。
+Independent enumeration tests feasibility by increasing check limit and reconstructs optimal commands in declaration order for comparison with the original controller. Minimum deadlines by check limit follow.
 
-| 组 | 零次 | 至多一次 | 至多两次 | 至多三次 |
-| --- | ---: | ---: | ---: | ---: |
+| Group | 0 | ≤1 | ≤2 | ≤3 |
+|---|---:|---:|---:|---:|
 | 1 | 6 | 6 | 5 | 5 |
 | 2 | 4 | 4 | 4 | 4 |
 | 3 | 8 | 7 | 6 | 6 |
@@ -24,4 +24,4 @@
 | 5 | 8 | 8 | 8 | 7 |
 | 6 | 7 | 6 | 6 | 6 |
 
-40 例中 6 例应退出 3。其余最坏检查 0、1、2、3 次的分别为 15、5、8、6 例。公开原版通过 152 个可行版本的逐步核对。六组来自同一个问题族，配对变换并非独立的新领域。题目只在公开原版上核过容量和行为，未用于调整待测方法。
+Of 40 cases, 6 require exit 3. Worst-case counts of 0, 1, 2 and 3 checks occur in 15, 5, 8 and 6. The baseline passed stepwise checks for 152 feasible versions. These paired variants form one family. Only baseline capacity and behavior were checked before evaluation.

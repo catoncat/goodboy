@@ -1,23 +1,23 @@
-# 独立命题组 1
+# Independent task set 1
 
-同一段按钮序列必须对每一个指定起点产生要求的结果。要求最短，等长时按按钮字母序最先。输入每行按顺序写状态数 n、动作数 m、m 个长度为 n 的作用表和一个长度为 n 的目标表。所有状态均重新随机编号，目标 n 表示该起点不受约束。求解程序只接收数字表。
+One button sequence must produce the required result from each specified start. Choose the shortest sequence, breaking ties alphabetically. Each input line gives the number of states n, the number of actions m, then m action tables of length n and one target table of length n. State IDs are randomly reassigned. A target of n leaves that start unconstrained. The solver receives numeric tables only.
 
-## 第 1 至 20 题 · 立方工件的涂层
+## Tasks 1 through 20 · Coating marked cubes
 
-夹具接收带有面标记的立方工件。状态记录工件的 24 种空间朝向及涂层的两种光学状态，共 48 种。工位可以让工件绕固定轴旋转 90、180 或 270 度。读头检查朝上的标记是否属于允许集合，符合时会触发翻转或设置涂层状态的脉冲。每台设备的转轴、角度、标记集合与脉冲不同。
+A fixture holds a cube with marked faces. Its 24 spatial orientations and two optical coating states yield 48 states. The station can turn the cube by 90, 180 or 270 degrees around fixed axes. A sensor checks whether the upward mark belongs to an allowed set. A match triggers a pulse that toggles or sets the coating. Devices differ in axes, angles, mark sets and pulses.
 
-给出旧工序对一组输入的整体效果，要求缩短控制指令。负例只用翻转脉冲，额外要求一个起点的涂层结果反向，保留完整遍历已确认没有统一解的请求。20 题包括 16 个可行目标和 4 个无解目标。正解最短 4 到 8 步，完整变换遍历处理 128 至 12,288 个不同映射。
+The task is to shorten a previous control sequence while preserving its net effect on a collection of inputs. Negative cases use only toggles, reverse the required coating outcome for one additional start and retain requests for which exhaustive traversal finds no common solution. Of the 20 cases, 16 are feasible and 4 infeasible. Positive solutions have shortest lengths of 4 to 8. Full transformation traversal handles 128 to 12,288 distinct mappings.
 
-## 第 21 至 40 题 · 逐像素亮度校准
+## Tasks 21 through 40 · Pixel brightness calibration
 
-相机对每个灰度值执行同一串离散亮度变换。可用操作从固定偏移、反相、缩放对比度、量化、二次色调曲线和裁切里抽取。每一步均即时量化，亮度不会超过传感器范围。每台相机有 12 至 40 种灰度值。某些输入亮度没有校准目标。
+A camera applies the same discrete brightness transformations to every gray level. Operations are drawn from fixed shifts, inversion, contrast scaling, quantization, quadratic tone curves and clipping. Every step quantizes immediately and keeps brightness within the sensor range. Cameras have 12 to 40 gray levels. Some input levels have no target.
 
-各原语都单调不减或单调不增，任意组合仍属于这两类之一。负例在三个指定输入中要求中间值严格高于两侧，无法实现。20 题包括 16 个可行目标和 4 个无解目标。正解最短 4 到 8 步，完整变换遍历处理 388 至 12,009 个不同映射。
+Each primitive is nondecreasing or nonincreasing. Every composition retains one of these properties. Negative cases require the middle of three specified inputs to exceed both neighbors strictly, which is impossible. Of the 20 cases, 16 are feasible and 4 infeasible. Positive solutions have shortest lengths of 4 to 8. Full transformation traversal handles 388 to 12,009 distinct mappings.
 
-## 取样与独立判定
+## Sampling and independent checks
 
-每组以 5 题为一个周期。前 4 题从 5 至 11 步的随机操作产生目标，丢弃原序列。第 5 题引入不一致的校准请求。每组各有 13 题只指定部分输入。每个编号独立生成候选，并保留第一份完整映射遍历达到相应规模、16 层内可判定的输入。五个位置要求至少 100、350、800、1,600、120 个不同映射，上限为 14,000。规模包含恒等变换与第一次命中的映射。每条接受的任务均由公开的独立裁判重新求解，阳性逐起点回放，未出现未知结果。
+Each group uses cycles of five. The first four derive targets from random sequences of 5 to 11 steps, then discard the sequences. The fifth introduces an inconsistent calibration request. Each group includes 13 tasks with partial constraints. For each index independently generate candidates and keep the first one decidable within 16 levels and satisfying the required full-mapping traversal size. The five positions require at least 100, 350, 800, 1,600 and 120 distinct mappings respectively, with an upper limit of 14,000. Counts include the identity and first matching mapping. The independent public evaluator solved every accepted task and replayed each positive answer from each specified start. No results were unknown.
 
-生成器只依赖 Python 标准库。运行 `python3 -B make.py` 将输出 `cases.txt` 的内容。在工程根目录执行 `python3 -B tests/experience43/judge.py 路径/cases.txt` 输出与 `answers.txt` 相同的结果。从本目录运行 `shasum -a 256 -c READY` 可校验这四份文件。
+The generator uses only the Python standard library. Run `python3 -B make.py` to print the contents of `cases.txt`. From the repository root, `python3 -B tests/experience43/judge.py tests/invariant43/held1/cases.txt` reproduces `answers.txt`. In this directory run `shasum -a 256 -c READY` to check the four files.
 
-命题者为继承主对话背景的独立子代理，仅阅读公开的 judge.py，未读受测实现、其他命题目录或受测数据。题目经过完整映射规模筛选，不能代表任意世界，两类题各自也有结构重复。没有测量相对研究者之外的第三方盲测。
+The internal task author had project context and used the public `judge.py`. Generation excluded the tested implementation, other task sets and evaluation data. The full-mapping size filter and repeated structure within each family limit generalization. This was an internal evaluation.

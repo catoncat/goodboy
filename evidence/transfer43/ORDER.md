@@ -1,23 +1,23 @@
-# 学 10 题胜过 100 题，换一批开头还成立吗？
+# Sensitivity to course order
 
-原课程中，前 10 题的经验让程序在 58 题里判对 52 题，学完 100 题判对 51 题。把同样的 100 道练习打乱 32 次，**前 10 题只在 8 次中胜过全部 100 题**，10 次打平，14 次落后。每题限读 50,000 格，答对包括正确证明无解，超限放弃不计分。所有提交的判断均与冻结的独立裁判答案一致。
+The original first 10 tasks led to 52 correct out of 58 versus 51 after 100. Across 32 permutations the first ten won eight times, tied ten and lost 14. At 50,000 reads, correct infeasibility proofs count and abstentions do not. Every submitted decision agreed with the frozen independent judge.
 
-| 学过几题 | 不同记忆数 | 判对数范围 | 平均判对数 | 判对数中位数 | 放宽到每题 200 万格后整批读取中位数 |
-|---:|---:|---:|---:|---:|---:|
+| Tasks | Distinct memories | Correct range | Mean | Median | Median batch reads at 2 million per task |
+| ---: | ---: | ---: | ---: | ---: | ---: |
 | 0 | 1 | 47 | 47 | 47 | 1,426,433 |
 | 10 | 30 | 46–53 | 50.44 | 51 | 1,395,470.5 |
 | 50 | 20 | 50–53 | 51.63 | 52 | 1,345,418 |
 | 100 | 1 | 51 | 51 | 51 | 1,412,310 |
 
-表中只计 32 次重排，原顺序另列于 CSV 的 seed=0。换开头同时换掉了前缀里有哪些练习。第 9 和第 29 次重排只学前 10 题都选到了编号 62，比空经验多解 1 题、丢失 2 题。学满 100 题后，33 次训练的记忆均为 5576，每次新增 4 题、丢失 0 题。原因可以从 ask.boy 核对。它对每题的每个候选单独算分，并按组累加整数损失，平手取枚举中靠前的候选。同一批练习全部纳入后，各项总分与顺序无关。
+Only permutations enter the table. CSV seed 0 records the original order. Changing a prefix changes its membership. Permutations 9 and 29 yielded code 62 after ten tasks, with one gain and two losses over empty memory. All 33 full runs produced 5576, four gains and zero losses. The learner in `ask.boy` sums integer losses independently for each candidate within each group, breaking ties by enumeration order. Complete totals are order-independent.
 
-前 50 题的经验在紧额度下胜过 100 题 17 次，打平 6 次，落后 9 次。放宽后所有版本都判对 58 题，前 50 题有 30 次比学满 100 题少读表，1 次一样，1 次更多。学满 100 题另需 19,545,318 次训练读取。训练目标按每题相对成本累计，考题比较的是限额内通过数和绝对总量，两种目标可能分歧。
+At 50 tasks the tight budget gave 17 wins, six ties and nine losses versus 100. At two million reads all solved 58, with 50-task memory cheaper in 30 runs, tied once and costlier once. Training on 100 tasks adds 19,545,318 reads. Relative per-task training losses can diverge from test counts and absolute reads.
 
-这是原 58 题的事后诊断。各次用了相同考题和重叠练习，不能当作 32 套新题，也没有据此改动策略或挑选最佳快照。读取次数没有衡量实际耗时。
+The tests reuse 58 known cases and overlapping practice sets. No snapshot or policy was selected afterward. Read counts exclude timing.
 
-## 复验
+## Replay
 
-使用已构建工具链的原项目或离线实验室目录作为 ROOT。脚本只使用 Python 标准库，核对六份冻结文件，单进程依次启动 Goodboy 的训练与考试程序，写出 OUT/order.csv。每个快照都在新进程答题，只收到记忆编码、限额和考题。编号 1 至 32 各自将原始行号按 `SHA256("order43/编号/行号")` 升序排列，行号从 0 开始。
+Set ROOT to a built project or offline lab. The standard-library script checks six frozen files, runs training and evaluation serially and writes OUT/order.csv. Fresh processes receive only the memory code, budget and tests. For seeds 1–32, sort zero-based original rows by ascending SHA256 of `order43/<seed>/<row>`.
 
 ```sh
 python3 -B order.py ROOT OUT

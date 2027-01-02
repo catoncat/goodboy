@@ -1,35 +1,35 @@
-# LRU 的第三版对照
+# LRU read-or-fill ablation
 
-2027-01-01，Apple M4、macOS ARM64、Apple Clang 21，单线程。原始 [LRU 程序](https://github.com/CompilerBench/leaderboards/blob/main/fighters/python/jobs/lru.py)与[变更程序](https://github.com/CompilerBench/leaderboards/blob/main/fighters/python/changes/lru.py)要求每次读取都更新最近使用顺序，但只有写入才能刷新过期时间。
+On 2027-01-01, the single-threaded Apple M4 test used macOS ARM64 and Apple Clang 21. The [original job](https://github.com/CompilerBench/leaderboards/blob/main/fighters/python/jobs/lru.py) and [changed job](https://github.com/CompilerBench/leaderboards/blob/main/fighters/python/changes/lru.py) refresh recency on every read but expiration only on writes.
 
-## 反例改变了动作
+## Counterexamples
 
-随机访问两倍容量的键空间时，大约一半命中。旧代码在命中时把当前节点摘下再追加，满容未命中时把最旧节点摘下再追加键。两种动作都能用一次摘除、一次追加完成，仅被摘掉的节点不同。把两条路径合并成通用的 `lru_read_or_fill(cache, key, value, tick, on_miss)`。命中返回原值，未命中或已过期则写入并返回调用者提供的缺省值。保留独立的读、写操作。
+With uniformly random accesses across twice the capacity, about half hit. Both hits and full-cache misses detach and append one node. Only the node differs. `lru_read_or_fill(cache, key, value, tick, on_miss)` returns the existing value on a hit and installs and returns the supplied default on a miss or expiration. Separate read and write operations remain available.
 
-[第一轮](cache3-first.csv)对比 11 种访问轨迹，四个实现按顺序轮换 12 轮。均匀轨迹上，仅合并 API 为 1.040×，满容后选择节点版本为 0.995×。检查本机编译结果发现后者在访问当前节点与最旧节点之间仍然跳转。把未满且未命中的情况也表示为摘下一个节点，改用原本空闲、只指向自己的零号槽，性能升至 1.669×。摘下零号槽不会修改链表，计数预先加一抵消摘除。TTL 轨迹为 1.966×。
+[Round one](cache3-first.csv) rotated four implementations over 11 traces for 12 rounds. On uniform traffic, combining the API alone gave 1.040× and selecting the node only at capacity gave 0.995×. Generated code still branched between the current and oldest nodes. Modeling a non-full miss as detaching unused self-linked slot zero gave 1.669×, or 1.966× with TTL. Detaching zero leaves the list unchanged. A prior count increment offsets removal.
 
-但是连续访问同一键时，零号槽版本只有 0.492×，每六次切换一次键时只有 0.414×。反例表明，最新节点与一般命中节点应区分。最新节点无需重新排序，仅检查有效期并在过期时覆盖写入。[第二轮](cache3-second.csv)保留原摘除和追加函数，均匀轨迹达到 1.606×，TTL 为 1.763×，连续单键和六次一换回升至 0.924× 和 0.961×。另一个手工预取队尾的候选在均匀轨迹上仅 1.419×，没有采用。超大键空间下大量未命中，以及集中访问少数热点的轨迹依然退步，分别为 0.803× 和 0.899×。开发者可以继续使用已有的独立读写 API。
+That design fell to 0.492× for one repeated key and 0.414× when switching every six accesses. The newest node needs only an expiry check and a write on expiration. [Round two](cache3-second.csv) retained standard detach and append operations with this shortcut. Uniform traffic gave 1.606×, TTL 1.763× and the two repeated-key cases 0.924× and 0.961×. Explicit tail prefetch reached only 1.419× on uniform input and was rejected. Large key spaces with frequent misses and concentrated hot keys still regressed to 0.803× and 0.899×.
 
-## 冻结后的盲测
+## Held-out run
 
-[第三轮](cache3-blind.csv)让 Goodboy 对照编译原版和候选的实际 .boy 文件。每个输入等到程序输出再发送下一条，计入解析、生成、缓存操作、内存复用清零以及进程往返。每种形状交替测 10 轮，标准和带 TTL 两种模式各 9 种形状，共 1,220 对新请求，答案全部一致。每种形状取两侧中位数之比，再对形状取几何平均。
+[Round three](cache3-blind.csv) compiled both .boy programs with Goodboy. Each request waited for its predecessor's reply. Measurements include parsing, generation, cache operations, clearing reused memory and process round trips. Ten alternating rounds across nine shapes per mode covered 1,220 new request pairs. Every answer agreed. Take the ratio of medians per shape and geometric mean across shapes.
 
-| 版本 | 9 种形状总体速度比 | 容量 1000、十万步旧耗时 | 新耗时 | 胜轮 |
+| Mode | Nine-shape speedup | Capacity 1000, 100,000 steps, old | New | Wins |
 |---|---:|---:|---:|---:|
-| 标准 | 1.359× | 743.81 µs | 510.23 µs | 10/10 |
+| Standard | 1.359× | 743.81 µs | 510.23 µs | 10/10 |
 | TTL | 1.504× | 873.99 µs | 476.44 µs | 10/10 |
 
-容量 1 以及只运行 101 步时，普通模式分别为 0.990× 和 0.993×。测量未锁频，短请求受进程调度影响。本机结果不能代替 Linux ARM64 的测量。
+Standard mode gave 0.990× at capacity 1 and 0.993× for 101 steps. Frequency was unlocked and scheduling affects short requests. Linux ARM64 needs separate measurement.
 
-[独立真值测试](../tests/cache3.c)用有序数组逐步检查混合调用，覆盖主动写入、重复读取、到期、回绕、容量比键空间大、零值和非法键。共 384 条轨迹、768,000 项操作，普通和 ASan+UBSan 构建均通过。用同一候选重建的四个文件与提交给主实验的临时文件逐字节一致。
+The [independent oracle](../tests/cache3.c) uses an ordered array to check explicit writes, repeated reads, expiry, wraparound, capacity above key-space size, zero values and invalid keys. Normal and ASan+UBSan builds passed 384 traces and 768,000 operations. Four regenerated files matched the experimental copies byte for byte.
 
-## 复查
+## Reproduce
 
-在私有项目根目录执行。默认使用已构建的 `build/goodboy`，可通过 `GOODBOY` 指定编译器。只有加 `--save` 才会覆盖对应 CSV。
+Run from the repository root with `build/goodboy` or override `GOODBOY`. Only `--save` overwrites archived CSV files.
 
 ```sh
 python3 -B tools/cache3.py --study
 python3 -B tools/cache3.py --sanitize
 ```
 
-`--study` 运行前两轮消融及盲测，不加此项仅进行普通验证和盲测。`--export DIR` 可单独把两个 .boy 文件和完整的 objects.c、objects.h 候选输出到已存在的临时目录，文件名以 alt- 开头。
+`--study` adds the first two ablations to normal verification and held-out testing. `--export DIR` writes the two .boy sources and complete objects.c and objects.h candidates with an alt- prefix to an existing temporary directory.

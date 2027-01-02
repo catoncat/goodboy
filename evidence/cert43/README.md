@@ -1,12 +1,12 @@
-# 第 24 次测量要问什么
+# What should the 24th measurement be?
 
-[可独立运行的 Goodboy 示例](../../examples/instrument.boy) · [原始对照](final/scores.csv) · [新增与丢失](diagnostics.txt) · [复验脚本](../../tests/cert43/replay.sh)
+[Standalone Goodboy example](../../examples/instrument.boy) · [Raw comparison](final/scores.csv) · [Gains and losses](diagnostics.txt) · [Replay script](../../tests/cert43/replay.sh)
 
-**我主动改变了研究问题。** 此前让程序交出一份解答，裁判知道真实仪器，在 256 个配置上逐项核实。可是程序本人只拿到 24 个读数。它能排除所有别的解释吗？这个区别决定了未来独立使用时，它知道何时该停、何时应该继续问。
+An earlier judge knew the real instrument and checked each submitted answer on all 256 settings. The program saw only 24 readings. Could it rule out every other explanation? That distinction matters when a program must decide on its own whether to stop or keep asking.
 
-## 一道可以当场复查的题
+## Replay one instrument
 
-[第 7 号仪器](final/example.json)的前 23 个读数同时符合两种世界。一个只依赖第 2、5、7 位，另一个还依赖第 4 位，编号从零开始。程序选了 164 作为第 24 次测量。两个世界会给出 3 和 0。真实读数是 3，至此在允许的函数中只剩一份答案。
+The first 23 readings of [instrument 7](final/example.json) fit two worlds. One depends only on bits 2, 5 and 7, counting from zero. The other also depends on bit 4. The program chose setting 164 for measurement 24. The two worlds predicted 3 and 0. The instrument returned 3, leaving only one function in the allowed family.
 
 ```sh
 make -s -j1 kit
@@ -14,62 +14,62 @@ build/goodboy release build/instrument examples/instrument.boy
 printf '%s\n' '?' 2 2 1 2 1 1 2 1 3 0 3 3 0 0 3 0 0 2 3 1 1 0 2 3 | build/instrument
 ```
 
-这条命令重放了原始读数。接上真实仪器时先输入问号，程序每次只输出一个设置，收到相应数字才继续。最终一行为 `= 165 2233001100112233`，按掩码 165 的子掩码升序查 16 格表即可预测所有设置。它允许多余的无关位。若证据不足，输出 `= ?`。若读数已经排除了整个假设族，输出 `= !`。[协议](../../LANGUAGE.md)
+This command replays the original readings. With a real instrument, enter a question mark first. The program outputs one setting at a time and waits for its reading. The final line is `= 165 2233001100112233`. Index the 16 cells by submasks of 165 in ascending order to predict every setting. The mask may include irrelevant bits. The program prints `= ?` for insufficient evidence and `= !` when the readings exclude the entire family. See the [protocol](../../LANGUAGE.md).
 
-**前提**为八个二值开关，读数 0 到 3，确定、无噪声，最多四个开关有影响。程序枚举 70 个四开关集合。少于四个的依赖可以补足。相同局部设置产生不同读数就删除该表。只要有一张相容的表还缺一格，填两个不同的数字便得到两个不同的合法函数。其余表全填完后，在 256 项上完全一致才证明唯一。[独立裁判](../../tests/cert43/rule.py)按另一份实现构造反例并核对整个函数。证书只在约定范围内成立。五开关压力组中，首轮最终方案在 24 台中有 21 台发现矛盾，另外 3 台在错误前提下给出了错误的条件结论。[域外数据](stress.csv)
+**Assumptions.** Eight binary switches, deterministic noiseless readings from 0 to 3 and at most four influential switches. The program considers all 70 sets of four switches. Smaller dependencies can be padded. A conflicting reading for the same local setting eliminates a table. Any compatible table with an empty cell admits two distinct legal functions by filling that cell differently. Once all remaining tables are complete, they must agree on all 256 entries to prove uniqueness. An [independent judge](../../tests/cert43/rule.py) constructs counterexamples and checks the full function. This certificate is conditional. In the five-switch stress test the selected first-round policy detected contradictions on 21 of 24 devices. On the other 3 the false premise led to wrong conclusions. [Out-of-domain data](stress.csv)
 
-## 第一次改变方法，检查那些已经答对的题
+## First revision — audit correct answers
 
-[上一轮](../culture43/README.md)只看六段行为，答对 381 次。从零开始答对 376 次。现在排除各 144 次域外挑战，只考察域内的 720 次。分别只有 5 和 7 次唯一可证，完整观察组 429 次正确里有 18 次可证。此前较强的程序传递方案 591 次正确中有 153 次可证。旧的正确数都是真实全域核验结果。新指标指出从当时的观察还可以推出别的答案。[逐次复核](preaudit/audit.csv)包含一个[具体反例](preaudit/twins.json)，两台设备在全部 24 个读数上一致，全关却分别是 3 和 0。
+In the [previous round](../culture43/README.md), observing six fragments of behavior yielded 381 correct answers, while starting fresh yielded 376. Excluding 144 out-of-domain challenges per condition left 720 in-domain attempts. Only 5 and 7 answers respectively were uniquely provable. With full observations, 18 of 429 correct answers were provable. With the stronger program-transfer approach, 153 of 591 were provable. The old correctness counts still stand under full-domain verification. The new metric asks whether the observations also supported other answers. The [audit](preaudit/audit.csv) includes [two devices](preaudit/twins.json) that agreed on all 24 measurements but returned 3 and 0 with every switch off.
 
-这也能从结构解释。任选两组不重叠的四个开关，每边各有 16 种局部设置。每次测量只连接左右各一个设置。要对这两组中所有可能的函数都排除歧义，固定的测量图必须连通。否则给不同连通块不同的值，分别按左边和右边查表，就能在全部已测位置一致，却在跨块位置冲突。32 个顶点至少要 31 条边。因此任意一套固定的 24 次测量都会有盲区。这个下界没有证明自适应方案能通吃所有仪器。
+Take two disjoint sets of four switches. Each side has 16 local settings. Each measurement connects one setting on each side. A fixed design that rules out ambiguity for every possible pair of functions must connect this graph. Otherwise, assign different values to different components. Looking up the left and right endpoints separately then agrees on every measured edge and disagrees across components. Connecting 32 vertices needs at least 31 edges. Every fixed set of 24 measurements has a blind spot. This lower bound leaves open whether an adaptive policy could handle every device.
 
-原生方案先看活着的表在哪些输入上意见不同，再看一次提问能给多少张表填空。若一张表缺 h 格，就赋予它 2 的 h 次方的权重，这是启发式权重。投票按最不利的已知答复计算可以排除的权重，未知格折算为四分之三。程序自己用实测值删除解释，权重不参与证明。
+The native policy looks for disagreement among surviving tables and opportunities to fill empty cells. It assigns a heuristic weight of 2^h to a table with h holes. Voting estimates the weight eliminated under the least favorable known reply and credits an unknown cell at three quarters. Real measurements eliminate hypotheses. Weights play no role in the proof.
 
-- 在旧开发题，固定日程只有 31/120 可证。按分歧加权后达 104/120。二开关题占失去的全部 16 题。只看下一步的收益，会选到让剩余次数不够用的测量。[首次对照](pilot.csv)
-- 于是改问当前的测量还能不能延伸到完整计划。猜想只需两个开关时，依四个取值组各安排六次测量。每组其余六列各含三个 1，互不相同也不互补就足以覆盖任意两列的四种取值。对相同的已见列前缀，要给它们留出足够多种不同的后缀。程序用组合数检查这件事，保留可延伸的提问。这是选点的偏好，不会提前排除别的函数。[第二轮](pilot2.csv)达 120/120。
-- 我又测试每个单开关各自直连读数，8 个全部失败。改用[离线生成的十二行设置](../../tests/cert43/design.py)，保证任意三列的 8 个组合齐全，前四次的列编码能区分八个开关。单开关猜想未被推翻时，尝试翻转该列重测。由此单开关 8/8，旧题仍是 120/120。改为过早翻转则降低了双开关题表现。[开发轨迹](stress.csv)
+- On the old development set, a fixed schedule certified 31/120. Weighted disagreement reached 104/120. All 16 misses depended on two switches. Greedy choices could leave too few measurements to finish. [First comparison](pilot.csv)
+- The next policy asked whether a partial plan could still be completed. For a tentative two-switch explanation it allocated six measurements to each of the four value pairs. Within each group the other six columns each contain three ones. If no two are identical or complementary, any pair covers all four values. Columns with identical prefixes need enough distinct suffixes. The program checked this with binomial coefficients. This preference orders queries without eliminating other functions. [Second run](pilot2.csv) reached 120/120.
+- Feeding each single switch directly to the output defeated the policy on all eight cases. A [12-row design generated offline](../../tests/cert43/design.py) covers all eight combinations of every triple and gives each switch a distinct four-row prefix. While a single-switch hypothesis survives, the program tries flipping that column and measuring again. This certified 8/8 single-switch cases and retained 120/120 on the old set. Flipping too early hurt two-switch performance. [Development trace](stress.csv)
 
-## 第二次改变方法，独立命题并交换整套提问
+## Second revision — independent tasks and swapped queries
 
-[预先约定](plan.md) · [给三位参与者的材料](prompts.md) · [会话核验](sessions.tsv) · [题目结构](AC/README.md) · [逐题轨迹](final/routes.csv)
+[Plan](plan.md) · [Problem specification](prompts.md) · [Experimental groups](sessions.tsv) · [Task structure](AC/README.md) · [Per-device traces](final/routes.csv)
 
-AA 和 AB 独立探索，AC 独立命题，全部为 GPT-6.3 Astra Max。对话和目录分开，共用本机权限，未做操作系统级封锁。我的 Goodboy 方案在打开 AC 的材料之前冻结。评测阶段只用本地程序。对照方通过管道提问，反向重排考试逐项复现其行为。144 个完整函数与先前主线任务去重，同 AA、AB 可从记录重建的 6,431 个不同开发函数也无精确重合。
+Policies AA and AB faced an independently generated set AC. Separate directories on one host provided procedural isolation only. The Goodboy policy was frozen before AC was opened. Evaluation used local programs only. The other solvers issued queries through pipes and reproduced their behavior exactly when the test order was reversed. The 144 full functions were deduplicated against earlier mainline tasks and had no exact overlap with the 6,431 distinct development functions recoverable from AA and AB's logs.
 
-|同一批 144 台，最多 24 次|唯一可证|测量总数|进程 CPU 毫秒|
+| Same 144 instruments, at most 24 measurements each | Uniquely certified | Total measurements | Process CPU ms |
 |---|---:|---:|---:|
-|上轮固定方案|53|3,456|13.6|
-|只补相容表的空格|51|3,456|68.8|
-|增加不同解释的分歧|127|3,456|63.6|
-|再按剩余空格数加权|138|3,456|70.1|
-|保护后续可行性|144|3,456|74.6|
-|预选完整方案 7|144|3,456|56.7|
-|把方案 7 的提问挪给下一台|8|3,456|14.4|
-|[AA](AA/REPORT.md)|144|3,149|284.5|
-|[AB](AB/REPORT.md)|144|3,118|175.9|
+| Previous fixed schedule | 53 | 3,456 | 13.6 |
+| Fill compatible tables only | 51 | 3,456 | 68.8 |
+| Add disagreement | 127 | 3,456 | 63.6 |
+| Also weight by holes remaining | 138 | 3,456 | 70.1 |
+| Protect future feasibility | 144 | 3,456 | 74.6 |
+| Preselected full policy 7 | 144 | 3,456 | 56.7 |
+| Shift policy 7's queries to the next device | 8 | 3,456 | 14.4 |
+| [AA](AA/REPORT.md) | 144 | 3,149 | 284.5 |
+| [AB](AB/REPORT.md) | 144 | 3,118 | 175.9 |
 
-错配组沿用别台的设置，读数取自本台。给测量顺序作预计算的时间未计入错配行。首测的方案 7 固定问满 24 次。AA 和 AB 可提前结束且用 Python 实现，原生程序还承担了证明和输出工作。各进程时间只反映本机本次实现，含启动，不含外部裁判，墙钟另见[原始记录](final/cost.csv)。新题没有单开关，单独加入那条规则没有额外解题收益。
+The shifted control reused another device's settings with the current device's readings. Its timing excludes schedule precomputation. Policy 7 always took 24 measurements in this trial. AA and AB used Python and could stop early. The native program also certified and emitted its result. These local process timings include startup and exclude the external judge. See [wall times](final/cost.csv). The new tasks had no single-switch devices, so the single-switch rule alone contributed no additional solves.
 
-## 第三次改变方法，让罕见例外暴露差距
+## Third revision — expose differences with rare exceptions
 
-三组都满分，我改用[新压力组](challenge.md)。选四个开关和其中一位主开关，通常只返回主开关的值，四位的 16 种局部设置里有一种会让仪器改报 2。枚举所有 70 × 4 × 16 种。研究者提供了这组假设与试题，解题器看不到出题器。
+All three policies reached full marks, prompting a [new stress test](challenge.md). Select four switches and designate one as primary. The instrument normally returns that switch's value, except for one of the 16 local settings where it returns 2. The researchers enumerated all 70 × 4 × 16 cases. The solvers had no access to the generator.
 
-两位独立研究者的初版固定设计虽然顺序不同，集合相同。它覆盖全部四位投影，在前面试卷上能证明 98/144，强于原来的 53/144。现在它在 4,480 台上每次都见到例外，却 **一次也没能排除其他解释**。原生方案能证明 3,645 台，AA 为 3,294 台，AB 为 3,719 台。[首次看到例外的时间和结果](rare/summary.csv) · [前缀重算](rare/cutoffs.csv) · [成本](rare/cost.csv)
+The two independent initial fixed designs used the same settings in different orders. They covered every four-bit projection and certified 98/144 on the earlier test, up from 53/144. On the 4,480 new devices they always observed the exception and **never ruled out the other explanations**. The native policy certified 3,645 devices, AA certified 3,294 and AB certified 3,719. [First exception and outcome](rare/summary.csv) · [Prefix analysis](rare/cutoffs.csv) · [Cost](rare/cost.csv)
 
-原生方案在第 13 次才看到例外时为 139/139，第 18 次为 25/123，第 21 至 24 次全部失败。于是我保留原本能被反例中断的前半段，后半段在十二行的逐位反码中优先选最能消除分歧的设置。充分证据一出现就停，程序承担完整证明。另试强制完成前十二次，退步到 3,545 台，未采用。[改写工具](../../tests/cert43/refine.py) · [重新冻结](second.md)
+When the native policy first saw the exception at query 13, it certified 139/139. At query 18 it certified 25/123. It failed every time the first exception came at queries 21–24. The revision kept the interruptible opening and then prioritized disagreement among the bitwise complements of the 12 rows. It stops as soon as the full proof succeeds. Forcing all 12 opening measurements reduced the result to 3,545 and was discarded. [Revision tool](../../tests/cert43/refine.py) · [Second freeze](second.md)
 
-|每组 4,480 台|原版 7|修订 8|新增 / 丢失|提问总数变化|
+| 4,480 devices per group | Original 7 | Revision 8 | Gained / lost | Total queries |
 |---|---:|---:|---:|---:|
-|已见的第三种读数|3,645|3,744|384 / 285|104,252 → 104,180|
-|冻结后用普通读数反转掩盖异常|3,537|3,642|389 / 284|105,461 → 105,359|
+| Previously seen third reading | 3,645 | 3,744 | 384 / 285 | 104,252 → 104,180 |
+| Exception hidden by flipping a normal reading after freeze | 3,537 | 3,642 | 389 / 284 | 105,461 → 105,359 |
 
-修订后第二组 838 台放弃，域内误答为零。修订版的研究进程 CPU 从 1.326 增至 1.466 秒，成功率提高并未带来总时间缩短。第二组与第一组共享潜在结构，不能当成跨领域泛化。最终[独立示例](../../examples/instrument.boy)去掉了研究模式和 Python 控制器，第二组实测耗费 1.249 CPU 秒。运行时间没有做多次配对估计。[开发记录](refine/scores.csv) · [复核](confirmation/scores.csv) · [两阶段增减](diagnostics.txt) · [计时](confirmation/cost.csv) · [示例计时](confirmation/product-time.csv)
+In the second group the revision abstained 838 times with zero in-domain errors. Research-process CPU time rose from 1.326 to 1.466 seconds. Both groups share a latent structure, so this provides no evidence of cross-domain generalization. The final [standalone example](../../examples/instrument.boy) removes the research modes and Python controller and used 1.249 CPU seconds on the second group. Timings lack repeated paired estimates. [Development](refine/scores.csv) · [Confirmation](confirmation/scores.csv) · [Gains and losses](diagnostics.txt) · [Timings](confirmation/cost.csv) · [Example timing](confirmation/product-time.csv)
 
-## 哪部分可以脱离模型
+## What runs without a model
 
-问题、对照、可行性判据和修订方法是研发阶段设计的。独立运行的 Goodboy 会根据读数决定下一个实验、形成并排除假设，并在证据足够时输出完整的计算规则。它仍依靠八个开关、四值读数和最多四个有效开关的先验。没有证据表明它会自己选择研究方向，也没有用这批题与 DreamCoder 的网络比较。
+Researchers designed the question, controls, feasibility test and revisions. Goodboy independently selects each experiment from readings, forms and eliminates hypotheses, and emits a complete computational rule when evidence suffices. It still assumes eight switches, four output values and at most four influential switches. This study established neither autonomous selection of research questions nor a comparison with DreamCoder's network.
 
-研究包里的 [完整重放](../../tests/cert43/replay.sh)会重新编译三版设计和最终程序，重放旧题、独立作者题、两组稀有例外，逐项比较提问、判断与独立裁判。仅排除时钟。最终示例在 [9,266 次测验](confirmation/verified.csv)上与冻结的修订策略逐步一致。[日志](replay.log)
+The [full replay](../../tests/cert43/replay.sh) rebuilds three designs and the final executable. It replays old tasks, independent tasks and both rare-exception groups, comparing each query, decision and independent judgment. Only timings are excluded. The final example matched the frozen revision step by step on [9,266 trials](confirmation/verified.csv). [Log](replay.log)
 
 ```sh
 nice -n 15 sh tests/cert43/replay.sh "$(mktemp -d)/cert"

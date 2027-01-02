@@ -1,25 +1,25 @@
-# 开发构建的增量链接
+# Incremental linking for development builds
 
-[原始样本](native.json)来自 Debian trixie ARM64、GCC 14、libtcc。在同一份 0.4.1 源码中只替换 [native.c](../../compiler/native.c)。两套开发工具链都没有预编译项目。每轮交错运行两种编译器和两种构建，每轮改数字，检查每个可执行文件的实际输出。去掉第一轮，取后续 16 对。时间包含编译器进程启动、读取、完整检查、编译和输出，不含应用启动和测试。数据是子进程 CPU，不能直接替代榜单中的端到端墙钟时间。
+[Raw samples](native.json) used Debian trixie ARM64, GCC 14 and libtcc. Only [native.c](../../compiler/native.c) changed in 0.4.1. Neither kit had precompiled projects. Each round interleaved two compilers and two builds, changed numbers and verified all executable outputs. After warm-up, 16 pairs measured child CPU including compiler startup, reading, full checking, compilation and output. Application startup and tests are excluded. The leaderboard measures end-to-end wall time separately.
 
-| 同一程序与输入 | 0.4.1 中位 μs | 新链接器中位 μs | 配对速度比中位数 | 更快 |
+| Same program and input | 0.4.1 median μs | New linker median μs | Median paired speedup | Wins |
 |---|---:|---:|---:|---:|
-| 双文件普通命令行程序，首次 | 3558.5 | 3405.0 | 1.052× | 16/16 |
-| 同程序，修改后 | 1684.5 | 638.5 | 2.558× | 16/16 |
-| 0.4.1 的 25 个源文件，首次 | 7402.5 | 7093.0 | 1.050× | 16/16 |
-| 同程序，修改后 | 3444.5 | 2179.0 | 1.587× | 16/16 |
+| Two-file CLI, first build | 3558.5 | 3405.0 | 1.052× | 16/16 |
+| Same after edit | 1684.5 | 638.5 | 2.558× | 16/16 |
+| 25 files from 0.4.1, first build | 7402.5 | 7093.0 | 1.050× | 16/16 |
+| Same after edit | 3444.5 | 2179.0 | 1.587× | 16/16 |
 
-## 为什么能复用
+## Reuse
 
-上一次的前端已能将整数的值和使用位置分开。即使所有引用的位置都没有改变，每次还要让 TinyCC 读入目标文件，解析整数的十进制表示并从头链接。新的首次构建直接把整个模块链接为一个 ELF 程序。给整数池分配连续的已初始化空间，随后写入本次检查产生的所有整数位。链接器保留完整机器码和运行库引用，缓存省去整数池本身。
+The frontend already separated integer values and use sites. Even with unchanged references, TinyCC reread the object, parsed decimal integers and linked from scratch. The new first build links a complete ELF, allocates contiguous initialized integer storage and writes all checked integer bits. The cache keeps machine code and runtime references while omitting the pool.
 
-最初试过命名数据节。Debian 的 TinyCC 把此节合并到了常规数据区。另一个办法是编译后向 TinyCC 查询池的地址，写完文件后此查询返回空。最终从刚生成的文件读取导出的 `gb_literals` 对象符号，按所属节地址换算成文件偏移，同时要求符号长度和池完全一致。节表可能只有四字节对齐，读取时复制到自然对齐的结构。
+Debian TinyCC merged a named section into ordinary data. Querying the pool address after file output returned null. The final method reads the exported `gb_literals` object symbol from the new file, converts the section address to a file offset and requires an exact size match. Section tables can have only four-byte alignment, so reads copy into naturally aligned structures.
 
-修改后仍对所有输入做词法、语法和类型检查。缓存键逐字节核对带有整数引用的整个生成模块、工具链标识和安装目录。如果常量改变了已证明的范围或使编译器改用另一种代码，生成模块也随之改变，重新走完整构建。命中时一次按顺序写出链接布局前段、当前池和后段，随后原子替换程序。任何一次构建都独立于上次的输出文件。缓存只供本地受信任的项目使用，不能视为经认证的输入。发布构建没有使用此路径。
+Every edit still receives full lexical, syntax and type checks. Cache keys compare the entire generated module including references, toolchain identity and installation path byte for byte. A new proof or different code changes the module and triggers a full build. On a hit the driver writes prefix, current pool and suffix in order and atomically replaces the executable. Builds do not depend on the previous output. Use caches only in trusted local projects. They are unauthenticated. Release builds bypass this path.
 
-## 正确性和复验
+## Correctness and reproduction
 
-[Linux 测试](native-check.log)覆盖 21 次重建、7 次失败后的旧程序、两个离开项目目录的程序、带空格的路径、零常量和多页常量池、移动工具链、非缓存文件与符号链接。新增的 [native42.py](../../tests/native42.py) 还逐字节比较热构建与新目录中同源码的全新构建。编译器驱动与前端一同用 GCC 的 UBSan 重新编译，布局测试与增量测试[通过](native-ubsan.log)。该轮没有给系统提供的 libtcc 或生成的应用插桩。
+[Linux tests](native-check.log) covered 21 rebuilds, 7 old programs after failure, two moved outside the project, spaces in paths, zero literals, multipage pools, relocated tools, unrelated files and symbolic links. [native42.py](../../tests/native42.py) also compares warm builds bytewise against clean builds of identical sources in a new directory. The driver and frontend [passed](native-ubsan.log) layout and incremental tests with GCC UBSan. System libtcc and generated applications were uninstrumented.
 
 ```sh
 python3 -B tests/incremental41.py "$NEW"
@@ -28,4 +28,4 @@ python3 -B tools/native42.py --original "$OLD" --current "$NEW" --jobs "$JOBS041
 python3 -B tools/native42.py --read evidence/v42/native.json
 ```
 
-OLD 指 0.4.1 原生开发驱动。复现单因素消融时，NEW 用同一源码目录只换开发驱动再构建，JOBS041 指 0.4.1 参赛目录下的 jobs。工具链用 `GOODBOY_PACK=0` 安装，区别仅在发布构建是否需要临时解包优化器。以上是本机短测，机器负载和文件系统都会影响绝对时间。
+OLD is the original 0.4.1 native development driver. For a single-change ablation, rebuild NEW with only that driver replaced. JOBS041 is the 0.4.1 entry jobs directory. `GOODBOY_PACK=0` removes transient release optimizer unpacking. Local load and filesystem behavior affect short-run absolute times.

@@ -1,13 +1,13 @@
-# 失去定位的回库小车
+# Returning a lost warehouse cart
 
-断电后仓库小车还记得正北和地图，只知道自己停在若干个可能格之一。四个方向的点动各占一拍。遇到墙或货架时小车原地不动，也收不到碰撞反馈。测距占一拍，只报告四邻中被挡的方向数，不报告方向。回到充电格即可停下，小车经过充电格时不会自动锁定。
+After a power cut the cart knows north and the map but only a set of possible locations. Each cardinal move takes one tick. Walls and shelves silently block motion. A one-tick range check reports the number of blocked neighbors, without directions. Stop at the charger. Passing over it does not lock the cart.
 
-输入每行一个 33 字节参数。前两位是十进制时限，接着五个字符是动作编号顺序（N、E、S、W、R，最后一个字母表示测距）。第八个字符是充电格，A 到 Y 按从左到右、从上到下给 5 × 5 的格子编号。余下 25 个字符依同一顺序表示空地 `.`、货架 `X` 和可能的起点 `o`。仓库外沿也是墙。目标是在所有起点均准时回库的前提下最小化最坏测距次数，同分按给定动作编号在每个决策点择先。
+Each 33-byte argument starts with a two-digit deadline and five actions in ID order (N, E, S, W, R for range). Character eight marks the charger, A through Y in row-major order on a 5 × 5 grid. The last 25 characters encode floor `.`, shelf `X` and possible starts `o`. Outer edges are walls. Guarantee arrival from all starts, minimize worst-case range checks, then use the earliest ID locally.
 
-八种布局和起点组合中的前七种各有六个参数，最后一种有三个，共 45 个。每种都含低于可行下限一拍的输入，另有同地图同时限但重排动作的配对。每组可能起点有 3 至 10 个。样本按公开原版求解器的容量筛过，试出超限的大场地或时限未纳入。选择过程未接触待评学习器，未按学习前后差距筛题。这是一个题族，不能当作 45 个相互独立的领域。
+Seven layouts have six cases each and the eighth has three, totaling 45. Include deadlines one tick short and paired reordered actions. Start counts range from 3 to 10. Baseline capacity excluded larger layouts or deadlines. Learned performance played no part in selection. The cases share one domain.
 
-裁判把位置写成行列坐标，先枚举时限内的可达位置集合。给定允许的测距次数，沿静默点动边反向求最短时间。一次测距的时间由前一层最慢回答分支的时间加一给出。可区分的测距使每个分支的候选位置数严格下降，故最多尝试初始候选数减一层。裁判再据各层的时间逐步恢复同分取先的行为，检查生成程序每一步和最后的停机，不给程序真实坐标。
+The oracle enumerates reachable coordinate sets within the deadline. For each observation limit it solves shortest times backward over silent moves. A reading costs one plus the slowest reply in the previous layer. Each informative reply shrinks the set, so at most initial size minus one layers suffice. Recover ties from these tables and check every action and final stop without sending coordinates.
 
-从 Goodboy 项目根目录运行 `python3 -B 路径/judge.py`。可以用 `--goodboy` 指定工具路径，或另传 `--solver` 指定已编译的制订方案程序，接收一个参数并输出 Goodboy 源码。裁判仅用 Python 标准库，规划和交付程序均为本地编译产物。
+Run `python3 -B tests/practice43/first/pressure/judge.py`. Set `--goodboy` or use `--solver` for a compiled planner accepting one argument and emitting Goodboy source. The judge uses the standard library and both planner and products run natively.
 
-公开版与独立裁判一致。无保证 8 个，最坏需要 0、1、2、3 次测距的分别为 25、4、6、2 个，37 个方案覆盖的 235 次起点回放全部通过。
+The baseline matched the oracle. Eight cases were infeasible and 25, 4, 6 and 2 required worst-case counts of 0, 1, 2 and 3. All 235 replays across 37 plans passed.

@@ -1,30 +1,30 @@
-# 八开关出题器
+# Eight-switch task generator
 
-本目录供出题端使用。盲测时保留族名、顺序、源码和完整读数表，仅向解题人开放所选题的单点读数。运行环境为 Python 3.9+，仅用标准库。调用 `author.tasks()` 得到 144 个 `(族名, bytes)`，按配置整数直接索引，位 0 是最低位。每次调用均重新初始化局部随机源，返回新列表。跨环境复验以 validation.txt 中的有序题库摘要为准。
+Only an individual reading at a requested configuration is available to the solver. During held-out evaluation the judge keeps the family, ordering, code and complete tables private. With Python 3.9+ and its standard library, `author.tasks()` returns 144 pairs of (family, bytes). Index each table by configuration, with bit 0 least significant. Each call resets local random state and returns a fresh list. Compare the ordered dataset digest in `validation.txt` across environments.
 
-## 构造与反例
+## Construction and counterexamples
 
-| 族 | 2 位 | 3 位 | 4 位 | 数学结构 |
+| Family | 2 bits | 3 bits | 4 bits | Structure |
 |---|---:|---:|---:|---|
-| Dial | 8 | 16 | 24 | 模 4 的加权和，含奇数步长和半周步长 |
-| Weave | 0 | 16 | 32 | 两个二元域二次式，每对有效开关均有交互 |
-| Patch | 0 | 12 | 36 | 在局部布尔立方体上以常值为底，四个顶点例外 |
+| Dial | 8 | 16 | 24 | Weighted sum modulo 4 with odd and half-turn steps |
+| Weave | 0 | 16 | 32 | Two quadratic forms over the binary field with interactions between every active pair |
+| Patch | 0 | 12 | 36 | Constant on a local Boolean cube except for four vertices |
 
-预期难度由直接可见的增量、成对交互到稀疏例外逐步提高。该顺序是设计预期，未经求解器测评。三族读数最低位的代数次数分别为 1、2、实际依赖数，因而跨族有可检验的结构区别。
+The intended progression from visible increments to pairwise interactions and sparse exceptions was a design expectation. No solver established this order. The low output bit has algebraic degree 1, 2 and the actual dependency count respectively.
 
-- Dial 每题都有一个有效开关只改变读数的高位，反驳了只看奇偶性就能找齐开关的假设。
-- Weave 至少两道三位题在全关和八个单开点上都读零，实际依赖集合不同。把单开增量直接叠加会漏掉交互。
-- Patch 至少两道四位题只在有效位中恰有两位打开时才可能偏离零。全关、全开以及各自一步邻域都无法区分它们。
+- Every Dial has an active switch that changes only the high bit. Parity misses it.
+- At least two three-bit Weaves read zero at all-off and all eight singleton settings yet depend on different bits. Summing isolated effects misses interactions.
+- At least two four-bit Patches can depart from zero only with exactly two active bits on. All-off, all-on and both one-step neighborhoods fail to distinguish them.
 
-## 24 次的含义
+## Why 24 readings?
 
-每题都存在至多 24 个点的唯一性证书。这里仅说明证书存在，未验证在未知依赖集时能否在预算内找到它。
+A uniqueness certificate of at most 24 points exists for each table. Whether an algorithm can find it without knowing the support is a separate question.
 
-固定真实依赖集后，覆盖其所有赋值且其余位全零的子立方体包含每个真依赖的变值边，故任何相容函数必须保留这些位。四位题的 16 点已足够。三位题再加入其余位全一的副本，合计 16 点，能覆盖任何一个可能的额外位。两位题对每个有效赋值配六行，其余六列可选取六个互异的、含首行的三元行集作为各列取一的位置。任意两列都出现四种组合，且首行全一，足以提供同样的变值边并排除额外两位造成的歧义，合计 24 点。此论证只用到最多四位的先验。
+Once the true support is fixed, covering all its assignments with every other bit off exhibits an edge that changes the output for each active bit. Every consistent function must retain those bits. Four-bit cases therefore need only 16 points. For three bits, repeat with every outside bit on, giving 16 points and covering any possible extra switch. For two bits, use six rows per active assignment. For the six outside columns choose distinct triples of rows containing the first row as the positions of their ones. Every pair realizes all four combinations. The common all-ones first row exhibits changing edges and the pairs exclude ambiguity from two extra bits, using 24 points. This argument assumes at most four relevant switches.
 
-## 复验
+## Verification
 
-在本目录运行以下命令。自检独立遍历每张表的 1,024 条无向边，核对真实依赖集、四值覆盖、完整表去重、族内依赖集去重、结构、反例和重复生成的一致性。题库摘要逐项拼接 ASCII 族名、一个零字节和 256 字节读数，再计算 SHA-256。
+Run here. The self-check traverses all 1,024 undirected edges per table, checking true support, coverage of all four values, unique tables, unique supports within each family, structure, counterexamples and reproducibility. Hash the concatenation of each ASCII family name, a zero byte and 256 reading bytes using SHA-256.
 
 ```sh
 shasum -a 256 -c freeze.sha256

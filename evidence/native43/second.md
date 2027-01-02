@@ -1,7 +1,7 @@
-# 第二次黑箱冻结
+# Second black-box freeze
 
-前一轮新题储能容量已开封，原始方法找不到精确更新。现在是开发题。研究者看到其数学结构后提出两个改变，分别是换成连续六次有界的极端动作，和允许由多个线性函数取最大或最小形成一条更新。学习器仍然没有题名、历史、公式、真实计数或 step。
+The first method found no exact update for the previously held-out storage capacity task. That task is now development material. Its mathematical structure motivated two changes, a path of six consecutive bounded extreme actions and updates expressed as the maximum or minimum of several linear functions. The learner still sees no task name, history, formula, true count or `step` implementation.
 
-对照原来六个同层分支，固定相同的 32 个起点、四个动作和六次探测预算，改成一条六步路径。另试只探测一步，或沿六步路径继续使用有理函数拟合。实际能否找到方案、消耗多少、是否遭遇反例都记录。默认策略在初代未拟合时才追加六步，最多多用 960 次动作。若失败不交付程序。两段相等斜率不能保证一般规律。
+Compare the original six sibling branches to a single six-step path using the same 32 starts, four initial actions and six-probe allowance. Additional controls use a single probe or retain rational-function fitting on the six-step path. Record whether a solution was found, the cost and any counterexample. The revised default adds six steps only if the initial fit fails, at a cost of up to 960 additional actions. Failed runs produce no program. Equal slopes on two segments cannot establish a general law.
 
-下一题 extra 在冻结前不打开。对 extra 先运行已冻结初代，再用修订后的默认方法，额外独立试六步法。种子 39427、3925471。为减弱已见储能输入的影响，修订后再生成一次训练与测试，种子 22715、9318873。仍按 32 个未知起点、每个连续预测 64 步核对。均值、滑窗、储能历史和 extra 都使用原有通道，额外黑箱测试与语言扩展互不依赖。
+Keep `extra` sealed until this freeze. On that task run the original frozen method first, then the revised default, then an independent six-step-only comparison. Use seeds 39427 and 3925471. To reduce the influence of previously seen storage inputs, generate fresh training and test data after revision with seeds 22715 and 9318873. Check 64 consecutive predictions for each of 32 unknown starts. The mean, sliding window, storage history and `extra` all use the same protocol. The extra black-box tests and language extension are independent.

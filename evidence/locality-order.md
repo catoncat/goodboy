@@ -1,49 +1,49 @@
-# 排序反例实验，2027-01-01
+# Sorting counterexamples and memory locality
 
-在 Apple M4 上用单线程测量。只研究计数表可装入 1 MiB 且跨度不超过长度八倍的输入。运行库和原 AUTO 均未改动。原始结果见 [locality-m4.csv](locality-m4.csv)。
+2027-01-01, single-threaded Apple M4. Restrict inputs to count tables fitting 1 MiB with span at most eight times the length. The runtime and original AUTO policy are unchanged. [Measurements](locality-m4.csv)
 
-## 原因假设与消融
+## Competing signals
 
-同样的 49,152 个键和 200,003 的跨度，[上次第 28、39 行](order-m4.csv)却有不同的最优算法。这两行只在冻结规则后复验。我们从键数组的八分之一、八分之三、八分之五、八分之七处各抽连续 64 个键。候选规则只允许读取以下特征。
+[Rows 28 and 39](order-m4.csv) share the same 49,152 keys and span 200,003 but favor different algorithms. Recheck those rows only after freezing the rules. Sample 64 consecutive keys at one, three, five and seven eighths of the array.
 
-- D 为 252 对相邻键中下降的次数。
-- J 为相邻键的绝对差至少为 1024 的次数。
-- P 将计数表按每 1024 个桶划为一个 4 KiB 区域，每个窗口单独数触及的区域数，再把四个数相加。这是工作集大小的近似值，未测量硬件缓存事件。
+- D counts descents among the 252 adjacent pairs.
+- J counts absolute jumps of at least 1024.
+- P partitions the table into 4 KiB regions of 1024 buckets. Sum the number of distinct regions touched per window. This approximates working-set size without measuring hardware cache events.
 
-用 72 个合成输入训练深度至多 2 的树，按对数耗时选切分，每个叶子至少四例，收益低于 1% 不切分。候选有计数排序和 11 位基数排序。冻结并重新编译后才测 84 个未见输入，最后复验上次的两个反例。下表比值为 AUTO 耗时除以候选耗时，包含抽样、分派和实际排序。
+Fit a tree of depth at most two on 72 synthetic cases, selecting by log time with at least four examples per leaf and at least 1% gain per split. Choose counting sort or 11-bit radix. Freeze and rebuild before measuring 84 unseen inputs and then the two original counterexamples. Ratios include sampling, dispatch and sorting and divide AUTO time by candidate time.
 
-| 可用特征 | 选择 11 位基数的条件 | 留出几何均值 | 留出中位数 |
+| Features | Switch to 11-bit radix | Held-out geometric mean | Held-out median |
 |---|---|---:|---:|
 | D | D > 126 | 0.989× | 1.000× |
 | J | 129 < J ≤ 251 | 1.115× | 1.004× |
-| D、J | 129 < J ≤ 251 | 1.112× | 1.001× |
+| D, J | 129 < J ≤ 251 | 1.112× | 1.001× |
 | P | P > 106 | 1.125× | 1.003× |
-| D、J、P | P > 106 | 1.125× | 1.004× |
-| 删除 D，只给 J、P | P > 106 | 1.123× | 1.000× |
+| D, J, P | P > 106 | 1.125× | 1.004× |
+| J, P without D | P > 106 | 1.123× | 1.000× |
 
-固定计数和固定宽基数分别为 0.999× 和 0.845×。同一条规则在不同计时位置有小幅波动。只给 P 的方案选对了 75/84 个输入中两算法的较快者，D 选对 48 个。P 的收益集中在 24 个超过 5% 的改善，最差比值 0.960×。
+Fixed counting and fixed wide radix gave 0.999× and 0.845×. The same rule varied slightly by timing position. P alone picked the faster algorithm on 75/84 cases, D on 48. For P, 24 cases improved over 5% and the worst ratio was 0.960×.
 
-## 哪些输入能区分假设
+## Discriminating distributions
 
-每组 12 例。特征列为中位数，耗时比为几何均值。计数 / 宽基数高于 1 表示宽基数更快。
+Each group covers 12 cases. Features are medians and time ratios geometric means. Counting/radix above 1 favors radix.
 
-| 留出分布 | D | J | P | 计数 / 宽基数 | AUTO / 页策略 |
+| Held-out layout | D | J | P | Counting / radix | AUTO / page policy |
 |---|---:|---:|---:|---:|---:|
-| 全局打乱 | 125 | 250 | 216 | 1.532 | 1.524 |
-| 少量交换 | 6 | 12 | 12 | 0.567 | 0.994 |
-| 每 257 个键内部打乱 | 126 | 2 | 10 | 0.560 | 0.995 |
-| 每 23 个键成块换位 | 6 | 12 | 16 | 0.646 | 0.995 |
-| 五路有序流交织 | 50 | 252 | 20 | 0.915 | 0.999 |
-| 首尾交替 | 126 | 252 | 10 | 0.713 | 1.001 |
-| 全局打乱后每 17 个键排序 | 16 | 232 | 218 | 1.512 | 1.518 |
+| Global shuffle | 125 | 250 | 216 | 1.532 | 1.524 |
+| Sparse swaps | 6 | 12 | 12 | 0.567 | 0.994 |
+| Shuffle within 257-key blocks | 126 | 2 | 10 | 0.560 | 0.995 |
+| Permute 23-key blocks | 6 | 12 | 16 | 0.646 | 0.995 |
+| Interleave five sorted streams | 50 | 252 | 20 | 0.915 | 0.999 |
+| Alternate ends | 126 | 252 | 10 | 0.713 | 1.001 |
+| Global shuffle then sort runs of 17 | 16 | 232 | 218 | 1.512 | 1.518 |
 
-局部打乱和全局打乱的下降率接近，最优算法相反。首尾交替每次都跨远距离，但只在少量区域来回切换。J 学出了对 252 的例外。留出中两个全局打乱样本也恰好有 252 次大跳跃，J 都选错，P 都选对。删去下降率并未改变全特征树的决策。
+Local and global shuffles have similar descent frequencies and opposite winners. Alternating ends gives long jumps between only a few regions. J learned an exception at 252. Two global shuffles also reached 252 jumps and fooled J. P classified both correctly. Removing descents left the full tree's decisions unchanged.
 
-复验原反例时，全局打乱的 P 为 223，AUTO 和页策略分别耗时 159.5 和 95.5 微秒。少量交换的 P 为 9，分别为 107.5 和 105.5 微秒。尚未在其他 CPU、窄键域和完整竞赛程序中验证。
+The original global shuffle gave P=223 with AUTO and page times of 159.5 and 95.5 µs. Sparse swaps gave P=9 and 107.5 versus 105.5 µs. These results cover neither other CPUs nor narrow keys or complete competition programs.
 
-## 复验
+## Reproduce
 
-训练和留出种子分别为 42377、42378。两组长度、跨度不同，局部打乱块长从 64 改到 257，换位块长从 128 改到 23，交织流从两路改到五路，短有序段从 8 改到 17。首尾交替只出现在留出集。各例预热后做三轮，原反例七轮，每轮轮换起点、倒序重测并翻转同键次序，取配对平均后跨轮取中位数。每次输出均对照稳定字节基数排序的完整索引。
+Training and held-out seeds were 42377 and 42378. Lengths and spans changed, local blocks went from 64 to 257, permuted blocks from 128 to 23, streams from two to five and short runs from 8 to 17. Alternating ends appeared only in the holdout. After warm-up run three rounds per case or seven for original examples. Rotate start order, repeat in reverse and alternate tie direction. Take the median of paired averages. Verify full indices against stable byte radix.
 
 ```sh
 python3 tools/locality.py --replay evidence/locality-m4.csv

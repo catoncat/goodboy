@@ -1,7 +1,15 @@
-# 先问答案能不能被推翻
+# Testing whether observations rule out alternative answers
 
-上一轮的全域核对回答了程序恰好是否正确。这里另问收到的 24 个读数能否排除每一个不同的程序，前提是只有至多四个开关有用。先复核封存的旧结果，再把旧题作为开发集。严禁把某次猜对说成唯一可推断。证据见 preaudit。补充开发反例为掩码重 1 到 4 的全部 162 个逻辑与函数。首轮 120 个域内开发题全过，仍未解出单开关组。第二次修改后才引入一列测量的延伸设计。开发试次不可计入本次盲测。
+Earlier full-domain checks established whether a prediction was correct. This test asks whether 24 readings exclude every different function under the assumption that at most four switches matter. Recheck the frozen earlier results, then use the old tasks for development. An accurate guess alone cannot establish uniqueness. See `preaudit`.
 
-同等上限 24 次不同的无噪声测量。选定原生模式 7 作主方案。与先前操作探索中四位投影覆盖数最高的整套测量、只补缺口、看分歧的策略、撤销后续可行性和单列假设的删减版比较。额外对照将模式 7 的整份提问顺序固定循环错配一题，仍在当前的真实仪器上测量。两位独立探索者 AA、AB 只获问题语义，各自冻结，全部交由同一裁判评价，不选择事后拼盘。AC 是独立作者，任何探索者都不获得其材料。当前仅知道出题器已提交和摘要文件存在，未打开测试内容。先按原序保留全部 144 题，再单列与开发历史按 256 样点精确去重后的结果。计入学者进程启动、探测和推断耗时。数据按语义分组，盲测不再更新任何求解器。
+Additional development counterexamples cover all 162 conjunctions with mask weights 1 through 4. The first version passed all 120 in-domain development tasks but still failed the single-switch group. The second revision introduced an extension based on one measurement column. Development runs are excluded from held-out scores.
 
-判据为枚举全部 70 个四元组，所有仍与读数相容的真值表必须填满且在 256 项上完全相同。这是必要且充分的。缺一个格就能任填两个不同的数，所有更小的依赖集都可补到四个。独立检查器另行产生两份一致于观测却彼此不同的真值表作为反例。结果仅针对这个先验，五开关反例另列。
+## Comparisons
+
+All methods have at most 24 distinct noiseless measurements. Native mode 7 is the primary method. Compare the complete schedule with the best four-switch projection coverage from earlier action exploration, gap filling alone, disagreement sampling and ablations of future feasibility and the single-column hypothesis. Another control cyclically shifts the complete mode 7 question order by one task while measuring the actual current device.
+
+Independent approaches AA and AB received only the problem semantics. Both were frozen separately and use the same evaluator. No ensemble is selected after scoring. AC independently produced the test set, withheld from all solvers. Report all 144 tasks in their original order first, then report results after removing exact duplicates of development functions over all 256 inputs. Include process startup, probing and inference time. Group results by semantics. No solver updates are permitted during evaluation.
+
+## Criterion
+
+Enumerate all 70 four-switch subsets. Every truth table still compatible with the observations must be complete and yield the same readings at all 256 settings. This condition is necessary and sufficient. An unfilled cell permits two different assignments, and any smaller dependency set can be extended to four switches. An independent checker can produce two different truth tables matching the observations as a counterexample. Certification depends on the stated prior. Five-switch violations are reported separately.

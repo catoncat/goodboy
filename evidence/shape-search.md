@@ -1,21 +1,21 @@
-# 用 7 个字节表达一种对象行为
+# Encoding object behavior in seven bytes
 
-[搜索器](../tools/search_shapes.py) 把四个对象方法拆成两件事，更新状态以及读出返回值。候选通过循环移位、按位异或、加法、乘法这四个算子的排列构造。每种行为可以选择 192 组参数，包括选择恒等操作。先看五个输入的状态与返回值，再把恒等操作消去，要求两个表达式树都与原方法相同。24 种排列有 6 种能同时表达四种行为，再比较字节和 32 位两种布局，一共实测 12 个程序。所有程序仍创建并更新 1024 个对象，经过对象方法调用和完整的状态折叠。
+The [searcher](../tools/search_shapes.py) separates state update and return value for four object methods. Candidates permute rotate, XOR, addition and multiplication. Each behavior can choose 192 parameter sets including identity. Compare state and output on five inputs, eliminate identities and require matching expression trees for both operations. Of 24 permutations, 6 expressed all four behaviors. Byte and 32-bit layouts yielded 12 measured programs. Each still creates and updates 1024 objects through method calls and performs the complete state fold.
 
-在 M4 上用不同于赛题的规模 66049、147011、229997 步交错测量后，选出先异或、再乘、再循环移位、最后加法的字节版。每个类型有 7 字节控制参数。对象另外持有方法指针和可变状态。这个表达式只对四种原始方法做了符号检验，第五种变更另行生成和校验。
+Interleaved M4 runs at 66049, 147011 and 229997 steps outside benchmark sizes selected a byte layout in order XOR, multiply, rotate and add. Each type uses 7 control bytes in addition to an object's method pointer and mutable state. Symbolic checking covered the original four methods. A fifth variant was generated and checked separately.
 
-| 测量 | 原方法 | 合成方法 |
+| Measurement | Original | Synthesized |
 |---|---:|---:|
-| macOS 上 50 万步，进程内连续请求中位数 | 3.095 ms | 2.733 ms |
-| Linux ARM64 上 50 万步，官方时钟短测四轮 | 3.060 ms | 2.944 ms |
-| 全项目计费 token | 6266 | 6327 |
-| shapes 变更 token | 51 | 38 |
+| macOS 500,000 steps, median repeated in-process requests | 3.095 ms | 2.733 ms |
+| Linux ARM64 500,000 steps, four short official-timer rounds | 3.060 ms | 2.944 ms |
+| Project tokens | 6266 | 6327 |
+| Shapes change tokens | 51 | 38 |
 
-Linux 测量使用完整程序、原计时器和 24 个官方输入。每轮至少 0.12 秒，轮间反转顺序。四轮样本不足以确立小幅领先。即使全部收益都能迁移，单题省时 3.8% 也只会让 20 题的几何平均约下降 0.19%。因此完整赛程保留原方法。两份测量分别在 [训练与留出](shapes-m4.json) 和 [Linux 交错结果](shapes-linux.json)。
+Linux used complete programs, the original timer and 24 official inputs with alternating order and at least 0.12 seconds per round. Four rounds cannot establish a small lead. Even full transfer of a 3.8% single-task saving would lower the 20-task geometric mean by about 0.19%. The full entry kept the original. See [training and holdouts](shapes-m4.json) and [interleaved Linux results](shapes-linux.json).
 
 ```sh
 make kit
 python3 tools/search_shapes.py --out build/shapes-experiment
 ```
 
-重新搜索可能选出别的等价排列。候选只写入指定实验目录，不覆盖参赛程序。
+A new search can select a different equivalent permutation. It writes only to the designated experiment directory, leaving the entry unchanged.

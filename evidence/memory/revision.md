@@ -1,7 +1,9 @@
-# 第二轮预先约定
+# Round two protocol
 
-第一轮冻结机制没有解决单机预约。基于这道开发反例，允许重写“必须为每个未来行为分配独立状态”这一假设。先拟合若干寄存器，每一步只使用加法和取大。继续放开寄存器的意义，允许一个寄存器代表没有真实历史与之对应的假想未来，例如删掉未来若干个符号以后会怎样。新程序从整串值和反例推断维数、偏置与需要的项。不给它任何工作时长、报酬或问题标签。
+The first frozen mechanism failed on single-machine reservations. This development counterexample calls into question the assumption that each distinct future behavior needs a separate state. First fit registers that update using only addition and maximum. Then allow a register to represent a hypothetical future with no corresponding real history, such as the effect of dropping several leading symbols from the future. Infer the dimension, offsets and required terms from whole-string values and counterexamples. Processing times, rewards and task labels are unavailable.
 
-冻结前已经看过字符串、图和单机预约的第一轮结果，且看过单机预约的规格和基线。它们都是本轮的开发数据。第四题由独立协作者完成，原始摘要在 transfer.sha256 里。先冻结机制，再对四题统一运行。新题验证前不读取内容。每题所有引导发现均能访问相同的外部接口。直接查询和校验上限沿用第一轮。把显式控制状态限制为 256 个，寄存器假设分别限制为 32 个和 16 个。两种限制约束的是不同量，不能把寄存器数与状态数当成同一成本。
+The first round's string, graph and reservation results and the reservation specification and baseline are development material. An independent author supplied task four. Its original digest is in `transfer.sha256`. Freeze the mechanism before opening the new task, then run the same evaluation on all four. Guided methods receive the same external interface on each task. Keep the first round's direct-query and verification limits. Explicit control has 256 states. The two register hypothesis families have limits of 32 and 16 registers respectively. Register counts and state counts measure different resources.
 
-对删除前缀的表示进行同预算的反例引导、确定性后缀和三种子随机后缀对照。每个成功方案用成品程序核验，包含正向和反向两种等价运行顺序。反向只支持读完整输入后给出结果。保留常规实现、第一轮引导选择、一般寄存器与新寄存器的并行对照。比较沿用三种分布，每种八轮，使用新的摘要种子。只用完整等价校验选入，所有合格路线都报，无需按计时预选。若某个表示失败就记录失败，不在看到第四题后改机制补考。
+For the prefix-deletion representation, compare counterexample guidance, deterministic suffixes and random suffixes with three seeds under the same budget. Check the generated program for each success in equivalent forward and reverse execution orders. Reverse execution produces a result only after reading the entire input.
+
+Include conventional implementations, the first round's guided selection, general registers and the new register representation. Use three distributions and eight rounds per distribution with new digest-based seeds. Full equivalence checks alone determine eligibility. Report every eligible path without selecting by timing. Record representation failures and keep the mechanism fixed after opening task four.

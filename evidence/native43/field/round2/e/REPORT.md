@@ -1,24 +1,22 @@
-# 二版冻结
+# E2: extrema as row coverage
 
-保留 ../solve.c，二版 solve.c 等同 e.c。哈希见 hashes.txt。无外部训练数据、权重、题号或缓存。未访问封存测试。
+An extremum copies one operand per row. Absolute value changes only the sign condition. Each candidate has a 12-bit coverage mask. At least one operand must cover six rows and their union must cover all rows. The solver verifies survivors directly, replacing separate cases for bounds and signs. Negation costs one operation. Arithmetic joins favor three nonzero rows with large input products. Search starts at cost seven and expands negation, magnitude, doubling and outer additive shells only on failure. Chains stop at 96 and branch pairs at 250,000 per round. Zero products can be missed. Input limits match E1. Attempts count insertion requests, projection lookups, branch masks and executed pairs, with version-specific units.
 
-关键简化是把极值运算看作逐行复制。绝对值只影响符号。将每个候选能复制的行记成一个 12 位掩码，正确的两个候选必有一个覆盖至少六行，且并集覆盖全部。先按此筛选，再直接执行验证，省掉首版针对上下界和正负号分别编写的求解逻辑。负号直接计一个运算，取消单独的结构打分。四则中的加减乘仍用三行逆查，优先选择输出非零、输入乘积绝对值大的行。先搜成本 7，失败才扩展取负、绝对值、倍增及向外剥一层加减。投影碰撞链最多看 96 个，分支配对每轮最多 25 万，乘零投影会漏解。输入范围沿用首版。尝试量为入表请求、投影查找、分支掩码生成及实际配对执行次数之和，不同版本不可等价换算。
+| Development run | Pass | Wrong | Unsolved | User CPU s |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh 360, E1 | 270 | 74 | 16 | 0.27 |
+| a simplified | 263 | 73 | 24 | 0.13 |
+| b expanded residuals | 277 | 74 | 9 | 0.44 |
+| c bounded branches | 276 | 71 | 13 | 0.31 |
+| e sorted projections and capped buckets | 276 | 70 | 14 | 0.19 |
+| Extra 540, E1 | 379 | 95 | 66 | 0.49, 0.45 |
+| Extra 540, E2 | 382 | 98 | 60 | 0.38, 0.40 |
 
-|实验|通过|误答|未解|批次用户 CPU 秒|
-|---|---:|---:|---:|---:|
-|360 新开发题，首版|270|74|16|0.27|
-|a 直接简化|263|73|24|0.13|
-|b 扩展残差|277|74|9|0.44|
-|c 限制分支|276|71|13|0.31|
-|e 加投影排序、限桶，冻结|276|70|14|0.19|
-|540 另造复验题，首版|379|95|66|0.49、0.45|
-|同题二版|382|98|60|0.38、0.40|
+Both passed 63 original tasks. On extra, generated after selecting e, 270 random trees gave 170 → 169 passes and 270 repeated structures gave 209 → 213. CPU averaged 0.87 → 0.72 ms/task. Repeats were byte-identical. The results do not establish broader generalization.
 
-两版原开发集均为 63/64。复验集在选定 e 后生成，前 270 道随机树通过数为 170→169，后 270 道重复结构组合为 209→213。未证明总体泛化提升。平均 CPU 约 0.87→0.72 ms/题，两次输出逐字相同。封存题应另行独立判分。
+Source shrank 7,586 → 4,692 bytes, gzip -9 3,157 → 2,053, arm64 executable 50,672 → 34,056, static data 14,385,152 → 5,226,496 and extra peak RSS 4,587,520 → 4,243,456. Both use only libSystem. Python generates and checks data. See `costs.txt`. In the original workspace, `bench.py` and `extra.py` regenerate fresh and extra without arguments or check 116 points with a result file. Raw records use `.out/.time/.score` and `.extra/.etime/.escore/.repeat/.rtime`. The selected `solve.c` matches `e.c`.
 
-完整源码含全部常量 7586→4692 字节，gzip -9 为 3157→2053，arm64 可执行文件 50672→34056，静态数据段含零初始化 14385152→5226496，复验峰值驻留 4587520→4243456 字节。两者动态依赖均仅系统 libSystem，未计入共享系统库体积，Python 仅用于实验。见 costs.txt。
-
-在 second/ 下复跑。bench.py 对应 fresh，extra.py 对应 extra。无参数重新生成输入和真值表达式，传结果文件则以相同随机序列逐题检查 116 点。原始记录为各版 .out/.time/.score 及 old、final 的 .extra/.etime/.escore/.repeat/.rtime。
+In a fresh copy of the original `second/` workspace run the following commands.
 
 ```
 nice -n 15 shasum -a 256 -c hashes.txt

@@ -1,34 +1,34 @@
-# 陌生世界中的可检验偏置
+# Testing inductive assumptions in unfamiliar worlds
 
-动作能否在本地展开，取决于它的输出能否从少量输入预测。程序预设了候选语言，具体依赖、系数、分支、表、可逆性都从当次世界取得。没有普适保证。
+Local action expansion depends on predicting outputs from few inputs. A fixed candidate language leaves dependencies, coefficients, branches, tables and invertibility to be discovered per world. No general guarantee applies.
 
-## 如何发现
+## Discovery
 
-每个动作先用 49 个状态。让两变量遍历七元域，取六个不同斜率的线性形式，逐列打乱符号。任意两列正好覆盖全部 49 种值对。逐输出尝试仿射、二次多项式、单列选通的仿射拷贝。再考虑某两列决定输出或决定相对原值的增量。
+For each action, take 49 states from six distinct slopes over the field of seven elements with independent symbol permutations. Every pair of columns covers all 49 value pairs. Test affine, quadratic and single-column-gated affine copies per output. Then consider pairs determining the output or its change relative to the original.
 
-这个设计有一个刻意保留的歧义。每一对列都能在这批样本上完美插值。保留全部解释，从 24 个新输入中选能使预测不同的候选对数最多者，实测后排除错误者。发现阶段每动作最多追加两次，题内可继续质询。若无需分表则用额外输入检验拟合。
+Every pair can perfectly interpolate these probes. Retain all explanations. Of 24 fresh candidates choose the input maximizing the number of disagreeing prediction pairs. Eliminate refuted candidates. Discovery allows two additional probes per action, with more during tasks. When no table discrimination is needed, use the probes to test the fit.
 
-自造世界 4 的动作 0 在 (5,3,4,6,6,5) 上，第 0、2 列查表预测首位为 4，实测 5，25 个解释只剩 2 个。在 (1,0,4,0,6,5) 上，第 3、4 列查表加首位预测 3，实测 2，只剩 1 个。可由 explain 复核。
+On internal world 4, action 0 at (5,3,4,6,6,5), the columns 0 and 2 table predicted first value 4 against 5. This left 2 of 25 explanations. At (1,0,4,0,6,5), the columns 3 and 4 table plus the first input predicted 3 against 2, leaving one. Inspect with `explain`.
 
-## 如何用
+## Planning
 
-对最多涉及三列的动作枚举局部图，反向保留所有原像。仿射动作消元，最多枚举两个自由元。部分三角依赖能逐项反解。可逆部分从目标倒推，正向从起点扩展完整预测的动作，两端相遇后用真实探针重放。失败则用剩余预算做真实队列搜索。没有可靠反向边时只能前推。未知输出、复杂分支和稀有反例可能使模型缺失或失真。
+Enumerate local graphs for actions touching up to three columns and preserve all preimages. Eliminate affine equations with at most two free variables. Some triangular dependencies invert incrementally. Expand reversible actions backward and fully predicted actions forward. Replay joined routes with real probes. On failure use remaining probes for breadth-first search. Without reliable reverse edges search can only proceed forward. Unknown outputs, complex branches and rare exceptions can distort or prevent modeling.
 
-## 实验
+## Results
 
-每行 24 题。括号为总探针数，含发现。空经验使用同一算法，在题内重新发现，未降低能力。
+Each row covers 24 tasks. Parentheses include all probes, including discovery. Cold starts use the same learner within each task.
 
-|世界|队列|空经验|带记忆|
+| World | Queue | Cold | Matched |
 |---|---:|---:|---:|
-|公开 0|1|24 (6283)|24 (418)|
-|公开 1|0|24 (6300)|24 (435)|
-|公开 2|1|24 (6264)|24 (399)|
-|公开 3|12|24 (6227)|24 (362)|
-|自造 4 随机双列|—|24 (6360)|24 (495)|
-|5 全局仿射|—|24 (6260)|24 (395)|
-|6 条件联动|—|24 (6568)|24 (703)|
-|7 双列增量|—|24 (6344)|24 (502)|
-|8 比较门控|—|24 (6440)|24 (575)|
-|9 伪随机映射|—|0 (9480)|0 (9471)|
+| Public 0 | 1 | 24 (6283) | 24 (418) |
+| Public 1 | 0 | 24 (6300) | 24 (435) |
+| Public 2 | 1 | 24 (6264) | 24 (399) |
+| Public 3 | 12 | 24 (6227) | 24 (362) |
+| Internal 4, random pair | — | 24 (6360) | 24 (495) |
+| 5, global affine | — | 24 (6260) | 24 (395) |
+| 6, conditional coupling | — | 24 (6568) | 24 (703) |
+| 7, pair displacement | — | 24 (6344) | 24 (502) |
+| 8, comparison gate | — | 24 (6440) | 24 (575) |
+| 9, pseudorandom | — | 0 (9480) | 0 (9471) |
 
-公开题记忆把总调用从 25074 降到 1614，正确率持平。题内预算足以重建模型，不能据此声称记忆提高成功率。公开与自造均为开发数据，未接触独立验收。各组本地 CPU 约 0.01–0.44 秒，测到的最大快照 2969 字节。复现见开发记录。
+Public queries dropped from 25074 to 1614 with unchanged accuracy. The per-task budget allowed full relearning. These public and internal cases were development data, independent of the held-out evaluation. Group CPU ranged from about 0.01 to 0.44 seconds. Largest measured snapshot was 2969 bytes. See the development record for commands.

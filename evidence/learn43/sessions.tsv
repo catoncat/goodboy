@@ -1,16 +1,16 @@
-session	model	effort	cwd	role
-A	gpt-6.3-astra	max	goodboy-memory-0101-a	research
-B	gpt-6.3-astra	max	goodboy-memory-0101-b	research
-C	gpt-6.3-astra	max	goodboy-memory-0101-c	research
-D	gpt-6.3-astra	max	goodboy-memory-0101-d	research
-E	gpt-6.3-astra	max	goodboy-memory-0101-e	research
-F	gpt-6.3-astra	max	goodboy-memory-0101-f	research
-G	gpt-6.3-astra	max	goodboy-memory-0101-g	author
-H	gpt-6.3-astra	max	goodboy-memory-0101-h	author
-I	gpt-6.3-astra	max	goodboy-memory-0101-i	author-retest
-J	gpt-6.3-astra	max	goodboy-memory-0101-j	message
-K	gpt-6.3-astra	max	goodboy-memory-0101-k	message
-M	gpt-6.3-astra	max	goodboy-memory-0101-m	signal
-N	gpt-6.3-astra	max	goodboy-memory-0101-n	signal
-L	gpt-6.3-astra	max	goodboy-memory-0101-l	author-channel
-O	gpt-6.3-astra	max	goodboy-memory-0101-o	author-replication
+trial	role
+A	research
+B	research
+C	research
+D	research
+E	research
+F	research
+G	author
+H	author
+I	author-retest
+J	message
+K	message
+M	signal
+N	signal
+L	author-channel
+O	author-replication

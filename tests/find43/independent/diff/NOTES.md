@@ -1,26 +1,26 @@
-# discover 差分回归
+# Differential discovery regression
 
-在可写的当前目录运行，参数为已建好 kit 的 goodboy 绝对路径。只用 Python 3.11 标准库，临时目录自动清理。
+Run here in a writable directory with the absolute path to a built kit. The Python 3.11 standard-library script cleans up temporary outputs.
 
 ```sh
 nice -n 15 python3.11 -B diff.py /absolute/path/to/goodboy
 nice -n 15 python3.11 -B diff.py /absolute/path/to/goodboy --release --seed 731 --count 64
 ```
 
-每组分别编译自动发现、`--discovery=source`、去掉两处标注的普通函数。三组逐点比对 Python 独立预期，陷阱隔离进程并检查退出码、输出和错误。自动模式还核对快照 `--explain` 的验证点数及陷阱回退。失败退出 1，运行时差异打印函数和调用。用 `--count 0` 可仅跑 11 个定向用例。
+Compare automatic discovery, `--discovery=source` and ordinary functions with both annotations removed against independent Python expectations. Isolate traps by process and check exit code, output and error. Automatic mode also checks verification counts and trap fallback in `--explain`. Failures exit 1 with the function and call for runtime mismatches. `--count 0` runs just the 11 directed cases.
 
-覆盖嵌套遮蔽、分支退出后局部槽复用、else if、布尔短路、无符号回绕、位运算、动态移位、除余零、无用初始化式陷阱及 1 至 4 维。域内穷举，含 4096 点满盒。域外抽测单轴越界、31/32/33、高位和全轴最大值，未穷举。
+Coverage includes nested shadowing, branch-local slot reuse, else-if chains, short-circuiting, wraparound, bits, dynamic shifts, division and remainder by zero, unused initializer traps and 1–4 dimensions. Exhaustive domains include a 4096-point box. Outside samples cover single-axis overflow, 31/32/33, high bits and all-axis maxima.
 
-| 快照实测 | 函数 | 优化验证 | 域内 | 域外 | 结果 |
+| Snapshot | Functions | Verified optimization | Inside | Outside | Result |
 |---|---:|---:|---:|---:|---|
-| build 默认 | 27 | 23 | 4542 | 907 | PASS，1.29 秒 |
-| release 种子 731 | 75 | 68 | 5232 | 2683 | PASS，1.53 秒 |
+| Default build | 27 | 23 | 4542 | 907 | PASS, 1.29 s |
+| Release seed 731 | 75 | 68 | 5232 | 2683 | PASS, 1.53 s |
 
-每组含 16 次预期陷阱输入，3 个函数因域内陷阱回退。未发现优化特有的运行差异。临时将生成 C 的首轴守卫改为 `<=` 时，工具检出 `lazy(7u,4u)` 返回 5 而预期 4，以及 `outer(4u)` 漏报除零。此改动仅用于自测。
+Each group included 16 expected traps. Three functions fell back for in-domain traps. No optimization-specific runtime mismatch appeared. A temporary `<=` mutation of the first generated C axis guard exposed `lazy(7u,4u)` returning 5 instead of 4 and `outer(4u)` missing division by zero.
 
-## 共同编译问题
+## Shared compile issue
 
-`xor.boy` 是种子 731 触发后缩减的例子。三种模式均 check 成功、build 退出 1。Clang 对 `2u ^ 32u` 发出 `-Wxor-used-as-pow`，快照的 `-Werror` 将其升级为错误。预期异或结果为 34。随机生成器将此类左字面量改写为加零，避免阻断其余测试。可单独重放。
+Seed 731 reduced to `xor.boy`. All modes passed check but build exited 1. Clang's `-Wxor-used-as-pow` warning for `2u ^ 32u` became an error under the snapshot's `-Werror`. Expected XOR is 34. The random generator adds zero to such left literals to keep other cases running.
 
 ```sh
 nice -n 15 /absolute/path/to/goodboy check xor.boy

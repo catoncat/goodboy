@@ -1,9 +1,17 @@
-# 原生实验冻结约定
+# Native implementation protocol
 
-开发集为普通循环与聚合式包裹程序、混合运算测试、全历史均值及滑窗反例。A、B 和 unknown 由并行协作者独立出题。主实验者先核对哈希，冻结发现器和本约定，之后才打开新题。哈希用于复跑和核对版本，不能单独证明时间先后。
+Development covers parcel programs written as ordinary loops and aggregates, mixed operations, an all-history mean and a sliding-window counterexample. Independent authors supplied A, B and `unknown`. Check the digests and freeze the discovery program and protocol before opening the new tasks. Digests support version checks and reproduction but establish no chronology by themselves.
 
-语言实验在不含 Python、外部研究脚本或预生成源码的全新目录，用原生 C 编译器和常规命令从 .boy 开始。先比较原批量重算、仅源码聚合、允许发明状态这三种模式及手写程序。两份新题各核对十进制事件及查询、撤销的短串和随机长串，独立 C 裁判、原批量版和原生版全输出比对。未能证明则报告拒绝及原因，不更换题目。记录能否退化为仅源码方案。解释里的短反例只是展示，证明要求空历史与归纳更新、读出都成立。
+## Language test
 
-黑箱开发时已知均值与滑窗题意。候选构造不读取题名、初始长度、手写转移、历史值、序号或真实计数，只读快照的有理数结果并发送分叉请求。冻结后，同一发现器先尝试 32 个独立未知起点，每个取四个动作，再给全部 160 个快照各六个相同实验动作。共 32 次新建和 1088 次追加。默认用同一父快照下的分叉寻找不变方向，测试能否换坐标，再与原始单探测比较。对照只用读数、单探测、牛顿差商、去掉换坐标、只用不变方向。上限相同，训练查询相同。成本按生成公式的项、次数、分母和整数位长打分，不使用真实数量。额外把探测初始间隔从 1 改为 7，排查有没有预置单位步长。
+Start from `.boy` sources in a fresh directory with a native C compiler and ordinary commands, without Python, external research scripts or pregenerated source. Compare batch recomputation, source aggregates only, synthesized state and handwritten code. On each of two new tasks, test short strings and long random strings of decimal events, queries and undos. Compare complete outputs of an independent C evaluator, the original batch definition and native implementation. Record rejection and its reason if no proof succeeds. Keep the original tasks. Report whether the result reduces to a source-only plan. Short counterexamples in explanations are illustrative. The proof must establish initialization on the empty history, the inductive update and the readout.
 
-训练种子 7931。均值在新盲测种子 9238771 上运行，同时用新训练种子 85013 和新盲测种子 231107 检查发现稳定性。未知应用训练与测试种子分别 814327、93249，滑窗用 7931、9238771。若得到程序，编译后另启黑箱，校准 32 个全新起点。发现器退出后，评估器获取每条独立未来 64 步的真值。黑箱退出后再运行预测程序。计分核对所有 2048 步的精确有理数。真实历史长度只参与事后判读。若失败保留第一反例及退出原因，不宣称有限测试可以唯一证明黑箱。
+## Black-box test
+
+The mean and sliding-window specifications are known development examples. Candidate construction receives only rational snapshot readings and can issue branch requests. It has no task names, initial lengths, handwritten transitions, histories, sequence numbers or true counts.
+
+After freezing, use 32 independent unknown starts and four actions from each. Then apply the same six experimental actions to each of the 160 snapshots. This totals 32 new snapshots and 1088 appends. By default, branch from a common parent to find invariant directions, test coordinate changes and compare with the original single probe. Controls use readings only, one probe, Newton divided differences, no coordinate changes or invariant directions alone. Keep limits and training queries equal. Score generated formulas by terms, degree, denominators and integer bit lengths, excluding true counts. Also change the initial probe spacing from 1 to 7 to check for an assumed unit step.
+
+Use training seed 7931. Test the mean on held-out seed 9238771, then check stability with training seed 85013 and held-out seed 231107. The unknown application uses training and test seeds 814327 and 93249. The sliding window uses 7931 and 9238771.
+
+For each generated program, compile it and use a new black-box process to calibrate 32 fresh starts. After the learner exits, collect the true readings for 64 independent future steps per start. Shut down the black box before running the predictor. Check every one of the 2048 rational readings exactly. True history length is available only for retrospective interpretation. On failure retain the first counterexample and exit reason. Finite tests cannot uniquely identify an arbitrary black box.

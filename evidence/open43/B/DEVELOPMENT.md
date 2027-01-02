@@ -1,22 +1,22 @@
-# 开发记录
+# Development comparisons
 
-下表三个数依次为 24、48、96 次的整表命中数。不同样本量的行不直接比较。
+Exact counts are for 24, 48 and 96 probes. Compare only matched task samples.
 
-|实验|种子|台数|命中|观察与决定|
+| Experiment | Seed | Devices | Exact | Observation |
 |---|---:|---:|---|---|
-|initial.py 最小投影|7|60|11 / 17 / 37|前两档净分 −29、−19，覆盖完一张短表仍可错|
-|加入多种表示|7|40|10 / 23 / 29|误把数值最小掩码当最少位，导致三开关也漏解|
-|按位数修正，加入区间二分|7|60|23 / 42 / 51|单点翻转和稀有例外暴露整表风险|
-|扣除仿射背景，探测例外相邻点，缓存相容计数分区|7|60|26 / 46 / 52|稀有组 48 次从 0/3 到 3/3，平均 CPU 从 15.5 降至 6.7 ms|
-|加入条件分支|7|60|27 / 46 / 53|末档树形组全中，但换种子仍有阈值误采|
-|条件分支换种子|988|100|47 / 74 / 87|48 次加权组错采两台|
-|试用单调上下闭包与边界选点|988|100|47 / 74 / 86|方向不确定，整表退步，去掉该机制|
-|最终版检验被省略的变量并收紧采信|988|100|47 / 74 / 88|48 次净分从 60 到 66，96 次仍错采一台|
-|最终版回测|7|60|28 / 46 / 52|末档比条件分支少一张，三档净分 14、44、49|
+| `initial.py`, minimum projection |7|60|11 / 17 / 37|Early scores −29 and −19. A complete small table can still be wrong.|
+| Multiple representations |7|40|10 / 23 / 29|Using the smallest numerical mask rather than the fewest set bits lost even three-switch cases.|
+| Bit count fix and interval bisection |7|60|23 / 42 / 51|Single-point flips and rare exceptions exposed full-table risks.|
+| Subtract affine background, probe exception neighbors, cache compatible count partitions |7|60|26 / 46 / 52|At 48 probes the rare group rose from 0/3 to 3/3. Mean CPU fell from 15.5 to 6.7 ms.|
+| Conditional branching |7|60|27 / 46 / 53|All tree cases exact at the end. A new seed exposed threshold mistakes.|
+| Conditional, new seed |988|100|47 / 74 / 87|Two false acceptances on weighted cases at 48.|
+| Monotone closures and boundary probes |988|100|47 / 74 / 86|Uncertain direction reduced exactness. This option was dropped.|
+| Check omitted variables and tighten acceptance |988|100|47 / 74 / 88|At 48 the score rose from 60 to 66. One false acceptance remained at 96.|
+| Final retest |7|60|28 / 46 / 52|One fewer final table than branching. Scores were 14, 44 and 49.|
 
-多处更改一起测试时，差值只能归于本轮组合。最后另跑 200 台，见 REPORT.md。文本数据每行先给类别和台数，之后各档依次为整表命中数、未测准确率百分数、采信正确数/采信数、净分。生成器参数和真值由 experiment.py 中的种子和函数完全恢复。初版只作历史基线。
+Combined changes permit only joint attribution. See REPORT.md for a fresh 200-device test. Each text row records category, count and then exact tables, unseen accuracy percentage, correct accepted / accepted and net score per checkpoint. Seeds and functions in `experiment.py` regenerate parameters and truth. The initial method is a historical baseline.
 
-从交付目录的上一级复跑，每次只执行一条。
+Run one command at a time from the parent of the original outputs directory.
 
 ```sh
 nice python3 -B outputs/experiment.py initial 7 3
@@ -26,4 +26,4 @@ nice python3 -B outputs/experiment.py policy 49031 10
 nice python3 -B outputs/stress.py
 ```
 
-实验命令加 --detail 可逐台查看未测错点数、是否采信和假设变更。
+Add `--detail` to the experiment commands for unseen errors, acceptance and changes of hypothesis per device.

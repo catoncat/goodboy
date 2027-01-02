@@ -1,39 +1,39 @@
-# 实训中心的跨班带教名额
+# Mentoring across training cohorts
 
-## 编译前的问题与预期
+## Specification and predictions before compilation
 
-每期班有 x 名学员和一名专属导师。每名新学员需要两位往期人员示范。操作示范只可选往期学员，质检示范可选往期学员或导师。两位示范者必须来自不同的班，角色有别。空班仍留有导师。要统计所有已开班次中可供选择的三人组总数，各组合独立计数，不要求同时排班。设备的累计计数器只显示低 32 位。
+A cohort has x students and one dedicated mentor, even if x is zero. Each new student needs two demonstrators from different earlier cohorts. Only a student can demonstrate operations. A student or mentor can demonstrate inspection. Count all eligible triples across the history, without requiring a simultaneous schedule. The device shows the low 32 bits.
 
-对于人数为 c 的本期，令 A 为之前各班学员总人数，B 为之前各班学员及导师总人数。A × B 包含两人同班的情况，需扣除各往期班 x × (x + 1) 之和，再乘 c。按期相加。历史更正会改变该期和后面各期的贡献。班次按位置区分，人数相等也不能合并。
+For a cohort of size c, let A count earlier students and B count earlier students plus mentors. Subtract the sum of x × (x + 1) for earlier cohorts from A × B to exclude same-cohort pairs. Multiply by c and sum over cohorts. A correction affects the current and later contributions. Positions distinguish equal-sized cohorts.
 
-预先算出的读数如下。M 为 4294967295。
+Let M = 4294967295.
 
-| 当前各班人数 | 读数 | 检查点 |
+| Sizes | Reading | Check |
 | --- | ---: | --- |
-| 空、一个班或两个班 | 0 | 凑不齐两个不同的往期班 |
-| 2, 2, 3 | 36 | 两个同规模班各有 2 × 3 种搭配，每位新人有 12 种选择 |
-| 2, 2, 3, 1 | 82 | 末班新增 7 × 10 − 6 − 6 − 12 = 46 |
-| 2, 3, 2 | 34 | 三个班总人数未变，末班两人各有 17 种选择 |
-| 2, 0, 3 | 6 | 空班导师仍可示范质检 |
-| M, 1, 1 | 4294967294 | 2M + (M + 1) 取低 32 位 |
-| M, M, 1 | 0 | 2M(M + 1) 恰好回绕为零 |
+| Zero, one or two cohorts | 0 | Too few earlier cohorts |
+| 2, 2, 3 | 36 | Each order of the earlier cohorts gives 2 × 3 choices, or 12 per newcomer |
+| 2, 2, 3, 1 | 82 | Last cohort adds 7 × 10 − 6 − 6 − 12 = 46 |
+| 2, 3, 2 | 34 | Same student total, 17 choices for each of the last two |
+| 2, 0, 3 | 6 | The empty cohort's mentor can inspect |
+| M, 1, 1 | 4294967294 | Low 32 bits of 2M + (M + 1) |
+| M, M, 1 | 0 | 2M(M + 1) wraps to zero |
 
-预计默认模式能增量维护三个严格前缀和及其乘减组合。先查解释，再逐次比对默认、tree 和 batch。独立基准按班号直接枚举新人班及两个有别的往期班，用 Python 整数到最后才取低 32 位。所有输入先读空值，追加、更正与删除末班后立即读数。空表删除无效，删除不会撤销更正。
+We expected default incremental maintenance of three strict prefix sums and their products and differences. Compare default, tree and batch after inspecting the plans. The independent Python oracle enumerates the incoming cohort and two distinct earlier cohorts by index and masks only the final integer. Read once when empty and after each append, correction or last-cohort removal. Removing from an empty history has no effect. Removing the last cohort leaves earlier corrections in place.
 
-## 实测结果
+## Results
 
-从工具链根目录运行 `sh case/check.sh`，或用 `GOODBOY=/path/to/goodboy sh /path/to/case/check.sh` 选择工具。只需 Python 3 标准库。脚本按顺序调用三次 `run --explain`，核对标准输出的行数和每个数值，也检查标准错误中的执行方案。手工输入时每行用 `+ 人数`、`= 下标 人数` 或 `-`。
+From the repository root run `sh tests/edits43/independent/1/check.sh`, or set `GOODBOY=/path/to/goodboy sh /path/to/repo/tests/edits43/independent/1/check.sh`. The checker uses the Python 3 standard library. It runs `run --explain` three times in sequence, checks stdout line counts and values, and inspects the plans on stderr. Manual commands are `+ size`, `= index size` and `-`, one per line.
 
-冻结工具上，11,095 次编辑加初始空表共 11,096 次读数，三种模式均逐项符合独立枚举。未观察到编译失败或数值偏差。
+All three modes on the frozen toolchain matched enumeration on 11,096 readings including the initial state and 11,095 edits. No compilation or numerical failure occurred.
 
-| 模式 | 解释中的依据 | 结果 |
+| Mode | Explanation | Result |
 | --- | --- | --- |
-| 默认 | `split products of prefix sums, 7 summaries`，`7 words/node, ordered point updates` | 增量，11,096 项通过 |
-| `--history=tree` | `7 interval summaries, 1 shared-position branches`，`7 words/node, ordered point updates` | 增量，11,096 项通过 |
-| `--history=batch` | `batch replay, explicit baseline` | 全量重算，11,096 项通过 |
+| Default | `split products of prefix sums, 7 summaries`, `7 words/node, ordered point updates` | Incremental, 11,096 passed |
+| `--history=tree` | `7 interval summaries, 1 shared-position branches`, `7 words/node, ordered point updates` | Incremental, 11,096 passed |
+| `--history=batch` | `batch replay, explicit baseline` | Full recomputation, 11,096 passed |
 
-将 [2,2,3] 变为 [2,3,2] 时，两次更正的读数依次为 51 和 34。脚本还验证回绕到零后继续追加，以及更正首班、删末班、补开新班的连续变化。
+Changing [2,2,3] into [2,3,2] produced 51 and 34. Tests also appended after wraparound to zero and corrected the first cohort, removed the last and opened a new one.
 
-- 穷举人数取自 {0, 1, 2, M} 的 256 个四班序列。在每个位置分别试完四种人数，每次恢复原值也检查。包含同值更正、重复班和空表删除。
-- 最长 33 班，覆盖 8、16、32 前后长度的首、中、尾更正，包含 65535、65536、2³¹ 等边界值。再用固定种子 551907 混合执行 480 步，含完整 32 位随机数。
-- 仅覆盖上述有效操作和这份规则。增量判断来自编译器解释，未测复杂度、长历史性能或越界诊断。检查脚本匹配本版解释中的关键词，换版如改文案需复核。
+- All 256 four-cohort sequences over {0, 1, 2, M} were tested. At every position try each size and check each restoration. Include no-op corrections, repeated cohorts and empty removals.
+- Histories reached 33 cohorts. Correct first, middle and last positions around lengths 8, 16 and 32, including 65535, 65536 and 2³¹. Seed 551907 adds 480 mixed steps with full-width random values.
+- Coverage is limited to these valid operations and this rule. Incremental selection comes from the compiler's text. Complexity, long histories and bounds diagnostics were unmeasured. Revisit keyword matches if the explanation changes.

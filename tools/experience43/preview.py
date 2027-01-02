@@ -22,9 +22,9 @@ for folder in ('tools/experience43','tests/experience43','evidence/experience43'
             entries[p.relative_to(root).as_posix()]=p.read_bytes()
 for p in (base, base.with_suffix('.gz.sha256')):
     entries[p.relative_to(root).as_posix()]=p.read_bytes()
-entries['README.md']=('''# Goodboy 离线实验室
+entries['README.md']=('''# Goodboy offline study
 
-从这个目录执行以下命令。编译、训练和解题都不需要 Python 或模型服务。完整的独立判题测试需要 Python 3。
+Build and run the search experiment from this directory. The independent checks in the final command require Python 3.
 
 ```sh
 make -s -j1 kit
@@ -32,10 +32,7 @@ sh tests/experience43/offline.sh
 make -s -j1 dual-test
 ```
 
-- [更正一条旧记录，下一步该怎么办](evidence/dual43/README.md)
-- [做好 100 道题之后](evidence/experience43/README.md)
-
-下面是编译器预览包的原说明。dist 内另含冻结的工具链源码包及校验值，方便独立复验首版。
+See [history corrections and planning](evidence/dual43/README.md) and [learning from 100 problems](evidence/experience43/README.md). The original source kit and checksum are in `dist/`.
 
 ''').encode()+entries['README.md']
 with tempfile.TemporaryDirectory(dir=dst.parent) as work:

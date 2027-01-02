@@ -1,5 +1,7 @@
-# 没有标签顺序，能否自建坐标
+# Constructing coordinates without ordered labels
 
-学习器只见一个起点、可比较是否相同的读数和若干匿名按键。可在任意读数上试按。表中读数和按钮都打乱重命名，数字索引和重命名表只在裁判。先做有限的无提示探索，问两个按钮先后交换是否产生相同结果，能否将动作在某点观察到的效果搬到别处。以此拟合可传递的关系和坐标。观察次数最多为读数数目的两倍加按钮数目的两倍。程序允许报告无法测量或仅局部有效。完整预测只由独立裁判检查，未给出预测按未解。无序符号本身不提供加法和距离，学习程序仍有计数、循环、比较相等、组合和验证等基本能力。
+The learner sees a starting point, readings comparable only for equality and anonymous buttons. It may try any button at any reading. Both readings and buttons are randomly renamed. Only the evaluator has access to numeric indices and the renaming maps.
 
-开发包括不同尺寸的闭合跑道、互不等长的多轴，以及会反驳简单坐标的变换。作者 W 不看方法，提供三个陌生表。两边分别冻结，以 40 次独立按钮和符号重命名报告剩余输入上的正确、错误与放弃。随机命名种子 798456 加世界序号的 1000 倍加 0 至 39。每次对照固定同一批实际探测与预算，另用错误的任意顺序当尺和直接背下查询作对照。多次重命名不是多个独立世界。不能把有限坐标说成发现无穷自然数。
+Begin with bounded exploration without hints. Test whether reversing a pair of buttons preserves the result and whether an effect observed at one point transfers elsewhere. Use these observations to fit transferable relations and coordinates. The budget is twice the number of readings plus twice the number of buttons. The program may report that a measurement is unavailable or only locally valid. Only the independent evaluator checks complete predictions. Missing predictions count as unsolved. The symbols carry no addition or distance operation, though the learner still has basic counting, loops, equality, composition and verification.
+
+Development includes closed tracks of different sizes, multiple axes of different lengths and transformations that contradict simple coordinates. Independent author W supplies three unfamiliar tables without seeing the methods. Freeze both sides separately. For each world report correct answers, errors and abstentions on remaining inputs over 40 independent renamings of symbols and buttons. Renaming seeds are 798456 plus 1000 times the world index plus 0 through 39. Match actual probes and budgets across controls, including an arbitrary ordering used as a ruler and direct memorization of queries. Repeated renamings are correlated observations of the same world. Recovering finite coordinates does not amount to discovering the infinite natural numbers.

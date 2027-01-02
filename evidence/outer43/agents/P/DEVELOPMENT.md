@@ -1,5 +1,5 @@
-# 开发记录
+# Probe design revisions
 
-1. trace.py 更换背景再做单位扰动，公开 2 动作 0 首项斜率从 0 变到 2。放弃固定差分，逐输出质疑仿射假设。
-2. 初版公开题全过，stress.py 世界 4、5、7 分别只有 17、12、7 题。把单列均衡改为成对覆盖，加入逐列逆置换和分段回归。
-3. 世界 8 仍只有 12 题。动作 0 前 14 点未见相等触发。加入对角干预，实测 6 推翻预测 0。世界 7 又退到 11 题，动作 3 错认坐标 0、1 的查表关系。把低参数分段检验移到接受整张表之前，再复跑九组和消融。原始记录见 results.txt。
+1. In `trace.py`, repeating a unit perturbation against another background changed the first output slope from 0 to 2 for public world 2, action 0. Fixed differences gave way to per-output affine checks.
+2. The first version passed every public task but solved only 17, 12 and 7 on `stress.py` worlds 4, 5 and 7. Pair coverage replaced single-column balance. Inverse permutations and piecewise fits were added.
+3. World 8 still scored 12. Equality never triggered in the first 14 probes for action 0. A diagonal intervention returned 6 against predicted 0. World 7 dropped back to 11 because action 3 chose an accidental table on columns 0 and 1. Testing low-parameter splits before accepting a full table prompted a rerun across nine groups and ablations. See `results.txt`.

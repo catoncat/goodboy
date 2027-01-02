@@ -1,38 +1,34 @@
-# 不能倒退的双轨档案签
+# Forward-only two-track archive tags
 
-老底片每包附有四列双轨打孔签。处理配方有四种，编码为两位 ab。印制批次也有四种，编码为两位 uv。这些编号都不可直接读取，共 16 种初始情境。成功的条件是时限内完成适用的处理，不要求查明印制批次。
+A four-column punched tag encodes recipe ab and print batch uv. The four possibilities for each yield 16 hidden starts. Complete a valid treatment by the deadline without necessarily identifying the batch.
 
-读取器从第 1 列开始。每次可读左轨或右轨，耗一拍。也可两拍联读本列两轨，左位在前，右位在后，算一次询问。无论怎样读都会前进一列。还可花一拍不读数直接前进。越过第 4 列后不能再读或前进。随时可以选末端处理，一旦处理即结束。
+Start at column 1. Read either track in one tick or both left first in two ticks, counting one query. Any read advances one column. Skip silently in one tick. No advance or read is possible past column 4. Treatment ends the process and cannot be attempted if potentially incorrect.
 
-| 处理 | 耗时 | 适用范围 |
-| --- | ---: | --- |
-| 专用配方 fix-0 至 fix-3 | 1 | 编号恰好为二进制 ab |
-| 分组处理 bath-0 或 bath-1 | 3 | 组号恰好为 a |
-| 档案室通用处理 archive | 8 | 全部 |
+| Treatment | Ticks | Allowed |
+|---|---:|---|
+| fix-0 through fix-3 | 1 | Matches binary ab |
+| bath-0 or bath-1 | 3 | Matches a |
+| archive | 8 | Always |
 
-错误处理不允许尝试。各列的左右两位如下。符号 ⊕ 表示两位不同取 1，相同取 0。
-
-| 列 | 左轨 | 右轨 |
-| --- | --- | --- |
+| Column | Left | Right |
+|---|---|---|
 | 1 | u | u |
 | 2 | a ⊕ u | v |
 | 3 | a ⊕ v | b ⊕ u |
 | 4 | a | b |
 
-公开的制式参数 `straight` 按表印制。`weave` 在 u 为 1 时对调第 2、3 列各自的左右轨。`worn` 沿用 weave 的变化，并将第 4 列右轨改为 b ⊕ v。后两个公开参数为时限和按钮次序。LR 依次为左读、右读、联读、前进、四种专用配方、两种分组处理、通用处理，RL 只交换前两个按钮的优先级。须先保证全部情境按时完成，再最小化最坏询问次数，每个分支同分取按钮编号最小者。
+Here ⊕ denotes XOR. `straight` follows the table. `weave` swaps tracks in columns 2 and 3 when u=1. `worn` adds a right track of b ⊕ v in column 4. Other arguments are deadline and order. LR lists left, right, both, advance, four specific recipes, two baths and archive. RL swaps only the first two IDs. Guarantee all cases, minimize worst queries and break ties locally by ID.
 
-第 1 列单读左右轨，对每个初态都会得到相同的回答、耗时和后继。把这两个动作长期视为等价却会丢掉方案。例如 weave 限四拍，先读到 0 时后两次要读左、右，先读到 1 时要读右、左。改变按钮顺序只应改变第 1 列的同分选择。限六拍时，未磨损的纸签可以跳到末列联读一次，磨损的纸签不能保证这样识别。
+At column 1 both single reads give identical replies, costs and successors. Treating them as permanently interchangeable loses solutions. At four ticks with weave, a first 0 needs left then right, a first 1 right then left. Reversal changes only the opening tie. At six ticks an unworn tag allows a single dual read at column 4. A worn tag cannot guarantee this.
 
-## 验收
+## Verify
 
-`cases.tsv` 枚举三种制式各三至八拍，另给每种制式四拍时的反序按钮。裁判按四张印版独立构造每格字符，固定询问上限，反求保证完成所需的最短时间。再从各个已知回答前缀重新计算局部最优值和同分选择。只把公开参数交给控制器，收到与裁判一致的询问后才提供当前读数。
-
-从仓库根目录运行带记忆的完整验收。
+`cases.tsv` gives three formats at each deadline 3–8 plus reversed order at four ticks. The oracle constructs cells independently from four plates, minimizes guaranteed time at fixed query limits, then restores branch optima and ties at every prefix. Send a reading only after matching the expected query.
 
 ```sh
 python3 -B tests/refine43/held/blind2/judge.py build/goodboy evidence/refine43/study/rebuild.mem
 ```
 
-省略记忆文件时检验普通控制器。传入记忆文件时运行带记忆的控制器，再逐题调用 `plan --memory`，单独编译每份产物，按同一个裁判检查。两个入口对 3 组无保证输入都应退出 3，控制器不能开始行动，生成器不能留下产物。18 组可行方案中，最坏询问 0、1、2、3 次的分别有 3、5、4、6 组。
+Omit memory for the plain controller. With memory, test the controller then independently compile and check each `plan --memory` output. Both paths must exit 3 on three infeasible inputs, with no action or file. The 18 feasible inputs split 3, 5, 4, 6 by worst-case queries 0, 1, 2, 3.
 
-本次带记忆验收中，两个入口各通过 288 条完整轨迹。另对每种题设下每个可达的询问前缀分别断流和发送未知读数。两个入口各通过 118 次检查，均退出 2 且停止输出。结果见[验收记录](../../../../evidence/refine43/held/blind2.log)。
+Each memory-enabled path passed 288 traces plus 118 checks injecting EOF or unknown replies at every reachable query prefix. All rejected inputs exited 2 without further output. [Record](../../../../evidence/refine43/held/blind2.log)

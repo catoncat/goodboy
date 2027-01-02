@@ -1,12 +1,12 @@
-# 去哪儿核实
+# Learning where to call
 
-店主看见「以前我在织坊，眼下是码头」，走向了织坊。一次已确认的更正能否让他学会新说法，同时保留以前答得对的判断？
+A note says the writer used to be at the workshop and is now at the dock. The shopkeeper called the workshop. Can one correction teach a new phrase without losing earlier correct answers?
 
-这是内部开发诊断。研究者见过这些错误，随后设计了短片段实验。未使用封存题。这里只测能否选对联系地点，任何地点建议都不能代替本人确认或授权交易。
+This development diagnostic followed inspection of the errors. It uses no held-out questions. It tests only contact location. Permission to trade requires personal confirmation.
 
-## 独立复验
+## Reproduce
 
-在工程根目录执行。已有工具链时可省略第一行。
+Run from the project root. Skip the first line if the kit is built.
 
 ```sh
 make -s -j1 kit
@@ -14,52 +14,52 @@ python3 -B tests/quay43/memory/lesson.py
 python3 -B tests/quay43/memory/lesson.py | cmp - tests/quay43/memory/lesson.txt
 ```
 
-使用项目自己的 Goodboy 和 Python 3 标准库。脚本在临时目录串行构建两个程序，退出后清理，不连接网络。第二行打印实测，第三行独立再跑一次并逐字节核对[留存记录](lesson.txt)。记录中每个变化三元组依次为从 1 起的行号、原输出和新输出。
+The script uses Goodboy and the Python 3 standard library offline, builds two programs serially in a temporary directory and cleans up. The second line prints results. The third reruns and byte-checks the [record](lesson.txt). Each change triple gives a one-based row, old answer and new answer.
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| [课本](../course.tsv)与[开发题](../dev.tsv) | 24 条带标签的联系记录和 16 条单独评分的便条 |
-| [初版](../first.boy)与[正式版](../../../examples/route.boy) | 原生 Goodboy，根据提供的历史重建判断依据 |
-| [短片段实验](lesson.boy) | 接收课本和一条已确认的错误，在本次进程里寻找足够修正它的最短连续片段 |
-| [独立运行和计分](lesson.py) | 生成压力题、传输数据、验证短片段的最小性、比较逐题输出 |
+| [Course](../course.tsv) and [development cases](../dev.tsv) | 24 verified contacts and 16 separately scored notes |
+| [Initial](../first.boy) and [revised](../../../examples/route.boy) programs | Reconstruct a decision from history in Goodboy |
+| [Fragment search](lesson.boy) | Find the shortest contiguous correction in this process |
+| [Checker](lesson.py) | Generate stress cases, send data, verify minimality and compare answers |
 
-## 谁提供了什么
+## What the program learns
 
-研究者给出了地点、输出语义、文字比较办法、拒答阈值和评分标准。返回 0 表示没有可靠去处或明确不许打扰，1 为码头值班室，2 为织坊，3 为邮局，4 是不确定、建议转交。转交在本实验中没有真的调用模型，也不计为答对。
+The task supplies the places, output semantics, text comparison, abstention threshold and scoring. Code 0 means no reliable contact or an explicit request for privacy, 1 the dock office, 2 the workshop, 3 the post office and 4 uncertainty. Referral calls no service here and earns no credit.
 
-`route` 没有预置地名词典。它在每一类成功联系的记录中选一对反复出现、在其他类较少出现的相邻字符，作为该地点的标记。再看标记周围哪些字曾经支持「人在此处」，哪些字出现在「提过此处，实际却在别处」的记录里。不同地点共享这些线索。只有一个候选时，正式版还会检查过去无去处时反复出现的字符。没有认出标记时，尝试匹配较长的旧片段。证据不足便转交。程序每次重读课本，适用于少量有效 UTF-8 短便条，未优化大语料。
+Without a preset dictionary, `route` selects a frequent pair of adjacent characters distinctive to each location. It looks for nearby characters indicating actual presence or a misleading reference. Locations share these cues. For a single candidate, the revised version also considers recurring characters from no-contact examples. Without a recognized marker it tries longer old fragments. It defers on weak evidence. It rereads the course each run and targets small collections of short valid UTF-8 notes.
 
-| 正式版所见历史 | 正确 | 误答 | 转交 |
+| Revised program's history | Correct | Wrong | Deferred |
 |---|---:|---:|---:|
-| 无记录，考 16 条开发便条 | 0 | 0 | 16 |
-| 前 4 条 | 9 | 0 | 7 |
-| 前 12 条 | 10 | 1 | 5 |
-| 全部 24 条 | 12 | 0 | 4 |
-| 从 24 条历史中每次留出 1 条考自己 | 11 | 0 | 13 |
+| Empty, 16 development cases | 0 | 0 | 16 |
+| First 4 | 9 | 0 | 7 |
+| First 12 | 10 | 1 | 5 |
+| All 24 | 12 | 0 | 4 |
+| Leave one out across the 24 course notes | 11 | 0 | 13 |
 
-多读八条记录后既有新增正确也有新增误答。六种地点编号置换配合六套字符替换，96 次预测都随编号一致变化。此项只检验表面编码。相同便条若有互相冲突的确证，程序转交。
+Adding eight notes gave both new successes and a new error. All 96 predictions followed relabeling across six permutations paired with six character substitutions. This checks surface encoding only. Conflicting confirmations for identical notes lead to deferral.
 
-## 反例与代价
+## Trade-offs
 
-126 条压力题来自少数句式与三个地点的组合。生成器里 `@` 和 `#` 代表不同地点。标签由生成器指定，例如「织坊灯还亮着」对应人在织坊的测试情境，现实中这句话不保证人在。语境模板的排列远非 126 个独立问题。
+The 126 stress cases combine a few templates with three places. `@` and `#` denote different places. The generator assigns labels, for example treating an illuminated workshop as evidence of presence. Real life provides no such guarantee. Cases share templates.
 
-| 版本 | 16 条开发题，正确 / 误答 / 转交 | 126 条压力题，正确 / 误答 / 转交 |
+| Version | 16 development cases, correct / wrong / deferred | 126 stress cases, correct / wrong / deferred |
 |---|---:|---:|
-| 初版 | 12 / 0 / 4 | 58 / 20 / 48 |
-| 正式版 | 12 / 0 / 4 | 39 / 6 / 81 |
+| Initial | 12 / 0 / 4 | 58 / 20 / 48 |
+| Revised | 12 / 0 / 4 | 39 / 6 / 81 |
 
-开发题看不出取舍。正式版对单地点风险、多地点证据和陌生说法更谨慎，少错 14 次，净少答对 19 次，多转交 33 次。若转交贵或者无人接听，这笔交换可能很差。
+The development set hides the trade-off. The revised version treats single locations, competing evidence and unfamiliar phrasing more cautiously. It makes 14 fewer errors but loses 19 correct answers and defers 33 more cases. This may be costly if nobody answers.
 
-## 一条更正，三种记法
+## One correction, three memories
 
-冻结 `route` 后，六个剩余错误全都来自「以前我在甲，眼下是乙」。研究者先试过「眼下是码头」，再写了一个会缩短更正的程序。压缩器只接收原课本和第一条失败「以前我在织坊，眼下是码头」的正确地点。它按字符长度从短到长、同长度从左到右检查连续片段。候选加入课本后能让原题答对便停止，挑选时不看其他题。该诊断限制更正不超过 32 个字符，课本须留有一条空位。
+After freezing `route`, all six errors involved a former location followed by a current one. After a manual trial of the current-location clause, the compressor received only the course and first verified failure (workshop to dock). It scans contiguous fragments by increasing character length, then left to right. It stops when adding a fragment fixes that case, without consulting other cases. The correction can have at most 32 characters and needs one free course slot.
 
-| 临时添加的记录，均指向码头 | 压力题，正确 / 误答 / 转交 | 开发题，正确 / 误答 / 转交 |
+| Temporary dock example | Stress, correct / wrong / deferred | Development, correct / wrong / deferred |
 |---|---:|---:|
-| 完整句子 | 39 / 0 / 87 | 10 / 0 / 6 |
-| 程序选出的「下是码头」 | 45 / 0 / 81 | 12 / 0 / 4 |
-| 再删一个字，剩「是码头」 | 39 / 6 / 81 | 12 / 0 / 4 |
+| Complete sentence | 39 / 0 / 87 | 10 / 0 / 6 |
+| Selected four-character fragment | 45 / 0 / 81 | 12 / 0 / 4 |
+| Drop one more character | 39 / 6 / 81 | 12 / 0 / 4 |
 
-完整更正使「我在」同时成为指向错误地点的证据，六条原本答对的压力题和两条开发题改为转交。缩短后，「下是」可以转移到其他地点前。包括其余五种地点排列在内的六处错误全部修正，另 120 条压力题和 16 条开发题逐项不变。删到「是码头」，六处恢复原错。
+The full note made the phrase meaning “I am at” a negative cue, losing six stress and two development answers to deferral. The shorter prefix transferred across places. It fixed all six permutations while preserving the other 120 stress cases and all 16 development results. One further deletion restored all six errors.
 
-这里证明了同一模板内的一次迁移。研究者看过全部失败，尚不清楚新表达能否获益。短片段是试用线索，不能当成真实到访记录、承诺或交易凭证。本实验没有改写默认课本。
+This is within-template transfer after known failures. New phrasings may behave differently. A learned fragment supplies a tentative cue only. It cannot certify a visit, promise or transaction. The default course is unchanged.

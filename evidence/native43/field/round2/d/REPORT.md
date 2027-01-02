@@ -1,32 +1,30 @@
-# 第二轮冻结
+# D2: signed products through absolute quotient joins
 
-首版保留在原位置，old.c 是逐字节副本。交付 solve.c，SHA256 记录两版校验值。程序只需 C11 系统库，无训练集、预计算表或模型依赖。
+The C11 solver unifies multiplication and absolute multiplication. Project only nonzero targets. Emit absolute operand values and exact absolute target quotients. Insert the operand before querying the quotient to allow squares. Check signs and zero rows on matching chains. This eliminates short-product enumeration and two-pass long-product search. For expensive residuals, subtract a leaf from the target or vice versa and reuse the matcher. The 192-entry chain cap, early stopping and sample merging can miss valid solutions.
 
-主要简化是把乘法和绝对值乘法看作同一个配对问题。只在目标不为零的行投影，每个子式同时发出两个键，即自身的绝对值向量与目标除以它的商的绝对值向量。不整除就退出。插入自身后立即查商，因此平方也自然成立。只对命中的链做带符号全行复核，零点歧义留到这里解决。省去首版的短乘积两两枚举、单独的长乘积两遍查找。若还没有低代价解，再减去一个叶子或用它减目标，重用同一个配对器。哈希只筛选候选。每条商链最多检查 192 项，代价早停和语义去重都可能漏解。
+Attempts count generation, additive probes, coverage pairs, four absolute-value filters, factor tests and chain comparisons. Counts differ between versions. Inputs must have coordinate magnitude ≤28 and target magnitude ≤2 billion.
 
-尝试量累计候选生成、加减探查、覆盖配对、绝对值四类门检、因子筛选及其链比较。两版计数单位随算法改变，时间另测。仍按坐标绝对值不超过 28、目标绝对值不超过二十亿处理，超出弃答。
+| Set | D1 pass/wrong/abstain | D2 pass/wrong/abstain |
+| --- | --- | --- |
+| Original 64 | 63/1/0 | 62/2/0 |
+| Fresh 350 | 283/57/10 | 287/55/8 |
+| Hold 500 | 410/70/20 | 413/68/19 |
 
-|数据|首版通过/错/弃|二版通过/错/弃|
-|---|---|---|
-|统一开发 64|63/1/0|62/2/0|
-|新开发 fresh 350|283/57/10|287/55/8|
-|保留验证 hold 500|410/70/20|413/68/19|
+Synthetic trees use four to ten operations, 12 inputs and 116 checks. Hold changed multiplication and constant frequencies and was opened after selection. D2 gained three without losses there, but regressed on original task 39 due to absolute-value placement. On fresh, depth-eight p passed 268, depth-nine q passed 282, quotient index r passed 285 and early-stopping s passed 287. Variants t and u tested stopping and ranking.
 
-fresh 与 hold 都是本地新生成的 4 到 10 操作树，每题 12 个输入点、116 个复核点。hold 改变乘法及常量比例，在选好二版后首次运行，二版多对 3 题、未丢首版对题，证据有限。统一开发第 39 题因绝对值放置相异而退步。没有读正式题。中间版 p 限深 8 只对 268 题，q 恢复到 9 对 282 题，r 改成商索引对 285 题，s 去重复枚举并早停对 287 题，t、u 为早停与排序对照。
+| Cost | D1 | D2 |
+| --- | ---: | ---: |
+| Source bytes | 6064 | 5687 |
+| gzip -n bytes | 2468 | 2354 |
+| Executable bytes | 34048 | 34104 |
+| Static data bytes | 8192000 | 6782976 |
+| First hold peak RSS bytes | 8110080 | 7372800 |
+| Fresh CPU s | 0.42 | 0.32 |
+| Hold CPU s, reversed order | 0.60 / 0.55 | 0.55 / 0.56 |
 
-|实际成本|首版|二版|
-|---|---:|---:|
-|源码字节，含常量|6064|5687|
-|gzip -n 字节|2468|2354|
-|本机可执行字节|34048|34104|
-|静态数据段字节|8192000|6782976|
-|hold 首跑峰值 RSS 字节|8110080|7372800|
-|fresh CPU 秒|0.42|0.32|
-|hold CPU 秒，两次反序|0.60 / 0.55|0.55 / 0.56|
+Hold averaged 1.15 → 1.11 ms/task, near noise. Both link only libSystem. The original workspace includes `old.c`, the D1 copy, `solve.c`, a checker reusing the judge's evaluator, raw outputs, logs, scores, timings, inputs and generated trees.
 
-二版在 hold 平均 1.11 ms/题，首版 1.15 ms/题。耗时差接近波动。两版均仅动态链接系统 libSystem。验证工具和原始数据只供复验，不随求解器运行。
-
-在 second 内复跑，建议先复制本目录以保留原始时间。check.c 直接使用 judge.c 的 evaluate。每个标签有原始 out、log、score 和 time 文件。输入与全部复核点分别在 in、test，生成程序及原始树也已保留。
+In a fresh copy of the original `second/` workspace run the following commands.
 
 ```sh
 shasum -a 256 -c SHA256

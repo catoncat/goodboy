@@ -1,19 +1,19 @@
-# 只记统计关系，能否让搜索迁移？
+# Transfer from marginal statistics
 
-首版的全网格反馈 failures.csv 中，空库 84，学后 85。H 组净增为零，学会 155 但丢 129。第二版不保存表达式、列、样本或题号。516 字节快照只累计通过的推导中非叶中间量的八个边际直方图。特征包括符号、和目标绝对值重合及整除的行数、数量级差、相关性平方、变量和常数使用、乘法和分段运算。失败推导不入库。当前候选池提供背景频数，按平滑频比的乘积决定谁优先扩展，并交错原始顺序防止挤出。空库时评分并列。
+First-pass full-grid results in failures.csv gave 84 cold and 85 learned. Group H broke even, gaining 155 and losing 129. The second version stores no expressions, columns, examples or task IDs. A 516-byte snapshot maintains eight marginal histograms of nonleaf intermediates in verified solutions. Features include sign, rows matching target magnitude or divisibility, scale gap, squared correlation, variable and constant usage, multiplication and piecewise operations. Failed solutions contribute nothing. Current candidates provide background frequencies. Rank by products of smoothed frequency ratios, interleaving the original order to limit displacement. Empty scores tie.
 
-|本地 128 点|正确|错误|放弃|尝试|
+| Local 128-point check | Correct | Wrong | Abstain | Attempts |
 |---|---:|---:|---:|---:|
-|课程|95|2|3|274352|
-|空库|103|1|16|863408|
-|学后|104|2|14|859466|
+| Course |95|2|3|274352|
+| Cold |103|1|16|863408|
+| Learned |104|2|14|859466|
 
-新增 217 通过，但 218 从放弃变误答，120 两边都错。选择集曾用于调试和检查反例，首版全网格成绩不可与这张表直接比较。现有证据只支持小幅增益，未证明封存考试也能迁移。
+Task 217 newly passed. Task 218 went from skipped to wrong and 120 failed both conditions. The selection set informed debugging and counterexample inspection. These numbers are not directly comparable to first-pass full-grid results. The small gain needs independent replication.
 
-## 开发记录
+## Development
 
-hist1 为 92→94，hist3 扩大配对耗尽预算变成 90→90。hist6 加入小整数多项式基底消元及调整搜索后 101→100。hist7 交错候选 103→103，hist8 增加学习权重多一误答，hist9 仅保留三项评分后 103→101。hist10 为 102→104，最终 hist11 缩短无筛选前段，空库恢复 103。各版同名 h、csv、log 保留。主要正确数提升来自通用求解器。
+hist1 gave 92→94. hist3 broadened pairing and exhausted the budget for 90→90. hist6 added elimination over a small-integer polynomial basis and adjusted search for 101→100. hist7 interleaved candidates for 103→103. hist8 increased learned weight and added an error. hist9 kept three scores for 103→101. hist10 gave 102→104. hist11 shortened the unfiltered opening to recover 103 cold. Versioned h, csv and log files remain. General solver changes account for most gains.
 
-两种状态共享哈希补列、整除过滤、最值覆盖位集、绝对值投影查找及消元。每次构造评价、特征扫描、排名打分、搭档查找、命中复验、投影索引和掩码匹配分别计费。消元按基列、每轮处理列及系数检验收费，浮点仅提议，最终逐行整数复验。最大 16000。学习只分析已验证推导。
+Both conditions share hashed complements, divisibility filtering, extremum coverage bitsets, absolute projection lookup and elimination. Charge construction and evaluation, feature scans, ranking, partner search, hit verification, projection indexing and mask matching separately. Elimination charges basis columns, columns processed in each round and coefficient tests. Floating point proposes only. Integer verification covers every row. The cap is 16000. Only validated derivations contribute to learning.
 
-在本目录运行 `shasum -a 256 -c freeze.sha256` 和 `nice -n 15 python3 -B practice.py > repeat.csv`。replay.csv 是新进程重载 end.db 的结果，逐题答案、判定和尝试均一致。
+Run `shasum -a 256 -c freeze.sha256` and `nice -n 15 python3 -B practice.py > repeat.csv`. A new process loaded end.db in replay.csv and reproduced all answers, verdicts and attempts.

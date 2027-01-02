@@ -1,31 +1,31 @@
-# 两个投影鼓的校准
+# Calibrating two projection drums
 
-放映前，两只带有三格标记的投影鼓都要回到 0 格。每只鼓的初值为 0、1 或 2。片基有三种色调。所有 27 种组合都可能，操作者只能看到自己要求的读数。
+Both three-position drums must return to 0. Each starts at 0, 1 or 2 and film tint has three values. All 27 starts are possible. Only requested readings are visible.
 
-| 按钮 | 占用拍数 | 效果 |
-| --- | ---: | --- |
-| 0 | 1 | 闪光测条纹。回答为 3 × 色调 + 条纹级。随后所有读数窗口永久关闭 |
-| 1、2 | 1 | 分别读 x、y 鼓当前格号，不改变鼓的位置 |
-| 3、4 | 1 | 分别把 x、y 鼓沿正向推进一格，2 后面是 0 |
-| 5、6 | 4 | 分别把 x、y 鼓复位到 0 |
-| 7 | 1 | 合上联轴器。两鼓同格时一起回零，错格时卡死且再也无法回零 |
+| Button | Ticks | Effect |
+|---|---:|---|
+| 0 | 1 | Flash returns 3 × tint + fringe, then permanently disables all readings |
+| 1, 2 | 1 | Read x or y without moving |
+| 3, 4 | 1 | Advance x or y modulo 3 |
+| 5, 6 | 4 | Reset x or y to zero |
+| 7 | 1 | Couple aligned drums to reset both, otherwise jam permanently |
 
-光学头已知。条纹级由两鼓的格号计算并取模 3。`gap` 测 x−y，`sum` 测 x+y。色调与机械目标无关。两种头在开局都有 9 种回答，每种都剩下 3 种具体情境。最大分支、分支数、均匀程度、耗时和测量后能否读数完全一样。
+The optical head is known. Fringe is `gap` (x−y) or `sum` (x+y) modulo 3. Tint is mechanically irrelevant. Initially both heads give nine equally sized branches with three cases each and identical cost and future access.
 
-`gap` 的读数可用来直接对齐。差为 0 时合上联轴器，差为 1 时先推 y，差为 2 时先推 x。反过来，`sum` 的每一类回答都兼有三种差值，之后也没有读数可用。转鼓只会平移三个可能的差值，单独复位一只鼓仍让另一只鼓有三种可能。只有把两只鼓都复位才能保证校准。这里的陷阱是只在开局按读数的分支形状估计价值。先读一个轴再闪光时，`sum` 也足以确定两个位置。
+With gap 0 couple directly. For gap 1 advance y first, for 2 advance x. Each initial sum branch retains all gaps. Advancing shifts them and resetting one drum leaves the other uncertain. Guaranteeing alignment now needs both resets. Branch shape alone misses this difference. Reading an axis before flashing makes sum informative too.
 
-## 预期
+## Worst-case readings
 
-| 光学头与最坏读数次数 | 2 拍 | 3 拍 | 4 拍 | 6 拍 | 7 拍 | 8 拍 |
-| --- | --- | --- | --- | --- | --- | --- |
-| sum | 无保证 | 无保证 | 2 | 2 | 1 | 0 |
-| gap | 无保证 | 1 | 1 | 1 | 1 | 0 |
+| Head | 2 ticks | 3 | 4 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|
+| sum | Infeasible | Infeasible | 2 | 2 | 1 | 0 |
+| gap | Infeasible | 1 | 1 | 1 | 1 | 0 |
 
-零问时两个独立未知量都必须通过各自的复位消除。七拍时可复位一轴，再读另一轴，至多推进一格便能合上联轴器。四拍时可读两轴，再用最多两步完成。同样的机械题按原序、逆序、交织顺序各跑一遍。顺序表示从最低行动编号至最高编号对应的物理按钮。同分取最小编号。36 个样本是 12 组物理条件的配对检验，统计时不要解释成 36 道独立新题。
+Without questions reset both. With seven ticks reset one, read the other, advance at most once and couple. With four ticks read both and finish within two moves. Original, reversed and interleaved orders map increasing IDs to physical buttons. Ties favor lowest ID. The 36 cases pair twelve physical conditions.
 
-## 复验
+## Reproduce
 
-`cases.tsv` 无表头，依次为光学头、时限和按钮排列。在已经构建工具链的仓库根目录执行以下命令，其中 D 为本目录路径。
+The headerless `cases.tsv` gives head, deadline and permutation. From the built repository root set `D` to this directory.
 
 ```sh
 d=$(mktemp -d)
@@ -36,6 +36,6 @@ rmdir "$d"
 python3 -B "$D/judge.py"
 ```
 
-`judge.py` 使用标准库。它将 27 种初始情境投影到 9 个机械位置，用转移表检验给定询问上限内的可行性，逐次提高询问上限。删去色调的依据是只有闪光能读出色调，闪光后再也无法读数，且色调在任何时刻都不影响机械行为。裁判会为每个实际色调恢复正确的回答，按每个分支自己的最优值检查每一步行动编号。默认用当前工具链的 `--action-shape` 和 `release` 编译一次规则，逐题取得计划，给每份计划改入口名后一起编译成原生程序。命令行只给产品选择编号，标准输入只给可见回答。可用 `--goodboy` 指定工具链，或用 `--synth` 指向已编好的模型求解器。后者接收本题三个公开参数，成功时向标准输出写计划，无保证时退出 3 且标准输出为空。
+The standard-library `judge.py` projects 27 starts to nine positions and checks increasing observation limits using a transition table. Only the flash reveals tint, after which reading stops. Restore true tint for each reply and check IDs against local branch optima. Default `--action-shape` and `release` compile the rules once. Obtain plans separately, rename entry points and compile together. Only plan selection reaches the command line and only visible replies reach stdin. Set `--goodboy` for a toolchain or `--synth` for a compiled solver taking the three public arguments and emitting a plan or exit 3 with empty stdout.
 
-原版实测 9 组无保证，27 份成功产品，729 次原生回放全部通过。这里未测计时和搜索工作量，也未将合并过的机械位置提供给 Goodboy。
+The baseline reported 9 infeasible and passed 729 native replays of 27 products. No timing or search effort was measured. Goodboy did not receive projected states.

@@ -1,19 +1,19 @@
-# 两种广播控制设备
+# Two broadcast control systems
 
-在本目录运行 `python3 -B make.py`。输出纯 ASCII，每行一题，共 32 行。采用项目 `tools/experience43/INTERFACE.md` 的按钮顺序、目标及通配值约定。题号以 1 为起点。没有引入外部数据，两个物理情境都是为此次验收独立设计的离散模型。
+Run `python3 -B make.py` in this directory for 32 ASCII lines, one task per line. The button order, target format and wildcard follow `tools/experience43/INTERFACE.md`. Line numbers start at 1. Both settings are synthetic discrete models designed independently for this evaluation.
 
-## 第 1 至 16 行 · 重叠转盘
+## Lines 1 through 16 · Overlapping carousels
 
-一台样本分发机有 8 至 12 个环形位置。四或五个局部转盘各接管一段连续的 4 至 6 个位置，邻盘的覆盖范围可以重叠。每次只能启动一个转盘，按该盘固定方向把段内全部样本循环移动一格。每个初始位置上放一支样本。给出指定的样本到达位置，要求同一串按钮控制全部样本。所有动作都可逆，设备上却未必提供反向按钮。
+A sample distributor has 8 to 12 positions on a ring. Four or five local carousels each control 4 to 6 consecutive positions. Neighboring segments may overlap. Each action turns one carousel by one position in its fixed direction, cycling all samples in its segment. Initially each position contains one sample. A single button sequence must take each specified sample to its destination. Every transformation is invertible, but an inverse button may be unavailable.
 
-## 第 17 至 32 行 · 无定位接驳车
+## Lines 17 through 32 · Shuttle without position feedback
 
-一个矩形库区内固定若干障碍。单车起始格未知，控制台只可广播一步东、北、西或南。前方越界或有障碍时，车辆原地不动。给出不同起点所需的终点，寻找统一的广播序列。起点代表相互排斥的可能情况，没有多车碰撞。与第一组不同，有些起点接收脉冲后会合并，之后永远无法用同一串指令把它们分开。
+A rectangular warehouse contains fixed obstacles. One shuttle starts in an unknown cell. The controller broadcasts one step east, north, west or south. A blocked move leaves the shuttle in place. A single broadcast sequence must reach the specified endpoints for the possible starts. These are mutually exclusive starts of one shuttle, so there are no collisions. A move can merge two possible positions. Once merged, the same subsequent commands can never separate them.
 
-## 生成与独立核对
+## Generation and independent checks
 
-每题分别生成设备和一份可执行的工单，记录工单在完整输入域上形成的目标映射。每组内从编号 0 算起，对编号除以 3 余 1 的题，放开四分之一的终点要求，数量取整。最后把状态名和按钮顺序分别打乱。只把设备转移表和目标给求解器。工单本身没有充当最短答案。
+The generator creates a device and an executable work order for each task. Applying the order to the entire domain supplies the target mapping. For zero-based indices congruent to 1 modulo 3 within a group, it drops one quarter of the endpoint constraints, rounded down. It permutes state names and button order independently. The solver receives only the transition table and targets. The work order does not establish optimality.
 
-初版统一用 5 至 8 步工单，有些题超过预计搜索规模。仅按设备规模调整生成长度，转盘组四按钮用 5 至 7 步，五按钮用 5 至 6 步，接驳车组用 6 至 7 步。保留同一批种子，没有看任何经验库、求解器或比较成绩。第 9 题意外缩至 21 个状态，保留这个容易的例子。
+The initial orders had 5 to 8 steps. Some exceeded the intended search size. The revision adjusted length only by device size, using 5 to 7 steps for four-button carousels, 5 to 6 for five-button carousels and 6 to 7 for shuttles. It retained the seeds and used no learner memories, solver internals or comparison scores. The unusually easy ninth task, with 21 discovered states, remains in the set.
 
-独立用元组存完整映射的队列搜索核对全部题，再用公共裁判 `reference` 和 `replay` 检查。所有最短字典序词一致，均能实际到达指定终点。转盘组最短长度 3 至 7，发现状态数 21 至 9,142。接驳车组最短长度 4 至 7，发现状态数 158 至 12,919。状态数含初始映射和首次命中的目标映射。没有无解样本，不能据此评价对无解的识别。两组都属于有限确定变换问题，不能从这里推断对随机反馈或需要观察的任务也能迁移。
+An independent queue search represented complete mappings as tuples. The shared `reference` and `replay` checks agreed on every lexicographically first shortest word and all required endpoints. Carousel lengths ranged from 3 to 7 with 21 to 9,142 states discovered. Shuttle lengths ranged from 4 to 7 with 158 to 12,919 states. Counts include the initial mapping and the first matching target. All instances are solvable. The set cannot assess infeasibility detection or establish transfer to stochastic systems or tasks requiring observations. Both families use finite deterministic transformations.

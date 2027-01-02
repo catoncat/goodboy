@@ -1,56 +1,54 @@
-# 发票费率扰动与印刷厂的直接构造
+# Invoice sensitivity and direct grouping for printing
 
-**初次发现的 14 项发票解对费率和种子都很敏感。** 固定首次实验种子，每次只把一项收费增减 1，十张新表中，引导搜索有两张找到 14 项，有两张连 16 项以内的解都没找到。独立构造在十张表和原表上都只需 14 项。印刷厂也能直接按行分组，无需搜索即可恢复归档赢家的全部 12 个乘积项。
+With the original fixed seed, guided search found 14 terms on only two of ten one-rate perturbations. Two variants yielded no decomposition within 16 terms. An independent 14-term construction works for all ten and the original. Direct grouping also recovers all 12 product terms of the archived printing solution.
 
-这是[开发集复核](protocol.md)。复用了[首轮发票](../v42/mystery.json)、[意图语言开发记录](../v42/intent-freeze.json)与[印刷厂归档](../v42/intent-blind.json)，没有再次计时应用程序。这里的结果不计入盲测或任何榜单。[脚本](../../tools/remember/stability.py)、[逐例数据](stability.json)与[复算输出](stability.log)均保留。
+This [development audit](protocol.md) reuses [invoice data](../v42/mystery.json), [intent development records](../v42/intent-freeze.json) and the [printing archive](../v42/intent-blind.json). It does not retime applications. [Script](../../tools/remember/stability.py) · [Case data](stability.json) · [Replay](stability.log)
 
-## 两个种子来源和一个固定种子对照
+## Seeds and search budgets
 
-[首轮引擎](../../tools/raw42/discover.py)和[意图语言编译器](../../tools/intent42/compiler.py)都调用 `discover.synthesize`，但给的种子不同。费率固定时，使用下列两种原始约定复算。
+The [original engine](../../tools/raw42/discover.py) and [intent compiler](../../tools/intent42/compiler.py) both call `discover.synthesize` with different seeds.
 
-- **engine** 取首轮 `discover.py` 文件 SHA-256 的前 64 位，即 1315408179435146420。改变费率时它保持不变。
-- **response** 将 4,096 个费用按先 a、后 b 的顺序写成十进制文本，每个数后加换行，取 SHA-256 前 64 位。原表种子为 9397369838318194588。即使只改一项收费，随机数序列也会改变。
-- **held** 是额外对照。固定原表的 response 种子，再逐项改变费用。这样可以在同一张扰动表上单独改变随机数序列。
+- **engine** uses the first 64 bits of the original discover.py SHA-256, 1315408179435146420, independent of rates.
+- **response** hashes 4,096 decimal charges, a then b, one newline after each. The first 64 bits give 9397369838318194588 for the original table. A single change also changes the random stream.
+- **held** reuses that original response seed across variants to isolate the effect of the stream.
 
-原表费率按登记费、互测单价、升级单价、旧版读入单价、跨境单价排列，为 `(40, 9, 30, 9, 36)`。两个等于 9 的分量分别修改。原表核对了[独立费用函数](../../tools/raw42/mystery.py)和[语义源码](../../tests/invoice.intent)的完整矩阵。
+Registration, mutual testing, upgrade, legacy read and cross-border rates were (40, 9, 30, 9, 36). The two nines vary independently. The [independent charge function](../../tools/raw42/mystery.py) and [specification](../../tests/invoice.intent) agree on the original matrix.
 
-### 为什么原记录写第 70 次
+Proposal indices start at one. Paths have at most 16 terms. Random search tries one direction per step and guided search compares up to five. At 144 proposals each they accepted 144 and 29 directions respectively, including restarts. Equal proposals do not equalize paths or CPU.
 
-程序保留的提案号从 1 起算。每条路径最多 16 个乘积项，随机方法每一步试一个方向，引导方法每一步最多比较五个方向。两种方法各花 144 次提案，分别接受了 144 和 29 个方向，包含多次重启。相同提案数没有保证相同的路径数、CPU 成本或每条路径的机会。
+| Original | Proposals at first completion | Distinct decompositions | Selected terms | Static cost |
+| --- | ---: | ---: | ---: | ---: |
+| engine random | 64 | 3 | 16 | 176 |
+| engine guided | 70 | 2 | 14 | 154 |
+| response random | 16 | 4 | 15 | 165 |
+| response guided | 75 | 1 | 15 | 165 |
 
-| 原表 | 首次完成时已花提案数 | 找到的不同分解数 | 排在首位的项数 | 静态代价 |
-|---|---:|---:|---:|---:|
-| engine 随机 | 64 | 3 | 16 | 176 |
-| engine 引导 | 70 | 2 | 14 | 154 |
-| response 随机 | 16 | 4 | 15 | 165 |
-| response 引导 | 75 | 1 | 15 | 165 |
+In the random engine trace, proposals 64, 80 and 128 cleared the residual. Guided proposal 66 reached zero but selection waited for candidates 66–70, so `first` records 70. A second solution appeared at 136. Both 144-step traces and the archived intent-guided trace matched in direction digests, acceptances, residuals, first solutions, counts and decompositions. CPU readings were excluded.
 
-原 engine 随机轨迹的第 64、80、128 个提案使残差归零。引导轨迹中，第 66 个提案已经能归零，但本步还要将第 66 至 70 个候选比较完才选择它，第二个解同理在第 136 个提案出现。故日志的 `first` 记录 70，和获选提案号 66 可以同时成立。复算逐项匹配了这两条 144 步轨迹和意图语言归档的引导轨迹，包括候选方向摘要、接受标记、剩余误差、首个解、解数和保留的分解。归档中的 CPU 时间不参与相等判断。
+## Single-rate changes
 
-### 单项 ±1
+Each pair is the selected random / guided term count under static scoring. A dash means no exact decomposition within 144 proposals and 16 terms. Every retained candidate reconstructs all 4,096 entries under unsigned 32-bit semantics.
 
-下表每格按“随机 / 引导”列出静态评分首选分解的项数。`—` 表示 144 次提案内没有得到满足 16 项上限的精确分解。脚本把每个保留候选的全部 4,096 项按无符号 32 位语义还原，检查与目标相等。
+| Change | engine | response | held | Direct |
+| --- | ---: | ---: | ---: | ---: |
+| Registration 40 → 39 | 15 / 16 | 15 / 15 | 15 / 14 | 14 |
+| Registration 40 → 41 | 14 / — | 16 / 15 | 15 / — | 14 |
+| Mutual 9 → 8 | 15 / 14 | 15 / 16 | 15 / 15 | 14 |
+| Mutual 9 → 10 | 14 / 15 | 15 / — | 14 / 16 | 14 |
+| Upgrade 30 → 29 | 15 / 15 | 16 / 14 | 14 / 15 | 14 |
+| Upgrade 30 → 31 | 15 / 14 | 16 / 15 | 15 / 14 | 14 |
+| Legacy 9 → 8 | 15 / 16 | 15 / 15 | 15 / 16 | 14 |
+| Legacy 9 → 10 | 15 / 16 | 16 / 15 | 15 / 15 | 14 |
+| Cross-border 36 → 35 | 15 / — | 14 / 14 | 15 / 14 | 14 |
+| Cross-border 36 → 37 | — / 16 | 15 / 15 | 15 / 16 | 14 |
+| Exact solutions | 9 / 8 | 10 / 9 | 10 / 9 | 10 |
+| Selected 14 terms | 2 / 2 | 1 / 2 | 2 / 3 | 10 |
 
-| 改动 | engine | response | held | 独立构造 |
-|---|---:|---:|---:|---:|
-| 登记费 40 → 39 | 15 / 16 | 15 / 15 | 15 / 14 | 14 |
-| 登记费 40 → 41 | 14 / — | 16 / 15 | 15 / — | 14 |
-| 互测单价 9 → 8 | 15 / 14 | 15 / 16 | 15 / 15 | 14 |
-| 互测单价 9 → 10 | 14 / 15 | 15 / — | 14 / 16 | 14 |
-| 升级单价 30 → 29 | 15 / 15 | 16 / 14 | 14 / 15 | 14 |
-| 升级单价 30 → 31 | 15 / 14 | 16 / 15 | 15 / 14 | 14 |
-| 旧版读入单价 9 → 8 | 15 / 16 | 15 / 15 | 15 / 16 | 14 |
-| 旧版读入单价 9 → 10 | 15 / 16 | 16 / 15 | 15 / 15 | 14 |
-| 跨境单价 36 → 35 | 15 / — | 14 / 14 | 15 / 14 | 14 |
-| 跨境单价 36 → 37 | — / 16 | 15 / 15 | 15 / 16 | 14 |
-| 找到精确分解的组数 | 9 / 8 | 10 / 9 | 10 / 9 | 10 |
-| 首选达到 14 项的组数 | 2 / 2 | 1 / 2 | 2 / 3 | 10 |
+At registration 41, engine random found 14 terms but guided exhausted its budget. Between response and held, count or success changed six times for random and eight for guided. Two neighboring perturbations per rate cannot estimate success on arbitrary new tasks.
 
-例如只将登记费增至 41，固定 engine 的随机方法找到 14 项，引导方法耗完预算仍失败。对相同十张表，response 与 held 之间，随机首选项数或成功状态有 6 组变化，引导有 8 组变化。每一项费用只有两个邻近改动，不能用这些比例估计任意新任务上的成功概率。
+## Direct invoice construction
 
-## 不用搜索也能写出的 14 项
-
-设较早事件 a 的版本、地区、等级为 r、c、s，较晚事件 b 为 R、C、t。费率按上述顺序记为 F、P、U、L、B。方括号为条件指示量，正部记成 `max(x,0)`。
+Let the earlier event a have revision, region and level r, c, s. For later b use R, C, t. Denote the five rates in order by F, P, U, L and B. Brackets are indicator functions.
 
 ```text
 M[a,b] = F + P·s·t
@@ -58,38 +56,38 @@ M[a,b] = F + P·s·t
        + B·(s+t)·[c≠C]
 ```
 
-按下面四组分别构造只依赖 a 的向量 u 和只依赖 b 的向量 v。把每一行指定的所有 `u(a)·v(b)` 相加即得 M。这样既能用普通整数验证，也能在程序里按 32 位回绕累加。
+Sum products u(a)·v(b) for the following groups, using ordinary integers or 32-bit wraparound.
 
-| 索引 | u(a) | v(b) | 项数 |
-|---|---|---|---:|
-| 地区 i = 0…3 | [c=i] | F + B·t·[i≠C] | 4 |
-| 地区 i = 0…3 | s·[c=i] | P·t + B·[i≠C] | 4 |
-| 旧版本 i = 0…2 | s·[r=i] | U·max(R−i,0) | 3 |
-| 较高版本 i = 1…3 | [r=i] | L·t·max(i−R,0) | 3 |
+| Index | u(a) | v(b) | Terms |
+| --- | --- | --- | ---: |
+| Region i = 0…3 | [c=i] | F + B·t·[i≠C] | 4 |
+| Region i = 0…3 | s·[c=i] | P·t + B·[i≠C] | 4 |
+| Revision i = 0…2 | s·[r=i] | U·max(R−i,0) | 3 |
+| Revision i = 1…3 | [r=i] | L·t·max(i−R,0) | 3 |
 
-这个构造使用了人能读出的收费结构，通用搜索器只接收费用矩阵。11 张表各在整数上验证 4,096 个值，共 45,056 项。用首轮静态代价函数评价，直接构造在所有表上都是 151。这个代理指标不等于应用实测耗时。
+The construction uses the known charge structure. Generic search sees only the matrix. Integer checks cover 45,056 entries, 4,096 per table. Static cost is 151 throughout and does not measure runtime.
 
-固定行列编号 `0,1,2,3,4,8,12,16,17,18,19,20,24,28`，用无舍入的整数消元计算同一个 14 阶子式。原表行列式为 −252960462071857152000，十个变体也均非零。结合上面的构造，普通有理数上的矩阵秩恰好为 14。该证据不主张任意模 2³² 程序至少需要 14 个状态，也不证明 14 项一定运行最快。
+For row and column indices `0,1,2,3,4,8,12,16,17,18,19,20,24,28`, exact elimination gives determinant −252960462071857152000 on the original. The same order-14 minor remains nonzero on every variant. With the construction this proves rational rank 14. It implies no minimum for arbitrary modulo-2³² programs or runtime.
 
-## 印刷厂的独立行分组
+## Printing by row grouping
 
-[印刷厂任务](../../tools/intent42/sealed_case.py)有 4 台印刷机、5 种时长和 3 个等级，共 60 种合法记录。费用为早先任务时长乘以等待方费率和等级差加价，不同机器之间为零。固定机器和先到等级后，改变时长只会整行等比例放大。编译器把矩阵扩到 64 × 64，末四个内部编码别名为前四条。复核覆盖全部 4,096 个位置，包括 3,600 个合法有序对。
+The [printing task](../../tools/intent42/sealed_case.py) has four presses, five durations and three levels, totaling 60 events. Charges multiply earlier duration by waiting rates and level differences on the same press, otherwise zero. At fixed press and earlier level, duration scales the row. Internal codes 60–63 alias the first four events. Verification covers 4,096 entries including 3,600 legal ordered pairs.
 
-直接遍历非零行，计算各行所有元素的最大公约数 g，把每行除以 g 后的整数向量作为分组键。相同向量共用一个状态，更新量是当前行的 g。每行只写入一个状态。原始函数无需提供机器、时长和等级的字段含义，这个过程只读完整矩阵。
+For each nonzero row compute GCD g and group identical integer vectors after dividing by g. Each update adds g to one state using only the matrix.
 
-| 方法 | 首次精确分解 | 不同可用解数 | 首选项数 | 稀疏侧最大访问数 |
-|---|---:|---:|---:|---:|
-| 行最大公约数分组 | 无提案 | 直接构造 | 12 | 1 |
-| 随机选方向 | 14 / 144 | 11 | 12 | 1 |
-| 引导选方向 | 12 / 144 | 12 | 12 | 1 |
+| Method | First exact | Distinct solutions | Selected terms | Maximum sparse accesses |
+| --- | ---: | ---: | ---: | ---: |
+| Row GCD | Direct | Direct | 12 | 1 |
+| Random | 14 / 144 | 11 | 12 | 1 |
+| Guided | 12 / 144 | 12 | 12 | 1 |
 
-重新调用[稀疏搜索器](../../tools/raw42/reinvent.py)，两边使用印刷厂响应摘要种子 11229517927334624182。引导轨迹与原始归档逐项一致。校准实际选中 `sparse`，生成代码与归档中的获选源码一致。把各组的两个向量作为一个整体排序后，**直接构造、随机首选、引导首选和归档赢家四者的系数完全相同**，共同摘要为 `ac694414963784d7fbac26a3c5f6980228ce6a67c1ec297e60c766bd26295221`。每个候选都核对了整个矩阵。取每台机器、每个等级的两分钟任务，所得 12 阶子式为 167772160000，普通有理数上的秩为 12。
+Both [sparse searches](../../tools/raw42/reinvent.py) used response seed 11229517927334624182. The guided trace matched the archive. Calibration selected `sparse` with identical source. Sorting paired vectors gives **identical coefficients** for grouping, random, guided and the archive, digest `ac694414963784d7fbac26a3c5f6980228ce6a67c1ec297e60c766bd26295221`. Every matrix was checked. Taking two-minute jobs for each press and level gives an order-12 minor of 167772160000 and rational rank 12.
 
-[此前的十轮测量](../v42/intent-blind.log)中，直方图与已选程序的整进程 CPU 中位数为 8,383.5 和 6,717 μs，配对中位速度比 1.2302×，10/10 轮更快。这个结果支持稀疏表示对该程序有用。直接分组和随机搜索已经恢复同一套系数，原计时无法证明引导搜索带来额外性能优势。系数相同也不保证改变项的排列后会生成逐字节相同的二进制。
+[Ten earlier measurements](../v42/intent-blind.log) gave median whole-process CPU 8,383.5 µs for histograms and 6,717 µs for the selected solution. Paired speedup was 1.2302× with 10/10 wins. This supports sparse representation but isolates no advantage from guided search. Reordering equal coefficients can still change binary output.
 
-## 复验
+## Reproduction
 
-在研究目录根部用 Python 3.11 或更高版本运行。第一条只读已有结果。第二条单进程低优先级重新执行各条搜索、核对源记录和所有分解，再与已归档的确定性摘要比较。第三条展示供后续研究复用的 `variants()`。它按表中顺序每次返回一个字符串标签和一个行元素为元组的矩阵。
+Use Python 3.11+ from the root. The commands read results, replay search and verify deterministic digests, then demonstrate `variants()`, which yields a label and matrix of tuple rows in table order.
 
 ```sh
 python3 -B tools/remember/stability.py --read
@@ -101,4 +99,4 @@ for name, matrix in variants():
 PY
 ```
 
-若更新源码后需要另存新记录，脚本的 `--record` 会重写本目录的 `stability.json`，标准输出对应 `stability.log`。复验时不需要运行这个选项。
+The optional `--record` overwrites `stability.json`. Standard output corresponds to `stability.log`. Normal replay needs neither overwrite.

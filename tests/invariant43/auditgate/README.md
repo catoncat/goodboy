@@ -1,22 +1,22 @@
-# 独立复核门控选择和训练账本
+# Auditing gate selection and training cost
 
-只使用 `tests/experience43/course.txt` 中的 100 道原课程。每题配一份训练时产生的等价改写和一次重编号。没有引入验收题。
+Use only the 100 exercises in `tests/experience43/course.txt`, each with an equivalent training rewrite and a relabeling. No evaluation problems enter the audit.
 
-运行 `sh run.sh /path/to/racce /path/to/temporary-output /path/to/frozen-model`。第一个路径需要已有 `build/goodboy`。第三个参数可省，届时只核对插桩版，无法验证它与另一份冻结二进制的输出一致。请选择新临时输出目录，脚本会生成约 4 MB 中间记录。原试验指定了冻结二进制。原始结果见 [report](report)。
+Run `sh run.sh /path/to/repo /path/to/new-output /path/to/frozen-binary`. The repository needs `build/goodboy`. Omitting argument three skips comparison to the frozen executable. Allow about 4 MB for temporary records. The [report](report) includes that comparison.
 
-1. 在临时目录给原生训练循环加打印，得到 100 × 482 × 3 次搜索记录。剔除打印行后，原生输出与冻结版逐字节一致。全部 144,600 次搜索均未超限。
-2. 用 Python 整数从原题及改写文本重算六个特征，从每次搜索的原始数字重建费用。重算 482 个固定策略的五列评分及四个入选编号。独立穷举 216 个乘减式和 12 个菜单项，包括交换因子后重复的式子。对所有合法阈值划分集合，再分别对左右集合挑最便宜的策略。分支至少八题，额外纳入单策略基线。判据、阈值、策略、总费、翻转数与五条门控一致。报告的 contenders 包括常量和重复表达式，ties 是达到最低目标的表达式与阈值组合数，不统计左右候选自身的并列。
-3. 独立重算等价类细化比较及编辑、校验的查表量。观察共享费用通过各试验记录中的按需观察量恢复。对同一表示，完整一轮扫描和完整扩展各用一次，重复计算的等价类提取只留一次。查询总数为 81,231 + 1,035,335 + 483,920,808 = 485,037,374。这个数只衡量训练时的转移表读取，不包含推断线路、算式选择、排序、目标读取和其他 CPU 成本。
-4. 冻结程序按五条规则在全部 300 份输入上实跑。与训练时对应分支逐项比较，1,500 次的分支编号、答案、查询数、候选数和搜索次数完全一致。单次执行全部步骤实测 3.95 秒，进程最大常驻内存约 205 MB，含编译器，此值只描述复核成本。
+1. Add logging to a temporary copy of the native training loop. Its 100 × 482 × 3 = 144,600 searches stayed within budget. Removing instrumentation output left a byte-for-byte match to the frozen binary.
+2. Recompute six features with Python integers and costs from raw search counts. Reconstruct five score columns for 482 fixed policies and four selected IDs. Enumerate 216 product-minus expressions and 12 menu entries, including swapped duplicates. For each legal threshold choose the cheapest policy on each side with at least eight examples per side. Include a single-policy control. All five gates matched criterion, threshold, policies, cost and flip count. `contenders` includes constants and duplicates. `ties` counts optimal expression/threshold pairs, excluding within-branch ties.
+3. Recalculate refinement, edit and verification reads. Recover shared observation costs from demand counts, charging a full scan and expansion once per representation and deduplicating class extraction. Training transition reads totaled 81,231 + 1,035,335 + 483,920,808 = 485,037,374. This excludes wiring inference, expression selection, sorting, target reads and other CPU work.
+4. Replay five gates on all 300 inputs with the frozen binary. All 1,500 branch IDs, answers, queries, candidates and search counts matched the training branches. One local audit took 3.95 seconds with approximately 205 MB peak RSS including compilation.
 
-| 规则 | 优化目标 | 最低值 | 原题与改写的分支翻转 | 固定原题分支后，原题与改写的搜索变化 | 同样比较重编号 |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 0 | 原课程查询量 | 235,137 | 11 | 87 | 63 |
-| 1 | 零分支翻转下的原课程查询量 | 235,137 | 0 | 87 | 63 |
-| 2 | 12 个菜单项的原课程查询量 | 238,142 | 0 | 85 | 55 |
-| 3 | 零分支翻转下每题三种表示的最坏查询量之和 | 280,533 | 0 | 77 | 41 |
-| 4 | 优先消除原题与等价改写的搜索变化，其次同 3 | 365,405 | 0 | 0 | 37 |
+| Gate | Objective | Minimum | Rewrite flips | Search changes with original branch | Relabel changes |
+|---|---|---:|---:|---:|---:|
+| 0 | Original reads | 235,137 | 11 | 87 | 63 |
+| 1 | Original reads with zero flips | 235,137 | 0 | 87 | 63 |
+| 2 | Original reads from 12 menu entries | 238,142 | 0 | 85 | 55 |
+| 3 | Sum of worst reads across three forms per case with zero flips | 280,533 | 0 | 77 | 41 |
+| 4 | First eliminate search changes under equivalent edits, then use objective 3 | 365,405 | 0 | 0 | 37 |
 
-“搜索变化”沿用原生标准，只要候选计数、调用次数不同或超限就记一次。相同计数无法保证轨迹相同。门控 4 仍要求分支稳定，但搜索惩罚只检查等价改写。固定策略 338 检查两类修改，取并集为 10 题。二者对稳定的定义不同。门控 0 与 1 在原题选择完全相同的分支，等价改写实际重新分支后查表总数分别为 355,710 与 297,836。
+A search changes when candidate or call counts differ or a budget expires. Matching counts alone cannot guarantee identical traces. Gate 4 penalizes search changes only on equivalent rewrites, whereas fixed policy 338 checks the union of both changes (10 exercises). Gates 0 and 1 select the same original branches but read 355,710 and 297,836 cells after branching again on rewrites.
 
-这份复核能确认给定课程、固定特征与有限选择空间内的目标最小值。没有独立重写底层求解器、逐次验证读取指令或重新证明全部答案。非零超限时的惩罚路径未被本课程覆盖。未测泛化。
+This verifies objective minima for this course, feature set and finite search space. It does not independently reimplement the solver, verify every machine read, prove every answer, exercise overrun penalties or measure generalization.

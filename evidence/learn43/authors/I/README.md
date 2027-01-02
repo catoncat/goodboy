@@ -1,26 +1,26 @@
-# 独立盲测题库
+# Held-out bank I
 
-仅供评测端使用。请将题库、类别、种子和本目录内的验证材料与搜索进程隔离，仅按实验约定向搜索者提供观测值。
+Only the evaluator sees the bank, categories, seeds and verification files. Search receives observations according to protocol.
 
-## 接口与复现
+## Interface
 
-仅需 Python 3 标准库。单独复制 `bank.py` 即可导入 `problems(split, seed)`。参数为整数，分卷号为 1 或 2，种子范围为 0 到 4294967295，含端点。每次返回新的有序列表，内含 66 个由类别字符串与前缀程序字符串组成的二元组。非法参数引发 `ValueError`。
+Standalone `bank.py` requires only the Python 3 standard library. `problems(split, seed)` takes integer split 1 or 2 and a seed from 0 to 4294967295 inclusive. It returns a fresh ordered list of 66 (category, prefix program) string pairs. Invalid input raises `ValueError`.
 
-每卷第一题在编写时单独选定并固定。独立构思其余题目后，先将原始结构逐一展开成允许的字符，再审核与冻结。种子通过分卷独立的局部伪随机数生成器决定后 65 题的输入角色分配与排列，题目所属卷保持固定，不影响调用者的全局随机状态。建议记录 Python 版本、分卷号、种子和冻结摘要以便重放。
+Each split has a preselected first problem. Other structures were expanded into allowed symbols, reviewed and frozen. A local generator for each split uses the seed to order the last 65 tasks and assign input roles. Split membership stays fixed and global random state is unchanged. Record Python version, split, seed and digest for replay.
 
-## 复核
+## Checks
 
-从本目录运行以下命令。验证器只读题库，输出汇总统计，不打印题面或答案。
+Run here. Verification prints aggregate data only.
 
 ```sh
 nice -n 15 shasum -a 256 -c freeze.sha256
 nice -n 15 python3 -B verify.py
 ```
 
-- 对两卷分别测试 68 个种子，包括边界值。检查首题、顺序复现、返回对象隔离、字符集、语法树完整性、长度和运算数。两卷分别有 50 和 56 题使用 5 至 9 次运算。
-- 在两个整数方形上逐点求值，逐节点记录绝对值上界。对每道题的两种输入排列都保存完整输出向量，按向量精确比对。任意两道题均无相同行为，因此跨卷使用不同种子也保持分离。
-- 对每题统计输出种数、最常见输出占比、沿两个坐标方向相邻点输出的变化率。分别将每个运算节点替换为它的每一个直接子节点，重新计算整题，记录输出变化的点数占比。验证记录中各指标取全库最不利值。此项用于筛除对结果几乎无影响的结构，不能证明表达式最短。
-- 冻结后用独立随机种子在小方形上做 1024 次抽样，每次无放回选 12 个点，供全部题目及其输入排列共用。其中 4 次至少出现一对不同题目在这 12 点上输出完全相同。这个计数以整批题为单位，不能保证任意 12 个样本唯一确定未知程序。具体实验的采样和等价判定由主评测端完成。
-- 未接触既有课程、搜索器或其他题库。去重结论仅覆盖本次独立构造的两卷。
+- Check 68 seeds per split including endpoints for first-task stability, order reproducibility, independent return objects, alphabet, tree completeness, length and operation count. The splits have 50 and 56 tasks with 5–9 operations.
+- Evaluate two integer squares node by node and record magnitude bounds. Store both argument orders for every task. Exact vector comparison rules out identical behavior between tasks even across different seeds and splits.
+- Measure output diversity, modal share and adjacent variation along both axes. Replace each operation with each direct child in turn and measure changes across the grid. Report the least favorable values. This screens nearly inactive structure without proving minimality.
+- After freezing, an independent seed produced 1024 draws of 12 distinct small-square coordinates shared by all tasks and input permutations. In 4 draws at least one pair agreed at every sample. This is a batch count. Twelve points cannot guarantee unique identification of arbitrary programs. The main evaluator supplies the official sampling and equivalence tests.
+- This bank was developed without the course, solver or other banks. Deduplication covers only these two splits.
 
-`validation.txt` 保存冻结版本的实测记录，CPU 时间与内存为该次验证进程的统计。校验文件 `freeze.sha256` 由 `shasum -a 256 bank.py > freeze.sha256` 生成。
+`validation.txt` records the run including CPU and memory. `shasum -a 256 bank.py > freeze.sha256` generated the manifest.

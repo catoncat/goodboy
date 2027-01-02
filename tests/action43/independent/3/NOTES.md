@@ -1,50 +1,50 @@
-# 开幕前，把四面转景柱校回月面
+# Reset a four-sided stage column to the moon before curtain-up
 
-## 题面
+## Problem
 
-舞台停电后，幕布后的一根四面转景柱停在未知格。目标是让月面（0 号）朝前。顺转一格时按 0、1、2、3、0 循环，反转相反。电机接线可能正接或反接，整场固定。四个起点乘两种接线共八种情境。舞监在收到 `done` 时才开幕，限时只计校准。即使某种情境已经对准，动作仍会让它转走。
+After a power cut, a scenery column behind the curtain stands in an unknown position. Face 0, the moon, must face the audience. Clockwise steps follow 0, 1, 2, 3, 0. Counterclockwise steps reverse that order. The motor wiring is either normal or reversed and stays fixed, giving eight initial conditions. The stage manager raises the curtain only on `done`. The deadline covers calibration alone. Even an already aligned column can turn away.
 
-| 动作编号和名称 | 拍数 | 物理效果 |
-| --- | ---: | --- |
-| 0 · rim | 1 | 读轮沿，0、2 报 white，1、3 报 black。护罩落下后不可用。 |
-| 1 · strobe | 2 | 带频闪点动，实际转一格并报 cw 或 ccw。宽护罩落下后不可用。 |
-| 2 · turn | 1 | 沿电机方向转一格，不报结果。 |
-| 3 · pawl | 1 | 压校正爪。仅 3 号位有缺口，遇到它就推至 0，其余格空走。第一次压爪即永久落下护罩，空走也一样。此后仍能反复压爪。 |
+| ID and action | Ticks | Physical effect |
+|---|---:|---|
+| 0 · `rim` | 1 | Read `white` at 0 or 2 and `black` at 1 or 3. Unavailable after the guard falls. |
+| 1 · `strobe` | 2 | Jog one actual step and report `cw` or `ccw`. Unavailable after a wide guard falls. |
+| 2 · `turn` | 1 | Step in the motor direction without feedback. |
+| 3 · `pawl` | 1 | Press the alignment pawl. Only position 3 has a notch, which pushes the column to 0. The first press permanently drops the guard even on a miss. Further presses remain possible. |
 
-窄护罩遮住轮沿，宽护罩还遮住频闪窗。护罩型号事先已知。除表中两种读数外，操作者得不到任何反馈。要求全部八种情境都能在规定拍数内校准，先最小化最坏路径上的观察次数，同分取编号较小的动作。
+A narrow guard covers the rim. A wide one also covers the strobe window. The guard type is known in advance. The operator receives only the two readings above. Guarantee alignment for all eight starts within the deadline, minimizing the worst-case number of observations. Break ties by lower action ID.
 
-## 运行工具前的预期
+## Predictions before running the tool
 
-我先用独立的有限集合枚举推算了下表。每列数字表示在给定观察次数上限下，保证校准所需的最少拍数。
+Independent enumeration of finite sets gave these minimum guaranteed durations in ticks.
 
-| 护罩 | 不观察 | 至多一次 | 至多两次 |
-| --- | ---: | ---: | ---: |
-| 窄 | 15 | 10 | 8 |
-| 宽 | 15 | 11 | 9 |
+| Guard | No observations | At most one | At most two |
+|---|---:|---:|---:|
+| Narrow | 15 | 10 | 8 |
+| Wide | 15 | 11 | 9 |
 
-重复看接线不会获得新信息。第一次压爪前，每次点动都使颜色翻转，重复读色也不会增加信息。压爪后无法读色。因此两次有效观察已经足够检验可解性。
+Repeated checks of the wiring yield no new information. Every jog flips the color before the first pawl press, so repeated rim reads also add nothing. The rim becomes inaccessible after the press. Two informative observations suffice to check feasibility.
 
-- 核心对照固定 8 拍。窄罩应能保证，最坏问两次。只把护罩加宽，应退出 3，且不写产物。宽罩放到 9 拍应恢复可解。
-- 窄罩只给 7 拍应无保证方案。放到 10 拍应只问一次，放到 15 拍应全程静默。询问的编号都比较小，且两问方案一直可行，可以检验工具是否为省观察而放弃较早发现的可行方案。
-- 宽罩在 10 拍仍需两次观察，11 拍应只需一次。所有失败都要区分无保证方案、搜索容量耗尽和其他错误。
+- At a fixed 8 ticks the narrow guard should permit a solution with two observations in the worst case. Widening the guard should produce exit 3 without a file. Allowing 9 ticks should restore feasibility.
+- The narrow guard should fail at 7 ticks, need one observation at 10, and run silently at 15. Query actions have lower IDs and two-query plans remain feasible, so the test checks whether the tool can discard an earlier feasible plan to save observations.
+- The wide guard should need two observations at 10 ticks and one at 11. Distinguish failures to guarantee alignment from capacity limits and other errors.
 
-## 复验与实测
+## Reproduction and results
 
-在已构建的工具链根目录执行 `sh case/check.sh`，如移动了题目目录则相应替换脚本路径。默认使用 `build/goodboy`，可用 `GOODBOY` 指定另一个可执行文件。裁判只依赖 Python 3 标准库。题目可单独传给 `plan`，参数示例为 `-- 8 wide`，不传参数时为 8 拍窄罩。
+From the built toolchain root run `sh tests/action43/independent/3/check.sh`. Override `build/goodboy` with `GOODBOY` if needed. The checker uses only the Python 3 standard library. To pass the problem directly to `plan`, try `-- 8 wide`. The default is 8 ticks with a narrow guard.
 
-`judge.py` 以八列转移表独立表示两个方向下每一格的后继。它按实际收到的答复对可能的列分组，静默动作只产生一组。剩余拍数每步递减，可以穷举每个合法动作的所有答复，取最坏值最小者，平局按编号。两个方向各自的 0 号列都能停，其他列还可能存在时必须继续。
+`judge.py` independently tabulates the successors of all positions and both directions in eight columns. It partitions the possible columns by actual reply. Silent actions produce one group. The remaining budget decreases at each step, allowing exhaustive minimization of worst-case observations over legal actions and replies, with ties by ID. Either wiring at face 0 permits stopping only when no other face remains possible.
 
-每个门槛都检查当拍和前一拍。下表为冻结工具链的实测结果。可解格写作“时限 → 最坏询问数”，同格的每个时限都分别生成独立源文件，只带这个源文件调用 `release`。
+The test covers each threshold and the tick immediately before it. Each feasible entry shows deadline → worst-case queries. Every deadline gets a separate generated file, passed alone to `release`.
 
-| 护罩 | 无保证方案 | 两问 | 一问 | 零问 |
-| --- | --- | --- | --- | --- |
-| 窄 | 7 拍 | 8、9 → 2 | 10、14 → 1 | 15 → 0 |
-| 宽 | 8 拍 | 9、10 → 2 | 11、14 → 1 | 15 → 0 |
+| Guard | No guarantee | Two queries | One query | No queries |
+|---|---|---|---|---|
+| Narrow | 7 ticks | 8, 9 → 2 | 10, 14 → 1 | 15 → 0 |
+| Wide | 8 ticks | 9, 10 → 2 | 11, 14 → 1 | 15 → 0 |
 
-12 组与预期一致。两个无保证方案都退出 3 且没有产物。其余 10 个成品各验证了 8 个初始情境，共 80 次完整回放。成品只接收仪器回答，裁判逐行比对动作、询问和最终的 `done`，检查实际用时和最终朝向。每次询问还分别试了输入中断和误填另一台仪器的回答，均退出 2。未遇到退出 4 或其他意外失败。临时源码和可执行文件随测试目录自动清理。
+All 12 cases matched the predictions. Both failures exited 3 without output. Each of the other 10 programs ran on all 8 starting conditions, for 80 complete replays. Programs received only instrument replies. The checker compared every action, query, and final `done` as well as elapsed time and orientation. EOF and a reading from the wrong instrument were tested at every query and always produced exit 2. There were no capacity exits (4) or other unexpected failures. Temporary sources and binaries were removed with their test directories.
 
-最能看出差别的是 8 拍窄罩的实测开头。读到白色，程序紧接着问频闪。读到黑色，程序先压爪再问频闪。宽罩会堵住后一条路。9 拍宽罩读到黑色时，程序改为在压爪前问频闪。任一初始情境若事先已知，最多点动三次就能对准。8 拍宽罩失败的原因在于无法凭可见的读数同时保证八种情境。
+The clearest difference occurs with the narrow guard at 8 ticks. After white, the program immediately asks for the strobe. After black, it presses the pawl first and then asks. The wide guard blocks that second path. With the wide guard at 9 ticks, a black reading leads to a strobe before the pawl. Any known starting state could be aligned in at most three jogs. At 8 ticks the wide guard prevents a single policy from guaranteeing all eight outcomes using only visible readings.
 
-## 范围
+## Scope
 
-这道题假设接线固定、转动不打滑、色标读数准确。裁判穷举的是题设八种情境，用完整输入和各个输入前缀检查输出，未测实时管道的刷新延迟。样本规模很小，无法据此判断大规模搜索的容量或耗时。选择依据是最坏询问数和编号，程序可能用满给定拍数。
+Wiring stays fixed, the drive never slips, and color readings are accurate. The checker enumerates all eight modeled cases and compares complete inputs and their prefixes. It does not measure real-time pipe flush latency. These small samples cannot establish search capacity or performance at scale. The objective ranks query count and action ID, so the program may use the full deadline.

@@ -1,42 +1,46 @@
-# 哪些没写出来的要求其实已经成立？
+# Inferring requirements from the transition table
 
-本实验只在旧课程及旧 C、D 上研究。没有看新验收题，也没有改变原求解器。
+These development checks use the old course and groups C and D. The solver is unchanged.
 
-## 一次发现与一次误删
+## Adding and removing constraints
 
-旧 C3 有 16 个起点。作者没要求 15 号起点到哪里。程序从按钮表和其他目标推出，**任何满足原要求的按键串，一定还会把 15 送到 0**。它可以把这条新条件写进任务，全部可行串都不变，原最短解仍是 `adbdbfa`。
+C3 has 16 starts and leaves state 15 unconstrained. The table and other requirements force **every valid word to send 15 to 0**. Adding that condition preserves all solutions, including the shortest, `adbdbfa`.
 
-旧 D24 有 38 个起点，原版采用 100 题经验，查表 49,990 次还没有解。程序证明只留 11 个要求就足够。原搜索器用 21,788 格找到 `abcdbdca`。但前面的证明花了 46,080 格，这个版本不能声称在 5 万额度获胜。事后只检查目标相同、起点都不同于该目标的有序关系类，证书花 1,488 格，再花 20,477 格找出答案。该过滤条件由研究者在开发期设计，只作消融，课本上全量套用它反而有 39 题超出 5 万格。
+D24 has 38 starts. The policy trained on 100 exercises ran out after 49,990 reads. Only 11 constraints suffice, and the same search found `abcdbdca` with 21,788 reads. The proof itself took 46,080 reads, putting the combined cost above 50,000. A post-hoc filter limited to ordered pairs sharing a target distinct from either start used 1,488 proof reads and 20,477 search reads. Applying this handcrafted filter throughout the course put 39 cases over 50,000.
 
-**可删不代表能一起删。** 在 D24，若把每个单独证明可删的要求一次全部删掉，`abdcdbca` 就会被错误接受。更小的反例在课程第 3 题。7 个要求分开看都能删，同时删除会让空串也通过。正确做法是每删一个，都将它从后续证据中移除。故意一起删，在 158 题中找到了 46 个能区分原题与改写题的按键串，另 7 题验证达到上限。故意错误的改写从不进入学习和答题。
+Individual redundancy does not imply joint redundancy. Removing all separately redundant D24 requirements wrongly accepts `abdcdbca`. In course case 3 each of seven conditions can be removed alone, but removing all admits the empty word. Remove each deleted condition from subsequent proof premises. The deliberately unsafe control yielded witnesses on 46 of 158 tasks and exhausted verification on seven. Never train or answer on these unsafe variants.
 
-## 程序自行发现什么
+## Procedure and guarantees
 
-研究者给定的假设是任意两个起点按同一串按钮，能用它们的**全部共同轨迹**相互约束。程序看不到领域名称。对起点 x 和 y 从 (x,y) 开始，逐个动作同时推进，直到再无新位置对。最多 n² 个位置对，包含空串。每个位置对可以由某个串到达，每个串的终点对也必在闭包里。固定 x 必须到的位置，把此时 y 还能到哪里记成一个集合。对其余要求分别计算，再求交。如果只余一个值，所有合格的按键串都必须让 y 到达它。
+Explore every position pair reachable from (x,y) under common actions. The closure has at most n² pairs, includes the empty word and covers every possible common trajectory. Restrict x to its required target and collect corresponding y endpoints. Intersect these sets across other conditions. A singleton forces y to that endpoint.
 
-于是可以补写此前留白的位置。也可以对已有要求，暂时不用它本身，如果其他要求已强迫它成立就删除。删减后原题和新题之间两个方向的蕴含都成立，所以任意长度、包括空串的可行性完全相同。受限的是单对投影和求交的表达能力，未能推出不表示确实不可删。演算没有预置换名、删除常量按钮或具体世界的答案。闭包、逻辑运算、增删槽位的动作及两种删减方向由研发者提供。它没有发明这些原语。
+Fill an empty target this way, or temporarily exclude a specified condition and remove it if others force it. Bidirectional implication preserves all finite words. Pair projections and intersection are incomplete. Failure to infer a target leaves redundancy open. The closure operation, logical operations, target edits and two deletion orders are supplied. The program computes actual implications without domain labels or known answers.
 
-Goodboy 代码独立完成闭包、推导、出题、试解和重学。独立 Python 裁判用集合和工作栈重新计算可达位置对，从最终保留的要求反向恢复原要求，另验补写约束。裁判允许推出空集合，此时保留要求本身就有矛盾。所有 158 道的三种正式改写及额外简化配对均通过。每种都含部分没有找到改动的原题。原版和学习版正式答案另对照旧独立裁判。只有故意错误对照的见证搜索带有深度 16、最多约 2 万个不同像的限制。
+Goodboy performs closure, inference, generation, trial solving and relearning. A Python checker independently reconstructs pairs using sets and a work stack, recovers original conditions from retained ones and verifies additions. An empty implication set indicates inconsistent premises. All three official rewrites and the extra simplification passed on 158 cases each, including some unchanged tasks. A prior independent judge checked answers. Only the deliberately unsafe witness search uses depth 16 and roughly 20,000 distinct images.
 
-## 能推翻偏置，尚未换来稳定收益
+## Learning outcome
 
-训练只用旧的 100 题。50 题能删除条件，21 题能补写，8 题有至少一种改写改变原来按终点次数是否均匀决定的分组。对照使用冻结排序器的相对损失累加，按原题得出 `5576`。重建版让同一题的原样、正序删、反序删、补写四种版本在各自命中的组内取最坏相对损失，再逐题累加，学得 `5414`。均匀组仍先看难移动的起点，再优先看能去更多位置的起点。不均匀组的次要标准改成优先看指向目的地的边数更多的起点。对照学习 19,545,318 格，新学习额外需要 34,706,782 格闭包，另含原题在内的四份试解共 71,207,387 格。这是离线代价。部署只传一个代码，无须重算闭包。
+In 100 old training cases, 50 allowed deletion, 21 addition and eight changed classification by uniformity of target frequency. Summing the frozen orderer's relative losses on originals selected `5576`. Taking worst losses within each group across original, forward deletion, reverse deletion and added constraints, then summing by task, selected `5414`. Uniform groups still prioritize difficult starts then those reaching more positions. Nonuniform groups now break ties by more edges entering the target.
 
-| 保持原题面，各 5 万格额度 | 原规则 | 重学后 |
+Original training cost 19,545,318 reads. Relearning cost 34,706,782 closure reads plus 71,207,387 trial reads across the four forms. Deployment passes a single code without computing closures.
+
+| Original inputs, limit 50,000 each | Original | Relearned |
 |---|---:|---:|
-| 旧 100 题读取 | 282,133 | 271,906 |
-| 旧 C 答对 | 31 / 32 | 31 / 32 |
-| 旧 D 答对 | 20 / 26 | 20 / 26 |
-| 旧 C、D 合计读取 | 795,628 | 807,070 |
+| Reads on 100 exercises | 282,133 | 271,906 |
+| C correct | 31 / 32 | 31 / 32 |
+| D correct | 20 / 26 | 20 / 26 |
+| C and D reads | 795,628 | 807,070 |
 
-训练题读取下降，迁移后却增加 1.44%。保留原版本。旧 C 有 31/32 题可删，9 题可补；旧 D 有 24/26 题可删，4 题可补。表格读取只衡量转移表访问，不等价于实际时间。此轮没有用这些开发题选择发布版本。
+Training reads fell but transfer reads rose 1.44%. The original remains in use. C allowed deletion in 31/32 cases and addition in nine. D allowed deletion in 24/26 and addition in four. These are table reads only. The development cases did not select a release version.
 
-## 复验
+## Reproduce
 
-参数 ROOT 是已构建的 Goodboy 主目录或原离线实验室，OUT 是新结果目录。会从原版 `ask.boy` 提取 main 前的公共函数，调用原 `queue.boy`，原文件不改。脚本顺序运行两个可执行程序，退出自动清除临时文件。
+Pass the built Goodboy root or original offline workspace and a new output directory. The script extracts shared functions before main from `ask.boy`, calls `queue.boy`, runs two executables serially and removes temporary files without changing sources.
 
 ```sh
 sh run.sh ROOT OUT
 ```
 
-[原始数据](records/proofs.tsv)的 goals0 到 goals4 依次表示原目标、正序删、反序删、补写及错误对照。目标值等于起点个数代表留白。mismatch_unsafe 的下划线为空串、问号为未证实、等号为未改或闭包检验相同，其余字符串是区分证据。probe_prep 为额外消融真实预处理，即使已经超过额度也全部列入。它超额时拒答，该消融不用来宣称统一预算的整组成绩。[迁移结果](records/results.csv)逐组原样与改写分开计费，答题成本不含离线生成等价题面的开销。[训练记录](records/memory.txt)依次为题数、旧规则、新规则、旧训练格、新闭包格、新试解格和改变分组的课数。
+In [proofs](records/proofs.tsv), goals0 through goals4 refer to the original, forward deletion, reverse deletion, addition and unsafe control. A target equal to the number of starts is blank. In `mismatch_unsafe`, `_` means empty word, `?` unproved, `=` unchanged or closure-equivalent, and other strings are witnesses. `probe_prep` includes all extra preparation even when over budget. That control abstains on overrun and cannot support a uniform-budget claim.
+
+[Transfer](records/results.csv) separates original and rewritten costs by group and excludes offline generation. [Training](records/memory.txt) records task count, old and new rules, original reads, new closure and trial reads and the number changing groups.

@@ -1,20 +1,20 @@
-# 近处看起来一样，延长动作串会怎样？
+# When longer words expose a difference
 
-运行 `python3 -B check.py ROOT MODEL`。ROOT 指包含原课程与独立裁判的工程目录，MODEL 是接收 `edit 深度` 和标准输入的可执行文件。每轮只给同样的 100 道旧课程。未接触新题。记录中行号从 1 起，状态编号从 0 起。
+Run `python3 -B check.py ROOT MODEL` with the repository containing the original course and judge and the executable accepting `edit depth` and stdin. Every round uses the same 100 old exercises. Row numbers start at 1, state IDs at 0.
 
-| edit 参数 | 任意长度已证等价 | 找到区分串 | 其中最短答案也改变 | 最短答案相同但成败集合改变 | 仍未知 |
+| Depth | All lengths equivalent | Witnesses | Shortest answer changed | Same shortest, different language | Unknown |
 |---:|---:|---:|---:|---:|---:|
 | 0 | 9 | 91 | 91 | 0 | 0 |
 | 1 | 24 | 75 | 65 | 10 | 1 |
 | 2 | 67 | 30 | 23 | 7 | 3 |
 | 64 | 100 | 0 | 0 | 0 | 0 |
 
-这里分别检验两个命题。一是对每一条动作串，成败均与原题一致。二是只看最短解，同长取字典序最前。先用全向量广搜独立求原题最短解。然后对每对题面调用 `proof.prove`，预算为每对 60,000 个登记状态。若找到第一条成败不一的串，它在原最短解之后，说明最短解保留了。若在之前或恰好就是原最短解，最短答案改变了。每条区分串再在两边逐个起点直接执行。预算不足一律保留未知，第 1 档行 63，第 2 档行 15、69、73。第 64 档的结论来自对全部未来的独立证明，不依据「试过 64 步」这个数字。
+Compare acceptance for every word separately from equality of the shortest answer with lexicographic ties. Find the original shortest answer independently with full-vector BFS. Call `proof.prove` per pair with 60,000 registered states. A first distinguishing word after the original answer preserves that answer. A witness at or before it changes the answer. Replay every witness from all starts on both tables. Overruns remain unknown at depth 1 row 63 and depth 2 rows 15, 69 and 73. Independent all-length proofs establish the depth-64 results.
 
-## 一条可以逐字重放的反例
+## Reproducible counterexample
 
-事后在最短答案相同的反例中，选出完整穷举到分歧这一整层不超过十万串、分歧深度最大的一对。第 71 行改写参数为 2，最短答案仍为 `caaabba`。三种按钮下，空串至 8 步的全部 9,841 个串逐个试过，两边都只有 4 个成功，而且成功串完全相同。继续枚举，按先短后字典序，前 23,066 个串的判断都相同。下一条 `caaabacbb` 长度为 9，原题接受，改写题拒绝。
+Among equal-shortest counterexamples choose the deepest divergence whose complete layer fits in 100,000 words. Row 71 at depth 2 keeps `caaabba`. Across all 9,841 three-button words through length 8 both sides accept the same four. The first 23,066 words in length then lexicographic order agree. The next, `caaabacbb` of length 9, succeeds only on the original.
 
-以起点 2 为例，同样要求最终到 1。原轨迹是 2 → 2 → 2 → 2 → 2 → 11 → 2 → 2 → 11 → 1。改写后是 2 → 3 → 2 → 27 → 2 → 19 → 3 → 22 → 21 → 21。起点 3、10、14 也都错误地到达 21。两个完整题面与四条轨迹在 `course-check.txt` 末尾。
+Start 2 requires target 1. Original trajectory 2 → 2 → 2 → 2 → 2 → 11 → 2 → 2 → 11 → 1. Rewritten trajectory 2 → 3 → 2 → 27 → 2 → 19 → 3 → 22 → 21 → 21. Starts 3, 10 and 14 also incorrectly reach 21. See the end of `course-check.txt` for both tables and all four trajectories.
 
-只看到相同的最短答案，或者短串上的所有测试都通过，仍不足以认定改写保留了所有未来行为。反过来，仅凭这个例子也不能说改写造成最短答案错误。
+Agreement on the shortest solution and all short tests cannot certify every future behavior. The witness leaves the shortest solution valid.

@@ -1,12 +1,10 @@
 # gp_d
 
-主程序先包含 contract.h，再包含 gp_d.h。每轮用全部观测重建表达式列，按节点数、字面量位数和分支代价选短程序。无跨轮状态。陷阱检查、全域等价和域外回退由宿主负责。
+Include `gp_d.h` after `contract.h`. Each round rebuilds expression columns from observations and scores node count, literal bits and branch cost. The host checks traps, full-domain equivalence and out-of-domain fallback.
 
-首行作差去掉截距，在模 2^32 的环上选择含最少因子 2 的主元，只给奇数部分求逆。尝试线性、二次、取余、整除、位操作和条件列。两列组合先用共面行列式排除不可能解，分段模型在两侧分别求系数。搜索有上限，找不到就返回 0。
+Subtract the first row to remove the intercept. Work modulo 2^32, pivot on the fewest factors of two and invert only the odd part. Try linear, quadratic, remainder, quotient, bitwise and conditional columns. A coplanarity determinant filters column pairs. Piecewise models fit coefficients independently. Bounded search returns 0 if no candidate fits.
 
-最初 15 例过 5 例。加入分段、两列组合与模投影后过 12 例，补反向比较和双阈值后过 14 例。再加双变量模投影和按两数之和切分，扩展组过 16/17。第 14 号多层算术异或在 13 条观测时拒答。
-
-在此目录中运行自测。
+The initial 5/15 rose to 12 with piecewise fits, pairs and modular projections, then 14 with reversed comparisons and two thresholds. Bivariate modular projections and sum splits reached 16/17 on the extension. Case 14's nested arithmetic XOR caused abstention after 13 observations.
 
 ```sh
 bin=$(mktemp)
@@ -15,4 +13,4 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -I../../../../compiler check.c -o "$bin"
 rm "$bin"
 ```
 
-本机 50 次提案平均 CPU 约 183 µs，最高 384 µs，非最坏情况保证。上下文 310296 字节，另有栈上矩阵和临时节点，无堆分配。另测 400 批 1–4 维、1–96 行混合数据，274 次返回候选，均通过结构及样本检查。
+Fifty local proposals averaged about 183 µs CPU and peaked at 384 µs. The 310296-byte context uses additional stack matrices and temporary nodes with no heap. Of 400 mixed batches across 1–4 dimensions and 1–96 rows, 274 returned candidates passing structure and sample checks. Timing has no worst-case guarantee.

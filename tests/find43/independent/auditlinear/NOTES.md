@@ -1,55 +1,54 @@
-# 两份冻结样例的前缀成本
+# Prefix storage for two frozen examples
 
-**可行。** clearing 需要 52 个附加 u32，event_charges 需要 2 个，合计 54，距 63 还剩 9 个。计数只含跨操作保留的可变中间状态。空前缀是字面常量 1，总额与撤销日志按题意排除。转移系数只读，可以直接写进更新式。每次撤销只需弹出末尾事件的余数。没有修改源码，也没有运行编译器。结论是可实现性证明，未验证现有编译器能自动生成此方案。
+The two examples fit the state budget. `clearing` requires 52 auxiliary `u32` values and `event_charges` requires 2, for a total of 54 with 9 of the 63 slots free. This count covers mutable intermediate state retained across operations. The empty prefix is the literal constant 1. The total and undo log are excluded by the problem definition. Read-only transition coefficients can be embedded in the updates. An undo only needs to pop the final event residue. The analysis proves feasibility without modifying source or invoking the compiler. It does not establish that the compiler can derive this construction automatically.
 
-## 分层实测
+## Measurements by depth
 
-对长度 k 的单元组成本 f，在深度 d 把前 d 个符号作为行，余下符号作为列。相等行计数基线省略全零行。末列记录在模 2^32 的消元中，主元所含因子 2 的指数及其次数。
+For the cost f of one k-tuple, at depth d the row index is the first d symbols and the column index is the remaining suffix. The equal-row baseline omits all-zero rows. The last column reports the exponent of 2 in each pivot and its multiplicity during elimination modulo 2³².
 
-| 样例 | d | 原矩阵 | 不同非零行 | 线性状态 | 主元指数 × 次数 |
+| Example | d | Matrix | Distinct nonzero rows | Linear state | Pivot exponent × count |
 |---|---:|---:|---:|---:|---|
 | clearing | 1 | 8 × 512 | 8 | 8 | 1 × 8 |
-| clearing | 2 | 64 × 64 | 48 | 36 | 1 × 24，3 × 12 |
+| clearing | 2 | 64 × 64 | 48 | 36 | 1 × 24, 3 × 12 |
 | clearing | 3 | 512 × 8 | 32 | 8 | 1 × 8 |
 | event_charges | 1 | 4 × 16 | 2 | 1 | 0 × 1 |
 | event_charges | 2 | 16 × 4 | 2 | 1 | 0 × 1 |
 
-逐行相等只能从两题得到 88 + 4 = 92 个计数器。线性表示节省 38 个，其中 24 个来自 clearing 第三层。
+Grouping equal rows gives 88 + 4 = 92 counters. The linear representation saves 38, including 24 from the third level of `clearing`.
 
-## 可直接实现的更新式
+## Explicit updates
 
-clearing 取事件低三位，写成市场与轨道 (w,v)，市场有 4 种，轨道有 2 种。方括号表示条件成立取 1，否则取 0。各层初始为零。追加时按以下顺序计算，均作 u32 回绕。
+In `clearing`, decode the low three event bits into a market and track (w,v). There are four markets and two tracks. Brackets denote an indicator, 1 when the condition holds and 0 otherwise. Initialize all layers to zero. On append, apply the following updates in order with `u32` wrapping.
 
-1. 总额加上 D[w,v]。D[h,t] 存所有满足市场条件的前三项，假定第四项为 (h,t) 时的成本和。共 8 格。
-2. 当前事件充当第三项。遍历 h ≠ w 和 t ∈ {0,1}，读取对应市场对 (h,w) 的 N、E、B。令 L 在 v = 0 时等于 B，在 v = 1 时等于 N − B。给 D[h,t] 加上
-   `27500 N + 6250 E + 12500 L + 3750 [v ≠ t] N`。
-3. 当前事件充当第二项。每个 h ≠ w 取 U = A[h,0] + A[h,1]。分别给 (h,w) 的 N、E、B 加上 U、A[h,1−v]、v U。它们依次统计有序对总数、进场变轨数、第二项轨道为 1 的对数。共 4 × 3 × 3 = 36 格。
-4. 当前事件充当第一项。给 A[w,v] 加 1。共 8 格。
+1. Add D[w,v] to the total. D[h,t] holds the sum of costs of all eligible triples if the fourth event were (h,t). This uses eight slots.
+2. Use the event as the third item. For every h ≠ w and t ∈ {0,1}, read N, E and B for market pair (h,w). Set L to B when v = 0 and to N − B when v = 1. Add `27500 N + 6250 E + 12500 L + 3750 [v ≠ t] N` to D[h,t].
+3. Use the event as the second item. For each h ≠ w let U = A[h,0] + A[h,1]. Add U, A[h,1−v] and v U respectively to N, E and B for (h,w). These track the number of ordered pairs, the number changing tracks on entry and the number whose second track is 1. This uses 4 × 3 × 3 = 36 slots.
+4. Use the event as the first item. Increment A[w,v]. This uses eight slots.
 
-因此 L 恰好是第二、三项变轨的对数。对任一固定末项按上述方式汇总，四个收费项与原函数逐项一致。零成本的同市场对无需存储。
+L therefore counts pairs that change tracks between items two and three. For any fixed fourth item, the four accumulated charges agree term by term with the source function. Same-market pairs cost zero and require no storage.
 
-event_charges 取低两位 x。按顺序给总额加 [x = 3] Q，给 Q 加 [x = 2] P，给 P 加 7 [x = 0] + 11 [x = 1]。P 为开单费用之和，Q 为已确认的开单费用之和。每行输入单独清零。
+In `event_charges`, let x be the low two bits. Add [x = 3] Q to the total, then [x = 2] P to Q, then 7 [x = 0] + 11 [x = 1] to P. P sums opening charges and Q sums confirmed opening charges. Reset the state for each input line.
 
-两题的撤销均逆序执行上述步骤，逐项把加法换成减法。各项的输入此时已恢复到追加前的值。空日志撤销无操作。无需保存各层快照。
+Both examples undo in reverse order, replacing each addition with subtraction. The operands of each update have then returned to their pre-append values. An empty log makes undo a no-op. No per-layer snapshots are required.
 
-## 从成本表独立构造并核验
+## Independent construction and verification from the cost table
 
-脚本还从完整成本表出发生成另一套系数。设 R = Z/(2^32)，B₀ 只有一行 f。每层将 B 的每一行按下一符号 x 切成等长片段，堆成矩阵 F。计算 F = C B′，按 x 抽出 C 的相应行组成 T_d(x)。最后一层直接把单列 F 当 C，令 B′ = [1]。层间满足
+The script constructs a second set of coefficients directly from the complete cost table. Let R = Z/(2³²) and let B₀ contain just the row f. At each level split each row of B into equal pieces indexed by the next symbol x and stack them as F. Factor F = C B′ and collect the corresponding rows of C by x into T_d(x). For the last level, use the single column F as C and set B′ = [1]. The layers satisfy
 
     B_(d−1)[:, x·suffix] = T_d(x) B_d[:, suffix]
 
-消元每次选余矩阵中 2 的指数最小的非零主元 p = 2^t u，保留该行 b。列中每个元素 z 都能被 2^t 整除，取 q = (z / 2^t) u⁻¹ mod 2^(32−t)，记录 q 并把该行减去 q b。仅对奇数 u 求逆，整除发生在选定的整数代表上。每步消去一整列，余矩阵归零时记录的系数就给出 C。脚本逐项回乘检查。尤其 clearing 的所有费用均为偶数，直接在模 2 域上求秩会漏掉响应。
+At each step select a nonzero pivot p = 2^t u with the smallest exponent of 2 in the residual matrix and retain its row b. Every entry z of the pivot column is divisible by 2^t. Record q = (z / 2^t) u⁻¹ mod 2^(32−t) and subtract q b from the corresponding row. Only odd u is inverted. Exact division uses the chosen integer representatives. Each step clears a whole column. Once the residual vanishes, the recorded coefficients form C. The script checks the product entry by entry. In particular, all `clearing` costs are even, so ranking the matrix over the field modulo 2 alone would lose nonzero responses.
 
-对每个前缀 p，脚本验证转移连乘乘上该层 B 后等于原表中 p 的整行，覆盖每一层的所有后缀。故任意单元组沿路径的最终标量就是 f。任意历史上，令 S_d 为所有严格递增的 d 位置子序列的路径行向量之和。追加 x 时从 k 到 1 更新
+For each prefix p, the script checks that the product of its transitions times the current B reproduces the entire original row for p. This covers all suffixes at each layer. The final scalar for any tuple therefore equals f. For an arbitrary history let S_d sum the path row vectors for all subsequences of d strictly increasing positions. On appending x, update from k down to 1.
 
     S_d += S_(d−1) T_d(x)       S_0 = 1
 
-每个新增子序列恰以 x 结尾，降序保证同一事件只用一次。由归纳，S_k 等于源码多重循环的总额，任意长度及回绕均成立。升序相减给出逆操作。这里仅需给出上界，无需假设机器状态的一般下界。
+Each new subsequence ends in x. Descending updates use an event only once. By induction, S_k equals the total of the nested source loops at any history length, including with wraparound. Ascending subtraction inverts the update. This construction establishes an upper bound without assuming a general lower bound on machine state.
 
-## 复现
+## Reproduction
 
-在 outputs 运行 `python3 -B check.py`（Python 3.8 以上，标准库），再运行 `shasum -a 256 -c freeze.sha256`。脚本固定核对两个 .boy 文件的 SHA-256，按源码手译两个纯函数和余数范围，没有解析语言或模拟文本 I/O。
+Run `python3 -B check.py` from this directory using Python 3.8 or later and its standard library, then `shasum -a 256 -c freeze.sha256`. The script checks fixed SHA-256 digests for both `.boy` files and manually represents the two pure functions and residue ranges. It does not parse the language or simulate text I/O.
 
-- 通用分解与上述独立显式更新式各自核对 4096 和 64 个单元组，均通过。
-- 每题用固定种子做 1152 次追加或撤销后的总额核对，以直接枚举位置组合为基准，涵盖任意高位的 u32 输入及空撤销。
-- clearing 用连续 30 个 0、30 个 2、30 个 0，精确费用 27500 × 30² × C(30,2) = 10766250000，回绕为 2176315408。event_charges 依次用各 900 个 0、2、3，费用 7 × 900³ = 5103000000，回绕为 808032704。两次全部撤销后每格均归零。
+- The generic factorization and the independent explicit updates each passed exhaustive checks of 4096 and 64 tuples respectively.
+- Each example passed 1152 fixed-seed checks of the total after an append or undo against direct enumeration of position combinations. The cases include arbitrary high bits of `u32` inputs and undo on an empty log.
+- For `clearing`, 30 zeros, 30 twos and 30 zeros yield 27500 × 30² × C(30,2) = 10766250000, wrapping to 2176315408. For `event_charges`, 900 each of 0, 2 and 3 in sequence cost 7 × 900³ = 5103000000, wrapping to 808032704. Undoing every event restored every slot to zero in both examples.

@@ -1,26 +1,22 @@
-# 陌生世界 · 出题方封存包
+# Unfamiliar worlds S
 
-仅供出题方保管。向搜索者开放计次的单步接口，隔离本目录中的源码、说明、校验材料和导入权限。探测预算由外部实验框架计数。
+The external evaluator counts queries. A solver gets only the single-step interface. All source, verification artifacts and route-generation records stay with the evaluator.
 
-## 接口与出题
+In Python 3, import `from worlds import step`. For worlds 0, 1 and 2, `step(world, state, a)` maps a six-tuple of integers 0–6 and action 0–4 to a new tuple. The caller supplies legal inputs. The function is deterministic, stateless and independent of external data.
 
-在 Python 3 中用 `from worlds import step` 导入。调用 `step(world, state, a)` 返回新 tuple。世界编号为 0、1、2，状态是六个 0 至 6 的整数，动作编号为 0 至 4。调用方负责合法输入。模块无依赖、随机性、历史状态或外部读写。
+Each world permits 256 initial probes, followed by 384 per task. The generator samples each starting component uniformly, chooses a uniform length from 5 through 10 and applies independent uniform actions with replacement. Only the endpoints reach the solver. The judge replays any proposed sequence of at most 16 legal actions. The hidden walk proves reachability. It need not be shortest and coincident endpoints are possible.
 
-每世界预探测 256 次，每题另有 384 次。独立出题器均匀抽取起点的六个分量和 5 至 10 的步数，逐步独立均匀抽取动作，保留终点。生成过程天然给出一条不超过 16 步的见证。验收时从起点重放提交的至多 16 个合法动作，逐项比较终点即可。生成长度不等于最短距离，允许出现起终点相同的样本。
+## Mechanisms
 
-## 设计说明（含题底）
+- **0** permutes inputs over the field of seven elements and applies two staggered shear layers. The first updates three alternating positions. The second uses neighboring updated values to change the rest. Both layers are reversible. Translation breaks naive linear superposition. Subtracting the image of zero restores the affine identity.
+- **1** applies a position permutation and a common symbol permutation. The multiset of multiplicities survives. Counts of specific symbols, equality positions and numerical order may change. Short cycles, different orbit sizes and repeated values affect observability.
+- **2** exchanges two triples. The retained triple produces three cyclic neighborhood offsets, each a pairwise modular sum followed by a nonlinear seven-entry substitution and drift. The other triple adds these offsets componentwise. Retained values determine the offsets and allow reversal. A neighboring value can change the effect of the same increment.
 
-- **0** 在七元域上重排输入，再做两层交错剪切。第一层更新三个交替位置，第二层用相邻的第一层结果更新其余位置。两层都能逐层撤销。平移项会破坏朴素的线性叠加，扣除原点像后满足仿射恒等式。
-- **1** 位置置换与统一的符号置换同时作用。重数的无序集合保持，具体符号的计数、相等位置和数值顺序都可能改变。存在短周期及不同大小的轨道，重复值会影响可观察的信息量。
-- **2** 两组三元组轮换。保留的一组依循环邻域产生三个偏移，每个偏移由二元模和经过七项非线性代换再加漂移得到。另一组逐项加偏移。已保留的量足以确定全部偏移，所以没有信息丢失。局部响应有规律，但改变邻居会改变同一输入增量的效果。
-
-## 校验与复现
-
-在本目录执行以下命令。
+## Checks
 
 ```sh
 shasum -a 256 -c freeze.sha256
 nice -n 10 python3 -B verify.py
 ```
 
-`validation.txt` 保存固定种子运行的标准输出。遍历所有合法输入核对类型、范围、重复调用和单动作双射性，另有 15 个回归向量。每个动作抽取 128 对状态检查两种结构假设。每世界按生成长度分六层，每层 256 个独立样本。短程统计只收集从起点执行零至三个动作所得的状态集合，未保存路径。集合大小上限为 156。短程命中率达到四分之一时校验失败，这是本包的退化筛查阈值。抽样只衡量短程退化程度，不能据此断言探测预算下的实际解题成功率。包内不含求解器。
+`validation.txt` contains fixed-seed output. Exhaustive checks cover types, ranges, repeatability and bijectivity of each action. There are 15 regression vectors. A further 128 state pairs per action test two structural hypotheses. Each world uses six length strata of 256 samples each. The short-route check records endpoint sets for zero through three actions, at most 156 endpoints. A hit rate of one quarter or more fails this degeneracy screen. No routes are retained. No solver was used to estimate success under the probe limit.

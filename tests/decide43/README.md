@@ -1,10 +1,10 @@
-# 天文台的最后一个观测窗口
+# The observatory's last observing window
 
-同一份 [Goodboy 源程序](../../examples/observatory.boy) 得在五件事里选一件。天空晴朗时，望远镜没锁定就先校准，锁定后再看有没有瞬变信号，选择高速连拍或深空曝光。天阴时，平场灯可用就拍平场帧，否则拍暗帧。这里是模拟设备的业务规则。
+One [Goodboy program](../../examples/observatory.boy) chooses among five actions on a simulated telescope. Under clear skies, calibrate if tracking is unlocked. Once locked, choose a burst for a transient or a deep exposure otherwise. Under cloudy skies, take a flat frame if the flat-field lamp works and a dark frame otherwise.
 
-作者声明动作成立的条件，以及四次测量各自耗时。源程序没有给出该先查哪台仪器。每行输入依次是晴空、锁定、瞬变信号、平场灯、剩余时间。前三种常见读数为 0 未知可问、1 否、2 是。3 表示未知且本次无法询问。每次返回一项已能确定的动作、要问的事实或单独的 `?`。外部提供实际读数后再提交新快照。
+The author declares when each action is permitted and how long each of four measurements takes. The compiler selects the order. Input rows give sky clarity, tracking lock, transient signal, lamp availability, and remaining time. A reading of 0 means unknown and queryable, 1 means false, 2 means true, and 3 means unknown and currently unavailable. Each call returns a certified action, a question, or `?` alone. Supply the actual reading in a new snapshot to continue.
 
-在仓库根目录运行。
+Run from the repository root.
 
 ```sh
 make -s -j1 kit
@@ -13,23 +13,23 @@ python3 -B tests/decide43/check.py
 python3 -B tests/decide43/compare.py
 ```
 
-前三行面对同一台平场灯失联的机器。只剩 2 个时间单位，连一条能保证选对的路径都没有，返回 `?`。剩 3 个单位，先查 `?locked`，因为未锁定时再查晴空有机会完成一次校准。剩 6 个单位，先查 `?clear`，若阴天便可停下，无须浪费时间确认锁定。后三行接着第三行走，晴空、锁定、检测到瞬变信号，依次返回 `?locked`、`?transient`、`burst`。驱动只负责输入和输出，不保存上次状态。
+The first three rows describe the same unreachable lamp. With 2 time units, no branch can certify an action, so the answer is `?`. With 3 units the program starts with `?locked`. An unlocked telescope leaves time to check the sky and possibly calibrate. With 6 units it starts with `?clear`, so cloud cover can end the search without paying to check tracking. The last three rows continue the third example. Clear skies, a lock, and a transient yield `?locked`, `?transient`, and `burst` in turn. The driver retains no state between inputs.
 
-## 独立核对
+## Independent checks
 
-[check.py](check.py) 不导入编译器，也不读取生成的 C。裁判用具体世界的集合表示已获证据，逐问分叉穷举，比较最终能确定动作的世界数、在所有世界中合计消耗的时间、相同成绩时的声明顺序。每种未知组合等权。观测站的许可表另由 Python 按业务描述定义。生成题用集合的补、交、并同时构造表达式和每个动作许可的世界集合。这里是按预先约定接口独立实现的项目内部验收。
+[check.py](check.py) works without importing the compiler or reading generated C. It represents evidence as sets of concrete worlds and exhaustively branches on each question. It maximizes the number of worlds with a certified action, minimizes total time across all worlds, then breaks ties by declaration order. All unknown combinations have equal weight. Python defines the observatory permissions directly from the operating rules. The generated tasks construct formulas and corresponding permission sets with complement, intersection, and union. This is an internal evaluation implemented independently from the agreed interface.
 
-- 天文台 4,616 个快照检查包含四项事实的全部 256 种读法、0 至 15 的预算、两档超范围预算与八个越界读数。
-- 再从每个有效快照和 0 至 15 的预算出发，逐步给程序回填每一种可能的实际读数。20,736 条完整轨迹都核对了动作许可、每步提问是否允许、累计询问成本和覆盖。每步都取自上面的编译结果，轨迹数与快照数不相加。
-- 另外 35 个生成声明、87,032 次下一步判断，含 1 至 6 个事实、0 至 6 个可问事实、部分覆盖、同义变换、优先级、同分换序、成本取舍和预算封顶。10 个非法声明都须报错。固定样本和伪随机样本都可离线重放。
+- The 4,616 observatory snapshots cover all 256 combinations of four readings, budgets 0 through 15, two over-limit budgets, and eight out-of-range readings.
+- From every valid snapshot and budget 0 through 15, the checker feeds back every possible sequence of actual readings. The 20,736 complete traces check action permissions, question availability, total cost, and coverage at every step. They use the same compiled decisions and overlap with the snapshot tests.
+- Another 35 generated declarations give 87,032 next-step checks. They cover 1–6 facts, 0–6 queryable facts, partial coverage, equivalent rewrites, precedence, reordered ties, cost trade-offs, and budget saturation. Ten invalid declarations must fail. Fixed and seeded cases replay offline.
 
-## 同样的设备，改一项条件
+## Change one condition on the same device
 
-[compare.py](compare.py) 用编译出的程序实跑，事后与全部 24 种固定提问顺序比较。给固定顺序同样有利的条件，允许跳过无关、已知、无法查询或太贵的事实，有答案立即停，已不可能取得任何答案也立即停。按同一顺序同时处理两档预算，事后选覆盖最高、再选总询问时间最短的一种。
+[compare.py](compare.py) runs the compiled program and compares it against all 24 fixed question orders. A fixed order may skip irrelevant, known, unavailable, or unaffordable questions and stop as soon as an action is known or no answer can be obtained. Each order must serve both budgets. The comparison selects the highest-coverage order in hindsight, breaking ties by shortest total query time.
 
-| 平场灯 | 测试 | 编译器覆盖 | 最佳固定顺序覆盖 | 编译器询问耗时 | 固定顺序询问耗时 |
+| Flat-field lamp | Test | Compiler coverage | Best fixed coverage | Compiler query time | Fixed query time |
 |---|---|---:|---:|---:|---:|
-| 失联 | 16 种真值 × 3 和 6 两种预算 | 12/32 | 12/32 | 84 | 92 |
-| 可询问 | 同上 | 28/32 | 28/32 | 108 | 108 |
+| Unreachable | 16 truth assignments × budgets 3 and 6 | 12/32 | 12/32 | 84 | 92 |
+| Queryable | Same | 28/32 | 28/32 | 108 | 108 |
 
-失联时，预算为 3 和 6 的最优首问不同。若允许按预算挑两套固定顺序，即可与编译器打平。这个对照只展示了根据条件改变提问顺序的价值。次数是模拟里的计费时间，不能当作编译加速、现实机器运行提速或泛化到其他行业的统计证据。
+With the lamp unreachable, the best first question changes with the budget. A separate fixed order for each budget ties the compiler. The comparison isolates the value of changing the order as conditions change. Costs are simulated measurement times. They do not establish a faster compiler, faster physical hardware, or statistical generalization to other domains.

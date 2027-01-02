@@ -1,39 +1,39 @@
-# 两份程序的业务复验
+# Application checks for the two example programs
 
-在封存目录执行 `./verify.sh`。脚本检查文件清单，在项目的 work 临时目录内用 Goodboy 从源码重新编译，逐字节对照样本，最后清理临时文件。可用环境变量 `GOODBOY` 指向同一工具链的其他安装位置。运行需要 Python 3 和 sha256sum 或 shasum。
+From the frozen application directory run `./verify.sh`. The script checks the manifest, recompiles the source with Goodboy in the project's temporary `work` directory, compares the results byte for byte and removes its temporary files. Set `GOODBOY` to select another installation of the same toolchain. The script needs Python 3 and either `sha256sum` or `shasum`.
 
-两份程序均接受一个从 1 开始的十进制编号。标准输入按 x、y 各占一行重复，标准输出每对一行。空输入成功，落单的末行或越界编号返回 2。无编号时按下列业务格式运行。
+Both programs accept a one-based decimal observation number. Standard input supplies x and y on successive lines and standard output returns one line per pair. Empty input succeeds. An unmatched final line or out-of-range number returns status 2. Without a number the two programs use the formats below.
 
-## first · 单车调度清单
+## first · Bicycle dispatch manifest
 
-首行写车架容量和车库现存量。后续每行写两个不同的站名及各自相对目标的差额，空格或制表符分列。正数收回，负数补给。站名使用不含空白的短名。每行是独立往返任务，按文件顺序派车，回库后卸空。普通业务按整数辆计，建议单项数量在百万辆以内。
+The first line gives rack capacity and current depot inventory. Each subsequent line contains two distinct station names and their respective differences from target inventory. Separate fields with spaces or tabs. A positive difference means pickup and a negative one means delivery. Use short station names without whitespace. Each row is an independent round trip dispatched in file order. The vehicle unloads on returning to the depot. Counts are whole bicycles. Keeping individual quantities within one million is recommended.
 
-优先少从车库取车，再优先减少三段路上的载车辆次，仍相同则保留原顺序。输出按行驶方向列出出库、离开第一站、回库时的载量。cross 表示直接从原表第一站交给第二站的数量，负数表示相反方向。车架或库存不足时整趟挂起，打印所需车架和出库量，不改变车库。两站均平衡时无需出车。
+Minimize bikes taken from the depot, then the sum of loads over the three legs. Keep input order if still tied. Output follows the direction of travel and gives loads on departure, leaving the first stop and returning to the depot. `cross` counts bikes delivered directly from the first listed station to the second. A negative value denotes the opposite direction. If rack space or inventory is insufficient, the entire trip is held. The program prints the required capacity and starting load without changing depot inventory. Two balanced stations require no trip.
 
-用 `first < cases/first.in` 对照 `cases/first.out`。手算如下。
+Compare `first < cases/first.in` with `cases/first.out`. The following values were calculated independently.
 
-| 站对 | 决定和载量 | 站点装卸 | 载车辆次 | 回库库存 |
+| Stations | Decision and loads | Station transfers | Sum of leg loads | Depot afterward |
 | --- | --- | ---: | ---: | ---: |
-| Elm/Bay | 先到 Bay，2 → 5 → 0，反向直送 3 | 8 | 7 | 0 |
-| Oak/Hill | 需出库 3，库存不足 | 0 | 0 | 0 |
-| Park/Pier | 先到 Pier，0 → 2 → 8 | 8 | 10 | 8 |
-| Loop/Gate | 需 9 个车架，车上只有 8 个 | 0 | 0 | 8 |
-| Lake/West | 先到 West，6 → 2 → 0 | 6 | 8 | 2 |
-| Main/East | 两站均平衡 | 0 | 0 | 2 |
+| Elm/Bay | Bay first, 2 → 5 → 0, direct transfer of 3 in reverse | 8 | 7 | 0 |
+| Oak/Hill | Needs 3 from depot, insufficient stock | 0 | 0 | 0 |
+| Park/Pier | Pier first, 0 → 2 → 8 | 8 | 10 | 8 |
+| Loop/Gate | Needs 9 rack spaces, only 8 available | 0 | 0 | 8 |
+| Lake/West | West first, 6 → 2 → 0 | 6 | 8 | 2 |
+| Main/East | Both stations balanced | 0 | 0 | 2 |
 
-实际 3 趟，挂起 2 趟。站点装卸共 22 辆次，三段载车量合计 25 辆次，余车 2 辆。
+Three trips ran and two were held. The totals are 22 bicycle transfers at stations and 25 bicycle loads across all legs. Two bicycles remain at the depot.
 
-## second · 双声道采样检查
+## second · Stereo sample checks
 
-输入无表头，每行一帧有符号 16 位整数，格式为 `左,右`，逗号两边不加空格。默认每 4096 帧汇报一次，末尾不足一块照常汇报。峰值位置从文件第 0 帧算起，并列取第一次。mid 和 side 为各自绝对峰值。loss 是两声道相消的累计幅度。similarity 用千分数表示双声道相似度，按两倍乘积和除以两声道平方和计算，向零截断，全静音标为 silent。
+The headerless input has one frame of signed 16-bit samples per line in `left,right` form with no spaces around the comma. By default the program reports every 4096 frames and includes any final partial block. Peak positions count from frame 0 of the file. Ties go to the first occurrence. The `mid` and `side` fields give the respective absolute peaks. The `loss` field accumulates the magnitude of channel cancellation. The `similarity` field reports stereo similarity in parts per thousand, using twice the sum of products divided by the combined sum of squares and truncating toward zero. Silence is marked `silent`.
 
-`second --ms < cases/second.in` 导出可逆的中侧声道整数对，预期见 `cases/second.ms.out`。中声道为左右平均值向下取整，侧声道为左减右，保存时须容纳 17 位有符号值。还原时右声道等于中声道减去侧声道的一半向下取整，左声道等于右声道加侧声道。
+`second --ms < cases/second.in` exports reversible integer mid/side pairs. Expected output is in `cases/second.ms.out`. Mid is the floor of the average of left and right. Side is left minus right and needs 17 signed bits. Recover right as mid minus the floor of half the side value, and left as right plus side.
 
-| 帧 | 左，右 | 中，侧 | 平方和 | 左右乘积 | 相消 |
+| Frame | Left, right | Mid, side | Sum of squares | Product | Cancellation |
 | ---: | --- | --- | ---: | ---: | ---: |
-| 0 | 3，3 | 3，0 | 18 | 9 | 0 |
-| 1 | 4，−4 | 0，8 | 32 | −16 | 4 |
-| 2 | −5，2 | −2，−7 | 29 | −10 | 2 |
-| 3 | 0，0 | 0，0 | 0 | 0 | 0 |
+| 0 | 3, 3 | 3, 0 | 18 | 9 | 0 |
+| 1 | 4, −4 | 0, 8 | 32 | −16 | 4 |
+| 2 | −5, 2 | −2, −7 | 29 | −10 | 2 |
+| 3 | 0, 0 | 0, 0 | 0 | 0 | 0 |
 
-`second < cases/second.in` 的手算预期见 `cases/second.out`。最大幅度 5 在第 2 帧，中、侧峰值为 3 和 8。相消总量 6，相似度为 2000 × (−17) ÷ 79 向零截断得 −430。
+For `second < cases/second.in`, the independently calculated output is in `cases/second.out`. The maximum magnitude is 5 at frame 2. Mid and side peaks are 3 and 8. Total cancellation is 6. Similarity is 2000 × (−17) ÷ 79, truncated toward zero to give −430.

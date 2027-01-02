@@ -1,50 +1,54 @@
-# 五组独立研究，三轮冻结
+# Five solver implementations across three frozen evaluations
 
-[六个 Codex 对话](sessions.tsv)的记录均为 gpt-6.3-astra、max。五个对话分别从空工作目录开始，研究同一个问题。第六个对话独立编写两份应用。前三个错误分派的子任务在执行研究前失败，全部排除。研究对话各自有上下文和工作目录，共享一台机器。隔离依靠任务约定和分开提供文件，操作系统没有强制禁止跨目录访问。
+The [experiment roster](sessions.tsv) identifies five independent implementations and one application author. The implementations used separate workspaces on a shared machine. Isolation depended on the protocol and separate inputs. Three failed setup attempts produced no research artifacts and were excluded.
 
-五组收到[同一研究问题](prompts.md)、[接口与资源约定](environment.md)、同一份 64 题开发集及裁判。首轮无既有策略、成绩、长度目标或指定路线。各组独立冻结，未相互交换解法。由主会话串行复编和评判。各目录中的个人报告保留其原有开发记录，所指工作目录和自造数据属于相应对话。此归档保留每一版求解器和统一裁判的原始结果，可从生成器再建公共开发题与复核题。
+All five received the [same problem](prompts.md), [interface and limits](environment.md), 64 development tasks and a common judge. No prior policy, results, size target or algorithm were supplied. The solvers were frozen independently before comparison, then recompiled and evaluated serially. Development reports refer to implementation-specific working directories and synthetic tasks. This archive preserves each solver version, common results and generators for the shared tasks.
 
-## 第一轮
+## Round 1
 
-每题给 12 行，只能输出一个表达式或放弃。独立裁判再检查 116 行。首轮按通过数优先，平均每题约 3 ms CPU 为目标。各组自行定义尝试次数和内部预算，不能用下表衡量更换单个引导器的效果。该问题另有[同一搜索器实验](../guide/README.md)。
+Each task exposes 12 rows and accepts one expression or an abstention. An independent judge checks 116 further rows. The primary metric is correct solutions, with a CPU target of roughly 3 ms per task. Attempt definitions and budgets vary. The [controlled ranking study](../guide/README.md) isolates candidate ordering.
 
-| 组 | 正确 / 92 | 错 | 放弃 | CPU 微秒 / 题 |
-|---|---:|---:|---:|---:|
+| Solver | Correct / 92 | Wrong | Abstained | CPU µs/task |
+| --- | ---: | ---: | ---: | ---: |
 | A | 76 | 11 | 5 | 1917 |
 | B | 75 | 14 | 3 | 1714 |
 | C | 76 | 12 | 4 | 1147 |
 | D | 75 | 14 | 3 | 1338 |
 | E | 78 | 11 | 3 | 1150 |
 
-[逐题表达式与首错](round1/results.csv) · [批次及源码摘要](round1/results.log)。92 题包含 16 道重组题、12 道其他题及 64 道与开发题共用生成器的新题。重组题有一道和历史课程重复，五组都通过全部 16 题。独立研究者没有收到课程。样本一致仍可能误答。
+[Expressions and first failures](round1/results.csv) · [Batch and source digests](round1/results.log)
 
-## 第二轮
+The 92 tasks include 16 recombinations, 12 other tasks and 64 new tasks from the development generator. One recombination duplicated an earlier course task. All five passed all 16. The course was withheld from solver development. Sample agreement can still lead to errors.
 
-冻结第二版后在预留的[另一批输入](reserve.txt)上比较两版。包括对五组保密的 100 道旧课程及 64 道用另一份库生成的新题。课程在主会话的经验学习实验中已使用。每个程序整批预跑一次，随后三次检查输出是否一致，取子进程 CPU 平均，含批次输入输出，另计编译和裁判。时间受共享机器影响。
+## Round 2
 
-| 组 | 正确 / 164，初版 → 次版 | 次版误答 / 放弃 | 源码字节 | CPU 微秒 / 题 |
-|---|---:|---:|---:|---:|
+After freezing revisions, both versions ran on a [reserve set](reserve.txt) of 100 course tasks withheld from the solvers and 64 newly generated tasks from another library. The course had appeared in the earlier learning study. One warm-up preceded three runs with identical-output checks. Mean subprocess CPU includes batch I/O. Compilation and judging were measured separately. Shared load can affect timings.
+
+| Solver | Correct / 164, v1 → v2 | v2 wrong / abstained | Source bytes | CPU µs/task |
+| --- | ---: | ---: | ---: | ---: |
 | A | 149 → 150 | 9 / 5 | 8340 → 4669 | 1505 → 308 |
 | B | 152 → 152 | 11 / 1 | 6609 → 4168 | 1349 → 640 |
 | C | 154 → 156 | 8 / 0 | 10305 → 4971 | 691 → 134 |
 | D | 153 → 154 | 10 / 0 | 6064 → 5687 | 985 → 373 |
 | E | 155 → 154 | 10 / 0 | 7586 → 4692 | 753 → 255 |
 
-[首版](round1/next.csv) · [首版计时](round1/next.log) · [次版](round2/next.csv) · [次版计时](round2/next.log)。C 组在自造的确认题上还少过了两题，详见[研究记录](round2/c/report.md)。没有每种分布都更好的版本。
+[v1](round1/next.csv) · [v1 timing](round1/next.log) · [v2](round2/next.csv) · [v2 timing](round2/next.log)
 
-工具链采用与 [C 组第二版](round2/c/solve.c)逐字节相同的 [search.c](../../../compiler/search.c)。把子表达式在 12 个点上的输出排成列。若最外层是最大或最小值，两个子表达式必有一个在首行命中目标。固定这一列，它第一次未命中的那一行就指定了另一列必须命中的值。按该值直接取候选，再核对 12 行。加减乘则由三个观测反推搭档，用索引取交集。这个搜索有界，会漏掉表达式。
+C also lost two self-generated confirmation tasks in its [development report](round2/c/report.md). No version improved every distribution.
 
-## 第三轮
+The toolchain's [search.c](../../../compiler/search.c) matches [C2](round2/c/solve.c) byte for byte. It stores subexpression outputs as columns over 12 points. For a maximum or minimum, at least one operand must match the target on the first row. Fix that column and use its first mismatch to index partners that must match the target there, then check all 12 rows. Addition, subtraction and multiplication infer partner values from three observations and intersect indices. Bounded search can miss valid expressions.
 
-独立作者的[单车调度](../../../tests/native43/apps/first.boy)用于修改或保留方案。五组可以看第一份源码，在真实工具链运行。第二份[立体声处理](../../../tests/native43/apps/second.boy)留到冻结后。两份都是为实验独立新写的命令行应用，验证了[业务输入和边界](../../../tests/native43/apps/cases/NOTES.md)。只推导每个应用的六个整数观测，没有合成完整的调度、音频流或文件处理程序。尚无外部生产应用数据。
+## Round 3
 
-第一份应用中，单靠短引导通过 5/6。第四项在第一次猜测后被输入 (−1,0) 推翻，[E 初版](../transfer/discovery/e-4.log)和 [C 次版](../transfer/c2/c-4.log)给出了同一条修正式。内置组合通过 [6/6](../transfer/first/results.csv)。第二份应用的[五组冻结版](round3/blind/results.csv)和[当时内置版](../transfer/second/results.csv)均为 **5/6**。没有一个从原有整数表达式中找到正确的向下取整。接入实验的代价包括构建原应用、读取全域、重试、生成、重新编译及比较。上面的微秒数仅是前两轮的批处理搜索耗时。
+The [bicycle scheduler](../../../tests/native43/apps/first.boy) was available for development with the real toolchain. The [stereo processor](../../../tests/native43/apps/second.boy) stayed sealed until freeze. Both are independently written CLI applications with [functional and boundary tests](../../../tests/native43/apps/cases/NOTES.md). Each exposes six integer observations. The experiment does not synthesize complete scheduling, audio or file processing, and includes no production data.
 
-开封后，主会话在 [transfer.h](../../../compiler/transfer.h) 加入另一条求解路径。对每个读数 z 和正分母 d，读数意味着 d·z ≤ a·x+b·y+c ≤ d·z+d−1。先取边界两端读数差，缩小 a 和 b 的候选范围，再取全体样本给出的 c 的区间交集。这条路径读完整网格，改变了搜索空间和信息量。求出[向下取整的中声道](../transfer/repaired/native-1.boy)，包括负奇数的情形。[修订结果](../transfer/repaired/results.csv)是事后回归。另有[随机 140 个网格及 21 个反例](../transfer/bands.log)。新功能适用于受限的有理仿射取整函数，超出取值域、分母或表达能力就可能失败。
+The compact scorer alone passed 5/6 on the first application. Input (−1, 0) refuted the first guess for observation 4. [E1](../transfer/discovery/e-4.log) and [C2](../transfer/c2/c-4.log) gave the same correction. The built-in combination reached [6/6](../transfer/first/results.csv). On the second application all [five frozen solvers](round3/blind/results.csv) and the [original built-in solver](../transfer/second/results.csv) passed **5/6**. None found the floor operation in the original integer grammar. Application costs include building the source, observing the entire domain, retries, generation, recompilation and comparison. The timings above cover only batch search in rounds 1 and 2.
 
-## 复跑
+After unsealing, [transfer.h](../../../compiler/transfer.h) gained a solver for inequalities of the form d·z ≤ a·x+b·y+c ≤ d·z+d−1 for positive denominator d. Boundary differences narrow a and b. Intersecting intervals from every observation determines candidates for c. This path reads the full grid, changing both information and search space. It recovered the [floor-rounded center channel](../transfer/repaired/native-1.boy), including negative odd sums. The [revised result](../transfer/repaired/results.csv) is a post hoc regression. Checks also include [140 random grids and 21 counterexamples](../transfer/bands.log). Values, denominators and rational affine expressions outside the supported bounds can still fail.
 
-从研究包根目录运行。一次只启动一组，使用系统 C11、C++17 和 Python 3。复跑测量值会变化。逐题表不包含时间。外部搜索器路径会关闭内置完整网格求解。
+## Replay
+
+Run serially from the research archive root with C11, C++17 and Python 3. Timings vary. The per-task tables omit timing. External solver paths disable the built-in full-grid method.
 
 ~~~sh
 make -s kit

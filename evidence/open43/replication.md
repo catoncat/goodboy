@@ -1,7 +1,5 @@
-## I、J
-使用 GPT-6.3 Astra Max。独立工作，仅在当前新建目录中操作。禁止查看其他目录、记忆、网络、其他会话或原项目，不委派。唯一例外是每两秒检查 <private lab>/NEW_EXAM_START 是否存在，核实档位后我会触发。开发保持 nice 单线程，不启常驻服务。作为独立命题人，设计独立检验开放式科学发现的题库。仪器有 8 个二值开关，输入 0..255，输出0..3，有固定的确定性规律，可能没有可用的简单结构。求解器不知道有多少开关有用，不知道算法，可以任意自选 24、48、96 次测量，希望推测全部256个读数，并主动找出推翻自己假设的证据。请自行独立发明有意义、数学结构多样、既有可学规律又有让某些成见失败的反例的陌生题，避免绝大多数平庸或绝大多数纯随机。只给规格，不编解题器。4 个不同家族，每族24道，共96道。全表去重，整体至少60台真正依赖5至8个开关，并有少数依赖更少的对照。保证每个家族内有变化，避免只做重名。每台独立不需要跨题信息。
-交付当前目录 outputs/author.py，纯 Python 3.11+ 标准库自包含 def tasks() 返回 list[tuple[str,bytes]]，族名为短 ASCII 字母数字或下划线，bytes 长度256，每项为整数0..3。确定性可复验。交 README.md 说明、validation.txt 自检，在 outputs 下 shasum -a 256 author.py > freeze.sha256。研发 CPU 10秒，内存<80MB，磁盘<2MB，约3分钟交卷。只回复交付摘要，不透露题目。
+# Independent replication
 
-## K
-使用 GPT-6.3 Astra Max。独立工作，仅在当前新建目录中操作。禁止查看其他目录、记忆、网络、其他会话或原项目，不委派。唯一例外是每两秒检查 <private lab>/NEW_EXAM_START 是否存在，核实档位后我会触发。开发保持 nice 单线程，不启常驻服务。作为独立命题人，设计独立检验开放式科学发现的题库。仪器有 8 个二值开关，输入 0..255，输出0..3，有固定的确定性规律，可能没有可用的简单结构。求解器不知道有多少开关有用，不知道算法，可以任意自选 24、48、96 次测量，希望推测全部256个读数，并主动找出推翻自己假设的证据。请自行独立发明有意义、数学结构多样、既有可学规律又有让某些成见失败的反例的陌生题，避免绝大多数平庸或绝大多数纯随机。只给规格，不编解题器。4 个不同家族，每族24道，共96道。全表去重，整体至少60台真正依赖5至8个开关，并有少数依赖更少的对照。保证每个家族内有变化，避免只做重名。每台独立不需要跨题信息。
-交付当前目录 outputs/author.py，纯 Python 3.11+ 标准库自包含 def tasks() 返回 list[tuple[str,bytes]]，族名为短 ASCII 字母数字或下划线，bytes 长度256，每项为整数0..3。确定性可复验。交 README.md 说明、validation.txt 自检，在 outputs 下 shasum -a 256 author.py > freeze.sha256。研发 CPU 10秒，内存<80MB，磁盘<2MB，约3分钟交卷。只回复交付摘要，不透露题目。 这份单列作压力组。请着重发明很容易支持错误猜想、直到某个关键情境才暴露的世界，可有非局部依赖。保留真实结构和不同难度，不要所有仪器都只改一个点。
+The replication uses the same [instrument and generator contract](prompts.md#test-design) with fresh generators I, J and K. Each generator supplies 96 distinct tables across four families, with 24 tables per family. At least 60 tables per generator use five to eight switches. The policies have no information about the number of relevant switches.
+
+I and J form the regular replication set. K is a separate stress set. Its instruments make a simple hypothesis plausible until an informative setting exposes an exception. The test includes nonlocal dependencies, several difficulty levels and exceptions affecting more than one entry. The generators did not receive source code for the policies.

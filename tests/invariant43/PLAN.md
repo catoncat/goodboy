@@ -1,9 +1,24 @@
-# 验收前约定
+# Evaluation protocol
 
-本轮研究用旧 100 课训练。旧 C/D、旧洞穴、正式验收之前的所有示例都属于开发材料。冻结后不按新成绩改策略。主程序、学习记录及裁判见 CORE.sha256。两位内部作者事前分别封存 40 和 36 题，另有独立改写。另两套新问题在核心冻结后由这两位作者分别编写。共享过对话上下文、使用文件约定隔离，后两套的作者还做过代码检查，均不称作外部双盲。
+Training uses the original 100 lessons. Earlier sets C and D, the earlier caves and every example seen before this evaluation are development data. Strategies are fixed before the new scores are available. `CORE.sha256` identifies the main program, learning records and evaluator. Two internal authors prepared 40 and 36 tasks respectively, with separate rewrites. Each prepared another new set after the core was frozen. The contributors shared project context, used file-level separation and had also reviewed code before preparing the later sets. This is internal evaluation with limited isolation.
 
-主比较为 76 道新原题，每题 50,000 次转移表读取，16 步，单次投影至多 60,000 状态。无经验按原顺序 0，上一轮 5576 的同义优先级 124，单看原题总成本选出的固定 167 为基准。主方法 gate4 先尽量消掉结构改写导致的搜索次数或轮次变化，再按三种表示最坏读取重学。比较普通合成 gate0、只排除选择翻转 gate1、小菜单 gate2、只排除选择翻转再按最坏代价 gate3、把所有变化都算一票的固定策略、给固定总成本赢家加状态合并。得分先看精确解数，再看总读取，不能只报其中最优者。主方法的两个子策略也要去掉合并复核。
+## Primary comparison
 
-另测 2,000,000 档、独立作者的改写、同一机制的结构改写和局部重标号。分别报告不同输入，不重复计算独立题数。不能只看选法翻转，必须报告原题、改写、两者都答对、实际少解与多解、读取和同机时间。学后新题全程不回写。gate0 与 gate1 在原课程上行为完全一样，是检测反例能否区分假设的干净对照。移除经验与移除自动发现的变化是两个不同问题。
+Use 76 new original tasks, a budget of 50,000 transition-table reads per task, a 16-step horizon and a limit of 60,000 states per projection. The baselines are the untrained original ordering 0, priority 124 equivalent to the previous 5576, and fixed strategy 167 selected for total cost on original tasks alone.
 
-答案由独立裁判重算，先复核作者答案。原题和改写先证全词等价再沿用原题的短字典序答案。无法证同则另算最短解，分列记录，不把超限归为等价。任何实答错误都须报告。正例一律逐起点直接回放。? 是超限，- 是穷尽后无解，_ 是空程序。时钟单独报告相同机器上的短测，不当作精确性能估计。原语、证明模板、合成语法与目标由研发者设计。没有声称无限领域归纳或普适自动发现。
+The primary method `gate4` first minimizes changes in search counts or rounds caused by structural rewrites. It then relearns using the worst read count over three representations. Compare these alternatives.
+
+- `gate0` uses ordinary synthesis.
+- `gate1` rules out only changes in method selection.
+- `gate2` uses a smaller menu.
+- `gate3` rules out only selection changes, then uses worst-case cost.
+- One fixed strategy gives every variation one vote.
+- Another adds state merging to the fixed total-cost winner.
+
+Rank by number of exact answers first, then total reads. Report all strategies. Also recheck both component strategies of the primary method without state merging.
+
+## Sensitivity and scoring
+
+Repeat with a 2,000,000-read budget. Test independent rewrites, structural rewrites produced by the same mechanism and local relabelings. Report inputs separately without counting variants as independent tasks. Include original successes, rewritten successes, paired successes, actual losses and gains, reads and same-machine time alongside selection changes. Evaluation tasks never update learned state. The original course produces identical behavior for `gate0` and `gate1`, providing a control for whether counterexamples distinguish hypotheses. Removing experience and removing automatically discovered transformations are separate interventions.
+
+The independent evaluator first recomputes the supplied answers. An original shortest, lexicographically first word may be reused only after proving that the two representations accept the same words at every length. Otherwise recompute the shortest word and report the case separately. An exhausted proof budget provides no equivalence claim. Report every incorrect answer and directly replay positive answers from each start. `?` means the budget ran out, `-` means exhaustive search established infeasibility and `_` is the empty program. Short same-machine timings are approximate. The primitives, proof templates, synthesis grammar and objective are supplied by design. These tests establish no general claim about unbounded induction or universal discovery.

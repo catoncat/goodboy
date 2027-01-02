@@ -1,9 +1,20 @@
-# 未知的世界
+# Learning in unfamiliar worlds
 
-世界内有一种状态，为长度 6 的整数 tuple，每项取值 0..6。五个未知动作 0..4 各自把任何一个状态映射成另一个状态，完全确定，一整个世界固定。每个世界从零开始。只有 probe(state,action) 可查询结果，可以自选任何合法输入，不提供规则、世界编号或出题器。不要读取 probe 的属性或窥探裁判。请为 Goodboy 发明一种方法，发现这世界中哪些假设值得利用。新世界由独立作者创作，不承诺任何开发世界的规律。
+A world has states represented by 6-tuples of integers from 0 through 6. Five unknown actions numbered 0 through 4 each map every state to another valid state. The transitions are deterministic and fixed within a world. Learning starts from scratch for each world. The only observation interface is `probe(state,action)`, which permits any valid input. The rules, world identifier and generator remain hidden. The program must not inspect the callback or the evaluator. Independently designed worlds need not share any particular structure with the public examples.
 
-交付自包含 Python 3 标准库代码 agent.py，无自动执行、副作用、外部文件、计时依赖、神经网络、梯度或服务。接口如下。
+## Interface
 
-- discover(probe, limit) -> memory。只见 probe，事先没有目标。最多 256 次调用。假设、质疑、学习由此产生。memory 为可 pickle 的数据，最高 128 KiB，支持在新进程继续。从零开始。用 explain(memory) 返回最多 3000 字符的一条可复验的实际探测、失败或发现及用途，用于记录。
-- solve(memory, probe, start, goal, limit) -> list[int] 或 None。每题独立从快照开始，不回写，最多 limit 次调用，每调用一次计一次含重复。返回从 start 到 goal 的至多 16 个动作，裁判会独立逐步重放。每个世界随机起点共 24 题，目标从该起点执行 5..10 个随机动作得到。无须最短。题目不给原路线。每题 limit=384，另测 memory=None 消融，给空经验每题 395 次。None 时沿用同一解题器，仅拿掉发现，也可在题内重新观察。不能人为削弱空状态。禁止按世界名、题号、种子、特定输入值特判或硬编码开发任务。不要猜测出题随机数。
-- 开发单个世界学习不超过约0.4 CPU秒，平均每题不超过约0.04 CPU秒，包括本地模拟和思考。正式每个世界每组 CPU 上限约 2 秒，超了可能按中止处理。计入启动、发现和求解。固定所有随机性。普通队列搜索见 practice.py，仅作公开对照。开发时可检查公开环境和自造反例。请不要依赖 practice 的实现、模块或固定生成器接口。正式运行用隔离的工作进程向裁判发问，输入输出通道由测试框架独占，agent.py 不要 print。
+`agent.py` is a self-contained Python 3 standard library module. It must import without executing the experiment or producing side effects. Learning and solving use no external files, timing dependencies, neural networks, gradients or services.
+
+- `discover(probe, limit) -> memory` sees no goal. It may make up to 256 calls to form and challenge hypotheses. Memory must be serializable with `pickle`, at most 128 KiB and usable after a process restart. `explain(memory)` returns up to 3000 characters documenting a reproducible probe, failure or discovery and its use.
+- `solve(memory, probe, start, goal, limit) -> list[int]` may also return `None`. Each task starts independently from the snapshot without writing back. Each call counts toward `limit`, including repeats. Return at most 16 actions taking the start to the goal. The evaluator independently replays each step.
+
+Each world has 24 tasks with random starts. The goal is obtained by applying 5 to 10 random actions from the start. The generating route is hidden. Any valid route within the limit is sufficient. Each task allows 384 calls. The `memory=None` control allows 395 calls per task and uses the same solver with discovery removed. It may learn again within the task. The empty-state baseline must retain the solver's full capabilities.
+
+Special cases keyed to world names, task numbers, seeds or specific input values, hardcoded development answers and attempts to infer the generator's random sequence are excluded.
+
+## Resource limits and controls
+
+Development targets are about 0.4 CPU seconds per world for learning and 0.04 CPU seconds per task on average, including local simulation and computation. Evaluation allows about 2 CPU seconds per world per condition, including startup, discovery and solving. An overrun may abort the run. All randomness must be reproducible.
+
+`practice.py` supplies ordinary queue search as a public baseline. Development can use public environments and independent counterexamples. The solution must be independent of the practice implementation, modules and generator interface. During evaluation an isolated worker sends queries to the evaluator. The test harness owns the input and output channels, so `agent.py` must not print.

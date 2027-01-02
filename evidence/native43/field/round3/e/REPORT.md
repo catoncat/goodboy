@@ -1,25 +1,19 @@
-# Goodboy 编译器迁移
+# E3: covering samples with affine extrema
 
-本轮冻结文件 solve.c，独立可执行文件 solve。frozen.c 为二版原样副本。两版哈希在 hashes.txt。无题号、题名、样例或持久化状态输入。只读 first.boy，没有接触第二批真实应用。
+The frozen `solve.c` and second-round baseline `frozen.c` have digests in `hashes.txt`. Only the first application was available. The solver receives no task identity, stored samples or persistent state.
 
-|指标|二版|三版|
-|---|---:|---:|
-|Goodboy 首轮全域通过|5/6|6/6|
-|最终通过|6/6|6/6|
-|真实工具链调用求解器次数|7|6|
-|源码字节|4692|6499|
+| Metric | E2 | E3 |
+| --- | ---: | ---: |
+| First complete grid pass | 5/6 | 6/6 |
+| Final pass | 6/6 | 6/6 |
+| Calls | 7 | 6 |
+| Source bytes | 4692 | 6499 |
 
-工具链每项独立核验整数方形 [-28,28]² 的 3249 点，通过后输出并编译。三版六项均返回 0，输出 final1.boy 至 final6.boy，详见 final*.log 和 final.status。原始对照 out*.boy 和 base*.log，base1.log 为首条终端输出转录。base4.log 在第二轮仍打印同一反例，最终状态通过，含两次求解器调用。trace.c 只用于记录排序后观测，见 observations.in。
+Goodboy checked 3,249 points per function in [−28,28]², emitted and compiled each accepted program. E2 failed on bike_legs at (−1,0). E3 tried cost ≤6 expressions, then minimum and maximum envelopes with slopes ±6 and intercepts ±10, then E2 fallback. Tight intercepts min(f−ax−by), 12-bit contact sets and minimum-prefix-length dynamic programming gave `max(y-x,-x-2y,2x+y)`. This cannot certify unseen branches. Attempts count insertions, projections, branch scans, checks, slopes and coverage transitions. E3 used 26,008, 4,655, 4,659, 4,657, 1,119 and 71 attempts.
 
-二版能发现分支结构，但 bike_legs 首次预测在 (-1,0) 失效。启发来自累计量的极值结构。对每对整数斜率 a,b，最大可行下界平面的截距直接等于 min(f-ax-by)。用 12 位记录接触的观测，动态规划找前缀总长最小的全覆盖，对偶产生上界。该方法从观测推得 max(y-x,-x-2y,2x+y)。先尝试成本 ≤6 的短程序，再尝试斜率 ±6、截距 ±10 内的两种包络，最后回退到二版搜索。真实函数可能不凸、不凹或存在未观察的分支，覆盖无法提供域外保证。
+Synthetic batches contain 80 random affine extrema and 80 mixed trees. Start with 12 random points, replace the oldest with a full-grid counterexample and repeat up to six rounds. E2 passed 98. Limiting envelopes to 30 bytes gave 121 and allowing 95 gave 153, unchanged after prioritizing short expressions. New seeds, larger coefficients and larger trees after freeze gave 86/160 → 151/160, split 14 → 78 on affine extrema and 72 → 73 on mixed trees. This distribution favors the new construction. See the original `final*.boy`, `final*.log`, `base*.log`, `observations.in`, `stress*.log`, `fresh.log`, `*.raw` and `*.freshraw`.
 
-尝试量为入表请求、投影查询、分支扫描及执行检查，另加斜率对与覆盖转移次数。三版六项依次为 26008、4655、4659、4657、1119、71。全部常量随源码分发，没有额外模型或数据依赖。
-
-## 自造压力测试
-
-每批各 80 道随机仿射极值及 80 道混合运算树。每题随机取 12 点，全域搜索反例并替换最早观测，至多 6 轮。开发批通过数为二版 98，包络限 30 字节 121，放宽至接口的 95 字节 153，短程序优先仍 153。限制长度会截断有多个面的函数。哈希冻结后改种子、放宽系数、增大混合树再测，二版 86/160，三版 151/160。其中仿射极值 14→78，混合树 72→73。合成分布偏向新方法，不能据此声称未见真实应用同样提升。记录见 stress*.log、fresh.log、*.raw、*.freshraw。
-
-复跑时在 third/ 下使用此前不存在的标签，避免覆盖生成物。
+Use a new output prefix in the original `third/` workspace. See the [common replay procedure](../../README.md) for archived evaluations.
 
 ```
 nice -n 15 shasum -a 256 -c hashes.txt

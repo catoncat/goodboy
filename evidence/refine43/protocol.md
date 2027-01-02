@@ -1,9 +1,25 @@
-# 开封前固定的检验
+# Evaluation fixed before opening the test sets
 
-问题是从一次已求证的行动任务出发，能否从删减、重解和反例中发现一批保持完整回答的改动，用这些改动对既有经验作反事实检验，再重建能直接被原 Goodboy 消费的记忆。整个研究只改变可用动作集合及外部时间上限。作者可读参数、状态与规则保持不动。
+Starting from a verified planning problem, the experiment tests whether deletion, re-solving and counterexamples can uncover changes that preserve the complete answer. These changes challenge earlier experience and supply new memory in a format the original Goodboy program can consume. Only the available action set and external deadline may change. Author-visible parameters, states and rules remain fixed.
 
-- 旧 80 张表原生生成 1,571 次训练对，512 个候选程序中选出 287。旧 240 张表只做归纳规律的留出复核。此后只读原先的 553 个练习输入。逐项重求和按规律预测后联合验证都记录。改写版与原题必须最少最坏询问数相同，且每一个初始世界的完整可见行动与回答都一致。无保证拒绝单列，未决不能作证。旧的 106 道终试内容已知，不当新题使用。
-- 主实验在开封前固定为 parent 旧 93 卡与 rebuild 重建卡。保持同样五个特征、同样的二层树、同样 25 种努力计数与公开控制器。新学习器按每组中各写法相对该写法最佳方法的最大额外费用之和，贪心从根到孩子依次拟合。旧题无保证只用原行，避免被大量平凡拒绝主导。其余用原行、最接近的换法点和最紧端点，去掉重复，553 组共 961 行。关闭新证据时必须还原原卡。
-- 对照包括只在训练时抹去行动数、同样 961 行逐行当作独立教材、只补发生切换的 56 个改动、把这 56 个原题再练一次、原课程最佳单法 15、方法 0 与 21、原版 20。费用记录采用上轮的逐状态检查、实际调用 step、节点展开、排序参与、缓存命中、建图种子检查之和，图扫描与展开已计入。候选超限按原版重试并累计，参照也超限时停止排名，不能把没求出答案算成节省。
-- 开封后分别列三位独立作者所封存的 blind1/2/3，每个机制的参数变体仅算同一族。主要看未改动新题的估算费用与逐状态检查是否都下降。另列展开、真实 step 调用及得失分布。若改善都仅在一个族，不能主张跨族稳定胜出。若其他固定或简单对照更强，明确报告。不将计数当作运行时间。所有人都可能知道上轮研究背景。
-- 次要问题是新题有解的前提下，在所有已证改写中是否还能让决策树改变选法，对比原题和最紧端点二者较大的额外费用。只在答案确实保持的范围内比较。另列针对旧卡寻找的改写，选择这些点本就对旧卡不利，不用来判主实验胜负。预测改动的方法只提供待检验的猜想，所有用来教学和计费的端点另外重求。开封后不重选主方法和评价口径。
+## Discovery and verification
+
+The native program generates 1,571 training pairs from 80 earlier tables and selects program 287 from 512 candidates. Another 240 earlier tables are reserved for checking the induced rule. Subsequent work uses only the original 553 practice inputs. Record both exhaustive re-solving and joint verification after predicting a change.
+
+The minimum worst-case number of questions must agree between an original and its rewrite. So must the complete visible actions and replies for every initial world. Record refusals due to lack of a guarantee separately. An unresolved case cannot establish equivalence. The 106 earlier final tasks are known and cannot count as new data.
+
+## Selection and controls
+
+The predetermined main comparison is `parent`, the original card 93, against the reconstructed `rebuild` card. Keep the same five features, two-level tree, 25 methods with effort counts and public controller. The new learner greedily fits the root and then the children. It minimizes the sum across groups of the maximum excess cost of any representation over the best method for that representation.
+
+For earlier tasks without a guarantee, use only the original row to avoid overrepresenting trivial refusals. Otherwise take the original row, the closest method-switch point and the tightest endpoint, removing duplicates. This gives 961 rows in 553 groups. Disabling the new evidence must reproduce the original card.
+
+Compare against training with the action count masked, treating the same 961 rows independently, adding only the 56 changes that switch methods, repeating the 56 corresponding original tasks, the original course's best fixed method 15, methods 0 and 21 and the original version 20.
+
+Use the prior cost convention. Add per-state checks, actual `step` calls, node expansions, sorting participation, cache hits and graph seed checks. Graph scans and expansions are already included. If a candidate exceeds its limit, retry with the original and accumulate both costs. Stop ranking if the reference also exceeds the limit. A missing answer cannot count as savings.
+
+## Endpoints
+
+Report `blind1`, `blind2` and `blind3` from three independent authors separately. Parameter variants of one mechanism form one family. The primary test requires reductions in both total estimated cost and per-state checks on unchanged new inputs. Also report expansions, actual `step` calls and the distribution of gains and losses. Limit any conclusions if one family accounts for all gains or a fixed or simpler control performs better. Operation counts do not measure elapsed time. Contributors may know the earlier project context.
+
+For solvable new tasks, the secondary test asks whether any verified rewrite still forces a method switch. Compare the larger excess cost of the original and tightest endpoint. Include only transformations with proven identical answers. Separately report rewrites found by targeting the original card. Selection biases those cases against that card, so they cannot decide the main result. Predicted changes are hypotheses only. Re-solve every endpoint used for training or scoring independently. Keep the primary method and metrics fixed after opening the test sets.

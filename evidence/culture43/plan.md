@@ -1,5 +1,11 @@
-# 传下提问方法
+# Transmitting a way to ask questions
 
-给定 8 个二值开关，仪器显示 4 种读数。每次开始都不知道哪些开关重要，最多问 24 次。学习器只能从读数提出一个精确程序。裁判在 256 种设置上全部复核。用于测验的新世界和传代世界按完整向量去重。传代时不提供考题。每代重启，唯一代际消息是一段循环操作，每字节指出哪些开关一起翻转，第一步从全关开始。字节序列不包括读数、解答、世界身份或题号。人给出操作语言、变异、发送选择规则及解题器的假设族，程序可以改变哪几组开关同时动、用什么顺序、周期多长。
+An instrument has eight binary switches and four possible readings. The relevant switches are initially unknown. After at most 24 probes, the learner must infer an exact program from the readings. The evaluator verifies all 256 settings. Deduplicate evaluation and training worlds by their complete response vectors. Evaluation tasks remain unavailable during transmission.
 
-初版解题器按输入数量从少到多寻找一个能解释所有观察且每个局部输入组合均已出现的规则，最多 4 个开关。关注是否能在不携带具体解法时传递发现方法。先在开发种子上比较，有失败允许改写机制。终局从第一代开始冻结。固定 6 条链，每条 16 代，每代 8 段候选消息，各试 12 个新环境。用同样的起点、世代、考题和每代预算比较只求短、联合选择可区分性和短度、每次从头生成。对照保留单代探索同样总提案数所获得的最佳程序，区别一次性随机搜索和累计演进。另测乱序、删一条指令与祖先。记录早期、中期和最终消息以及同版学习器在陌生环境上独立恢复正确程序的数量。解出和成本分开，不用个别成功掩盖负迁移。训练世界为随机三开关表。留出同类与结构不同的任务。即使同类有效，不能推出通用方法自发出现。
+Each generation starts in a new process. Its only inherited message is a cyclic action sequence. Each byte specifies which switches to flip together, starting with every switch off. The bytes contain no readings, solutions, world identities or task IDs. The experiment supplies the action language, mutations, selection rule and decoder's hypothesis family. The program can change the switch groups, their order and the period.
+
+The initial decoder searches in order of increasing input count, up to four switches. A rule must explain every observation and have an observation for every local input combination. The question is whether a discovery method can be transmitted without any task-specific solution.
+
+Development seeds permit revisions after failures. Freeze the final experiment before the first generation. Use six chains of 16 generations, with eight candidate messages per generation and 12 new environments per candidate. Match initial conditions, generations, test tasks and per-generation budgets across length-only selection, joint selection for discrimination and brevity, and fresh generation each round. Compare against the best program from a single generation with the same total proposal count to separate cumulative change from one-shot random search. Additional controls shuffle the message, remove one instruction or use the ancestor.
+
+Record early, middle and final messages and how many correct programs the same learner independently recovers on unfamiliar environments. Report successes and costs separately, including negative transfer. Train on random three-switch tables and hold out both similar and structurally different tasks. Success within one family cannot establish spontaneous discovery of a general method.

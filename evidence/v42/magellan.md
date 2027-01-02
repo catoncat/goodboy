@@ -1,105 +1,105 @@
-# Magellan 实验｜从轮转订单到周期排名
+# Magellan experiment on periodic ranking for round-robin orders
 
-**研究专用，Goodboy 0.4.2 未纳入这些改动。** 这里测的是本机 Goodboy 程序，未运行 CompilerBench 对局。不能把这些速度比换算成排行榜分数、Peak 或对 TAS 的胜率。研究方法参考 [Magellan 论文](https://arxiv.org/pdf/2601.21096)。
+**Research only. Goodboy 0.4.2 excludes these changes.** The [Magellan paper](https://arxiv.org/pdf/2601.21096) inspired local Goodboy measurements. No CompilerBench match was run. Speedups cannot predict Peak, leaderboard scores or the probability of beating TAS.
 
-两份保留程序上，单独增加编译器证明，相对原版的配对 CPU 速度比为 **1.130×**。再启用周期内核，`period` 相对原版为 **1.354×**，直接对照只加证明的版本为 **1.199×**。这次能确认的收益主要来自发现可利用的程序结构。四种选择策略在每个程序上分别生成了相同的可执行文件，无法据此认定哪一种选择规则更好。最初的完整订单程序也没有明确提速。
+Across two held-out applications, adding a compiler proof alone yielded **1.130×** paired CPU speedup. Adding the periodic kernel with `period` yielded **1.354×** over the original and **1.199×** over proof alone. The measurable gain came mainly from finding exploitable program structure. Four selection policies produced identical binaries on each program, so their relative merits remain unresolved. The original order-processing application showed no clear speedup.
 
-## 从论文借来的实验设计
+## Experimental design
 
-[Chen 等的 Magellan，第 2、3 节及附录](https://arxiv.org/pdf/2601.21096)把优化问题分给不同的程序。模型可以重写使用哪些信息、怎样产生选择的代码。固定模板里的数字由普通程序校准。编译器单独判断变换是否合法。论文用宏观目标和局部反馈指导下一轮，再把入选的普通代码交还给编译器。
+In [Chen et al., sections 2 and 3 and appendices](https://arxiv.org/pdf/2601.21096), a model rewrites the logic that gathers information and selects actions, an ordinary program tunes numeric parameters within a fixed template and the compiler separately checks legality. Global objectives and local feedback inform later rounds. The selected policy ships as ordinary code.
 
-- 图 2 至图 3 的消融值得警惕。在相同的 1.5 天预算下，固定 38 个预选特征与可直接调用 LLVM 接口的策略分别让一个内部应用的二进制缩小 4.27% 和 5.23%。这个目标是体积，不能换成 Goodboy 的运行速度。这里让策略自己检查递推、步长和周期，也保留只能检查 n 与宽度的版本。
-- 图 4 至图 6 展示了应用和起点的影响。论文中两个从头搜索的模型都没超过 Clang 的速度基线，接续早先的最佳策略后才有 0.61% 的提升。因此我们保留第一轮策略，第二轮增加新动作，同时运行删除旧判断的版本。跨应用比较时还核对最终二进制，避免把同一文件的计时波动误认为策略差异。
-- 附录 A 和 B 给出了具体规则，包括基于调用和删除成本的处理，以及与热度有关的决策。这里借鉴的是让模型修改可执行规则和让编译器独立守住语义边界的方法。实验使用 Astra Max 和本机工具，未接入 AlphaEvolve，也未复现论文的内部工作负载。
+- Figures 2–3 compare two 1.5-day searches. Using 38 fixed features reduced an internal application's binary size by 4.27%. Direct access to LLVM APIs gave 5.23%. These figures measure size and cannot predict Goodboy runtime. Here one policy sees only n and width. Another examines recurrence, stride and period.
+- In figures 4–6, neither of two independent searches beat the Clang speed baseline from scratch. Continuing from an earlier winner improved it by 0.61%. The experiment here kept the first policy, added actions in round two, tested removal of old conditions and compared final executables to separate timing noise from policy differences.
+- Appendices A and B describe call and deletion costs and hotness decisions. This study borrowed the separation between revising executable policies and checking their semantics. Local tools ran the study without AlphaEvolve or access to the internal workloads.
 
-## 先把失败拆开
+## Isolating the failure
 
-[订单程序](../../tests/dispatch42.boy)接收任意商品与数量，把订单依次分给八条包装线，按线号稳定输出拣货单，最后输出总量和下次分配所需的游标。其核心只有两行。
+The [order program](../../tests/dispatch42.boy) assigns arbitrary items and quantities to eight packing lines in turn, prints a stable picking list by line, then reports the total and cursor for the next batch. The key generator is two lines long.
 
 ```goodboy
 lane = (lane + 1u) & 7u;
 yield lane;
 ```
 
-[原版发出的 C](dispatch.log)走 `RC_PROVEN_RANK_WITH`，宽度为 2³²。编译器知道一次按位与的上界，但可变局部变量再次读取时没有保留这个证明。即使推断出宽度为 8，也还没有利用整个序列的规律。
+The [original C](dispatch.log) uses `RC_PROVEN_RANK_WITH` with width 2³². The compiler knows a bound for the bitwise AND but loses it when reading the mutable local again. Even a width of eight leaves the sequence structure unused.
 
-[前端补丁](masked-rank.patch)只接受一次无额外副作用的单变量加法更新、最外层的精确低位掩码和原样输出。设掩码为 2ᵖ−1，1 ≤ p ≤ 31，s = 32−p。把 x 左移 s 位保存到临时量 h，每步做无符号 32 位加法 `h += c << s`，再取 `h >> s`。溢出恰好丢掉原来的第 p 位及以上各位。这样可复用 `RC_PROVEN_AFFINE`。用输出数组长度固定迭代次数，只在非空时回写游标。比如初值 9、掩码 7、长度 0，必须保留 9。若把普通仿射证明穿过掩码，`((x+1)&7)+1` 等表达式就可能被错误改写。
+The [frontend patch](masked-rank.patch) accepts a single side-effect-free additive update, an exact outer low-bit mask and an unmodified yield. For mask 2ᵖ−1, 1 ≤ p ≤ 31, set s = 32−p and store x shifted left by s in h. Unsigned 32-bit `h += c << s` followed by `h >> s` discards bit p and higher by overflow, allowing reuse of `RC_PROVEN_AFFINE`. The output length fixes the iteration count. Only nonempty runs write the cursor back. Initial value 9 with mask 7 and length 0 must retain 9. Propagating an ordinary affine proof across the mask could miscompile `((x+1)&7)+1`.
 
-第一次[整程序测试](masked.log)只换前端。每批 53 和 4,093 单时，12 轮配对速度比分别为 0.971× 和 1.009×，只赢 5 轮和 7 轮。继续用[分拆脚本](../../tools/dispatch_parts42.py)测试，发现去掉逐行输出也没带来稳定优势。
+Changing only the frontend in a [whole-program test](masked.log) gave 0.971× and 1.009× over 12 paired rounds at 53 and 4,093 orders, winning only 5 and 7 rounds. [Splitting the workload](../../tools/dispatch_parts42.py) showed no reliable gain from removing per-line output either.
 
-| [第二次分拆实验](parts.log) | 原版 CPU μs | 只加证明 CPU μs | 配对速度比 | 胜轮 |
+| [Second breakdown](parts.log) | Original CPU μs | Proof CPU μs | Paired speedup | Wins |
 |---|---:|---:|---:|---:|
-| 4,093 单，打印明细 | 12,489 | 13,020.5 | 0.980× | 6/12 |
-| 同批订单，只打印汇总 | 6,146.5 | 6,721 | 0.924× | 4/12 |
-| 60 个排程请求，折叠完整排列和游标 | 11,574 | 11,193.5 | 1.068× | 10/12 |
+| 4,093 orders, full output | 12,489 | 13,020.5 | 0.980× | 6/12 |
+| Same orders, summary only | 6,146.5 | 6,721 | 0.924× | 4/12 |
+| 60 scheduling requests, fold full permutation and cursor | 11,574 | 11,193.5 | 1.068× | 10/12 |
 
-表中 CPU 为每进程中位数。原版逐轮相减，打印明细比只输出汇总多用 5,407 μs。排程测试还改变了输入规模和消费方式，不能把这三行相减来推断纯排序成本。接下来的问题是，既然已证明产生键的递推关系，能否直接写出排列？
+CPU values are process medians. Paired subtraction on the original showed that details cost 5,407 μs more than the summary. The scheduling test also changed scale and consumption, precluding a direct estimate of sorting cost. Could the proven recurrence produce the permutation directly?
 
-## 用反例改变可选动作
+## Counterexamples that changed the available actions
 
-1. **宽度不能代表实际周期。** 对加法步长 d 和宽度 W = 2ᵖ，周期 P = W / gcd(d, W)。[第一轮原始记录](mag-first.json)的第 38 号样本从 0 编号，n = 4,095，W = 16,384，d = 4,096，实际只有四个槽。固定宽度规则跳过新内核，耗时中位数 14.8 μs，周期规则为 0.8 μs。这个样本上，把宽度阈值放宽到无条件尝试同样有效，耗时 0.7 μs。
-2. **完整周期可以直接生成排列。** [cycle.h](../../tools/mag42/cycle.h)从已证明的高位递推接收步长 b。低位对齐时，去掉 b 的所有末尾零位，剩余步长为奇数，第一周期恰好逐一访问全部有效槽。记录各槽首次出现的下标，按槽递增写出间隔为 P 的所有下标。键数组从首周期倍增复制，末尾按实际长度截断。`reverse` 只反转同键下标。要求乘数为 1，位移在 1 至 31，步长非零且低 s 位为零，P ≤ n 且 P ≤ 65,536。首位置表最多占 128 KiB。条件不满足或分配失败时原样回退。
-3. **不足一周期也可能有序。** 当 n = 2,047、W = 2,048、d = 2,047 时，每步等价于退一格。第一轮所有周期策略都因缺少最后一个元素而回退。若去掉不变低位后步长为 ±1，序列至多在圆环边界断开一次。[rotate.h](../../tools/mag42/rotate.h)对不满或刚满一圈的输入拼接两段单调下标，多圈时直接算出各槽首位置，无需分配表。在[第二轮](mag-freeze.json)同一编号 25 的样本上，原仿射和仅尝试周期内核均为 2.25 μs，只尝试旋转为 0.25 μs。极小输入也会反转，编号 0 的八个元素分别约为 18、25 和 5 ns。这里的纳秒数是批量重复后摊到每次调用的估计。
+1. **Width overstates period.** Additive stride d and width W = 2ᵖ give P = W / gcd(d, W). In [round one](mag-first.json), zero-based case 38 had n = 4,095, W = 16,384 and d = 4,096. Only four slots mattered. The width rule skipped the kernel at a median 14.8 μs versus 0.8 μs for the period rule. Always trying it also worked, at 0.7 μs.
+2. **A full cycle determines the permutation.** [cycle.h](../../tools/mag42/cycle.h) takes stride b from the proven high-bit recurrence. Once aligned, stripping trailing zeros gives an odd step that visits each effective slot exactly once per period. Record first positions and emit indices spaced P apart in slot order. Double-copy the first cycle of keys and truncate to length. `reverse` reverses only equal-key indices. Require multiplier 1, shift 1 through 31, nonzero stride with low s bits zero, P ≤ n and P ≤ 65,536. The first-position table occupies at most 128 KiB. Any failed precondition or allocation falls back.
+3. **A partial cycle can be ordered.** With n = 2,047, W = 2,048 and d = 2,047 each step moves back one slot. Every first-round policy fell back for want of the last element. After removing invariant low bits, stride ±1 splits at most once per lap. [rotate.h](../../tools/mag42/rotate.h) concatenates two monotone index runs for up to one lap and calculates first positions directly for multiple laps without allocating a table. In [round two](mag-freeze.json) case 25, affine and cycle-only both took 2.25 μs versus 0.25 μs for rotation. On eight-element case 0 the corresponding amortized estimates were about 18, 25 and 5 ns per call.
 
-两个新内核都写出所有键、完整稳定排列和最终状态。策略只决定先尝试什么，动作自行检查适用条件，失败后可回到原仿射路径。决策没有读取程序名、题名或外部输入文件。
+Both kernels generate every key, the complete stable permutation and the final state. The policy orders attempts. Each action checks its own preconditions and can return to the affine path. Decisions use no program names, task names or external input files.
 
-## 同预算比较
+## Matched evaluation budgets
 
-[训练程序](../../tools/mag42/train.py)使用 64 个合成递推，覆盖 6 种位宽、多个起点、步长、重复率和长度。[计时器](../../tools/mag42/train.c)在同一进程内复用输出数组，计入策略判断和内核自身分配，排除前端、进程启动、外层数组分配与应用后续处理。每次计时前逐项比较原仿射路径的键、排列和最终状态。每轮打乱样本与候选顺序，每个样本重复 1 + ⌊40,000/n⌋ 次，以每次 CPU 用时的跨轮中位数计算基线与候选之比，再对 64 个比值取几何平均。
+The [training script](../../tools/mag42/train.py) generated 64 synthetic recurrences across six bit widths and varied starts, strides, repeat rates and lengths. The [timer](../../tools/mag42/train.c) reuses output arrays in one process, including decisions and internal allocations but excluding frontend, startup, outer allocations and downstream work. Each run first compares keys, permutation and final state with the original affine path. Cases and candidates shuffle every round. Each case repeats 1 + ⌊40,000/n⌋ times. Ratios use cross-round median CPU per call, aggregated geometrically over 64 cases.
 
-[第一轮](mag-first.log)用[初版策略](../../tools/mag42/stage1.h)试验周期内核，20 组配置 × 64 个样本 × 3 轮，共 3,840 条计时。宽度阈值选中无条件尝试，训练速度比 2.4847×，周期规则 2.4686×，无条件尝试对照 2.4941×。观察周期还没有表现出独立优势。
+[Round one](mag-first.log) tested the cycle kernel with [the initial policy](../../tools/mag42/stage1.h) over 20 configurations × 64 cases × 3 rounds, giving 3,840 timings. Width tuning chose unconditional attempts at 2.4847×, the period rule gave 2.4686× and a separate unconditional control gave 2.4941×. Measuring period had no clear independent benefit.
 
-[第二轮冻结结果](mag-freeze.log)在同一轮加入旋转动作，34 组配置 × 64 个样本 × 5 轮，共 10,880 条。下表基线为进程内的 **原仿射内核**。每个带参数的策略族各有 6 个候选值，均为 1,920 条计时。固定动作对照各 320 条。这里等量的是每个可调策略族的候选评估次数，未约束开发时间或所有策略的总运行时间。
+[Round two](mag-freeze.log) added rotation for 34 configurations × 64 cases × 5 rounds, giving 10,880 timings. The baseline was the **in-process affine kernel**. Each tunable family had six choices and 1,920 timings. Each fixed action had 320 timings. Evaluation counts matched within tunable families. Development time and total runtime were unconstrained.
 
-| [策略](../../tools/mag42/policy.h) | 冻结后采用的条件 | 训练速度比 |
+| [Policy](../../tools/mag42/policy.h) | Frozen condition | Training speedup |
 |---|---|---:|
-| 0 原仿射 | 不尝试新动作 | 1.0000× |
-| 1 threshold | n/W 的百分比阈值选 0，尝试周期 | 2.5242× |
-| 2 fixed | 最小长度选 0，再看 n ≥ W、W > 65,536 或 16n < W | 2.4173× |
-| 3 period | n/P 的百分比阈值选 100，达到一周期再尝试 | 2.5204× |
-| 9 cycle | 总是尝试周期 | 2.4982× |
-| 4 observed | 观察步长方向和周期，阈值选 0，符合条件且 n ≤ P 才先试旋转 | 6.2030× |
-| 7 simple | n ≤ W 或 W ≤ 512 时先试旋转 | 6.2099× |
-| 5 cascade | 总是先试旋转，再试周期 | 6.1200× |
-| 6 rotate | 只尝试旋转 | 4.5758× |
+| 0 affine | Skip new actions | 1.0000× |
+| 1 threshold | n/W percentage threshold 0, try cycle | 2.5242× |
+| 2 fixed | Minimum length 0, then check n ≥ W, W > 65,536 or 16n < W | 2.4173× |
+| 3 period | n/P percentage threshold 100, try after a full cycle | 2.5204× |
+| 9 cycle | Always try cycle | 2.4982× |
+| 4 observed | Inspect direction and period, threshold 0, try eligible rotation first for n ≤ P | 6.2030× |
+| 7 simple | Try rotation first if n ≤ W or W ≤ 512 | 6.2099× |
+| 5 cascade | Always try rotation then cycle | 6.1200× |
+| 6 rotate | Try only rotation | 4.5758× |
 
-家族 4 和 7 在旋转未命中时都可试周期。两者使用相同的六个阈值。与只调阈值的家族 1 相比，开放动作后训练集有明显变化，但简单选择、增加观察和直接串联之间差距很小。训练集含许多 ±1 步长，而且包含极端长序列。训练得到的 6.21× 不宜外推。
+Families 4 and 7 may try cycle if rotation misses. Both used the same six thresholds. Expanding the action set changed outcomes substantially over family 1, while simple selection, extra observation and cascading differed little. Many training cases used ±1 strides or extreme lengths. The 6.21× result should stay confined to this distribution.
 
-## 冻结后的整程序盲测
+## Held-out applications after freezing
 
-[冻结清单](mag-freeze.sha256)记录了两个内核、策略、C 训练器、保留程序生成器和训练结果的摘要。[整程序脚本](../../tools/mag42/compare.py)校验冻结记录中的四份 C 源码及头文件，用训练 JSON 摘要的前 64 位生成种子 14545058332762640196。保留程序的源代码和请求长度已写在生成器里，随机生成的是起始状态。未将两个应用的计时用于选择参数。这里的盲测范围是两个未参与训练的应用和冻结后确定的输入，不能代表任意程序分布。
+The [manifest](mag-freeze.sha256) records digests for kernels, policy, C trainer, holdout generator and training results. The [application harness](../../tools/mag42/compare.py) verifies four C sources and headers. The first 64 bits of the training JSON digest give seed 14545058332762640196. The generator already contained program sources and request lengths. Only initial states were randomized. Neither application's timings informed tuning. The scope is two applications outside training, with inputs fixed after freezing.
 
-- [panorama](../../tools/mag42/holdout.py)按方位角平滑雷达读数，累加末束之前四分之一圈的功率。步长 53，宽度 2,048。独立答案按采集时间更新字典。
-- [timeline](../../tools/mag42/holdout.py)计算编辑历史的索引字节数，同一时刻较新的修订在前。含普通标记、长录制和暂停三类请求。独立答案从最新记录倒序分组，计算差值编码长度。三个任务中有两个被新前端识别。
-- `plan` 和 `dispatch` 是前面研究过的对照程序，未计入盲测汇总。
+- [panorama](../../tools/mag42/holdout.py) smooths radar readings by azimuth and sums power over the quarter turn before the last beam. Stride 53, width 2,048. A time-ordered dictionary provides independent answers.
+- [timeline](../../tools/mag42/holdout.py) computes bytes for an edit-history index with newer revisions first at equal timestamps. It covers ordinary marks, long recordings and pauses. An independent reference groups newest-first records and measures delta encoding. The new frontend recognized two of three tasks.
+- Earlier controls `plan` and `dispatch` are excluded from the holdout aggregate.
 
-在 Darwin 上用同一个发布驱动构建，每个版本先预跑一次，再测 8 轮，每两轮随机排列后反向执行。每次启动新进程，核对全部标准输出。两份保留程序各有 12 条不同请求，每条重复 16 次，共 192 次请求。表内耗时为**整个进程**的 CPU 中位数，含启动与应用处理。速度比是同轮基线用时除以候选用时再取中位数，不能直接用左右两个中位数相除。完整数据见[程序日志](mag-app.log)和[逐轮记录](mag-app.json)。
+One Darwin release driver built all variants. Each ran once before eight measured rounds in randomized then reversed pairs. Every run used a fresh process and checked all stdout. Each held-out application repeated 12 distinct requests 16 times, 192 requests total. Times are **whole-process** median CPU including startup and application work. Ratios are medians of within-round baseline/candidate pairs. Dividing the two time columns gives a different statistic. See [application log](mag-app.log) and [round data](mag-app.json).
 
-| 程序 | 原版 release μs | 只加证明 proof μs | 加周期策略 period μs | period 对原版 | period 对 proof | 对原版胜轮 |
+| Program | Release μs | Proof μs | Period μs | Period vs release | Period vs proof | Wins vs release |
 |---|---:|---:|---:|---:|---:|---:|
 | panorama | 6,494 | 5,489 | 5,110 | 1.275× | 1.068× | 8/8 |
 | timeline | 6,917 | 6,430 | 4,882 | 1.438× | 1.345× | 8/8 |
-| plan，160 请求 | 4,970 | 3,947 | 2,516 | 1.953× | 1.577× | 8/8 |
-| dispatch，单批 4,093 单 | 7,384 | 7,330 | 7,424 | 1.010× | 0.998× | 5/8 |
+| plan, 160 requests | 4,970 | 3,947 | 2,516 | 1.953× | 1.577× | 8/8 |
+| dispatch, one batch of 4,093 | 7,384 | 7,330 | 7,424 | 1.010× | 0.998× | 5/8 |
 
-只对前两行等权取几何平均，基线为同场 **release**。
+Geometric means weight the first two rows equally against **release** from the same session.
 
 | proof | threshold | fixed | period | cycle | observed | simple | cascade | rotate |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1.130× | 1.325× | 1.353× | 1.354× | 1.331× | 1.326× | 1.335× | 1.340× | 1.121× |
 
-**重要的反证来自二进制摘要。** 对四个程序分别比较 `variants.*.binary`，`threshold`、`fixed`、`period`、`cycle` 每次都完全相同。两份保留程序上，`simple` 和 `cascade` 也和这四者相同。外部编译器可以消去已知常量和不可达分支。这些相同二进制之间的数字差异反映本次测量波动。单独尝试旋转的 1.121× 也没有超过只加证明的 1.130×。保留程序支持的是周期内核有用，尚未验证旋转或更复杂的决策在应用层额外获益。
+**Binary digests challenge the policy comparison.** Across all four applications `variants.*.binary` was identical for `threshold`, `fixed`, `period` and `cycle`. On the holdouts `simple` and `cascade` matched them too. The external compiler can eliminate known constants and unreachable paths. Differences between identical binaries measure noise. Rotation alone at 1.121× also failed to exceed proof alone at 1.130×. The holdouts support the periodic kernel, with no established extra application-level benefit for rotation or more complex decisions.
 
-## 代价与独立核对
+## Costs and independent checks
 
-- 前端大小从 155,032 增至 155,064 字节。`panorama` 的原版、只加证明、加周期策略可执行文件分别为 74,512、91,040、91,040 字节，峰值 RSS 中位数分别为 2,272、2,288、2,288 KiB。`timeline` 三者均为 74,624 字节。两份程序从原版到周期策略的构建 CPU 分别从 132,907 增至 150,702 μs、118,099 增至 166,615 μs。各只构建一次，不能据此精确估算编译开销。
-- [前端合法性](mag-legality.log)覆盖 5 种接受、19 种回退和 2 种诊断。独立 Python 模型核对 1,963 个接受路径答案及 3,078 个回退路径答案。动态非法位移仍会报错。测试含上界冒充常量、状态兼作长度、数组别名、变量遮蔽和可观察副作用。
-- [周期检查](mag-cycle.log)通过 1,464 个接受和 504 个回退用例，含分配失败，优化编译及 ASan/UBSan 均通过。[旋转检查](mag-rotate.log)通过 1,684 个接受和 12 个回退用例。两个 C 检查都用逐步产生的键和独立 `qsort` 比较完整排列、同键次序与最终状态，检查回退不改写输出。
-- [订单与语言回归](masked.log)在原版和实验前端的开发与发布模式各验证 27 份清单及 6 种错误输入。实验前端另通过每种构建 12,489 个类型化排名答案、640 个递推结果和 12 种诊断。
+- Frontend size rose from 155,032 to 155,064 bytes. Original, proof and period executables for `panorama` were 74,512, 91,040 and 91,040 bytes, with median peak RSS of 2,272, 2,288 and 2,288 KiB. All three `timeline` builds were 74,624 bytes. Build CPU from original to period rose from 132,907 to 150,702 μs and from 118,099 to 166,615 μs respectively. A single build per variant cannot estimate overhead precisely.
+- [Frontend legality](mag-legality.log) covered 5 acceptances, 19 fallbacks and 2 diagnostics. An independent Python reference checked 1,963 accepted answers and 3,078 fallback answers. Invalid dynamic shifts still fail. Cases included bounds posing as constants, a state also used as length, aliases, shadowing and observable effects.
+- [Cycle checks](mag-cycle.log) passed 1,464 acceptances and 504 fallbacks including failed allocations under optimized builds and ASan/UBSan. [Rotation checks](mag-rotate.log) passed 1,684 acceptances and 12 fallbacks. Both C harnesses generated keys sequentially, used independent `qsort` and compared the permutation, tie order and final state. Fallback left outputs untouched.
+- [Order and language regressions](masked.log) checked 27 lists and 6 malformed inputs in development and release for both frontends. The experimental one also passed 12,489 typed rank answers, 640 recurrence results and 12 diagnostics per mode.
 
-## 复验
+## Reproduction
 
-在包含本实验的源码树根目录执行。第一组只核对摘要和复算已有记录。
+Run at the root of the research tree. First verify the digests and recalculate stored measurements.
 
 ```sh
 shasum -a 256 -c evidence/v42/mag-freeze.sha256
@@ -118,7 +118,7 @@ for name, row in programs.items():
 PY
 ```
 
-以下在临时目录构造实验前端并做独立检查。需要本机 C 编译器、Python 3.10 以上版本和 `patch`。
+Build the experimental frontend in a temporary directory and run independent checks using a C compiler, Python 3.10+ and `patch`.
 
 ```sh
 make -s -j1 kit
@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory() as d:
 PY
 ```
 
-以下会重新计时。使用归档冻结记录复验相同请求。新训练结果写入独立目录，若改用它生成请求，种子也会随计时数据变化。初轮原始策略保存在 `stage1.h`，训练器的 `--stage 1` 在编译前先包含它，与第一轮记录里的原始 `policy.h` 摘要相同。
+For new timings reuse the archived frozen record to reproduce the same requests. Save new training results separately. Generating requests from them would change the seed with the measurements. The trainer includes `stage1.h` before compiling with `--stage 1`. Its digest matches the original `policy.h` from round one.
 
 ```sh
 lab=$(mktemp -d)

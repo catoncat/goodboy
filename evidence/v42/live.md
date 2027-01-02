@@ -1,68 +1,68 @@
-# 一边生成键，一边保留排序已经做过的工作
+# Reusing ranking work while keys are generated
 
-**这是研究原型，未纳入 Goodboy 0.4.2，也未参加 CompilerBench 计分。** 在独立的赛跑积分程序中，沿用生成期间的直方图，比做完统计又丢掉它快 **1.103×**。但如果一开始就只观察变化位、等生成结束再统一计数，沿用直方图的速度比只有 **0.997×**。两个对照分别回答“已有统计值不值得保留”和“是否值得提前统计”。
+**Research only. Excluded from Goodboy 0.4.2 and CompilerBench scoring.** In an independent race scoring application, keeping histograms built during generation beat discarding and rebuilding them by **1.103×**. Compared with tracking changing bits first and counting only after generation, speedup was **0.997×**. Reuse and early collection are separate decisions.
 
-## 哪些工作能够继承
+## What survives a change of plan?
 
-[上一组实验](discovery.md)中的 `coverCarry` 先接收完整键数组。它扫描变化位，选出一到三个从低到高、各不超过 11 位的窗口。随后一次扫描同时建立各窗口的直方图，再按窗口稳定分配下标。
+In [earlier work](discovery.md) `coverCarry` starts with a complete key array. It scans changing bits, selects one to three windows of up to 11 bits from low to high, builds all histograms in one pass and scatters indices stably for each window.
 
-这次把[观察放进键的生产循环](../../tools/raw42/live_body.h)。少于 256 项或编译器已证明值域上界不超过 65,536 时，沿用[原有路径](../../runtime/proven_rank.h)，包括已有的窄域融合计数。其余情况先产生 64 个键。前缀单调、全相同，或跨度同时不大于 262,144 和数组长度的八倍时，继续生成剩余键，交给通用排序。前缀只能决定是否值得尝试，不能保证后面的键仍在这个范围内。
+Here [generation incorporates observation](../../tools/raw42/live_body.h). With fewer than 256 items or a proven upper bound at most 65,536, use the [existing paths](../../runtime/proven_rank.h) including fused narrow counting. Otherwise generate 64 keys. A monotone or constant prefix, or a span at most both 262,144 and eight times array length, sends the remaining generation into general sorting. The prefix decides whether to try. It gives no guarantee on later keys.
 
-进入新路径后，[每个新键](../../tools/raw42/live.h)都与首键比较。如果差异落到当前窗口之外，就在计入这个新键前[重新划分窗口](../../tools/raw42/live.c)。如何还原之前的计数取决于新窗口覆盖了哪些旧窗口。
+Compare [each new key](../../tools/raw42/live.h) with the first. If differences extend outside current windows, [repartition](../../tools/raw42/live.c) before counting the new key. Recover earlier counts according to overlap.
 
-- **不涉及旧窗口**时，新窗口在旧前缀中一直是常量。把前缀长度直接记入首键对应的桶。
-- **只涉及一个旧窗口**时，遍历这张旧直方图，把旧桶号映射到新桶号并合并计数。此前固定的位由首键补足。
-- **涉及多个旧窗口**时，各自的计数无法恢复联合分布。两批两位键 `00,11` 和 `01,10` 的每一位都各有一个零、一个一，合在一起却是完全不同的两组键。此时重读已经保存的前缀，只重算需要的窗口。
+- **No old window.** The new window was constant throughout the prefix. Put the prefix length in the first key's bucket.
+- **One old window.** Remap and combine old histogram buckets, taking constant bits from the first key.
+- **Several old windows.** Separate counts lose joint distributions. The two-bit samples `00,11` and `01,10` have one zero and one one per bit yet differ completely as pairs. Reread the stored prefix only for affected windows.
 
-在趟数相同的划分中，`resume` 优先减少必须重读前缀的窗口数，再减少桶数。它不预测未来的键，也不重新执行用户的生产代码。
+Among equal-pass plans, `resume` minimizes windows requiring a prefix reread, then bucket count. It never predicts later keys or reruns user generation code.
 
-| 对照 | 生成过程中 | 新位出现时 | 生成结束时 |
+| Control | During generation | Newly varying bits | At finish |
 |---|---|---|---|
-| `watch` | 只跟踪窗口 | 调整划分 | 扫描完整键数组计数 |
-| `discard` | 维护直方图 | 能继承就继承 | 丢掉统计，再扫全数组计数 |
-| `restart` | 维护直方图 | 所有新窗口都重读前缀 | 沿用统计 |
-| `resume` | 维护直方图 | 只重读无法继承的窗口 | 沿用统计 |
-| `replan` | 维护直方图 | 划分时忽略继承代价，选完再尝试继承 | 沿用统计 |
+| `watch` | Track windows | Repartition | Count full array |
+| `discard` | Maintain histograms | Reuse where possible | Discard counts and rescan |
+| `restart` | Maintain histograms | Reread prefix for all new windows | Keep counts |
+| `resume` | Maintain histograms | Reread only unrecoverable windows | Keep counts |
+| `replan` | Maintain histograms | Ignore reuse cost in partitioning, then try reuse | Keep counts |
 
-前四种使用相同的划分规则。[实验驱动](../../tools/raw42/live.py)在每个局部样本上核对了它们的最终窗口完全相同。`coverCarry` 是另一条路径，它在完整数组上一次性选窗口，没有前缀观察或动态调整。
+The [driver](../../tools/raw42/live.py) verified identical final windows on each local case for the first four variants under one partition rule. `coverCarry` selects once from the complete array without prefix checks or adjustment.
 
-## 局部数组只统计工作量
+## Local arrays measure work only
 
-[开发记录](live-first.json)和[冻结后记录](live-test.json)的 `trace` 使用已产生的数组，逐个输入键模拟生产顺序，核对完整排列与原键。下表统计启用新路径的样本。重读和继承按“一个旧键在一个新窗口中的贡献”计数，同一个键可被计入多次。末尾重扫按读取的键数计数，一次遍历可以同时统计多个窗口。两种单位不能相加。
+The `trace` in [development](live-first.json) and [post-freeze](live-test.json) records simulates production order on existing arrays and checks every key and permutation. Rows include cases taking the new path. Rereads and reuse count one old key's contribution to one new window. A key can count several times. Final rescans count keys read, possibly for several windows per pass. These units cannot be added.
 
-| 局部输入 | 启用 | 改划分次数 | `restart` 重读 | `resume` 重读 | `resume` 继承 | `watch` 或 `discard` 末尾重扫键数 |
+| Inputs | Active | Repartitions | `restart` rereads | `resume` rereads | `resume` reused | Final keys rescanned by `watch` or `discard` |
 |---|---:|---:|---:|---:|---:|---:|
-| 开发 | 18/22 | 36 | 1,588,596 | 11,196 | 1,577,400 | 390,258 |
-| 冻结后 | 13/20 | 15 | 1,514,202 | 0 | 1,514,202 | 669,870 |
+| Development | 18/22 | 36 | 1,588,596 | 11,196 | 1,577,400 | 390,258 |
+| After freeze | 13/20 | 15 | 1,514,202 | 0 | 1,514,202 | 669,870 |
 
-例如，独立输入 `flag0` 的 13,688 个键直到最后一项才新增第 30 位。原来的两个窗口保留，新窗口只含这一位。此前 13,687 个键的三份计数都能恢复，共 41,061 份贡献。开发输入 `late2` 在长度 13,101 时给出了反例。两次调整共继承 49,127 份贡献，仍须重读 9,826 份。冻结后 `replan` 也重读了 71,630 份，说明选择哪种划分会影响能否复用。
+In independent `flag0` only the last of 13,688 keys introduced bit 30. Both prior windows stayed and the third held that bit alone, recovering 41,061 contributions for 13,687 preceding keys. Development case `late2` at length 13,101 required two adjustments, reusing 49,127 contributions but rereading 9,826. After freezing, `replan` also reread 71,630. Partition choice affects reuse.
 
-`resume` 在两批启用样本中都省去末尾的一次完整计数遍历。相较 `coverCarry`，独立的全数组变化位扫描也由前缀检查和逐键判断替代。**键仍全部生成并保存。** 启用时还要回看开头 64 个键建表，后续逐键更新各窗口，改划分时清空、合并和复制桶。最后仍需计算偏移、稳定分配全部下标，多趟时还要分配一个长度为 n 的临时下标数组。[底层执行器](../../tools/raw42/forge.h)在索引能放入 21 位时才把下一趟的桶号一同传递。每组直方图预留 24 KiB，改划分时另有同样大小的临时表。继承计数无法直接折算成节约的时间。
+On active cases `resume` eliminated a final counting pass in both sets. Prefix checks and per-key tests replaced the separate full changing-bit scan of `coverCarry`. **All keys still have to be generated and stored.** Activation revisits the first 64 keys, then updates windows per key and clears, merges or copies buckets on repartition. Computing offsets and stably scattering indices remain necessary. Multiple passes need n temporary indices. The [executor](../../tools/raw42/forge.h) carries next-pass bucket numbers only for indices fitting 21 bits. Each histogram set reserves 24 KiB with an equal-sized temporary during changes. Saved contributions cannot directly predict time.
 
-## 整程序的直接配对比较
+## Paired whole-program comparison
 
-[运行脚本](../../tools/raw42/forge_app.py)用临时工具链编译两个普通 Goodboy 程序。[开发程序 credits](../../tools/raw42/sealed.py)按截止时间处理渲染任务并结算延期费用。[独立程序 places](../../tools/raw42/unseen.py)按组别和完赛时间排序，再计算俱乐部积分。每个进程接收 24 个请求，输出逐次与 Python 参照比对。每个版本预跑一次，随后每两轮随机排序、反向执行。macOS ARM64 的整进程时间含启动、输入、生成键、排序、消费排列和输出，构建另列。程序计时未开启上述局部计数器。
+The [runner](../../tools/raw42/forge_app.py) compiled two ordinary programs with temporary kits. [Development credits](../../tools/raw42/sealed.py) orders render jobs by deadline and computes late fees. [Independent places](../../tools/raw42/unseen.py) ranks by division and finish time and scores clubs. Each process handled 24 requests against a Python reference. After one warm-up per version, pairs of rounds used random order then its reverse. macOS ARM64 totals include startup, input, generation, ranking, permutation consumption and output. Builds are separate. Local work counters were off.
 
-下表每格先按同轮计算**对照耗时除以 `resume` 耗时**，再取中位数。括号内为 `resume` 更快的轮数。比值小于 1 表示 `resume` 较慢。各行直接从原始轮次配对计算，未用相对 AUTO 的汇总值相除。
+Each cell is the median of **control time divided by `resume` time** in each round. Parentheses count `resume` wins. Ratios below 1 indicate a slowdown. Values use direct paired measurements rather than quotients of aggregates normalized to AUTO.
 
-| 对照 | credits CPU | credits 墙钟 | places CPU | places 墙钟 |
+| Control | credits CPU | credits wall | places CPU | places wall |
 |---|---:|---:|---:|---:|
 | `discard` | **1.064× (8/10)** | 1.033× (8/10) | **1.103× (12/12)** | 1.073× (12/12) |
 | `watch` | 1.040× (8/10) | 1.022× (6/10) | 0.997× (6/12) | 0.989× (5/12) |
 | `coverCarry` | 1.062× (9/10) | 1.034× (9/10) | 0.9997× (6/12) | 1.003× (8/12) |
 | `restart` | 0.975× (4/10) | 0.969× (4/10) | 1.005× (8/12) | 1.016× (7/12) |
 | `replan` | 0.991× (4/10) | 0.993× (5/10) | 0.996× (6/12) | 1.007× (6/12) |
-| 发布版 AUTO | 1.564× (10/10) | 1.482× (10/10) | 1.245× (12/12) | 1.207× (12/12) |
+| Release AUTO | 1.564× (10/10) | 1.482× (10/10) | 1.245× (12/12) | 1.207× (12/12) |
 
-最接近单因素对照的是 `discard`。两边都已经支付实时计数和调整费用，保留成果确实比丢掉重算更快。换成 `watch`，提前计数的费用也进入比较，独立程序的优势就消失了。相比 `restart`，开发程序甚至有 6/10 轮 CPU 更慢。局部数组里的大幅少读，不能证明真实应用也频繁碰到同样的窗口变化。
+The closest single-factor control is `discard`. Both paths pay the counting and adjustment cost, and reuse beats rebuilding. Against `watch`, the full cost of counting early erases the independent program's gain. Against `restart` the development program actually lost 6/10 CPU rounds. Fewer local reads give no guarantee of similar window changes in real applications.
 
-[开发日志](live-first.log)与[独立日志](live-test.log)还列出资源成本。独立程序的 `resume` 和 `coverCarry` 整进程 CPU 中位数分别为 6,603 和 6,575.5 μs，可执行文件分别为 91,328 和 74,576 字节，峰值 RSS 中位数分别为 2,912 和 2,896 KiB。相对发布版的提升包含前一阶段已经实现的排序改进。当前证据支持在已有直方图时复用它，尚不足以把实时维护直方图设为默认策略。
+[Development](live-first.log) and [independent](live-test.log) logs include resource costs. Independent `resume` and `coverCarry` median process CPU was 6,603 and 6,575.5 μs, binaries 91,328 and 74,576 bytes and median peak RSS 2,912 and 2,896 KiB. Gains over release include earlier ranking changes. The results support reusing existing histograms but do not justify maintaining them early by default.
 
-## 复验
+## Reproduction
 
-[独立检查](../../tools/raw42/live_check.py)分别编译五份生成头文件，与生成的排序器一起启用 Clang ASan 和 UBSan。先将输出下标置为非法值，再由 Python 独立核对全部键、稳定排列和最终生产状态，并检查每个参数只求值一次、每个下标恰好按顺序生成一次。22 组开发数据、20 组独立数据和 207 组额外输入按同键正反两种方向执行，共 [2,490 次调用通过](live-check.log)。覆盖空数组、单调、重复、最后一项改变值域、窄域的两种融合计数以及 65,536 和 65,537 的证明上界。
+[Independent checks](../../tools/raw42/live_check.py) compiled five generated headers alongside the generated sorter with Clang ASan and UBSan. After initializing indices to invalid values, Python verified every key, stable permutation and final generator state. Each argument evaluated once and each index appeared once in order. Running 22 development, 20 independent and 207 additional cases in both tie directions gave [2,490 successful calls](live-check.log). Coverage included empty, monotone, duplicate, final range changes, both narrow counting fusions and proven upper bounds 65,536 and 65,537.
 
-在仓库根目录复算存档并运行无计时检查。
+Recalculate stored results and run untimed checks from repository root.
 
 ```sh
 shasum -a 256 -c evidence/v42/live-freeze.sha256
@@ -86,7 +86,7 @@ for part in ('first', 'test'):
 PY
 ```
 
-如需在本机重测，以下命令把结果写入新目录。独立输入种子来自[冻结记录摘要](live-freeze.sha256)，最后一条命令沿用存档以复现原始输入。改用新生成的 `first.json` 会得到另一批输入。
+For fresh timings use a new output directory. The independent seed comes from the [frozen digest](live-freeze.sha256). The last command keeps the archived inputs. Substituting a new `first.json` changes the input set.
 
 ```sh
 make -s -j1 kit

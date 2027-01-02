@@ -1,31 +1,31 @@
-# 已知键宽是否值得跳过排序前的扫描
+# Counting keys during generation
 
-2027-01-01，Mac M4 单进程单线程，Apple Clang 21，`-O3`。对比三个从生成键到消费结果的完整过程。每种都写出全部键和排序后的全部下标，要求键升序，平键时分别测试原顺序和倒序。原版用 `rc_order(..., RC_ORDER_AUTO)`。检查版先生成键，再建计数表，就地检查每个键是否超界。融合版生成每个键时同时做安全检查并计数。两种候选只在检查通过后按前缀和散写，出现超界就对全部键执行原版排序。每项实测后逐一比较下标和最终结果，并单独检查原版排列完整性与顺序。
+On 2027-01-01, compare three end-to-end paths from key production through consumption on Apple M4, Apple Clang 21, `-O3`, one process and one thread. Each produces all keys and sorted indices in ascending key order with forward and reverse ties. The baseline calls `rc_order(..., RC_ORDER_AUTO)`. The checked path validates keys while building counts after generation. The fused path validates and counts during generation. Both scatter by prefix sums only after validation and use the original sort for every key on a range failure. Check every index, final value and baseline permutation.
 
-**结论**　对非单调、密集的键，最值得测的是将计数提前到生成阶段。仅删除一次扫描，收益小得多。只凭已知位宽就换算法会在有序和稀疏输入上输。保守起点为桶数不超过记录数、还要有不太可能单调的来源，例如散列或随机生成器。不能保证来源结构时，可考虑保留原版，或另测开头一小段出现升降两个方向后才启用候选。
+For dense, nonmonotone data, fusion gave the larger gain. Using width alone lost on sorted and sparse inputs. A conservative candidate requires no more buckets than records and a source unlikely to be monotone. Otherwise retain the baseline or test a prefix for both rises and falls before enabling fusion.
 
-| 数据集 | 每轮样本 | 计数时检查 | 生成时顺便计数 |
+| Dataset | Cases per round | Check while counting | Count during generation |
 |---|---:|---:|---:|
-| 开发集，均匀，桶数 ≤ n | 162 | 1.036× | 1.145× |
-| 开发集，约 7/8 同键，桶数 ≤ n | 162 | 1.016× | 1.360× |
-| 留出集，桶数 ≤ n | 216 | 1.034× | 1.141× |
-| 留出集，全部 | 324 | 0.943× | 1.035× |
-| 全等、升序、降序 | 54 | 0.504× | 0.662× |
-| 最后一个键越界 | 18 | 0.969× | 0.994× |
-| 官方 100,000 个键、4,096 桶 | 24 | 1.035× | 1.156× |
-| 同上，平键时按下标降序 | 24 | 1.039× | 1.147× |
+| Development, uniform, buckets ≤ n | 162 | 1.036× | 1.145× |
+| Development, about 7/8 identical, buckets ≤ n | 162 | 1.016× | 1.360× |
+| Held out, buckets ≤ n | 216 | 1.034× | 1.141× |
+| Held out, all | 324 | 0.943× | 1.035× |
+| Equal, ascending or descending | 54 | 0.504× | 0.662× |
+| Last key out of bounds | 18 | 0.969× | 0.994× |
+| Public size, 100,000 keys and 4,096 buckets | 24 | 1.035× | 1.156× |
+| Same, descending index for ties | 24 | 1.039× | 1.147× |
 
-每例按轮换起点的 ABC-CBA 交错顺序测量，取同策略两次平均。小输入用批量循环降低时钟误差。每类按原版时间除以候选时间计算配对几何均值，表内为三个独立进程结果的中位数。键和输出的空间在计时前申请，临时计数表的分配与释放计时。未包含进程通信、输入解析和外部调度。没有绑核或锁频。[首轮原始明细](bounded-m4.csv) 和 [三轮统计](bounded-repeat.csv) 保留了退化案例。首轮 n=512、65,536 桶的均匀分布仅 0.092×，无条件采用候选会慢近 11 倍。
+Rotate which strategy starts each ABC-CBA trial and average paired measurements. Batch short cases. Report the median across three independent processes of each group's geometric mean baseline/candidate time. Timing includes temporary count-table allocation and release, excluding preallocated keys and outputs, communication, parsing and external scheduling. Cores and frequency were unconstrained. [First-run details](bounded-m4.csv) and [three-run summary](bounded-repeat.csv) retain regressions. At n=512 with 65,536 uniform buckets the first run gave only 0.092×, nearly an elevenfold slowdown.
 
-开发集选取 n 为 512、8192、65536 和 4、8、12、16 位键。留出集全部更换为 1579、21113、92009 和 5、11、15 位，增加位置相关的非均匀生成器。非赛题数据用独立的依赖位置的多项式累加，避免只测官方消费方式。最后才运行公开规模和 24 个种子。首轮正常同键次序的三个中位时间分别为 249.75、241.00、220.25 µs。三次原生运行与一次 ASan + UBSan 运行各 876 例通过，官方常规次序的 24 个答案均与 [公开数据](https://compilerbench.github.io/leaderboards/data/numbers.json) 一致。逆序以现有通用排序及顺序断言为对照。
+Development used lengths 512, 8192 and 65536 with 4-, 8-, 12- and 16-bit keys. Held-out lengths 1579, 21113 and 92009 used 5-, 11- and 15-bit keys and an extra position-dependent nonuniform generator. Noncompetition cases used an independent position-sensitive polynomial fold. The final public-size run used 24 seeds. First-run forward medians were 249.75, 241.00 and 220.25 µs. Three native runs and one ASan+UBSan run passed 876 cases each. All 24 forward results matched the [published data](https://compilerbench.github.io/leaderboards/data/numbers.json). Reverse ties used general sorting and ordering assertions.
 
-## 预估榜分影响
+## Score sensitivity
 
-以本次测量前的 [六维投影](model.txt) 为起点，假定以上正常次序的几何平均加速完全传递至官方整题，且其他 19 项与其他五维都不变。只将 Peak 成本乘以 `加速倍数 ** (-1/20)`，用 `tools.project.project` 和 [33 种语言的快照](field.json) 重新评分。计数时检查使总 Peak 耗时降低约 0.17%，榜分从 82.143 到 82.147，单挑从 53.567 到 53.573。生成时融合使总 Peak 耗时降低约 0.72%，榜分到 82.160，单挑到 53.595。未估计新增代码对表达力、构建和磁盘的影响。这是静态敏感度分析，实际应用仍需目标编译器与机器复测。
+Start with the [six-axis estimate](model.txt). Assume full transfer of forward speedup to this job and keep 19 other jobs and five axes fixed. Multiply Peak cost by `speedup ** (-1/20)`. Rescore the [33-language field](field.json) with `tools.project.project`. Checked counting cuts estimated aggregate Peak time by 0.17%, moving the score from 82.143 to 82.147 and head-to-head from 53.567 to 53.573. Fusion cuts 0.72%, moving scores to 82.160 and 53.595. This static projection excludes changes to source metrics, build and disk. The target compiler and hardware still require measurement.
 
-## 复测
+## Reproduce
 
-从仓库根目录执行，探针只链接现有排序运行库。标准输出为一轮 CSV。
+From the repository root link only the existing sorting runtime. Standard output contains one CSV run.
 
 ```sh
 d=$(mktemp -d)

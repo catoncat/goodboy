@@ -1,8 +1,17 @@
-## 六名独立研究者 A 至 F
-使用 GPT-6.3 Astra Max。独立工作，仅在当前新建目录中操作。禁止查看其他目录、记忆、网络、其他会话或原项目，不委派。唯一例外是每两秒检查 <private lab>/OPEN_START 是否存在，核实档位后我会触发。开发保持 nice 单线程，不启常驻服务。请从第一性原理发明一种能在看不到公式时，自主决定该相信什么假设、如何实验、何时推翻或改写假设的算法。你的全部自由都可以用来推翻原有方法，包括假设的表示与产生方法本身。请亲自反复跑小实验，按失败轨迹改写方法，保留初版、最终版及数据。正式求解阶段只允许无模型、无神经网络的本地启发式。
-仪器有八个二值开关，输入 x=0..255，任意确定的读数函数，输出0..3。没有任何有效开关数量或其他结构的保证。每台独立，从零开始，不共享任何观测。出题人独立设计陌生仪器。测量 24、48、96 次时，分别提出整张函数的最佳猜想并决定愿不愿意暂时采用，之后继续实验。目标首先是猜对整个函数，其次预测没测过的位置，并诚实控制采信风险。采用的表全对记+1，错一处也记-4，不采用记0。三个口径都报告。没有全知的证明。可自行设计开发集，不得按题号等特判。
-在当前目录新建 outputs/，交付 outputs/policy.py，Python 3.11+ 纯标准库单文件 def learn(ask,emit)，恰好 96 次 ask(x)，输入 int，不能重复，返回 int。第 24、48、96 次问完立即调用 emit(table, use, note)，table 是长度256的 bytes，每个字节为整数0..3且必须符合全部观测，use 是 bool 表示是否暂时采用，note 是本次假设与推翻依据的简短可读字符串，最多180字符。emit 不提供反馈。learn 无需返回。确定性，无文件/环境/网络/计时器访问、不得读回调属性、不得跨题保留经验。导入<1s，96次累计每台平均 CPU<35ms，内存<100MB。实测验证。研发总 CPU 预算约30秒，磁盘<4MB，约6分钟内完成。另交 outputs/REPORT.md、开发记录、初版和 outputs 内 shasum -a 256 policy.py > freeze.sha256。交卷后仅回复交付摘要。
+# Prediction under an unknown dependency structure
 
-## 独立作者 G、H
-使用 GPT-6.3 Astra Max。独立工作，仅在当前新建目录中操作。禁止查看其他目录、记忆、网络、其他会话或原项目，不委派。唯一例外是每两秒检查 <private lab>/OPEN_START 是否存在，核实档位后我会触发。开发保持 nice 单线程，不启常驻服务。作为独立命题人，设计独立检验开放式科学发现的题库。仪器有 8 个二值开关，输入 0..255，输出0..3，有固定的确定性规律，可能没有可用的简单结构。求解器不知道有多少开关有用，不知道算法，可以任意自选 24、48、96 次测量，希望推测全部256个读数，并主动找出推翻自己假设的证据。请自行独立发明有意义、数学结构多样、既有可学规律又有让某些成见失败的反例的陌生题，避免绝大多数平庸或绝大多数纯随机。只给规格，不编解题器。4 个不同家族，每族24道，共96道。全表去重，整体至少60台真正依赖5至8个开关，并有少数依赖更少的对照。保证每个家族内有变化，避免只做重名。每台独立不需要跨题信息。
-交付当前目录 outputs/author.py，纯 Python 3.11+ 标准库自包含 def tasks() 返回 list[tuple[str,bytes]]，族名为短 ASCII 字母数字或下划线，bytes 长度256，每项为整数0..3。确定性可复验。交 README.md 说明、validation.txt 自检，在 outputs 下 shasum -a 256 author.py > freeze.sha256。研发 CPU 10秒，内存<80MB，磁盘<2MB，约3分钟交卷。只回复交付摘要，不透露题目。
+An instrument is a deterministic function from settings 0..255 to readings 0..3. It can depend on any subset of eight switches. Each trial starts without observations from earlier trials.
+
+## Prediction protocol
+
+The six candidate policies A–F choose 96 distinct settings. At measurements 24, 48 and 96, each policy reports a table of all 256 predictions, a decision to use it or abstain, and a short account of its current hypothesis. Each prediction must agree with all measurements so far. Reports receive no feedback. A policy may revise its hypothesis or choose new experiments between checkpoints.
+
+The evaluation reports exact tables, accuracy on unseen settings and the cost of acting on a wrong table. Accepting an exact table scores +1. Accepting a table with at least one error scores −4. Abstention scores zero.
+
+Each implementation exports `learn(ask, emit)` from a single Python 3.11 module and uses the standard library. `ask(x)` takes and returns integers. `emit(table, use, note)` takes 256 bytes, a Boolean and at most 180 characters. No clock, file, network, environment or callback inspection is available to the policy. The targets were import under one second, less than 35 ms average CPU per instrument and under 100 MB of memory. The per-policy development budget was about 30 CPU seconds and 4 MB of disk space.
+
+## Test design
+
+The independent generators G and H each supply four families of 24 instruments. Families vary in mathematical structure and difficulty. At least 60 instruments in each set genuinely depend on five to eight switches. A smaller number use fewer switches as controls. Whole tables are deduplicated. A mix of learnable regularities and counterexamples tests whether a policy abandons a plausible but incorrect model.
+
+Each generator uses Python 3.11 and exports `tasks() -> list[tuple[str, bytes]]`. Each pair contains an ASCII family label and a 256-byte table with values in 0..3. The generator budget was 10 CPU seconds, 80 MB of memory and 2 MB of disk. Each policy and generator was developed in its own directory and frozen before comparison.

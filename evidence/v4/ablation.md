@@ -1,39 +1,39 @@
-# 从反例改写编译器与程序
+# Counterexamples for compiler and application changes
 
-## 解析器为什么要管理内存
+## Allocation in recursive parsers
 
-最早的 0.4 把纯递归和有分配的递归当成了同一种调用。查看 `goodboy emit` 就能看到，解析器每次读取一个项都要保存或恢复内存池，虽然整个递归过程只读字节串、返回两个整数。反过来，函数即使只返回一个整数，也可能在内部构造临时字符串或读文件。去掉所有回收会让另一批程序耗尽内存。
+Early 0.4 treated allocation-free and allocating recursion alike. In `goodboy emit` each parser term saved or restored a region even though recursion only read a byte string and returned two integers. Conversely, a function returning one integer may allocate temporary strings or read a file. Removing all reclamation would exhaust memory elsewhere.
 
-[编译器](../../compiler/loops.h)在解析调用时记录依赖关系，已知的分配操作向调用者传播。递归环本身不构成分配。只有当循环内的调用事后被证明会分配，才重新生成受影响的函数。测试里两个互相递归的函数只相差一个 `len(show(n))`，它们返回的答案相同，只有包含 `show` 的版本需要回收临时空间。[回归测试](../../tests/v4_language.py)检查了这两段程序的生成代码和实际行为。
+The [compiler](../../compiler/loops.h) tracks call dependencies and propagates known allocations to callers. Recursion alone implies no allocation. If a loop call later proves to allocate, regenerate the affected functions. Two mutually recursive variants differ by `len(show(n))` and return the same answer. Only the one calling `show` needs reclamation. [Regression tests](../../tests/v4_language.py) check generated code and behavior.
 
-[同机对照](effects-mac.json)使用相同的逐位解析程序。以 4000 项、40 轮为例，交替运行两种编译结果各八次，每次八个请求，另有一次不计入的预热。Apple M4 上每请求子进程用户 CPU 时间的中位数从 12140 降至 7801 微秒。321 项和 7919 项的结果也有改善。单进程的 CPU 时间不包含排队等待，与上游的墙钟时间口径不同。
+A [paired test](effects-mac.json) used the same digit parser. At 4000 terms and 40 iterations, eight alternating runs per variant with eight requests each after one warm-up reduced median child user CPU per request on Apple M4 from 12140 to 7801 μs. Sizes 321 and 7919 improved too. CPU excludes scheduling delays included in upstream wall time.
 
-另一条反例是循环内同时打开临时文件和构造一个局部缓冲区。原本任何追加操作都会禁止整层循环回收。现在编译器区分本轮创建的固定绑定与外部接收者，只对有证据的局部对象放宽限制。可变绑定、写入外层或交给未知可写函数的引用仍按保守方式处理。[文件测试](../../tests/v4_library.py)在 32 个描述符的限制下执行 96 轮，半数显式关闭，其余交给区域回收。
+A loop opening a temporary file and building a local buffer exposed a second issue. Any append used to disable reclamation for the entire loop. The compiler now distinguishes fixed local bindings created this iteration from outer receivers. Mutable bindings, writes to outer storage and references passed to unknown writers remain conservative. A [file test](../../tests/v4_library.py) ran 96 iterations under a 32-descriptor limit with half closed explicitly and the rest by region cleanup.
 
-## 已知长度改变了可选算法
+## Known length expands the available algorithms
 
-压缩题先按输入长度生成字节串，再真正编码、解码并逐字节校验。动态追加版本即使预留了容量，每个字节也仍需检查剩余空间并维护结尾。新语法 `bytes data by i in n { ... yield value; }` 固定长度，只分配一次，按顺序执行循环体，对超过 255 的值报错。长度可变的文本仍使用 `Buffer`。独立的 [ASCII 过滤器](../../examples/upper.boy)也使用这个语法。
+The compression task constructs a byte string, encodes, decodes and verifies every byte. Even with reserved capacity, appending checks space and maintains the terminator. `bytes data by i in n { ... yield value; }` fixes length, allocates once, runs in order and rejects values over 255. Variable-length text still uses `Buffer`. See also the [ASCII filter](../../examples/upper.boy).
 
-还有一类写入只需要把单词接到已有字符串后。旧实现每次都创建一个切片，即使调用者立即丢掉切片。拆出 `spell` 后，只有需要取回单词的调用者才创建视图。短文本追加在已有容量足够时直接写入，容量不足仍走原来的增长逻辑。已有前缀保持不可变。
+Appending a word used to create a slice even when immediately discarded. Separating `spell` allows only readers that need the word to create a view. Short appends write directly when capacity suffices and use ordinary growth otherwise. Existing prefixes remain immutable.
 
-## Linux 上的候选和反向验证
+## Linux candidates and reverse checks
 
-所有候选都处理实际请求。每种实现每轮至少完成全部 24 个种子，墙钟目标为 35 ms，每道题八轮，先后顺序交替。计时器为上游 clock.c。各轮取后半段请求时间的中位数，再对八个配对比值取中位数。大于 1 表示候选更快。短测易受系统调度和代码布局影响，只用于选择候选。
+Every implementation handled real requests and all 24 seeds per round. Upstream clock.c targeted 35 ms wall time for eight alternating rounds per task. Take the second-half median per round and then the median of eight paired ratios. Above 1 favors the candidate. Scheduling and layout make these short measurements useful only for screening.
 
-| 原始数据 | 唯一或主要变化 | 题目 | 配对加速比 | 胜出轮次 |
+| Raw data | Main change | Task | Paired speedup | Wins |
 |---|---|---|---:|---:|
-| [第一组](parse-linux.json) | v04 到 v04b，逐位扫描改成四位前缀加逐位余数 | parse | 1.145 | 7/8 |
-| [第二组](bytes-linux.json) | v04b 到 bytes，固定长度字节串 | squeeze | 1.156 | 6/8 |
-| [第三组](bufs-linux.json) | bytes 到 spell，去掉未使用的单词视图 | regex | 1.085 | 8/8 |
-| 第三组 | bytes 到 append，单词写入和短文本追加同时启用 | regex | 1.228 | 8/8 |
-| 第三组 | 同上 | markdown | 1.093 | 6/8 |
-| 第三组 | 同上 | json | 1.138 | 8/8 |
+| [Set 1](parse-linux.json) | v04 to v04b, four-digit prefixes with single-digit tails | parse | 1.145 | 7/8 |
+| [Set 2](bytes-linux.json) | v04b to bytes, fixed-length byte strings | squeeze | 1.156 | 6/8 |
+| [Set 3](bufs-linux.json) | bytes to spell, eliminate unused word views | regex | 1.085 | 8/8 |
+| Set 3 | bytes to append, direct words and short appends | regex | 1.228 | 8/8 |
+| Set 3 | Same | markdown | 1.093 | 6/8 |
+| Set 3 | Same | json | 1.138 | 8/8 |
 
-[反向实验](prune-linux.json)把 append 作为对照，inline 只保留短文本追加，bytes 两项都撤回。去掉单词写入后 regex 和 markdown 都变慢，JSON 接近持平。对未修改的 squeeze 和 parse 也观察到了波动，不能把几乎相同的读数解释成稳定收益。保留了两个改动。VM 另有[负结果](vm4.md)，还原和复测都没有足够收益。
+[Reverse experiments](prune-linux.json) used append as control, inline with short append only and bytes with both changes removed. Removing direct words slowed regex and markdown while JSON was nearly flat. Unchanged squeeze and parse also varied. Tiny differences are inconclusive. Both changes stayed. [VM results](vm4.md) showed insufficient benefit on reversal and retest.
 
 ```sh
 python3 -B tools/v4_pairs.py --read evidence/v4/parse-linux.json evidence/v4/bytes-linux.json evidence/v4/bufs-linux.json evidence/v4/prune-linux.json
 python3 -B tools/emit4_jobs.py --read evidence/v4/final-emit
 ```
 
-[最终前端复测](final-emit/summary.log)对同一组 25 个源码文件分别打开和撤去临时变量、格式化和运算符解析优化。20 个配对都更快，前端 CPU 时间中位数从 6.748 降到 4.283 毫秒，生成 C 从 79018 降至 53679 字节。这个对照比较同一版编译器的优化开关。0.3 与 0.4 的完整开发循环见[总报告](README.md)。
+The [final frontend rerun](final-emit/summary.log) toggled temporary, formatting and operator parsing changes over the same 25 files. Every one of 20 pairs improved. Median frontend CPU fell from 6.748 to 4.283 ms and generated C from 79018 to 53679 bytes. This isolates switches in one compiler. See the [overall study](README.md) for 0.3 and 0.4 development cycles.

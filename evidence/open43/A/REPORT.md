@@ -1,30 +1,30 @@
-# 从反例推断哪些输入可以共用读数
+# Learning which inputs can share a reading
 
-任意未测点都可以被单独改写而不改变整个实验轨迹。因此只能在假定某种规律更常见时下注。若整表正确概率为 p，采信的期望分为 5p−4，盈亏线是 80%。程序没有可靠的分布先验，采用可检查的经验门槛，不宣称给出了概率保证。
+Changing any unseen input alone preserves the entire measurement trace. Structural assumptions therefore govern extrapolation. For full-table accuracy probability p the expected utility of acceptance is 5p−4, breaking even at 80%. Without a reliable prior, the policy uses auditable empirical thresholds.
 
-## 实验循环
+## Experiment loop
 
-先用 20 个输入同时覆盖多种四位投影，并优先使二次单项式的取值向量线性无关。四位仅是探测设计。候选可依赖全部八位。每轮把各读数的输入集装入整数位图。若候选把已知不同读数归到同组，立刻丢弃它。
+The first 20 probes cover multiple four-bit projections and favor independent evaluation vectors for quadratic monomials. The four-bit design does not restrict hypotheses, which may depend on all eight bits. Integer bitmaps hold observed inputs by label. Any partition merging unequal readings is discarded.
 
-最简单的分组只保留部分开关。更一般地，任意异值对 x,y 都禁止把 x 异或 y 当成保持输出的平移。由剩余平移出发，每添加一个生成元就必须接受它与已有子空间的整个陪集。按还能容纳多少平移保留五条搜索路径。由此直接从反例产生新的坐标系，即使每个开关单独翻转都会改变输出，也可能发现联合翻转的规律。
+A projection keeps a subset of switches. More generally, unequal readings at x and y forbid translation by x XOR y. Each additional generator must admit its entire coset over the current subspace. The number of still-admissible translations determines which five search paths survive. Counterexamples can thus yield new coordinates where joint flips preserve the result even though all individual switches matter.
 
-同时尝试有符号计数、周期、模运算、区间、条件分支、按优先级覆盖的子立方和有限域消元。输出可拆为两个二值问题，连同两位异或一起竞争。按描述成本近似排序，包括指定结构和填完分组需要的位数。不同表示间的代价是启发式。无简洁解时，完整八位投影始终可行，空组尝试借用相邻值或默认零。
+Other candidates use signed counts, periods, modular arithmetic, intervals, branches, priority-ordered subcubes and finite-field elimination. The low bit, high bit and their XOR compete as binary subproblems. Estimated description cost includes the structure and bits needed to fill the partition. Cross-representation comparisons are heuristic. Full eight-bit projection always fits, with neighboring values or zero for gaps.
 
-优先测空组、近价候选分歧点、例外面的单开关邻居。整数段发生变化时持续二分。其余按覆盖序列补测。每批重新比赛，记录旧表在新点的失误。未分清的竞争、少数读数太少、描述过长或近期预测失败会抑制采信。常量猜测始终弃权。单点修复也只作预测。
+Probes prioritize unseen groups, disagreements among near-cost alternatives and single-bit neighbors of exception faces. Changing integer intervals trigger repeated bisection. A coverage sequence fills the rest. Each batch reranks candidates and records errors in the previous table. Close competitors, rare readings, long descriptions and recent prediction failures discourage acceptance. Constant guesses and singleton repairs are never accepted.
 
-## 实测
+## Results
 
-主集使用新种子 867391，每类 10 台。压力集是开发时见过的 12 类，每类 4 台。两者均由自己设计，不能外推为陌生题成绩。未测准确率只计尚未询问的位置。误采信包含在采信数内。
+The internal main set uses new seed 867391 and 10 devices per class. The stress set uses 12 familiar classes with 4 devices each. Neither measures independent transfer. Accuracy excludes measured inputs. Wrong acceptances are included in the accepted count.
 
-|集与测量次数|整表正确|未测准确率|采信|误采信|总分|
+| Set and probes | Exact | Unseen accuracy | Accepted | Wrong accepted | Score |
 |---|---:|---:|---:|---:|---:|
-|主 24|109/220|84.4%|44|2|34|
-|主 48|174/220|93.5%|141|2|131|
-|主 96|196/220|95.4%|173|0|173|
-|压力 24|19/48|82.5%|1|1|−4|
-|压力 48|27/48|90.8%|29|5|4|
-|压力 96|36/48|90.5%|38|4|18|
+| Main 24 |109/220|84.4%|44|2|34|
+| Main 48 |174/220|93.5%|141|2|131|
+| Main 96 |196/220|95.4%|173|0|173|
+| Stress 24 |19/48|82.5%|1|1|−4|
+| Stress 48 |27/48|90.8%|29|5|4|
+| Stress 96 |36/48|90.5%|38|4|18|
 
-压力集 96 次时，四个带孤立例外的仿射函数中仍有三个误采信。环形相邻相互作用、一般阈值及随机表也是弱项。面对专门隐藏例外或对抗选题，分数可以为负。
+At 96 probes three of four affine functions with isolated exceptions were still wrongly accepted. Ring-neighbor interactions, general thresholds and random tables were also weak. Adversarial cases can yield negative scores.
 
-本机 Python 3.14.7，纯标准库，单线程 nice 12。主集平均 CPU 15.58 ms，单台最高 41.91 ms。独立复测墙钟导入 137 ms，48 次调用平均 CPU 21.74 ms，进程峰值约 19.7 MB。未在 3.11 单独跑。正式文件无导入、外部访问或跨题学习。详见 final.txt 和 checks.txt。
+Local Python 3.14.7, standard library only, one thread at nice 12. Main CPU averaged 15.58 ms per device with a maximum of 41.91 ms. A separate rerun measured 137 ms import wall time, 21.74 ms mean CPU over 48 calls and about 19.7 MB peak memory. Python 3.11 was not separately tested. The policy has no imports, external access or cross-task learning. See `final.txt` and `checks.txt`.

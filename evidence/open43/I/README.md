@@ -1,23 +1,23 @@
-# 八开关仪器库 · 命题方说明
+# Eight-switch bank I
 
-`author.py` 仅依赖 Python 3.11+ 标准库。调用 `tasks()` 得到固定顺序的 96 个 `(family, table)`。每个 `table` 是 256 字节，输入整数 x 的第 j 位对应开关 j（最低位为 0 号），直接取 `table[x]` 得到整数读数。四种读数只作类别标记。每题按独立种子生成，局部重试只检查本题，族内另行打乱顺序。无文件读取、外部状态或跨题依赖。
+Using the Python 3.11+ standard library, `author.py` exposes `tasks()` with 96 fixed-order `(family, table)` pairs. Each 256-byte table gives the categorical reading `table[x]`. Bit j denotes switch j, starting with bit 0 at the low end. Each device has its own seed and retries. Families shuffle internally. There is no file input, external state or cross-task dependency.
 
-## 盲测边界
+## Held-out protocol
 
-仅向求解器开放单台仪器的查询接口，隐藏源码、族名、下标、全表和本说明。在 24、48、96 次自选测量处分别保存 256 项预测。建议同时报告全表与未测点正确率，保留测量前的假设、可能推翻它的预测及实际反例。少数开关只在很窄的条件下生效，有限预算不保证唯一恢复。自检未运行求解器，也未据求解成绩筛题。
+Only one device interface is visible. Keep the source, family, index, truth table and this guide with the evaluator. Save all 256 predictions after 24, 48 and 96 adaptive probes. Track complete-table and unseen-cell accuracy together with the hypothesis, predicted refutation and observed counterexample. Some switches act only in narrow contexts. Recovery need not be unique. Construction used no solver or score filtering.
 
-## 结构与对照
+## Families
 
-每族有六种构造，每种四台。输入接线、极性及符号编号均作独立的局部变换。
+Each family includes six mechanisms with four devices each. Wiring, polarity and symbols vary independently.
 
-- **weir** 将两组负载按直加、限流、偏重较大组、互补增益、门控增益或失衡代价合成。只在不同能量之间划档，同一能量不拆分。
-- **spindle** 由启用的开关依次作用于四态机构。包括异或、循环位移、反射与转动、交换与置换、限位步进和不可逆合并。顺序是否重要及动作能否撤销随构造改变。
-- **inlay** 在基本读数上施加条件改写。触发区有整块、偏置分组、均分、配对、交叠和环形邻接六种布局。部分触发只改动某一类别，保留罕见但可实测的例外。
-- **crease** 按有符号连接的违约代价分档。链、树和含环网络分别设自由与固定边界，部分网络含额外连接。自由边界具有整体翻转对称性，固定边界提供对照。
+- **weir** combines two loads by addition, limiting, heavier-side preference, complementary gain, gated gain or imbalance cost. Thresholds never divide equal energies.
+- **spindle** applies enabled switches sequentially to a four-state mechanism. XOR, cyclic shifts, reflection with rotation, swaps and permutations, limited stepping and irreversible merging vary order dependence and reversibility.
+- **inlay** conditionally rewrites a base reading with blocks, biased groups, balanced splits, pairs, overlaps or ring adjacency. Some triggers affect only one category, creating rare measurable exceptions.
+- **crease** bins violation costs on signed networks. Chains, trees and cyclic networks use free or fixed boundaries, sometimes with extra edges. Free boundaries permit global flip symmetry. Fixed boundaries provide a control.
 
-## 复核
+## Verification
 
-在本目录运行 `shasum -a 256 -c freeze.sha256` 核对源码。用以下命令复算 `validation.txt` 末行的有序题库摘要。
+Check the source with `shasum -a 256 -c freeze.sha256`. Recompute the ordered digest on the last line of `validation.txt` below.
 
 ```sh
 python3 -B - <<'PY'
@@ -29,4 +29,4 @@ print(sha256(b''.join(k.encode('ascii') + b'\0' + t for k, t in data)).hexdigest
 PY
 ```
 
-每个方向穷举 128 条无向边，只要一条边两端读数不同，该开关就真正有用。去重还比较了不受接线置换、极性翻转或输出重命名影响的统计量。逐方向分别排序四种同色边和六种异色边的计数，再将八个方向的记录排序，连同排序后的四类读数频数构成签名。96 个签名互异，故任何两题均无法仅靠上述变换互相得到。
+Any changing edge among 128 per direction establishes relevance. For each direction sort counts of the four same-color and six unequal-color edge types separately. Sort the eight directional records and add sorted frequencies of the four readings. The 96 signatures are distinct and invariant under wiring permutations, polarity changes and output relabeling.

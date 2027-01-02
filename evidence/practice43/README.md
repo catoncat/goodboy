@@ -1,77 +1,77 @@
-# Goodboy 能把做过的题变成下一道题的解题方法吗？
+# Learning when to use a planning method
 
-**能学会挑方法，有时能显著缩小搜索。还不能可靠地认出哪些题值得用同一种方法。** 先看一个正例和一个反例。下列命令从历史记录重新学习，产物在本地运行，不连接模型。
+A learned selector can reduce search substantially, but its decisions depend on features that can change while the solution stays the same. The offline demo retrains from recorded examples and shows both outcomes.
 
 ```sh
 make -s -j1 kit
 sh tests/practice43/demo.sh
 ```
 
-[如何写自己的练习](../../design/PRACTICE.md) · [原生学习器](../../compiler/remember.boy) · [各个求解方法](../../compiler/experience.boy) · [演示的实测输出](demo.txt)
+[Writing practice tasks](../../design/PRACTICE.md) · [Learner](../../compiler/remember.boy) · [Planning methods](../../compiler/experience.boy) · [Demo output](demo.txt)
 
-## 九道幻灯片题改变了什么
+## What changed after nine slide tasks?
 
-一批旧练习要求从暗盒两端取出横竖不同的[幻灯片](../../tests/action43/independent/2/slides.boy)并扫描。终试要求远程校正[四块接错线的展签](../../tests/practice43/final/final2/README.md)。它们没有共用题名、动作、回答或解答。
+An earlier exercise took portrait and landscape [slides](../../tests/action43/independent/2/slides.boy) from either end of a cartridge for scanning. The final task remotely calibrated [four miswired exhibit labels](../../tests/practice43/final/final2/README.md). The tasks shared no names, actions, replies or solutions.
 
-先给 Goodboy 553 条旧记录，再删掉其中九条幻灯片记录，从头各学一次。展签的 24 个输入全部改选了求解方法。结果如下，费用包括建立辅助表的开销。
+Retraining on 553 records with and without the nine slide exercises changed the selected method for all 24 exhibit inputs. Cost includes auxiliary tables.
 
-| 练习 | 对展签采取的做法 | 检查 | 展开 | 调用 step | 估算费用 |
-|---|---|---:|---:|---:|---:|
-| 删去九条 | 先对一个已知初态求解 | 372,474 | 51,980 | 3,456 | 536,769 |
-| 全部保留 | 建图，算每个状态到目标的最短时间 | 244,684 | 27,759 | 3,456 | 311,840 |
+| Practice | Method | Checks | Expansions | Calls to step | Estimated cost |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Nine removed | Solve first from one known initial state | 372,474 | 51,980 | 3,456 | 536,769 |
+| All records | Build a graph and compute minimum time to goal per state | 244,684 | 27,759 | 3,456 | 311,840 |
 
-第二种做法在这批题上更合算。单个状态即使知道自己在哪里也来不及完成时，控制器不可能对所有状态作出保证。Goodboy 把这种判断算好一次，就能反复排除搜索分支。
+If a known state cannot meet the deadline even with perfect information, a controller cannot guarantee success from every state. Precomputing this fact lets the search prune branches repeatedly.
 
-这解释了方法为何有用。**它如何挑中方法**是另一个问题。读出[记忆](final/course.mem)，第一条分界是有没有超过七个动作。展签恰有六个。追加一个永远不能用的按钮，方法不变。追加两个就换回了较差的方法。全部 24 个结论一样，18 份可行程序的源码逐字相同。八按钮时，继续用原方法只需检查 260,568 次，实际选择却检查了 393,182 次。[按钮对照](padding.txt)
+The [learned tree](final/course.mem) first splits on whether the number of actions exceeds seven. Exhibit calibration has six. Adding one unusable button preserved the choice. Adding two reversed it. All 24 conclusions stayed the same and the 18 feasible programs were byte-identical. With eight buttons the graph method required 260,568 checks, yet the selected method made 393,182. See the [padding control](padding.txt).
 
-[Goodboy 自己寻找这种切换](../../tests/practice43/challenge.boy)只需要当前记忆和新规则。它依次尝试给动作数增加一，检查是否改选，再把备选和原选择都用在同一道原题上。校正展签会从费用 13,563 换到 23,669，裁带机却能从 2,557 换到 99。[原生诊断记录](challenge.txt)里的费用都是原题上的实测估算，前面的按钮对照还另算了增加动作后的实际搜索开销。这是发现反例后的诊断，未反馈给冻结的选择器。
+The [native diagnostic](../../tests/practice43/challenge.boy) needs only the memory and new rules. It increments the reported action count until selection changes and runs both methods on the original problem. Estimated cost rose from 13,563 to 23,669 for one exhibit and fell from 2,557 to 99 for a cutter. The [trace](challenge.txt) measures costs on the original instances. The padding control also measures actual search with extra actions. These post hoc findings did not update the frozen selector.
 
-另一个反例出自[双卷裁带机](../../tests/practice43/final/final4/README.md)的输入 `8 11 6 2`。五条共 15 格，单卷都不够。裁五次至少换一卷，一共至少七拍。六拍无法保证。给人看可以这样证明。程序实际执行时，先检验单个起点只需检查 45 次就能拒绝。它学到的方法却先建图，花了 1,010 次检查，约为前者的 22 倍。
+For the [two-roll cutter](../../tests/practice43/final/final4/README.md) with input `8 11 6 2`, five pieces totaling 15 cells exceed either roll. Five cuts and at least one roll change require seven ticks. A six-tick guarantee is impossible. Testing one initial state rejected the task in 45 checks. The learned method first built a graph and spent 1,010 checks, about 22 times as many.
 
-## 区分搜索改进与学习收益
+## Isolating learning from search improvements
 
-三次先冻结再开题。下一轮才允许把已公开的考题加入练习。题目由其他并行作者独立设计，知道项目背景与接口，未用学习后的成绩筛题。有些第一轮输入先经原版容量筛选。每一族的若干时间、编号或参数变体彼此相关。终试只有四类新机制，不能当成 106 个独立领域。[先定下的口径](protocol.md)
+Each of three rounds was frozen before testing. Unsealed tasks were eligible for training only in the following round. Independent authors knew the interface and project context. Learned performance did not determine which tasks to include, though some first-round inputs passed an initial capacity filter. Parameter variants within families are correlated. The final 106 inputs cover only four new mechanisms. See the [protocol](protocol.md).
 
-| 阶段 | 先练 | 之后才打开 | 结果 |
-|---|---:|---|---|
-| [第一轮](first/results.txt) | 292 | 五族 143 例 | 相对费用学习反而使展开从同内核的 108,447 增到 120,139。事后最佳固定方法只要 50,019。原版的 232,611 不能当成纯学习收益 |
-| [第二轮](confirm/results.txt) | 435 | 三族 118 例 | 增加一步试算，训练目标改为少展开。相对旧题选出的固定 16，展开 73,834 → 71,181，检查 716,464 → 977,586。各跑六轮，CPU 1,161.927 → 1,162.214 毫秒，[几乎持平](confirm/timing.tsv) |
-| [第三轮](final/results.txt) | 553 | 四族 106 例 | 去掉预测前的额外试算，增加五种建图搜索，把建图、排序、命中、执行规则都计费。学习选择与固定方法用完全相同的候选和计数 |
+| Round | Training records | New inputs | Result |
+| --- | ---: | --- | --- |
+| [First](first/results.txt) | 292 | 143 in five families | Relative-cost learning increased expansions from 108,447 to 120,139 within the same engine. The best fixed method in hindsight used 50,019. Comparing against 232,611 in the original path would confound learning with implementation changes. |
+| [Second](confirm/results.txt) | 435 | 118 in three families | A one-step probe and expansion objective reduced expansions versus training-selected method 16 from 73,834 to 71,181 but increased checks from 716,464 to 977,586. Six-run CPU was [almost unchanged](confirm/timing.tsv), 1,161.927 to 1,162.214 ms. |
+| [Third](final/results.txt) | 553 | 106 in four families | Removed the probe, added five graph methods and charged for construction, sorting, hits and rule execution. Fixed and learned policies used identical candidates and counters. |
 
-前两轮报告的数字列依次为展开、检查、调用和预算计数。胜平负相对方法 0 的展开统计。第三轮改按下表的估算费用判胜负。三个版本优化目标不同，不能把三个数字串成学习曲线。
+The first two reports list expansions, checks, calls and budget charges, with wins against method 0 measured by expansions. Round 3 compares estimated costs. Different objectives preclude treating the results as one learning curve.
 
-### 终试的完整账目
+## Final accounting
 
-| 同一批新题 | 估算费用 | 检查 | 展开 | 调用 step | 六轮 CPU 合计，毫秒 |
-|---|---:|---:|---:|---:|---:|
-| 原版 20 | 6,161,601 | 5,850,698 | 231,465 | 79,438 | 1,462.050 |
-| 带共享缓存的 0 | 1,877,997 | 1,569,080 | 110,438 | 73,639 | 1,162.060 |
-| 练习时总费用最低的固定 15 | 1,547,269 | 1,267,252 | 85,168 | 69,167 | 1,111.065 |
-| 预定打乱对照 | 1,547,269 | 1,267,252 | 85,168 | 69,167 | 1,104.252 |
-| 553 条练习学出的选择 | **1,330,541** | **1,130,777** | **65,045** | 78,720 | 1,047.584 |
-| 看完终试才知道费用最低的固定 21 | 1,413,789 | 1,179,312 | 68,905 | 111,178 | 1,043.342 |
+| Method | Estimated cost | Checks | Expansions | Calls to step | Six-run CPU ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original path 20 | 6,161,601 | 5,850,698 | 231,465 | 79,438 | 1,462.050 |
+| Shared cache 0 | 1,877,997 | 1,569,080 | 110,438 | 73,639 | 1,162.060 |
+| Fixed 15, lowest training cost | 1,547,269 | 1,267,252 | 85,168 | 69,167 | 1,111.065 |
+| Prespecified shuffle | 1,547,269 | 1,267,252 | 85,168 | 69,167 | 1,104.252 |
+| Learned from 553 records | **1,330,541** | **1,130,777** | **65,045** | 78,720 | 1,047.584 |
+| Fixed 21, lowest test cost in hindsight | 1,413,789 | 1,179,312 | 68,905 | 111,178 | 1,043.342 |
 
-表中的原版 20 是当前工具链保留的原搜索路径，和新增方法使用同一套计数。这里没有拿旧版本的二进制做速度比较。估算费用把逐状态检查、实际展开、调用 step、参与排序的情境、缓存转移命中和图种子检查各算一次。图的前向与反向扫描、展开均计入相应总数。真实调用与检查分开列出，调用昂贵时尤其要看这一列。没有一种统一的估算能代表每台机器的实际时间。
+Method 20 is the old path inside the current toolchain, with shared counters. Estimated cost adds one for each per-state check, actual expansion, step call, context sorted, cached transition hit and graph seed check. Forward and reverse graph scans and expansions count toward their respective totals. Expensive calls can change real timing substantially.
 
-相对训练集选出的固定 15，估算少 14.01%，检查少 10.77%，展开少 23.63%，调用却多 13.81%。38 例省、48 例相同、20 例退步。程序只用到了两个方法，48 例选 15，58 例选 21。所有终试方法都未耗尽预算，收益与重试无关。[逐条成绩](final/trials.tsv) · [训练课程](final/course.txt) · [训练日志](final/training.log)
+Against fixed 15, learning cut estimated work by 14.01%, checks by 10.77% and expansions by 23.63%, while increasing calls by 13.81%. Of 106 inputs, 38 improved, 48 tied and 20 regressed. The selector chose 15 for 48 and 21 for 58. No method exhausted the budget. [Per-input results](final/trials.tsv) · [Training records](final/course.txt) · [Training log](final/training.log)
 
-| 独立出题机制 | 输入数 | 可行 / 无保证 | 固定 15 费用 | 学习后费用 | 少做的工作 |
-|---|---:|---:|---:|---:|---:|
-| [图书馆排班](final/final1.log) | 30 | 16 / 14 | 744,862 | 744,862 | 0 |
-| [校正四块展签](final/final2.log) | 24 | 18 / 6 | 536,769 | 311,840 | 224,929 |
-| [滑台分拣](final/final3.log) | 25 | 19 / 6 | 87,865 | 89,148 | −1,283 |
-| [双卷裁带](final/final4.log) | 27 | 18 / 9 | 177,773 | 184,691 | −6,918 |
+| Mechanism | Inputs | Feasible / no guarantee | Fixed 15 cost | Learned cost | Saved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Library scheduling](final/final1.log) | 30 | 16 / 14 | 744,862 | 744,862 | 0 |
+| [Exhibit labels](final/final2.log) | 24 | 18 / 6 | 536,769 | 311,840 | 224,929 |
+| [Sliding sorter](final/final3.log) | 25 | 19 / 6 | 87,865 | 89,148 | −1,283 |
+| [Two-roll cutter](final/final4.log) | 27 | 18 / 9 | 177,773 | 184,691 | −6,918 |
 
-拿掉展签一族，估算反增 0.81%，展开反增 12.35%。把每个输入六次计时的中位数相加，首个询问或完成的等待时间只少 0.49%。总体优势由一个题族支撑。
+Without exhibits, cost rose 0.81% and expansions rose 12.35%. The sum of per-input median latencies to first question or completion fell only 0.49%. One family accounts for the overall advantage.
 
-**计时范围**　在本机 macOS 27.3、Apple Silicon、Apple clang 21.0.0 下，每个输入每种方法独立启动六次，轮换六个位置。每个子进程在标准输入已经关闭时求解，核对退出码和首轮输出。墙钟记录到第一个询问、完成或无声退出。CPU 包括子进程的用户和系统时间，直到进程结束。不含编译、训练或真人回答。六轮相对固定 15 的 CPU 均有改善，总和少 5.71%。与事后最佳固定 21 相比，CPU 总和多 0.41%，墙钟六轮只赢两轮。首次 553 条课程生成及各阶段重学共约 19.8 秒，训练成本并未在本批摊平。[原始计时](final/clocked.tsv) · [汇总](final/timing.tsv) · [逐轮核对](clockaudit.txt)
+On macOS 27.3, Apple Silicon and Apple clang 21.0.0, each input and method ran six times in rotating order. Each process started with closed standard input. Checks covered exit status and first output. Wall time ended at the first question, completion or silent exit. CPU includes user and system time to process exit, excluding compilation, training and human replies. Learning beat 15 on CPU in all six rounds, saving 5.71% overall. Against 21, total CPU rose 0.41% and wall time won only twice. Initial course generation and retraining took about 19.8 s, exceeding savings on this set. [Raw timings](final/clocked.tsv) · [Summary](final/timing.tsv) · [Audit](clockaudit.txt)
 
-## 经验多少和经验内容
+## Quantity and content of experience
 
-同一个 93 版，逐批增加旧题，始终在同一批 106 个终试输入上比较。下表展示部分时点，全部十三个时点见[课程顺序](final/growth.tsv)与[完整测量](final/results.txt)。
+Version 93 used progressively longer courses against the same 106 inputs. See [course order](final/growth.tsv) and [all 13 measurements](final/results.txt).
 
-| 已练条数 | 估算费用 | 检查 | 展开 |
-|---:|---:|---:|---:|
+| Records | Cost | Checks | Expansions |
+| ---: | ---: | ---: | ---: |
 | 6 | 1,942,806 | 1,626,501 | 107,663 |
 | 292 | 1,413,789 | 1,179,312 | 68,905 |
 | 435 | 1,704,722 | 1,400,041 | 99,329 |
@@ -79,26 +79,26 @@ sh tests/practice43/demo.sh
 | 513 | 1,321,482 | 1,127,861 | 63,062 |
 | 553 | 1,330,541 | 1,130,777 | 65,045 |
 
-随着练习增加，成绩有升有降。保留事前定下的 553 条结果。以下是打开终试后的诊断，没有重新选择参数或再计一次独立成功。
+The preregistered 553-record result stands despite nonmonotonic progress. The following checks were post hoc.
 
-- [每次去掉一族练习](ablation.txt)后重新编译运行学习器。删掉 256 张小表会改变树，却不改变任何终试输入的选择。删掉 45 组回库小车会改动 81 个选择，总费用升到 2,129,534。删掉九道幻灯片题只改动展签一族。删掉最后 40 道题反而稍好。这些比较只说明在其他 12 族都存在时的影响。
-- [额外 64 次打乱](permutation.txt)完整保留每条记录里 25 个方法的成绩向量，只打乱它和题目特征之间的配对。训练集最优固定方法因此不变。64 次都比真实配对花费高，最低 1,374,149，中位数 1,547,269。63 张不同记忆在终试上只产生七种选法，不能由此推出独立显著性概率。
-- [对称走廊](reversal.tsv)让两份教材只在故障出现在哪一侧上相反。早期版本在 16 个匹配的输入上从展开 132 次减到 64 次。用相反经验则增加到 200 次。两边平均没有收益。这是经验确实能改变搜索顺序的因果检查。
-- [开发用的 1,500 张小表](development.txt)按四种生成机制整族留一，按训练折选择的固定方法费用 377,849，学习后 349,804。仍输给事后在全部小表上挑的固定 21 的 336,488。这里不把交叉验证并入外部终试。
+- [Leave one training family out](ablation.txt). Removing 256 small tables changed the tree but no final choices. Removing 45 return-cart exercises changed 81 selections and raised cost to 2,129,534. Removing nine slide exercises affected only exhibits. Removing the last 40 inputs helped slightly. Each effect depends on retaining the other 12 families.
+- [64 extra permutations](permutation.txt). Shuffle only the pairing between features and the 25-method score vector, preserving the best fixed training method. Every shuffle cost more than the original pairing. Minimum 1,374,149, median 1,547,269. The 63 distinct memories produced just seven selection patterns, so this supplies no independent significance estimate.
+- [Symmetric corridor](reversal.tsv). Training sets differed only in the side of the fault. An early version reduced expansions from 132 to 64 over 16 matched inputs. Opposite experience raised them to 200. Search order changed causally, with zero average gain across sides.
+- [1,500 development tables](development.txt). Leaving each of four mechanisms out in turn reduced cost from 377,849 for the training-fold fixed choice to 349,804 learned. Fixed 21 chosen afterward cost 336,488. This cross-validation is separate from the final test.
 
-## 能否积累可执行的方法
+## Learning executable methods
 
-主线预先写好 25 个求解方法，Goodboy 学习它们的适用条件。另一项[循环归纳实验](../../tests/practice43/loops/README.md)让程序读取四条成功轨迹，推断动作角色、重复段和随规模变化的参数，再写出一个可执行的 Goodboy 循环。两种动作、分段、线性关系与分组方式由研究者提供。
+The main selector chooses among 25 predefined methods. A separate [loop induction experiment](../../tests/practice43/loops/README.md) infers action roles, repeated segments and size-dependent parameters from four successful traces and emits a Goodboy loop. The two action types, segmentation, linear relationships and grouping are supplied.
 
-八面转景柱原版在容量内回答未知。新循环提出候选，逐个起点实际检查 2,090 次，得到 63 步零询问方案。换遍 24 种动作顺序也通过独立裁判。但把七面问题放宽一拍，旧方案仍合格，却漏掉编号更小的合法首步。它只适合提出候选，还不能代替整套最优性与平局检查。[实测与反例](loops.txt)
+For an eight-sided display, the original solver exhausted capacity. Checking a generated 63-step, zero-question plan from all starts took 2,090 checks. An independent judge accepted all 24 action permutations. Allowing one extra tick in the seven-sided case preserved feasibility but exposed a smaller legal initial action that the program missed. The loop generates candidates without guaranteeing optimality or tie-breaking. [Measurements and counterexample](loops.txt)
 
-主对话另做了[优先检查哪些反例](../experience43/README.md)。固定读取预算下，100 题经验把求出的题数从 47 提到 51，增加的四题全属继电器。该结果和这里的展签很相似，两条路线都还缺跨更多机制的稳定收益。
+A [counterexample-ordering study](../experience43/README.md) improved from 47 to 51 solved under a fixed read budget after 100 tasks. All gains came from relays, another case of transfer concentrated in one family.
 
-## 如何复验
+## Reproduction
 
-主工程根目录下，运行 `nice -n 16 sh tools/verify-practice.sh` 可从头生成 553 条练习，逐项比较全部 2,756 条终试记录，重做消融、打乱和按钮对照，核对计时账目，最后运行四个独立裁判。它只使用一条串行编译队列，临时文件会自动清理。参见[这次完整复验记录](verification.log)和[临时源码包无 Python 验收](offline.log)。本机是 macOS ARM64，未在 Linux ARM64 上执行打包。
+From the project root, `nice -n 16 sh tools/verify-practice.sh` regenerates 553 records, compares 2,756 final trials, repeats ablations, shuffling and button padding, audits timings and runs four judges. It compiles serially and cleans temporary files. See the [full run](verification.log) and [source kit without Python](offline.log). Packaging was tested on macOS ARM64 only.
 
-如果想分步重放各版，使用以下命令。各代练习和考试均写入新的临时目录，避免污染归档。前三个日常命令无需 Python。其余裁判使用 Python 3 标准库，需开启断言。
+For individual stages, use fresh directories. The first three commands need no Python. The remaining judges use Python 3 with assertions enabled.
 
 ```sh
 make -s -j1 kit
@@ -123,7 +123,7 @@ sh tests/practice43/demo.sh
 )
 ```
 
-[第一轮](first/validation.log)的原生控制器和独立生成程序各回放 1,358 条路径。第二轮各题的记录分别是[封面](confirm/confirm1.log)、[舞会](confirm/confirm2.log)、[设备回收](confirm/confirm3.log)。终试合计 1,634 条控制器完整路径和 898 条独立计划路径，后一项包括两族的抽验，不能相加成不同世界数。已检查无保证拒绝、同分动作、输入中断、未知回答与容量重试。
+In [round 1](first/validation.log), controllers and generated programs each replayed 1,358 paths. Round 2 covered [covers](confirm/confirm1.log), [dance](confirm/confirm2.log) and [equipment recovery](confirm/confirm3.log). Final verification included 1,634 complete controller paths and 898 standalone plan paths, including samples from two families. Worlds overlap. Checks include infeasibility, ties, interrupted input, unknown replies and capacity retries.
 
 ```sh
 p=tests/practice43
@@ -145,6 +145,6 @@ python3 -B "$p/reversal.py"
 sh "$p/loops/run.sh" check
 ```
 
-[完整策略树](differential.txt)与[图费用归属](graph.txt)各用同一批 1,500 张表核对 26 种原始或受指导的运行，每种检查各 39,000 次。另有 [980 张逐步决策表](replay.txt)。这三项是正确性检查。
+[Full policy trees](differential.txt) and [graph accounting](graph.txt) each checked 26 methods on the same 1,500 tables for 39,000 checks each. A further [980 tables](replay.txt) checked stepwise decisions. These are correctness checks.
 
-当前代码可用 `shasum -a 256 -c evidence/practice43/final.sha256` 核验。第一、二轮分别保留了从当前源码还原当轮摘要中各文件的差异。要核对旧摘要，在两个独立副本中分别运行 `patch -p1 < evidence/practice43/first.patch` 或 `patch -p1 < evidence/practice43/revised.patch` 后检查同名的 `.sha256`。不要在主工作目录执行还原。当前评价器给第一轮增加两个恒为零的试算列，并多列出方法 16 的汇总。原有 3,003 行的共同字段与旧存档完全一致。
+Verify the current version with `shasum -a 256 -c evidence/practice43/final.sha256`. In two separate scratch copies run `patch -p1 < evidence/practice43/first.patch` or `patch -p1 < evidence/practice43/revised.patch` and check the corresponding `.sha256`. Keep restorations out of the working directory. The current evaluator adds two zero probe columns and a method 16 summary to the first report. All common fields of the original 3,003 rows agree.

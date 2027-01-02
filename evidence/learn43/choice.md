@@ -1,5 +1,7 @@
-# 最终测验前的选择
+# Selection before the final evaluation
 
-主检验采用 F 的第二轮实现。选择组中它学后 105/120，误答 1，空库 102/120，额外通过 3 道且没有丢题。42 字节状态，没有回放答案。主会话的逐式同值核验与它叠加后也过 105 题，尝试更少，实际比较和查询开销却明显偏高，故不在主检验里启用。主结果用冻结版，以 16,000 次为每题上限。新 CLI 须尽可能逐次复现。附加验证会展示其他冻结版本，不能替换主判断。
+The primary implementation is the second revision of F. On the selection set, trained F passed 105/120 with one wrong answer, versus 102/120 for empty memory. It gained three answers and lost none. The 42-byte state contains no answer replay. Adding expression-by-expression equivalence checks also passed 105 tasks in fewer attempts, but raised actual comparison and lookup overhead substantially. The primary test excludes that addition.
 
-主对照和原有基线全部从新建的零状态起步。随机顺序种子 387、1183、7879，重采样偏移 33737、80257。伪经验从无关随机短表达式和打乱课程经验类别构造，只作解释性对照。抽掉每个非零证据桶分别复判。附加盲测仅报告结果，不据此改写策略。梦境实验另看 dream-plan.md。
+Use the frozen version with a limit of 16,000 attempts per task. Check the new CLI for agreement at the level of individual attempts where possible. Other frozen variants enter supplementary checks only.
+
+Start both the primary control and earlier baselines from fresh zero state. Random-order seeds are 387, 1183 and 7879. Resampling offsets are 33737 and 80257. Explanatory controls use unrelated short random expressions and shuffled categories of course experience. Remove each nonzero evidence bucket separately and rerun. Report the additional held-out scores without retuning. See `dream-plan.md` for the separate self-generated practice experiment.

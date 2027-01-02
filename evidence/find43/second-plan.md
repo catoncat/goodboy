@@ -1,8 +1,8 @@
-# 再冻结
+# Second frozen implementation
 
-上一轮的盲测已经转为开发材料。保留原始成绩和超时。继续使用之前的假设验证器。下一轮加入两条互相独立的重建路径。
+The previous held-out set is now development material. Preserve its original results and timeouts. Keep the existing hypothesis verifier and add two independent reconstruction paths.
 
-- 如果得不到合格公式，尝试改变搜索计划。只在原来声明的域上验证，先试二分实际会问的每一个问题。遇到空洞或潜在陷阱就推翻切分，尝试学出仍然包含每个最早可行点的等差序列。所有新路线须满足事先固定的谓词调用次数门槛。逐项核对三个旧开关及默认交付路径，按公式、切分、步长、原程序四类分列。
-- 若按相同未来合并的前缀太多，尝试把一个前缀表示成多个不同未来的加权和。仍然只允许最多 63 个附加状态。若原办法成功，只有状态更少且边数不增加才换掉它。先用全元组验证，再在独立命题人的操作上对照批量和默认结果。
+- If no formula qualifies, change the search plan. Verify only on the declared domain. First check each question binary search would actually ask. A gap or potential trap disqualifies the split. Then try to infer an arithmetic progression containing every earliest feasible point. Each new path must meet the predetermined predicate-call threshold. Compare all three earlier switches and the default shipped path case by case. Report formulas, splits, strides and original implementations separately.
+- If too many prefixes remain after merging identical future behavior, try representing each prefix as a weighted sum of different future responses. Keep the limit of 63 auxiliary state variables. When the original method succeeds, replace it only with fewer state variables and no increase in edge count. Verify all tuples first, then compare batch and default results on independently designed operation sequences.
 
-第二轮的独立命题人用各自隔离的目录，收到旧工具链、业务语言和交付接口。它们的 12 个新约束程序与 3 个四层循环在本次冻结后才导入。测试题不再反向参与调优。不从少问几次直接推断执行时间。时间由开发集另外测量。
+The independent second-round authors used separate directories and received the previous toolchain, problem language and submission interface. Import their 12 new constraint programs and three four-level loops only after the freeze. Test results never enter tuning. A smaller number of questions gives no direct timing guarantee. Measure time separately on development cases.

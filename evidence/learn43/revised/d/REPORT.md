@@ -1,18 +1,18 @@
-# 学习哪些输入变换值得扩展
+# Choosing input transformations to expand
 
-第二轮冻结 a13。首版完整 3249 点反馈中空库与学后都是 82/120，补上 109 却丢了 129。新版只拿到每道开发题 128 点，下表不能等同于全域复判。
+Revision a13 was frozen. First-pass verification across all 3249 points gave 82/120 both cold and learned, gaining 109 but losing 129. The new development check has only 128 points per task.
 
-|状态|正确|错误|放弃|尝试|查询 CPU 微秒|
+| Condition | Correct | Wrong | Abstain | Attempts | Query CPU µs |
 |---|---:|---:|---:|---:|---:|
-|100 题课程|94|1|5|265791|20018|
-|空经验|100|1|19|749796|50761|
-|只学排序|101|1|18|749154|48075|
-|排序和扩展|102|1|17|755560|53785|
+| 100-task course |94|1|5|265791|20018|
+| Cold |100|1|19|749796|50761|
+| Ranking only |101|1|18|749154|48075|
+| Ranking and expansion |102|1|17|755560|53785|
 
-更新完全忽略答案、对错和题号。每题包括失败题，对两变量的一步变换求与响应的中心化相关系数，同类不同方向取最高平方，百分制取整后再平方累加。132 字节仅保存计数。均值降至 500 及以下就停止为该坐标分配额外扩展。更新只做 22 个简单统计投影，不搜索表达式。查询按得分选前 14 个坐标优先配对，做绝对值、平方和位移，得分达标的两坐标还可在和差平移后折叠。先从小表达式反查大搭档，再补齐其余配对。空库沿相同流程按生成顺序破平局。
+Updates ignore answers, verdicts and IDs. For every problem, including failures, compute centered correlations between one-step transformations of two variables and responses. For each class take the largest squared correlation across orientations, round to an integer percentage, square again and accumulate. The 132-byte state contains counts only. At a mean of 500 or less stop assigning extra expansion to a coordinate. Updating computes 22 projections without search. Prioritize the top 14 coordinates for pairing, absolute value, squares and shifts. Two qualifying coordinates may also fold after shifting sums or differences. Search for large partners of small expressions first and complete other pairs later. Cold search follows the same process using generation order for ties.
 
-开发 162 因排序提早找到乘法，146 受益于平移折叠。两题从放弃变正确，无丢题。代价是多 5764 次尝试，未证明速度收益。120 仍误答，首版全域反例在 (-5,26) 为预测 -9、真值 -11，新解也有同一问题。a1 与 a2 各自学前后持平，a9 从 98 降到 97，说明排序本身可能有害。rankonly 单独关掉额外扩展。两题增益很小，且用开发样本选过策略，仍需封存考试。
+Ranking found multiplication earlier on task 162. Task 146 benefited from shifted folding. Both had been skipped, with no regressions. The cost was 5764 extra attempts and no demonstrated speedup. Task 120 still predicts −9 at (−5,26) against −11, the earlier full-grid counterexample. a1 and a2 tied across conditions. a9 fell from 98 to 97, illustrating potential harm from ranking. rankonly disables extra expansion. The two-task gain is small and development-selected.
 
-每题上限 16000。输入、k_try 构造求值、坐标打分、上下界分类、整除筛选各计一次。k_demand 每种残差、位图查找、因子桶查找分别计一次，命中验证另计。所有查询仅用 12 行。
+Cap 16000. Charge one for inputs, `k_try` construction and evaluation, coordinate scoring, bound classification and divisibility filters. Count each `k_demand` residual, bitmap lookup and factor bucket lookup separately, plus hit verification. Every query uses only 12 rows.
 
-复验用 shasum -a 256 -c freeze.sha256 和 nice -n 15 python3 -B practice.py > results.csv。a13 与复验 340 行前五列逐行一致。各版同名 h、csv、log 和原始 failures.csv 留存。开发脚本不参与正式查询。
+Replay with `shasum -a 256 -c freeze.sha256` and `nice -n 15 python3 -B practice.py > results.csv`. The first five columns of all 340 rows matched a13. The versioned h, csv and log files and original failures.csv remain. Development scripts play no part in formal queries.

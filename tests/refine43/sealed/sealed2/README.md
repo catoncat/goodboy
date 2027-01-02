@@ -1,32 +1,32 @@
-# 闭馆后回收书库盘点车
+# Returning a library inventory cart
 
-一辆盘点车仍在单向环线上行驶。起点可以是任意一站，班次可能是每拍前进一站的慢车，也可能是每拍前进两站的快车。快车越过的站点无法截车。值班员知道线路和设备参数，起点和班次都未知。目标是在时限内保证盘点车入库，无需收到入库确认。
+A cart travels around a one-way loop from an unknown station, moving one or two stations per tick. Express carts cannot be captured at skipped stations. Guarantee parking before the deadline without requiring confirmation.
 
-`cases.tsv` 无表头，每行四个整数，以制表符分隔。依次为站数 N（3 至 32）、第二道入库岔口 B（1 至 N−1）、是否需要冷却 R（0 或 1）、时限 D（0 至 64 拍）。站点从 0 编号。两道岔口共用设备，初始选中 0 号站，设备就绪。
+Headerless `cases.tsv` gives N stations (3–32), second turnout B (1 to N−1), cooldown R (0 or 1) and deadline D (0–64 ticks). Stations start at zero. The shared turnout mechanism starts ready at station 0.
 
-| 编号 | 命令 | 耗时 | 在命令开始时发生的事 |
-|---|---|---|---|
-| 0 | `do coast` | 1 | 等待 |
-| 1 | `do divert` | 1 | 仅当车辆此刻停靠所选岔口时将它收入库中，成功与否均无回信 |
-| 2 | `do transfer` | 1 | 在 0 号与 B 号岔口间切换，切换时不截车 |
-| 3 | `ask sector` | 1 | 若车位 p 满足 2p < N 则答 `east`，否则答 `west` |
-| 4 | `ask service` | 2 | 慢车答 `local`，快车答 `express` |
+| ID | Command | Ticks | At command start |
+|---|---|---:|---|
+| 0 | `do coast` | 1 | Wait |
+| 1 | `do divert` | 1 | Silently park a cart currently at the selected turnout |
+| 2 | `do transfer` | 1 | Switch between 0 and B without capturing |
+| 3 | `ask sector` | 1 | `east` if 2p < N at position p, else `west` |
+| 4 | `ask service` | 2 | `local` for slow or `express` for fast |
 
-若 R 为 1，每次 `divert` 后必须执行至少一条其他命令才能再次使用，无论上次截车是否成功。尚未入库的车在命令结束时按班次和耗时前进，绕回时对 N 取余。已入库的车保持入库状态，两种询问均回答 `parked`。两种询问各计一次。每个决策点都要在保证按时入库的前提下，最小化剩余最坏询问次数，同分选编号最小的命令。
+For R=1 any divert requires at least one intervening command before reuse, successful or otherwise. Unparked carts advance modulo N at command end by speed times duration. Parked carts remain parked and answer `parked` to both questions. Either question counts once. Minimize worst remaining queries locally then prefer lower IDs.
 
-以 `5 2 0 5` 为例，两种班次在连续五拍内都会停靠过 0 号站，连续五次在原岔口截车就能覆盖所有起点。如果改为六个站点，奇数站出发的快车就永远不会停靠 0 号站。
+For `5 2 0 5` both services stop at 0 within five ticks, so divert there five times. With six stations an express cart starting at an odd station never stops at 0.
 
-## 独立验收
+## Independent checks
 
-只需 Python 3 标准库和已构建的 Goodboy。从项目根目录运行。记忆文件参数可省略。
+Use Python 3 standard library and a built Goodboy from the root. Memory is optional.
 
 ```sh
 nice -n 16 python3 -B tests/refine43/sealed/sealed2/judge.py build/goodboy
 nice -n 16 python3 -B tests/refine43/sealed/sealed2/judge.py tools/refine43/goodboy evidence/refine43/probe/paired.mem --plans
 ```
 
-裁判按绝对时刻预先计算每条初始轨迹的位置，维护尚未截获的轨迹集合，逐步增加允许的询问次数，检查每个回答分支能否覆盖所有剩余轨迹。已截获的车只可能额外产生可立即结束的 `parked` 分支。每一步重新求当前位置的最低询问次数，按命令编号决定平局。
+The oracle precomputes trajectories by absolute time, tracks uncaptured ones and increases query allowance until every reply branch covers the remainder. Captured carts can only add an immediately terminal parked branch. Recompute the minimum at each step with ID ties.
 
-裁判用 `controller` 编译一次，再逐一回放可保证入库的全部起点和班次。仅通过标准输入提供真实回答，逐行比较命令与终止标记，并检查最坏询问数。每个可达询问前缀还测试提前结束输入、未知回答和不可能的 `parked` 回答，均须立即以状态 2 退出。无保证的题须以状态 3 退出且不发命令。
+Compile `controller` once and replay each feasible start and service. Feed only actual replies via stdin and compare all commands, end markers and worst question counts. At each reachable query prefix test EOF, unknown replies and impossible parked replies for immediate exit 2. Infeasibility requires exit 3 before any command.
 
-加 `--plans` 后，每题额外调用一次 `plan`。有保证时检查源码首行的询问上限和时限，仅用该源码编译独立程序，再做一遍相同的逐步回放及错误输入测试。无保证时要求退出状态 3 并且没有输出文件。控制器与独立程序共用一组样例，汇总数字按样例计一次。这里仅验证行为正确性，不测搜索开销。
+With `--plans` also invoke `plan` once per case. Check the first source line's question bound and deadline, compile independently and repeat replay and error checks. Infeasibility requires exit 3 without an output file. Count shared examples once. This tests behavior only.

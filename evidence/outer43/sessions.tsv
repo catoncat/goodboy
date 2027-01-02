@@ -1,10 +1,10 @@
-session	model	effort	cwd	role
-P	gpt-6.3-astra	max	goodboy-memory-0101-p	research
-Q	gpt-6.3-astra	max	goodboy-memory-0101-q	research
-R	gpt-6.3-astra	max	goodboy-memory-0101-r	research
-T	gpt-6.3-astra	max	goodboy-memory-0101-t	research
-S	gpt-6.3-astra	max	goodboy-memory-0101-s	author
-U	gpt-6.3-astra	max	goodboy-memory-0101-u	author
-V	gpt-6.3-astra	max	goodboy-memory-0101-v	author-transfer
-W	gpt-6.3-astra	max	goodboy-memory-0101-w	author-measurement
-Z	gpt-6.3-astra	max	goodboy-memory-0101-z	author-final
+trial	role
+P	research
+Q	research
+R	research
+T	research
+S	author
+U	author
+V	author-transfer
+W	author-measurement
+Z	author-final

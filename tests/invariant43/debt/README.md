@@ -1,38 +1,38 @@
-# 同一道改写题，换策略究竟救了谁
+# Separating representation cost from reselection
 
-研究只用已启封的 primary 和 further 两组，不训练，不修改五条门控。每题做三次独立求解。
+For each opened primary and further case run three independent searches without retraining the five gates.
 
-- A 为原题，照常让该门控选策略。
-- B 为原封不动的 other 改写，强制使用 A 选中的策略编号。重新读取改写表、计算特征、排序和搜索，不搬用 A 的排序、历史或答案。
-- C 仍用同一份 other，恢复原生门控自由选择。
+- A selects on the original normally.
+- B runs the unchanged `other` rewrite with A's policy ID. Read the table, compute features, sort and search afresh without sharing ordering, history or answers.
+- C runs the same rewrite with native reselection.
 
-B−A 衡量沿用原策略时，改变输入表示带来的变化。C−B 隔离允许重新选择策略的影响。两段之和严格等于 C−A。分解取决于这个先后顺序。B 需要先知道原题的选择，是诊断对照，不能当作只看陌生改写题时就能部署的策略。
+B−A measures representation change under a fixed policy. C−B isolates reselection. Their sum is C−A but the decomposition depends on order. B requires access to the original choice and serves only as a diagnostic.
 
-## 5 万次转移表查询上限
+## Limit of 50,000 transition reads
 
-| 题组 | 策略 | 改选题数 | 答对 A→B→C | 改选救回 / 丢失 | 改写多读 B−A | 改选多读 C−B |
-| --- | --- | ---: | --- | --- | ---: | ---: |
-| 主组 76 题 | g0 | 10 | 65→65→64 | 0 / 1 | +220859 | −35901 |
-| 主组 | g1 | 20 | 64→63→65 | 3 / 1 | +161095 | −78645 |
-| 主组 | g2 | 22 | 67→65→64 | 0 / 1 | +106919 | +1659 |
-| 主组 | g3 | 7 | 66→65→65 | 0 / 0 | +100077 | −3519 |
-| 主组 | g4 | 24 | 63→62→59 | 0 / 3 | +157860 | +132996 |
-| 追加组 48 题 | g0 | 6 | 32→29→29 | 0 / 0 | +30670 | +1569 |
-| 追加组 | g1 | 8 | 32→29→29 | 0 / 0 | +32373 | −1387 |
-| 追加组 | g2 | 9 | 33→31→31 | 0 / 0 | −24316 | +41685 |
-| 追加组 | g3 | 4 | 31→29→29 | 0 / 0 | +63824 | −92 |
-| 追加组 | g4 | 7 | 33→27→26 | 0 / 1 | +51619 | −32090 |
+| Group | Gate | Switched | Correct A→B→C | Rescued / lost | Reads B−A | Reads C−B |
+|---|---|---:|---|---|---:|---:|
+| Primary 76 | g0 | 10 | 65→65→64 | 0 / 1 | +220859 | −35901 |
+| Primary | g1 | 20 | 64→63→65 | 3 / 1 | +161095 | −78645 |
+| Primary | g2 | 22 | 67→65→64 | 0 / 1 | +106919 | +1659 |
+| Primary | g3 | 7 | 66→65→65 | 0 / 0 | +100077 | −3519 |
+| Primary | g4 | 24 | 63→62→59 | 0 / 3 | +157860 | +132996 |
+| Further 48 | g0 | 6 | 32→29→29 | 0 / 0 | +30670 | +1569 |
+| Further | g1 | 8 | 32→29→29 | 0 / 0 | +32373 | −1387 |
+| Further | g2 | 9 | 33→31→31 | 0 / 0 | −24316 | +41685 |
+| Further | g3 | 4 | 31→29→29 | 0 / 0 | +63824 | −92 |
+| Further | g4 | 7 | 33→27→26 | 0 / 1 | +51619 | −32090 |
 
-g4 的主组净少 4 题，其中强制沿用策略后净少 1 题，改选再丢 3 题。细分 24 次改选，立方工件丢 2 题，线路转接丢 1 题，像素亮度与量表校准均持平。追加组的胶片套准 24 题完全没有改选，仍从 11 题跌到 5 题。双轴摄像机 22→22→21，7 次改选丢 1 题。查询数受到上限截断，不能把少读直接当作更好。
+Gate 4 lost one primary case from rewriting and three more from reselection, two cube cases and one routing case. Pixel intensity and calibration tied. In the further group, all 24 film-registration cases kept their branch but fell from 11 successes to 5. Dual-axis cameras went 22→22→21 with seven switches. Budget truncation complicates read comparisons.
 
-最有区分力的例子是已有任意长度等价证书的 held2 第 22 题。同一份线路转接改写，答案是 `cacbee`。在 200 万档，g1 沿用 122 要 64,777 次查询，改用 9 只要 27,430 次。g4 沿用 449 只要 38,908 次，改用 411 却要 75,241 次。于是 5 万档前一条救回，后一条丢失。只统计翻转次数会把这一救一丢混为一谈。
+Held2 case 22 has an all-length certificate and answer `cacbee`. At a two-million limit, g1 switches 122→9, reducing reads from 64,777 to 27,430. Gate 4 switches 449→411, raising reads from 38,908 to 75,241. At 50,000 the first saves a case and the second loses it.
 
-200 万档，全部三种运行方式、两组五条门控都解完。g4 的主组查询数为 1,668,505→2,093,422→2,316,925。追加组为 3,010,307→3,917,694→3,894,124。追加组沿用策略后多出的 907,387 次中，有 902,896 次来自胶片套准。g4 在该族对门控输入特征的稳定，未能保证底层操作量稳定。
+At two million all modes and gates solved both groups. Gate 4 primary totals were 1,668,505→2,093,422→2,316,925 and further totals 3,010,307→3,917,694→3,894,124. Film registration accounted for 902,896 of 907,387 extra fixed-policy reads despite stable gate features.
 
-## 复验
+## Reproduce
 
-在本文件所在目录运行 `python3 -B replay.py ROOT MODEL OUT`。依次提供工程根目录、冻结的原生二进制和输出目录。两组共有 124 对题，五条门控两档共 1,240 个三元组。程序实跑所有 A、B、C。2,480 条 A、C 的选择、答案、读取、展开、轮次和轨迹与原归档一致。一次跑完约 0.74 秒，峰值约 28 MB。默认沿用原档独立核验的答案，对正例另做直接执行。原档任意长度等价证明通过主组 76 对和追加组 24 对，其余 24 对保留 `?` 标记，不能由本消融推出所有长度等价。
+Run `python3 -B replay.py ROOT MODEL OUT` here with repository, frozen native binary and output directory. The 124 pairs, five gates and two limits give 1,240 triples. All 2,480 A/C choices, answers, reads, expansions, rounds and traces matched the archive. One run took about 0.74 seconds and 28 MB peak memory. Reuse independently verified answers and directly execute positives. Original all-length proofs covered 76 primary and 24 further pairs. The other 24 remain unknown in this comparison.
 
-[逐题记录](out/records.csv) 与[分组汇总](out/summary.csv) 按两种上限、六类业务和两大组分列。original、fixed、native 分别对应 A、B、C。edit、switch 分别对应 B−A、C−B。expansions 为程序的候选计数，不是 CPU 时间。表内的 `?` 作答表示超限，不计答对。下标 both_ok 仅比较 B、C 都答对的子集，有选择偏差。
+[Records](out/records.csv) and [summaries](out/summary.csv) separate limits, six applications and two groups. `original`, `fixed` and `native` mean A, B, C. `edit` and `switch` mean B−A and C−B. Expansions count candidates. A `?` denotes overrun and earns no credit. `both_ok` selects only cases where B and C succeed and may bias estimates.
 
-可加多个 `--group DIR` 替换默认题组。各目录的名字应不同，含逐行配对的 `cases.txt` 和 `pairs.txt`，可选 `answers.txt`。程序独立调用公共裁判检查两端最短字典序答案相同，遇到裁判超限即停止。此时 proof 为 shortlex，不保证所有长度的词集合相同。已用 freshA 与 freshB 同时走此入口，10 组汇总均与默认入口一致。
+Use multiple `--group DIR` options for distinct named directories containing aligned `cases.txt` and `pairs.txt` and optional `answers.txt`. The public checker verifies identical shortest lexicographic answers and stops on overrun. This `shortlex` proof does not establish all-length equivalence. FreshA and freshB reproduced all ten default summaries via this interface.

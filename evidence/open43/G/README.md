@@ -1,22 +1,22 @@
-# 八开关仪器题库 · 命题端
+# Eight-switch bank G
 
-`author.py` 只用 Python 3.11+ 标准库。导入没有文件读写。调用 `tasks()` 得到新的 `list[tuple[str, bytes]]`，顺序固定。每对的首项是内部族名，第二项是长度 256 的真值表。输入整数 `x` 的读数直接取 `table[x]`。第 k 个开关对应 `1 << k`，k 从 0 到 7。
+The Python 3.11+ standard-library module `author.py` performs no file I/O on import. Each call to `tasks()` returns a fresh, fixed-order `list[tuple[str, bytes]]` of internal family names and 256-byte truth tables. Read input x as `table[x]`. Switch k corresponds to `1 << k` for k from 0 to 7.
 
-## 评测边界
+## Evaluation
 
-每台仪器从空白记录开始。求解器可按观测自选输入，在 24、48、96 次测量预算下预测整表，并寻找能推翻当前假设的测量。族名、顺序、源码、未测读数和其他仪器的记录应留在评测端。题库不含求解器，也没有根据任何求解器的成绩筛题。
+Start each device with empty records. The solver chooses inputs adaptively, predicts the full table after 24, 48 and 96 probes and looks for disconfirming measurements. Only the evaluator sees family, order, source, unseen readings and other device records. The bank contains no solver and uses no solver-based selection.
 
-## 设计与复验
+## Design and checks
 
-四族分别从空间分区、局部相互作用、顺序状态演化和条件接线出发。每族有六种机制，每种使用四组规模或参数。固定整数置换只负责变化接线、极性和读数编码。每个输入都从给定初态重新计算，测量顺序不会影响读数。题库包含易检验的整体规律，也包含仅在少量输入上显现的例外。各预算下的实际难度尚未实测。
+The four families use spatial partitioning, local interactions, sequential state changes and conditional wiring. Each uses six mechanisms with four scales or parameter sets per mechanism. Fixed integer permutations change wiring, polarity and reading encodings only. Each query starts from the same initial state. Global regularities coexist with rare exceptions. Difficulty at each budget was unknown during construction.
 
-在本目录执行以下命令即可复验，运行自检时请保留 Python 断言。
+Run locally with assertions enabled.
 
 ```sh
 shasum -a 256 -c freeze.sha256
 nice -n 15 python3 -B -S author.py | diff -u validation.txt -
 ```
 
-自检遍历每张表的 1,024 条无向单开关边。只要存在一条边两端的读数不同，对应开关就计入实际依赖。除全表逐字节去重外，还比较三组排序后的计数，即四种读数的频数、每个方向上变值边的条数、每个顶点相邻变值边的条数。这三组计数在开关置换、任意开关极性翻转及读数重命名下均保持不变。96 个组合签名各异，足以排除这些变换造成的重复。
+The checks traverse all 1,024 undirected single-switch edges per table. A single changed reading along an axis establishes dependence. Besides bytewise deduplication, the signature sorts four output frequencies, changing-edge counts by direction and incident changing-edge counts by vertex. These are invariant under switch permutation, polarity flips and output relabeling. All 96 signatures differ.
 
-`freeze.sha256` 锁定源码。`validation.txt` 中的数据摘要按返回顺序依次拼接每项的 ASCII 族名、一个零字节及 256 字节真值表，再计算 SHA-256。
+The ordered dataset digest hashes the concatenation of the ASCII family name, a zero byte and 256 reading bytes for each device. `freeze.sha256` covers the source separately.

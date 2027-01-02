@@ -1,25 +1,25 @@
-# 快照服务协议
+# Snapshot service protocol
 
-评估器在自己的工作区编译并启动服务。下面的命令行只供评估器使用。
+The evaluator compiles and starts the service in its own workspace. Only the evaluator uses these commands.
 
 ```sh
 cc -std=c11 -O2 -Wall -Wextra -Werror tests/native43/opaque.c -o /tmp/opaque
 /tmp/opaque KIND PHASE SEED [PRIVATE_PATH]
 ```
 
-`KIND` 可取 `mean` 或 `window`，`PHASE` 可取 `train` 或 `blind`。种子按字符串读取。同一组参数和请求顺序可以重放数据，令牌每次独立生成。服务使用 POSIX 的普通文件权限和系统随机源，可在 Linux 和 macOS 上运行。
+`KIND` is `mean` or `window`. `PHASE` is `train` or `blind`. The seed is read as a string. The same arguments and request order reproduce the data. Tokens are generated independently on each run. The service uses POSIX file permissions and system randomness and runs on Linux and macOS.
 
-## 发现端
+## Discovery client
 
-发现端只持有一对请求和响应管道。每次发一行 ASCII，读回一行。无启动消息。
+The client has only a request pipe and a response pipe. It sends one ASCII line and receives one line in return. There is no startup message.
 
-- `S` 申请新的非空快照。
-- `A TOKEN X` 从本进程已返回的令牌分叉，追加十进制整数 X，取值范围为闭区间 [-1000, 1000]。任意旧令牌都可重复使用。
+- `S` requests a new nonempty snapshot.
+- `A TOKEN X` branches from a token previously returned by this process and appends a decimal integer X in the inclusive range [−1000, 1000]. Any earlier token may be reused.
 
-每行响应为 `TOKEN NUM DEN`。令牌由 32 个小写十六进制字符组成，请原样传回。后两个字段是最简有理数的分子、正分母。零写为 `0 1`。每次返回均刷新。关闭输入结束服务。无效请求或 I/O 故障使进程以非零状态退出。
+Each response is `TOKEN NUM DEN`. The token consists of 32 lowercase hexadecimal characters and must be returned unchanged. The last two fields are the numerator and positive denominator of a reduced rational. Zero is `0 1`. Each response is flushed. Closing input ends the service. Invalid requests or I/O failures cause a nonzero exit.
 
-## 评估端
+## Evaluator
 
-评估器应为每个进程单独指定空的私有日志路径，也可省略日志。服务将该路径对应的普通文件清空，设置权限为 0600，每次响应记录 `TOKEN COUNT NUM DEN`。COUNT 是完整快照长度。评估器先固定推断结果，再按令牌关联日志。
+If logging is enabled, provide a separate, empty private log path for each process. The service truncates the regular file, sets permissions to 0600 and records `TOKEN COUNT NUM DEN` for each response. COUNT is the length of the complete snapshot. The evaluator fixes the inference result before joining the log by token.
 
-评估器须隔离源码、命令行、日志路径和日志内容。只向发现端转发协议消息。若发现端可以任意读取同一用户的文件或进程信息，需另外隔离执行环境。令牌来自系统随机源，服务端检查唯一性，并在进程内保存映射。
+Keep the source, command line, log path and contents separate from the client. Forward only protocol messages. If the client can inspect arbitrary files or process information belonging to the same user, additional execution isolation is required. Tokens come from the system random source. The service checks uniqueness and stores the mapping within the process.

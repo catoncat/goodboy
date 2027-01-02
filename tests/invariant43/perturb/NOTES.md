@@ -1,19 +1,21 @@
-# 同词等价压力组
+# Stress tests for equality of accepted words
 
-运行 `python3 -B make.py < cases.txt > changed.txt`。每行使用原始数字内容和固定字节串 `held-rewrite-270102-r1` 产生独立随机源。与题序、题号、其余题面、学习器、标准答案及计时均无关。只在本机合成的小题上试过。对约定的 8 至 48 个状态，增加 6 至 16 个状态，最终不超过 64。按钮编号始终不动。
+Run `python3 -B make.py < cases.txt > changed.txt`. Each row derives its own random source from the original numeric content and the fixed byte string `held-rewrite-270102-r1`. It is independent of task order, index, other inputs, the learner, reference answers and timing. Development used small locally generated examples only. For inputs with 8 to 48 states the transformation adds 6 to 16 states, keeping the final count at most 64. Button numbers never change.
 
-## 如何制造变化
+## Transformations
 
-1. **拆分可达状态。** 原题中某个符号没有作为任何指定终点出现，就可把它拆成多个副本。每一条向它转移的边都可以独立选择落到哪个副本。若有旧入边，确保至少一条改道。每个副本的后继也独立挑选。尽量复制需要移动的起点，其中若有本身就是某个指定终点的符号，只做没有入边的起点副本。
-2. **增加动作计数条件。** 取最多四个起点与目标不同的要求。任选非空按钮子集，把它们的代价设为 1，其余按钮为 0。逐个要求用 0–1 最短路计算独自到达所需的最少代价，找出尽可能小的、想要成功就不能完全避开的按钮集合。保留的正下界最多截为 3。每个入选集合添加一串计数位置。按中一次相应按钮就往前一格，走到末尾停住，要求所有这些新位置最终都在末尾。原输入的三至七个按钮会检查所有非空子集。若所有抽中的单点要求都无路可达，改用至少按一个按钮这个必要条件。若根本没有非原地要求，改用一个吸收位置和无约束副本，避免错误排除空串。
-3. 最后对所有位置施加一次双射重编号。难点包含对约束数量与目标频次的改变，乃至原本到达同一处的两条路线现在分开。动作路线的有效性不变，新的中间状态空间与搜索费用却有可能改变。单凭求解变慢不能判定学到的原则错误。应比较同一份改写上其他方法的代价。
+1. **Split reachable states.** A symbol that is never a specified target can be split into several copies. Each incoming edge independently chooses a copy. Redirect at least one preexisting incoming edge if any exist. Each copy also chooses successors independently. Favor copies of starts that need to move. If such a start is itself a specified target, make only start copies with no incoming edges.
+2. **Add action-count constraints.** Sample up to four requirements whose starts differ from their targets. Give cost 1 to a nonempty subset of buttons and 0 to the rest. Run a 0–1 shortest-path search for the minimum cost of satisfying each requirement alone. Seek small button sets that no solution can avoid entirely. Cap positive lower bounds at 3. For each selected set, add a chain of counter positions. Each press of a button in the set advances the counter by one until it saturates at the end. Require every new counter position to end there. For the original three to seven buttons, test every nonempty subset. If every sampled start is individually unable to reach its target, use the necessary condition of at least one button press. If no requirement needs movement, use an absorbing position and unconstrained copies so that the empty word stays valid.
+3. **Renumber positions bijectively.** The resulting table may change the number of constraints, target frequencies and whether two paths that previously converged still do. Valid words remain the same, but intermediate states and search effort can change. A slowdown alone cannot refute the learned principle. Compare alternatives on the same rewritten table.
 
-## 为什么对任意长度都成立
+## Proof for arbitrary word lengths
 
-忽略计数位置和最后的重编号。令 p 把旧位置和它的每个副本都映回原位置。按构造，每个按钮 a 满足 p(T′ₐ(x)) = Tₐ(p(x))。对任意动作串 w 逐步归纳即可得到相同关系。每个指定终点在所有边的目的地中都只允许使用原位置。于是对每个非空 w，从旧起点和它的副本出发，最终达到原指定终点的真假与旧题相同。对空串，所有旧条件不变。只有指定终点与自身不同的起点副本才继承目标，从而它的空串判定与原起点也相同。其余副本没有目标。
+Ignore the counters and final renaming for now. Let p project every old position and its copies onto the corresponding original position. Each button a satisfies p(T′ₐ(x)) = Tₐ(p(x)) by construction. Induction extends this identity to every word w. Edges targeting a designated endpoint may only use its original position. For every nonempty word, a start and its copies therefore reach the original required endpoint exactly when the old start did. For the empty word, all old conditions persist. Only copies of starts with different start and target positions inherit a target, preserving the old verdict for those starts too. Other copies have no target.
 
-若动作串满足全部旧要求，它在每个指定起点上都是一条到达目标的路径。因此，对任一按钮集合，实际按中的次数至少为每个可达要求的最少代价，也至少为这些代价的最大值。选择正下界再向下截断仍是必需条件。计数串从最前端走到末尾就会保证所有中间位置也到末尾。无解的旧题不会因加入条件而变成有解。反方向只需考察全部保留下来的旧起点，依据投影关系得到全部旧要求已满足。双射重编号保持每次转移与目标相等关系，故所有动作串在改写前后同时成功或同时失败，包括无解情形。
+A word satisfying all original constraints gives a path to the target from every designated start. For any button subset, its actual press count is at least the minimum cost of each reachable requirement, hence at least their maximum. Capping a positive lower bound downward preserves necessity. If a counter reaches the end from the first position, it also reaches the end from every intermediate position. Adding conditions cannot make an infeasible original feasible. Conversely, it suffices to inspect all retained original starts. The projection then implies all old requirements. Bijective renumbering preserves transitions and equality with targets. Every word therefore succeeds or fails in the same way before and after the rewrite, including on infeasible instances.
 
-## 自测和已修复的反例
+## Regression and self-checks
 
-开发时最小反例是两个按钮都把两处送到位置 0，要求 0 和 1 分别回到原位。若复制位置 1 时让副本也必须到达原位置 1，就会错杀空串。已改为对这种起点副本不加目标。修复后，对全部 144 个二状态二按钮题面及四档自造题各 20 个做全语言等价检查。四档为状态数与按钮数 (8,3)、(12,4)、(24,5)、(48,7)，含全体原地、置换、全通配与一般映射。独立 `proof.py` 全部给出等价，最大登记状态数 8,240。未见正式题面。若正式复核超限，程序裁判应报告未知，不应擅自把人工一般证明当作该次裁判的实测通过。
+A minimal development counterexample has two buttons that both send both positions to position 0. Positions 0 and 1 must each return to their own starts. Requiring a copy of position 1 to reach the original position 1 wrongly rejects the empty word. Such start copies now receive no target.
+
+After the fix, independent `proof.py` checks established equality of accepted languages on all 144 two-state, two-button instances and on 20 synthetic cases at each of four sizes. The state/button counts were (8,3), (12,4), (24,5) and (48,7), covering identity goals, permutations, unrestricted goals and general mappings. The largest number of registered states was 8,240. Evaluation inputs remained unseen. If a later formal comparison reaches its limit, the evaluator must report unknown. The general proof above cannot be counted as a successful measured run.

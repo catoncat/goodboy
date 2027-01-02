@@ -1,30 +1,30 @@
-# 让经验决定哪些差异可以晚一点再解
+# Learning which differences can be resolved later
 
-首版的完整点集反馈见 failures.csv，空库 83、学后 85。第二版完全不读旧解，连成功与否都不读。只用每题展示的十二行，答错或放弃也能提供相同的统计证据。首版在上轮已冻结，本目录保存独立实现。
+The first full-grid results in failures.csv scored 83 cold and 85 learned. This independent second version ignores old solutions and even their verdicts. It uses only 12 observed rows per task, so wrong answers and abstentions supply the same kind of evidence.
 
-|本轮开发 120 题|通过|误答|放弃|总尝试|
+| 120 development tasks | Passed | Wrong | Abstain | Attempts |
 |---|---:|---:|---:|---:|
-|空经验|91|2|27|790791|
-|100 题后|96|3|21|711565|
-|票数轮换一位|94|3|23|730620|
-|轮换两位|96|2|22|711382|
-|轮换三位|93|3|24|736584|
+| Cold |91|2|27|790791|
+| After 100 tasks |96|3|21|711565|
+| Rotate votes by one |94|3|23|730620|
+| Rotate by two |96|2|22|711382|
+| Rotate by three |93|3|24|736584|
 
-相同代码净增 5 道，少用 10.0% 尝试，新增误答 1 道。101、106、113、152、197 从放弃转为通过，没有原先通过的题丢失。课程 94 对、2 错、4 放弃。results.csv 记录阶段、阶段内序号、表达式、判定、尝试、查询 CPU 微秒，开发编号加 100 对应反馈。查询 CPU 合计空库 21742、学后 16371 微秒，独立重启学后 12866 微秒，时长会波动。重启逐题表达式、结果、次数一致。最长提交 62 字符，最多 16000 次。
+The same solver gained 5 passes with 10.0% fewer attempts and 1 extra error. Tasks 101, 106, 113, 152 and 197 went from abstentions to passes without losses. Course counts were 94 correct, 2 wrong and 4 skipped. In results.csv, fields are stage, stage index, expression, verdict, attempts and query CPU microseconds. Add 100 to development indices to match feedback. Query CPU totaled 21742 cold, 16371 learned and 12866 after a fresh learned restart. Answers, verdicts and attempts reproduced despite timing variation. Maximum submission length was 62 characters and attempt limit 16000.
 
-**证据边界**　本轮只用提供的 128 行裁判，正式全域成绩未知。轮换两位持平且少错一道，所以数据支持扩充可消去的方向有效，尚不足以证明学到的方向排序优于所有同容量选择。已反复调试，需独立封存考试。
+**Scope.** The judge checked only 128 rows. Rotating by two tied the pass count and made one fewer error. This supports expanding the eliminable directions but leaves open whether learned ordering beats other equal-capacity choices. Repeated tuning requires held-out confirmation.
 
-## 学习和求解
+## Learning and solving
 
-把常数、一二次多项式看作容易补回的部分。每课从输出和七族候选方向中正交消去这六个维度，残差平方相关最大且超过 0.35 的族得一票。方向是事先选的代数特征，涵盖正部、最大值、绝对值和带符号的乘积。共享交换变量后的票数。16 字节状态只存七个计数和有效课数，满 128 课减半，本次 75 课有非零残差，票数依次 9、13、5、5、9、17、16。
+Treat constant, linear and quadratic polynomial terms as easy corrections. Project these six dimensions out of the target and seven candidate direction families. Award one vote to the family with highest squared residual correlation if above 0.35. The predefined algebraic features cover positive parts, maxima, absolute values and signed products. Variable exchanges share votes. A 16-byte state stores seven counts and the number of effective lessons, halving at 128. Here 75 lessons had nonzero residuals. Votes were 9, 13, 5, 5, 9, 17 and 16.
 
-同一求解器先做基本列和逆运算配对。再按至少三票、票多优先，在六维基础上最多加入四个方向。用模 1000003 的线性消元把一列编码成基底系数及剩余坐标。只按剩余坐标查加减搭档，随后恢复小整数系数，构造完整程序并用原始 int64 算术重验十二行。模运算只作索引。这样即便两块拼起来和目标差很多项，也能一步找到它们。每桶限三个相符搭档，系数绝对值总和上限 14，过多分支叠加较长修正时跳过。
+The common solver builds base columns and performs inverse pairing. Then add up to four directions with at least three votes in descending order. Linear elimination modulo 1000003 encodes each column as basis coefficients and residual coordinates. Search sum and difference partners by residual coordinates alone, reconstruct small integer coefficients and verify the full program on all twelve rows using original int64 arithmetic. Modular arithmetic is only an index. This can join fragments differing from the target by several terms at once. Retain up to three compatible partners per bucket and cap total absolute coefficient magnitude at 14. Skip heavily branched forms combined with long corrections.
 
-按 core 口径，种子、候选列求值、每次逆查、掩码分类和逐对覆盖检查各一。另对基底列求值、每列投影、每次剩余坐标查表、每个命中解码、最终整式复算分别记一。哈希处理和标量算术不另记。更新只计算固定维度的相关统计，不合成表达式。
+Charge one each for seeds, candidate column evaluation, inverse queries, mask classification and pairwise coverage. Also charge for each basis evaluation, column projection, residual lookup, hit decoding and complete re-evaluation. Hash management and scalar arithmetic are free. Updates compute fixed-dimensional correlations only.
 
-## 反例与复验
+## Failures and replay
 
-120 在 (-1,5) 预测 2，真值 -6。146 在 (14,-12) 预测 25，真值 21。新增错误 157 在 (-11,1) 将 11 预测成 -11。多维消元也会容纳伪解。早期 a 只用运算频率，85 到 86。c8、c9、c 分别限制到 8、9、10 维，学后 92、95、96。e 放到 11 维仍 96 但误答升到 5。h 禁止部分重复搭档，空库和学后一起下降。最终 i 保留重复，只过滤复杂分支与长修正的组合。各版 CSV 和 work 同名源码、计时保留，探索版 b 只是固定扩维诊断。
+Task 120 predicted 2 at (−1,5) against −6. Task 146 predicted 25 at (14,−12) against 21. New error 157 gave −11 at (−11,1) against 11. Extra dimensions can admit spurious solutions. Early a used operation frequency for 85→86. Limits of 8, 9 and 10 dimensions in c8, c9 and c yielded 92, 95 and 96 learned solves. Raising to 11 in e still scored 96 but errors reached 5. h blocked some repeated partners, reducing both scores. Final i keeps repeats and filters only combined branch and correction complexity. See versioned CSVs, sources and timings under work. Variant b diagnoses fixed expansion only.
 
     shasum -a 256 -c freeze.sha256
     nice -n 15 python3 -B practice.py > results.csv

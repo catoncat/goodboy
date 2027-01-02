@@ -1,12 +1,12 @@
-# Goodboy 迁移
+# B3: tight supporting planes
 
-第二版原样编译为基线。用随包工具独立 derive 六个函数，基线全部通过，其中 bike_legs 在 (-1,0) 需要一个反例。第三版六个函数首轮通过，每个都编译产物并逐点对比 3249 个输入。共从 7 次求解、1146957 次尝试降到 6 次求解、20520 次尝试。见 base1–6.log、final1–6.log 和对应的 out、final 前缀产物。
+Goodboy compiled and checked each of six functions on 3,249 inputs. Both versions passed. B2 first needed a bike_legs counterexample at (−1,0). B3 passed immediately. Solver calls fell from seven to six and attempts from 1,146,957 to 20,520.
 
-此前搜索重视短语法，忽略分段线性函数的几何结构。新策略对每个小整数斜率 (a,b) 计算能贴住至少一个观测且不穿过其他观测的截距 min(f-ax-by)，反向同理。用位集动态规划选低成本覆盖，对应若干平面的最大或最小值。整除条件允许时先试零截距和齐次子式库，失败再做一般语义搜索。没有题名、固定表达式或样例识别。尝试数在第二版计数外增加每个斜率方向和覆盖状态转移各一次。斜率限于 ±6，截距限于 ±64，外推仍可能有歧义，必须依靠编译器独立验算。
+For integer slope pair (a,b), the greatest intercept touching a sample without crossing others is min(f−ax−by). Negation handles the opposite direction. Bitset dynamic programming selects a low-cost covering envelope. When divisibility permits, try zero intercepts and homogeneous subexpressions first. Fall back to semantic search. Attempts add slope tests and coverage transitions to B2's counters. Slopes are bounded by ±6 and intercepts by ±64. Independent validation remains necessary.
 
-合成消融使用同一采样坐标、每题全域核对。200 题分别为齐次包络、带偏置包络、两个包络的组合、随机分支和混合算术，各 40 题。基线首轮正确 126，先试齐次包络并在失败时试一般包络为 152，最终版为 155。冻结后另换种子重复 200 题，正确从 131 升至 165，求解 CPU 从 0.37 降至 0.26 秒。合成题偏向本次假设。第二批真实应用尚未接触。详见 *.score、*.out、*.time、repeat/。
+Five synthetic families of 40 cases cover homogeneous, shifted and combined envelopes, random branches and mixed arithmetic. All use the same observation positions and full-domain checks. B2 passed 126, homogeneous then general envelopes 152 and B3 155. With new seeds after freezing, passes rose 131 → 165 and CPU fell 0.37 → 0.26 s. This distribution favors the new hypothesis. The second application remained withheld. Original records include `base*.log`, `final*.log`, `*.score`, `*.out`, `*.time` and `repeat/`.
 
-在 third 目录复验，选择未用过的输出前缀。
+Use a new output prefix in the original `third/` workspace. See the [common replay procedure](../../README.md) for archived evaluations.
 
 ```sh
 nice -n 15 sh -c '

@@ -1,6 +1,6 @@
-# 用语义等价的改写攻击旧排序
+# Stress-testing a ranking with equivalent rewrites
 
-在项目根目录，将 REPAIR 指向本目录，OUT 指向一处新目录。只依赖已构建的 Goodboy、原来的 tools/experience43/questions 和 Python 3 标准库。
+From the root set REPAIR to this directory and OUT to a new directory. Use a built Goodboy kit, `tools/experience43/questions` and the Python 3 standard library.
 
 ```sh
 (cd "$REPAIR/v1" && shasum -a 256 -c FROZEN.sha256)
@@ -8,29 +8,29 @@ python3 -B "$REPAIR/v1/evolution.py" . "$OUT"
 python3 -B "$REPAIR/ablate.py" . "$OUT"
 ```
 
-开发对照用旧课程和旧考卷。没有新题通过率主张。求解器与六种新排序在 Goodboy 中执行，Python 提出改写、证明、汇总学习并安排消融。v1/route_order.boy 可与原 queue.boy、外部定义的 Rows 直接合编，使用 route_order(w,3u)。
+This development comparison uses previously seen courses and exams. Goodboy runs the solver and six new orderings. Python proposes and proves edits, aggregates training and schedules controls. Compile `v1/route_order.boy` with the original `queue.boy` and external Rows, then call `route_order(w,3u)`.
 
-## 读的是名字还是行为？
+## State labels and behavior
 
-旧排序 68 喜欢很多操作都不改变自己的位置。研究者允许测试程序把一个原动作改接到新增状态，新状态的后继取自某一行。机器先瞄准旧法最倚赖的前两个反例候选，遍历指令和借用行。它不预先指定哪一行正确。用两个世界同行动的状态对做完整闭包，检查每个原起点、每个有限长度的词、每个指定目标的抵达真值是否不变。新状态没有新增终点要求。某个抵达关系发生区别则保留能证伪这项强条件的具体指令。强条件失败并不推出两题的最短答案一定不同。
+Order 68 favors positions with many self-loops. Redirect one original transition to a new state borrowing any row's successors. Target the two preferred counterexample candidates, then enumerate actions and borrowed rows. Close the paired state graph under synchronized actions to check that every original start and specified goal agree on all finite words. The new state has no target obligation. Preserve a witness for every failed reachability check. This strong condition can fail even with the same shortest answer.
 
-100 题上提议 5,726 次，243 次通过，92 题至少找到一案，60 题首反例改变，63 题整个反例序列改变。每题只保留第一个能推翻首反例的改写，找不到就用第一个有证明的改写。旧第 81 题答案仍为 aeaadd，反例 19、0、13 变成 6、14、19、0、13，查表 4,897 → 13,955。另用独立 judge.py 对原题和修改题逐个重算最短答案。100 对全部相符。
+Of 5,726 proposals across 100 cases, 243 passed and 92 tasks admitted an edit. First counterexamples changed in 60 tasks and full counterexample traces in 63. Retain the first certified edit changing the first counterexample, otherwise the first certified edit. Exercise 81 kept `aeaadd` but changed trace 19,0,13 to 6,14,19,0,13 and reads from 4,897 to 13,955. Independent `judge.py` confirmed identical shortest answers for all 100 pairs.
 
-## 重建并消融
+## Reconstruction and ablation
 
-给排序器新的构造材料。每一行独自满足终点的最短步数，以及有哪些动作能作为这种最短方案的第一步，按位储存。少于 17 步的方案用可达位集逐层传播得到。相同状态编号只作为最终平局裁决。结构和六种组合由研发者写好，程序选择，无法声称自主发明观察。因为完整的抵达关系保持，旧起点上的这两项观察都必须保持。这说明预设新表示恰好对这类编辑有针对性，并不保证对任意等价改写都适用。
+New features are the shortest distance of each isolated requirement and a bitmap of possible first actions on shortest paths. Propagate reachability bitsets for paths under 17 steps. Use state ID only as final tie-breaker. Six predefined combinations compete. The preserved reachability relation guarantees both features for original starts under this edit class only.
 
-只按原先相对费用选，会保留 68。先比较反例序列是否变化，最稳者中再用相对费用选，得到 84。它优先考虑独自达到目标需要步数多的要求，并列时选第一步位图数值较小者。训练中 84 没有一次反例顺序变化，仍有 72 题搜索扩展次数发生变化，新增状态会增加中间分支。若直接把训练改为最小化原题总读取，完全不做改写也会选 84。因而这里证明了相对计分下的选择改变，没有证明发现改写是唯一或最低成本的路径。
+Relative cost alone retains 68. Minimizing counterexample changes before relative cost gives 84, which orders longer distances first then smaller first-action bitmaps. Counterexample order stayed fixed throughout training but 72 expansion counts changed as new states added branches. Minimizing total original reads without edits also selects 84. Rewrites affect relative scoring but are not uniquely necessary.
 
-配对学习的 8 个候选共计 4,785,455 次表读取，积自动机检查另用 1,122,154 次。后者未包含候选表构造、排序或 Python 调度，不能等同 CPU 代价。输出中的单次毫秒值仅供排障。
+Eight candidates used 4,785,455 paired training reads plus 1,122,154 product checks. The latter omit table construction, sorting and Python scheduling. Single-run milliseconds are diagnostic only.
 
-| 旧 58 题 | 5 万格通过 | 200 万格总读取 |
+| 58 old tasks | Solved at 50,000 | Reads at 2 million |
 |---|---:|---:|
-| 68 全程 | 51 | 1,412,310 |
-| 首反馈用 84、其余 68 | 52 | 1,247,075 |
-| 首反馈用 68、其余 84 | 54 | 867,480 |
-| 84 全程 | 54 | 777,193 |
+| 68 throughout | 51 | 1,412,310 |
+| 84 first, then 68 | 52 | 1,247,075 |
+| 68 first, then 84 | 54 | 867,480 |
+| 84 throughout | 54 | 777,193 |
 
-混合版本付两次观测费用。84 相对原法新增 C5、D14、D16、D22、D24，丢失 C7、C11。两个考卷均已在开发期看过。只换第一个反例不能解释全部收益。冻结后做另一项配对，在旧 100 题上固定世界，单独把原法的反例排序换成改写后导出的排序，读取从 282,133 变为 305,245。只换世界、沿用原排序是 294,681，两者都换是 316,980。这项移植通过调整表格编号保持排序，计入提供顺序那份表的观测费用，仅用于分离两种效应。
+Hybrids pay both observation costs. Order 84 gained C5, D14, D16, D22, D24 and lost C7, C11. The first counterexample alone cannot explain the gain. In a later controlled comparison on 100 originals, transplanting just the rewritten ordering changed reads from 282,133 to 305,245. Changing only the world gave 294,681 and both changes gave 316,980. Relabeling preserved the transplanted order and charged the source table's observation cost.
 
-data 目录含原始输出。discovery.csv 是每题的改写与证伪词，changed.txt 是改写后全部题，paired.csv 含反例轨迹，counterfactual.csv 含首反例消融，isolate.csv 含排序与世界交叉对照。
+Under `data`, `discovery.csv` stores edits and witnesses, `changed.txt` rewritten cases, `paired.csv` traces, `counterfactual.csv` first-counterexample controls and `isolate.csv` the crossed comparison.

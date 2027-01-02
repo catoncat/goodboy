@@ -1,31 +1,31 @@
-# 八开关仪器题库 · 命题端
+# Eight-switch bank L
 
-本目录供出题和复核使用。盲测时请将源码、行号、族名、说明和完整读数表保留在评测端。每台仪器单独开局，只向求解方提供公共测量规则和当次所选输入的读数。24、48、96 次测量均使用同一台仪器的固定表。有限观测未必能唯一确定未测位置，题库不预设某个预算下一定能恢复全表。
+The evaluator retains code, indices, family names, documentation and complete tables. Each device starts fresh with only the public measurement rules and selected readings exposed. The same fixed table serves 24, 48 and 96 probes. Finite observations may leave unseen readings ambiguous, with no guarantee of full recovery at any budget.
 
-## 接口与复验
+## Interface
 
-Python 3.11+，仅使用标准库。导入 `author` 后调用 `author.tasks()`，获得全新的 `list[tuple[str, bytes]]`。每项为族名和一张表，输入整数 x 对应 `table[x]`，最低位为开关 0，最高位为开关 7。顺序固定。每台使用独立的固定种子，生成时不读取其他题，也不依赖外部文件、时间、进程哈希或全局随机状态。
+Under the Python 3.11+ standard library, `author.tasks()` returns a fresh fixed-order `list[tuple[str, bytes]]` of family names and tables. Input x gives `table[x]`. Bits 0 and 7 are the least and most significant switches. Independent fixed seeds require no other tasks, files, clock, process hashes or global random state.
 
-在本目录执行以下命令。第二条的标准输出应与 `validation.txt` 一致。
+Run here. The second command should reproduce `validation.txt`.
 
 ```sh
 shasum -a 256 -c freeze.sha256
 python3 -I -B -S author.py
 ```
 
-## 命题设计（评测端保密）
+## Families
 
-每族含六种机制，每种四台。先在局部输入空间定义仪器，再独立安排接线、输入极性与读数标签。随机性仅用于选择固定参数，测量过程没有噪声。
+Each family includes six mechanisms with four devices each. Local mechanisms precede independent wiring, polarity and label choices. Randomness selects fixed parameters only. Measurements are noiseless.
 
-- A 的耦合元件各有偏好的相对状态。读数取决于违反偏好的总代价。拓扑、边界和检测方式改变了局部翻转的效果。
-- B 让信号依次经过可旁路的四端口元件。部分元件可交换次序，部分会改变后续路径，另有元件会合并两条路径。
-- C 由四个通道竞争。偏差、容限、双区瓶颈或联合补偿参与计分。平局按内部固定顺序裁决。
-- D 将背景规律与局部条件结合，包含交互项、选择支路和极少触发的例外。看似稳定的规律可能只在部分输入上成立。
+- A measures total violation cost for coupled elements with preferred relative states. Topology, boundaries and sensing determine local flip effects.
+- B routes a signal through bypassable four-port elements. Some commute, some redirect later paths and some merge paths.
+- C compares four channels using bias, tolerances, two-region bottlenecks or joint compensation. A fixed internal order resolves ties.
+- D combines a background law with local interactions, selectable branches and rare exceptions. Apparent regularities can be conditional.
 
-这些机制允许简单假设在部分仪器上成立，也允许一次有针对性的干预将其推翻。稀有例外用于检验过度确信。未做求解器试跑或经验难度标定。
+Some simple hypotheses hold while others fail under one targeted intervention. Rare exceptions test overconfidence. No solver calibrated difficulty.
 
-## 自检依据
+## Checks
 
-对每个开关穷举其余七位的全部 128 种配置。只要一对读数不同，该开关就计入真实依赖。直接比较全部 256 字节进行去重，另外计算一个更强的区分证据。对每个单开关和双开关翻转掩码，统计读数发生改变的无序输入对数。将两组计数各自排序，连同排序后的四类读数频数构成签名。开关换位、输入极性翻转及输出标签置换均保持该签名。本批签名全部不同，因而任意两台也无法仅靠这些变换互相得到。
+For each switch, one unequal pair among its 128 edges establishes dependence. In addition to bytewise deduplication, count unordered input pairs with differing readings under each one-bit and two-bit flip. Sort both count lists separately and add the sorted four output frequencies. The resulting signatures are unchanged by switch permutations, polarity reversals and output relabeling. All 96 differ, excluding duplicates under these operations.
 
-`validation.txt` 末行摘要按返回顺序依次拼接每项的 ASCII 族名、一个零字节及原始 256 字节后计算。源码摘要另存于 `freeze.sha256`。
+The ordered dataset digest hashes the concatenation of the ASCII family name, a zero byte and 256 reading bytes for each device. `freeze.sha256` covers the source separately.

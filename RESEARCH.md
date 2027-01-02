@@ -1,6 +1,6 @@
 # Goodboy research and reproduction guide
 
-Start with the [project overview](README.md) for the current language and examples. This guide covers earlier development snapshots. Version numbers, match results and measurements refer to the conditions of each experiment. Historical local build archives, release logs and official CI downloads are outside the Git archive.
+Start with the [project overview](README.md) for the current language and examples. This guide covers earlier development snapshots. Version numbers, match results and measurements refer to the conditions of each experiment. The [archive guide](evidence/README.md) explains how to check the records and reproduce an earlier snapshot. Historical local build archives, release logs and official CI downloads are outside the Git archive.
 
 Goodboy began as Racce. The [original logo sketch](design/racce.svg) and [raster preview](design/racce.png) document that earlier name.
 
@@ -105,7 +105,7 @@ tools/goodboy-solve tests/parcels.future build/parcel-example
 printf '%s\n' '[{"weight":1},{"weight":3},{"weight":2}]' | tools/goodboy-future run build/parcel-example
 ```
 
-The tool can also run [trusted Python specifications](evidence/memory/cli.md). These execute on your machine. To check the certificates and source for six generated programs without repeating the search, run `python3 -B tools/remember/replay.py`. The experiment belongs to the research distribution. The public 0.4.2 release and the competition entry remained unchanged.
+The tool can also run [trusted Python specifications](evidence/memory/cli.md). These execute on your machine. To check the certificates and source for six generated programs without repeating the search, run `sh tools/remember/archive.sh` from a full clone. The [replay procedure](evidence/memory/README.md#reproduction) explains how the protocol hashes enter the random seeds. The experiment belongs to the research distribution. The public 0.4.2 release and the competition entry remained unchanged.
 
 ## Optimization studies
 
@@ -128,7 +128,7 @@ The [0.4.2 report](evidence/v42/README.md) collects measurements and reproductio
 | [Orbital simulation](evidence/orbit3.md) | `python3 -B tools/orbit3.py --help` | Compare 36 state values bit for bit and measure both GCC and Clang builds. |
 | [Stable sorting](evidence/order-learning.md) | `python3 tools/learn_order.py --replay evidence/order-m4.csv` | Refit a shallow decision tree from measured costs. |
 | [Count-table locality](evidence/locality-final.md) | See the commands at the end of the linked report. | Compare algorithm choices for the same keys presented in different orders. |
-| [Counting during key generation](evidence/RESULTS.md#%E7%94%9F%E6%88%90%E9%94%AE%E6%97%B6%E5%90%8C%E6%AD%A5%E8%AE%A1%E6%95%B0) | `make rank-study` | Check the complete permutation, stability among equal keys and the general sorting fallback introduced in the 0.2 work. |
+| [Counting during key generation](evidence/RESULTS.md#counting-during-key-generation) | `make rank-study` | Check the complete permutation, stability among equal keys and the general sorting fallback introduced in the 0.2 work. |
 | [Matrix multiplication](evidence/mm-search.md) | `python3 tools/mm_search.py` | Enumerate 48 register layouts on ARM64 while holding the target shape out of training. |
 | [Object methods](evidence/shape-search.md) | `python3 tools/search_shapes.py --out build/shapes-experiment` | Synthesize equivalent arithmetic expressions and compare two storage widths in a standalone experiment. |
 | [Input order](evidence/policy-m4.csv) | `make probe` | Compare sorted and shuffled inputs across different key ranges. |

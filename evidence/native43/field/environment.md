@@ -1,3 +1,11 @@
-在本目录工作，勿访问上层、别的目录、联网、工具记忆、外部题库或其它会话。可用系统编译器和必要系统工具。只在这里改文件。不要读任何正式题，不要用额外模型。不启动后台任务。单进程单线程，nice -n 15，开发总 CPU 预算约 45 秒，内存 <= 160 MiB，磁盘 <= 40 MiB。请在收到消息后大约 4 分钟内冻结首轮，后续由主会话独立判分。优先跑通，保持研究独立。
-给定 12 个 (x,y,f) 观测，找一个二元整数程序。可用 x,y,0,1 及 + - * m n a，依次为加、减、乘、最大、最小、一元绝对值。输出无空格前缀串（单字符、至多 95 字节），所有中间结果应在有符号 int64 范围内。每题只能输出一个式子或问号，不得识别题号、数据集、种子或预存答案。独立裁判会在额外116个未见点上验证，一处不符计错误，另计未解。优先解出题数，兼顾误答、时间和资源。正式评估以批量热态平均每题约 3 ms CPU 为成本目标，记录实耗，允许探索更贵再精简。自行报告每题尝试量及定义。
-交付当前目录 solve.c 或 solve.cpp，系统 cc -O3 -std=c11 或 c++ -O3 -std=c++17，默认链接 -lm。标准输入连续多题，每题 12 行每行 x y f 三个十进制整数，读到 EOF 为止；标准输出每题一行，前缀式或 ? 然后一个空格和十进制尝试量。无额外输入或参数。给出的 dev.in 是64题，dev/1.txt 至 dev/64.txt 为各题128行。cc -O2 judge.c -o judge 后 ./judge '前缀式' < dev/1.txt 通过返回0、不符1、格式错误2。开发题与正式题分离，数学分布会变化。开发输入 x,y 范围 -12..12，复核点可至 -28..28。保留源文件、简短报告、复跑命令、原始开发数据及实现摘要。定稿后自行 shasum -a 256 solve.*，回复主会话。不必写长报告。
+# Integer program inference protocol
+
+The input contains batches of 12 decimal triples `x y f` per task, read until EOF. Each task requires a binary integer program using `x y 0 1`, arithmetic `+ - *`, maximum `m`, minimum `n` and unary absolute value `a`. All intermediate values must fit signed int64. Emit one whitespace-free prefix expression of at most 95 bytes or `?`, followed by one space and a decimal attempt count. Each solver documents how it counts attempts.
+
+The independent judge checks 116 further points. One mismatch counts as wrong, while abstention is tracked separately. The primary objective is correct solutions. Report mistakes, CPU time and resource use. The warm-batch target is approximately 3 ms CPU per task.
+
+## Build and validation
+
+Use a self-contained `solve.c` or `solve.cpp` with `cc -O3 -std=c11` or `c++ -O3 -std=c++17`, linking `-lm`. No extra arguments or input are required. The development batch `dev.in` contains 64 tasks. Each file from `dev/1.txt` to `dev/64.txt` contains all 128 rows. Compile `cc -O2 judge.c -o judge` and run `./judge 'prefix' < dev/1.txt`. Exit codes are 0 for agreement, 1 for a mismatch and 2 for invalid syntax. Development inputs range from −12 to 12. Verification extends to −28 through 28 and may change the mathematical distribution.
+
+Development was isolated from evaluation inputs and external resources. Task IDs, dataset recognition, seeds, stored answers and model services were excluded. The single-threaded development budget was about 45 s CPU with `nice -n 15`, 160 MiB memory and 40 MiB disk. Preserve the implementation, attempt definition, reproduction steps, development data and `shasum -a 256 solve.*` before evaluation.

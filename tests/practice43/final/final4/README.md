@@ -1,26 +1,24 @@
-# 双卷裁带机
+# Two-roll ribbon cutter
 
-定制遮光帘的车间要按原顺序裁出五条饰带。标签列在工单里，定长裁带机可直接读取下一条长度，操作台只会显示第几条。师傅知道五条分别是 2、2、3、3、5 格，实际顺序有 30 种可能。每格包含工单规定的切口余量。不能拆单、重排、接带、补料或撤销已完成的裁切。
+A curtain workshop must cut five strips in ticket order. The cutter reads the next length but displays only the index. Lengths 2, 2, 3, 3 and 5, including kerf, admit 30 orders. Splitting, reordering, splicing, replenishing or undoing cuts is forbidden. The left roll starts connected.
 
-左、右料卷各有独立的剩余长度，机器最初接通左卷。动作号依次如下。
-
-| 编号 | 命令 | 代价和效果 |
+| ID | Command | Cost and effect |
 |---:|---|---|
-| 0 | `ask ticket` | 停机 1 拍，读取下一条长度 |
-| 1 | `ask pair-total` | 停机 2 拍，读取接下来两条的合计长度。只余一条时禁用 |
-| 2 | `ask gauge` | 停机 1 拍，读取当前接通料卷的剩余长度 |
-| 3 | `do left` | 从左卷裁下一条，耗 1 拍，若需换卷再加换卷时间 |
-| 4 | `do right` | 从右卷裁下一条，耗时同上 |
+| 0 | `ask ticket` | One tick for the next length |
+| 1 | `ask pair-total` | Two ticks for the next two lengths combined. Disabled with one left |
+| 2 | `ask gauge` | One tick for remaining stock on the connected roll |
+| 3 | `do left` | Cut left in one tick plus any switching cost |
+| 4 | `do right` | Same on the right |
 
-三个读数都用十进制整数回答。读取不改变队列、料量或接通状态。裁切只能选足够长的料卷，切完不给任何读数，料卷继续接通。不能把短料报警当作探测。目标是在规定拍数内裁完全部工单。先保证对所有可能顺序都能完成，再最小化最坏读数次数，同分选编号最小的动作。
+Decimal readings leave state unchanged. A silent cut requires sufficient stock and leaves its roll connected. Shortage alarms cannot be probes. Guarantee the deadline for all orders, minimize worst-case readings, then prefer lower IDs.
 
-例如左右各有 7、8 格，换卷耗 1 拍，限时 12 拍。先读两条总长，若合计 7 就连续从左卷裁两条，其余全放右卷。若合计 8 则对调。若合计 5，先从左卷裁两条，之后还需要别的判断。先知道两条各多长未必有用，一旦选错卷却无法退回。
+With stock 7 and 8, switching cost 1 and deadline 12, read the pair total. For 7 cut both left and the rest right. For 8 reverse the roles. For 5 cut both left and reason further. A mistaken roll choice is irreversible.
 
-## 取样与复验
+## Sampling and verification
 
-`cases.tsv` 四个参数依次为左卷长度、右卷长度、时限、换卷额外拍数。先用无记忆工具寻找九组机器条件下最早有保证方案的时限，再各取前一拍、当拍、后一拍。这个小集刻意偏向临界情形，未按学习后的性能筛题。
+`cases.tsv` lists left stock, right stock, deadline and switching cost. Baseline search found the earliest guaranteed deadline for nine settings. Include one tick below, exactly at and one above each. Sampling favors boundaries without consulting learned performance.
 
-| 左卷 | 右卷 | 换卷 | 最早完成 | 当拍最坏读数 |
+| Left | Right | Switch | Earliest | Worst reads there |
 |---:|---:|---:|---:|---:|
 | 7 | 8 | 0 | 9 | 3 |
 | 7 | 8 | 1 | 12 | 3 |
@@ -32,10 +30,10 @@
 | 8 | 8 | 2 | 10 | 2 |
 | 5 | 10 | 2 | 14 | 2 |
 
-在仓库根目录将 `d` 指向此目录，执行 `python3 -B "$d/judge.py" build/goodboy`。若要检查已学习的控制器，在命令末尾追加记忆文件路径。附带记忆时还会抽验两份独立编译的行动程序，以及一组无解时拒绝生成文件的情况。
+From the root set `d` to this directory and run `python3 -B "$d/judge.py" build/goodboy`. Append the memory path to also check two standalone plans and one rejection without output.
 
 ```sh
 python3 -B tests/practice43/final/final4/judge.py build/goodboy evidence/practice43/final/course.mem
 ```
 
-独立裁判保留原始工单编号和历次左右选卷记录，按订单和历史重算库存。先限制读数次数，求最坏情况下所需的最少时间，再自小到大尝试读数上限。逐步取仍可达到最优的首个可行动作，核对包括同分次序在内的输出。当前无记忆控制器通过全部 27 组，其中 9 组无保证，18 组的 540 个起点均如期完成。98 个询问前缀分别核对输入中断和无效回答。只检验订单数量已知、机器准确执行、没有临时插单的情形。
+The independent judge retains original order IDs and roll choices, reconstructing stock from history. It minimizes worst-case time for each increasing reading limit, then picks the first legal action preserving optimality at each step. The baseline passed all 27 cases, with 9 infeasible and 540 timely starts across 18 feasible settings. For 98 query prefixes test interruption and invalid replies separately. Coverage assumes known order size, accurate operation and no insertions.

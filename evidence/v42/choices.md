@@ -1,36 +1,36 @@
-# 三次改变算法，一次保留原状
+# Three algorithm changes and one rejected flag
 
-每轮只改一个主要假设，保留失败候选的计时。这里的短测使用上游 `clock.c`，每次至少遍历 24 个输入，目标窗口 35 ms。不同批次受调度影响，速度比取同一轮的比值再取中位数。
+Each round changed one main assumption and retained losing samples. Upstream `clock.c` covered at least 24 inputs per invocation in a target 35 ms window. To limit scheduling effects, speedups use median within-round ratios.
 
-## 版本树如何避开大量重复路径
+## Skipping repeated paths in versioned trees
 
-任务只增加键，历史版本从不改写或删除旧键。用插入次序作节点编号，子链接指向的新节点对所有早于它的版本都不可见。重复键只推进版本号。这样每次查询仍在指定版本的二叉搜索树上走，命中返回该键，未命中返回最后访问的键。
+Keys are only inserted. An insertion-order node identifier hides new children from earlier versions. Duplicate keys advance only the version. Searches in the requested tree return the key on a hit or the last visited key on a miss.
 
-第一步省下复制路径的成本，第二步解决查询时逐个读取父节点的等待。某个二进制前缀对应一个连续的键区间。在这个区间第一次出现键之前，任何搜索路径经过的祖先都在区间外。区间内所有值在这些祖先处的选择都相同。因此，搜索可以从这个区间内最早插入的键开始，前提是这个键已经在被查询的版本中。否则缩短前缀，最终回到根。没有首节点的区间也要回退，因为此时查询需要返回区间以外的最后访问节点。
+This avoids path copying. A prefix index also shortens dependent parent reads. A binary prefix spans a contiguous key interval. Before the first insertion within that interval, ancestors lie outside it and all interval keys take the same branch at each ancestor. Start at the earliest node in the interval if visible in the queried version. Otherwise shorten the prefix until reaching a visible node or the root. Empty intervals need this fallback because a miss may return a key outside the interval.
 
-[首轮](snap.json)比较单层、双层和三层索引。[第二轮](jump.json)在同一份紧凑循环中改变层级间距。对照是 0.4.1 与不会返回的错误处理声明。最终采用 4、8、12 位前缀，以一个前导 1 区分层次，索引共 8192 项。时间中位数从 2470.46 降到 1300.71 μs，九对全胜，配对速度比 1.902×。更宽的索引未继续获益。
+[Round one](snap.json) compared one to three index levels. [Round two](jump.json) varied level spacing in one compact loop against 0.4.1 with a nonreturning failure declaration. The chosen 4-, 8- and 12-bit prefixes use a leading 1 to distinguish levels in 8192 slots. Median time fell from 2470.46 to 1300.71 μs, with 9/9 wins and 1.902× paired speedup. Wider indices did not help.
 
-[独立路径复制树](../../tests/v4_data.py)覆盖不同规模、缺失的零键和重复插入。例如 `snapshots 1869465083 1` 插入 1013360 后查找 0。它和上游裁判都返回 `000f7670`。把 0 同时用作未访问标记和查询键的旧示例会错误地返回零。
+An [independent path-copying tree](../../tests/v4_data.py) covered different sizes, absent zero and duplicates. For `snapshots 1869465083 1`, insert 1013360 then look up 0. Both references return `000f7670`. Using 0 for both a query key and an unvisited sentinel incorrectly returns zero.
 
-## 短键能否直接进入计数表
+## Direct short-key counting
 
-`ShortKey` 的高字节保存已使用的位数，其余 56 位保存最多七个非零字节。旧路径先拷贝成临时 C 字符串，通用插入函数又逐字节组装一次。三种候选直接传入零填充的字节和 FNV-1a 值。packed 只算使用过的字节，stream 在追加时维护哈希，fast 使用固定七步，对于超过长度的字节保留先前哈希。字符串插入与紧凑键插入仍共享计数表和碰撞判定。
+`ShortKey` stores the bit count in the high byte and up to seven nonzero bytes in the remaining 56 bits. The old path copied to a temporary C string and then assembled it again byte by byte. Three candidates pass zero-padded bytes and FNV-1a directly. Packed hashes only used bytes, stream maintains a running hash on append and fast takes seven steps, retaining the preceding hash past the end. Both key interfaces share table and collision logic.
 
-[首轮](word.json)的 fast 胜 7/12，证据不足。[重新交错测量](word2.json)后，fast 胜 21/21，配对 1.193×，stream 胜 20/21，配对 1.212×。保留 fast，因为它维持了八字节表示和清零数组的原始语义。没有声称 fast 的速度显著优于 stream。[普通集合客户端](../../tests/api_data.py)覆盖空键、七字节键、高位字节、两种插入接口混用和扩容。
+Fast won 7/12 in [round one](word.json). In the [interleaved rerun](word2.json) fast won 21/21 at 1.193× and stream 20/21 at 1.212×. Fast preserved the eight-byte layout and zero-initialized arrays. No significant speed advantage over stream is claimed. The [collection client](../../tests/api_data.py) covers empty, seven-byte and high-bit keys, mixed insertion interfaces and growth.
 
-## 两个字节能否走一次状态转移
+## Consuming two bytes per transition
 
-匹配表达式时，每个输入字节通常要等上一个状态返回。两个字节若在所有正则位置的匹配掩码相同，从任意状态出发的转移也相同。编译模式时先压缩字母表，若不超过 16 类且至多 254 个非终止状态，额外构建一张双字节转移表。保留两个状态编码来区分第一字节和第二字节先匹配，奇数长度的末尾和更大的自动机走单字节路径。
+Each regex input byte normally depends on the previous state. Bytes with identical masks at every pattern position have identical transitions from all states. Pattern compilation groups equivalent bytes and adds a two-byte table for at most 16 classes and 254 nonterminal states. Two state codes distinguish a match after the first or second byte. Odd tails and larger automata take the single-byte path.
 
-[对照](pair.json)中整题从 2478.60 降到 2046.98 μs，配对 1.216×，15/15。计时包含生成文本和编译模式。[差分测试](../../tests/regex42.c)对十二个模式穷举 65536 种双字节输入，再逐个改变长文本的长度和起始位置，包括空输入、二进制字节、16 类和 17 类的分界，共 1032468 次。
+The [comparison](pair.json) including text generation and pattern compilation fell from 2478.60 to 2046.98 μs at 1.216× paired, 15/15 wins. [Differential tests](../../tests/regex42.c) covered all 65536 two-byte inputs for twelve patterns, then varied lengths and offsets, including empty and binary inputs and the 16/17-class boundary, for 1032468 checks.
 
-## 为什么没有全局展开循环
+## Global loop unrolling
 
-同一份集成程序对比 GCC 的默认优化和额外启用 `-funroll-loops`。[四轮短测](flags.json)里，压缩胜 4/4，解析和 Markdown 均为 0/4，虚拟机仅 1/4。保留现有发布参数，没有按题目选择编译选项。
+The integrated program compared GCC defaults with `-funroll-loops`. In [four short rounds](flags.json) compression won 4/4, parse and Markdown each 0/4 and VM 1/4. The original release options stayed uniform across tasks.
 
-## 如何复算
+## Recalculation
 
-在研究包根目录执行下列命令。对照标签 fail 表示保留 0.4.1 的主体，只给错误函数补上不返回的声明。候选的代码没有接受题名、计时输入或参考答案作为策略条件。
+Run at the research archive root. The fail control retains 0.4.1 with only the nonreturning declaration. Candidate selection uses no task name, timed input or reference answer.
 
 ```sh
 python3 -B tools/v4_pairs.py --read evidence/v42/{snap,jump,word,word2,pair,flags}.json

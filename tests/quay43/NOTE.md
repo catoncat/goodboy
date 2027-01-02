@@ -1,7 +1,7 @@
-# 便条独立复核
+# Held-out contact notes
 
-本组由同项目另一位助手依据四个可选去向和一分钟联络窗口独立编写。成题前未读取本轮学习器、策略或其他测试数据。仅供一次预先封存的内部验收，不能代表真实居民便条的统计分布。
+The four destinations and a one-minute contact window define the cases. The notes were sealed separately from the learner, policies and other tests. These are synthetic internal fixtures.
 
-每行依次为编号、分组、真值和正文。只把最后一列交给受测程序。编号、分组、顺序、类别数量及真值只供事后核对，禁止作为判断依据。真值由出题者设定，表示在当下可合规联络到本人的唯一地点。零表示没有可用或获准的可靠渠道。每行互相独立，均不包含预订决定，找到人仍须另外核实。
+Rows contain ID, group, label and note. Only the last field reaches the program. IDs, groups, order, counts and labels belong to the evaluator. Each label identifies the only reliable, permitted way to reach the writer now. Zero means there is none. Rows are independent. A successful call still requires separate confirmation of the reservation.
 
-语境限于这座小镇。自然语言中的暗示依赖当地常识，未模拟说谎、伪造、通信延迟、真实接线员差错或同一地点多条线路。题组规模较小，作者知道任务界面，存在措辞和情境偏差。标签来自虚构世界设定，未经外部居民或真实设备验证。
+Hints depend on local conventions. The test omits deception, forgery, delays, operator errors and multiple lines per site. The small set may exhibit wording and scenario bias. No real residents or equipment verified the labels.

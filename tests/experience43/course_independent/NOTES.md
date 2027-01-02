@@ -1,17 +1,17 @@
-# 独立课程
+# Independent practice course
 
-执行 `python3 -B make.py`，得到 100 行 ASCII 任务。每行只有状态数、按钮数、按钮的完整变换表以及目标向量。出题器离线运行，输出中没有原始指令串、领域名称、评分或答案。封存前重复生成两次，字节完全相同。
+Run `python3 -B make.py` in this directory to generate 100 ASCII lines. Each task contains only the state count, button count, complete transition table for each button and a target vector. The offline generator omits the original button sequence, domain names, scores and answers. Two runs produced byte-identical output before the course was frozen.
 
-| 族号 | 情境 | 一个动作的含义 | 发现向量数范围 |
+| Family | System | Effect of one action | Vectors discovered |
 |---|---|---|---:|
-| 0 | 轮班日历 | 挪动日期、跳到交班点或回到班初 | 50–853 |
-| 1 | 双蓄水池 | 补水、排水、互相转移或同时调整 | 52–1,766 |
-| 2 | 舞台换位 | 多人循环换位或若干对角色互换 | 54–829 |
-| 3 | 窄幅灯牌 | 插入一列、反转显示顺序或切换指定灯列 | 55–1,179 |
-| 4 | 生产工位 | 每站依据统一指令执行等待、推进、返工或分流 | 85–1,883 |
+| 0 | Shift calendar | Move the date, jump to handover or return to the start of the shift | 50–853 |
+| 1 | Twin reservoirs | Fill, drain, transfer or adjust both levels | 52–1,766 |
+| 2 | Stage positions | Cycle several performers or swap pairs of roles | 54–829 |
+| 3 | Narrow sign | Insert a column, reverse the display order or toggle selected columns | 55–1,179 |
+| 4 | Workstations | Each station interprets a common command as wait, advance, rework or divert | 85–1,883 |
 
-每族 20 题，按 20 轮匿名混排。以 0 为起点，第 i 轮第 j 题来自 (i+j) mod 5 族。每个 5 的倍数处，各族题数相同。所有题都重新编号状态，打乱按钮顺序。随机执行 5 至 9 步产生目标映射，再放开部分终点约束。65 题有未指定终点。使用固定的 Python 标准库随机序列，复跑时以输出摘要为准。
+Each family contributes 20 tasks, interleaved anonymously over 20 rounds. With zero-based round and position indices, task j of round i belongs to family (i+j) mod 5. Every prefix of length divisible by 5 contains equal numbers from each family. Each task renames the states and shuffles the buttons. A random sequence of 5 to 9 actions generates the target mapping. The generator then relaxes some endpoint constraints. In 65 tasks at least one endpoint is unspecified. The generator uses a fixed Python standard library random sequence. Check the output digest when reproducing it.
 
-题目只依据协议独立生成，未查看学习器、已有课程或其他组的生成器。封存前另用临时广度遍历统计从恒等向量到首次命中的发现向量数，按序取每族最早 20 个处于 50 至 2,000 范围的题。生成器仅保存通过规模筛选的序号，不含求解器。最后用公共 `judge.py` 的 `reference` 和 `replay` 对每行分别求最短词并核对指定位置。100 题全部能判定并执行，最短长度 3 至 7，题面没有完全相同的行。
+Task generation used the interface specification alone, independently of the learner, earlier courses and other generators. A separate breadth-first traversal counted vectors from the identity through the first match, inclusive. The course takes the first 20 cases per family with 50 to 2,000 discoveries. The generator stores the selected indices and contains no solver. For each line, `reference` and `replay` in the shared `judge.py` found a shortest word and checked the specified positions. All 100 tasks were solvable and replayed successfully. Shortest lengths ranged from 3 to 7. All input lines were distinct.
 
-课程有意控制了难度，全部有解，100 个样本并非 100 种数学结构。独立性指与解题实现分工、只读接口和指定裁判。出题者是本轮的模型子代理，继承了项目背景，未实现系统级信息隔离，也不能当作外部人类第三方认证。
+This size-controlled course contains 100 solvable samples from five mathematical families. The separation of task authorship and solver implementation was procedural. The design shared project context, had no operating-system isolation and provides only internal validation.

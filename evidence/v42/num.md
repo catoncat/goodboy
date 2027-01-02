@@ -1,24 +1,24 @@
-# 素数筛与对象分派
+# Prime sieving and object dispatch
 
-## 如何选择实现
+## Selection
 
-[探索记录](num-screen.log)里的 base 是旧版。每轮将同一批随机请求发给每个候选，打乱程序顺序，核对输出。这里用 Apple Silicon 上的 Clang，计算子进程 CPU 时间，每个尺寸预热一轮，保留五轮。批内分摊了进程启动成本。候选筛选和复测都以“每轮旧版时间 / 新版时间”的中位数报告，速度比大于 1 表示新版更快。
+In the [exploration log](num-screen.log) base denotes the old version. Randomize program order, use identical random requests and compare outputs. Apple Silicon Clang measurements used child CPU with one warm-up and five retained rounds per size. Batches amortize startup. Both screening and repeats report median paired old/new time, with values above 1 favoring the candidate.
 
-- 筛法的第一个假设是少读内存就够了。保留旧的划去顺序，改用位图并只遍历剩余位，百万规模的速度比为 0.987。再将最频繁的三种间隔合成周期掩码，列名 wheel，速度比升到 1.322。[Linux ARM64 的 GCC 短测](p1.log)中，sieve 的 move 指该版。中位数从 1519.27 微秒降到 686.58 微秒，9 对全部更快。
-- 对象的 kind 固定，试过预存选取掩码、缓存下次所需的旋转值、拆成多个数组和显式分支。[第二次](sh2.log)及[第三次](sh3.log) GCC 试验显示，宽记录和预计算有时有效，但会增加对象大小或更新成本。最终采用 exclusive，记录仍为两个 u32。在 GCC 短测中速度比 1.053，10 对中 8 对更快。
-- 把五体运动的位置更新拆成第二轮扫描，在 Clang 的两万步试验中速度比为 1.502。在[同一改动的 GCC 试验](p1.log)中，nbody 的 move 只有 0.874，9 对全输。保留旧的浮点求值和更新顺序。
+- A bitmap preserving the old marking order and iterating remaining bits gave 0.987× at one million. Combining the three most frequent strides into a periodic mask, labeled wheel, gave 1.322×. In [Linux ARM64 GCC trials](p1.log) this version is sieve move. Median time fell from 1519.27 to 686.58 μs with 9/9 wins.
+- Fixed object kinds allowed testing stored masks, cached rotations, split arrays and explicit branches. The [second](sh2.log) and [third](sh3.log) GCC experiments found wider records and precomputation sometimes helped at a storage or update cost. The selected exclusive variant retains two u32 fields and achieved 1.053× with 8/10 wins.
+- Deferring five-body position updates to a separate pass achieved 1.502× at 20,000 steps with Clang. The [same GCC change](p1.log), nbody move, lost all 9 pairs at 0.874×. Floating-point evaluation and update order stayed unchanged.
 
-## 两个不变量
+## Invariants
 
-筛法的第 i 个候选为 `3*i + 1 + (i & 1)`。移动 385 个 32 位字，奇偶次序不变，候选值增加 `96*385`，这个数同时是 5、7、11 的倍数。因此只需现场计算前 385 个字或更短的实际长度，再逐字复制。首字另行排除 1，恢复 5、7、11。其余质数从自身平方开始划掉倍数。最后屏蔽超出上界的位，逐次定位并清除最低有效位，按原顺序把每个质数送入校验和。通用函数 `trailing_zeros(u32)` 在输入为 0 时返回 32。
+Candidate i is `3*i + 1 + (i & 1)`. Advancing 385 32-bit words preserves parity and adds `96*385`, divisible by 5, 7 and 11. Compute at most the first 385 words and replicate them. In the first word remove 1 and restore 5, 7 and 11. Mark multiples of other primes from their squares. Mask the upper tail, locate and clear the lowest set bit repeatedly and feed the checksum in order. `trailing_zeros(u32)` returns 32 for zero.
 
-每个对象只属于一种类型。hit 中其他类型的候选值都被遮为 0，右移或乘以 x 后仍为 0。返回值按两两异或合并，得到与原来按位或相同的值，且能直接与下一步输入的异或结合。每次仍然读取目标对象、分派并写回其状态。四类和五类各自完成最后遍历。
+Each object has one kind. Other candidates in hit are masked to zero and stay zero after shifting or multiplying by x. Pairwise XOR gives the original OR value and combines with the next input's XOR. Every request still reads, dispatches and updates the selected object. Both four- and five-kind versions perform a final traversal.
 
-## 复核
+## Checks
 
-[独立测试](num-tests.log)对照逐整数的 Python 素数筛，覆盖字边界、周期接缝、素数平方、随机种子和上界溢出。另测零字和各种低位模式，检查类型和越界错误。四类及五类对象使用上游 oracle，包含零步、1024 附近、随机步数和 50 万步。
+[Independent tests](num-tests.log) compare an integer-by-integer Python sieve at word boundaries, periodic seams, prime squares, random seeds and upper bound overflow. Additional checks cover zero words, low-bit patterns, type and bounds failures. The upstream oracle tested four and five kinds at zero steps, around 1024, random counts and 500,000 steps.
 
-[复测原始数据](num-replay.json)与[摘要](num-replay.log)使用同一份开发中的工具链，逐一编译 0.4.1 和候选源文件，每个程序只有 aux 和待测任务。换新种子，每轮交替先后，八个请求一批，跳过预热轮。百万规模的筛法为 1.432 倍，50 万步的对象分派为 1.120 倍，均为 6 对全赢。小规模的筛法结果波动，81917 处仅赢 4 对。这些短测用于判断局部改动，整套程序的墙钟时间和最终榜单还需单独测量。
+[Retest data](num-replay.json) and [summary](num-replay.log) used one development kit compiling 0.4.1 and candidate sources separately. Each program contained aux and the task. Fresh seeds, eight requests per batch and alternating order followed warm-up. Million-item sieve achieved 1.432× and 500,000-step dispatch 1.120×, both 6/6. Smaller sieves varied, winning only four pairs at 81917. These measure local changes. Whole-program wall time and official results require separate tests.
 
 ```sh
 make kit
@@ -26,4 +26,4 @@ python3 -B tests/num42.py build/goodboy --upstream "$UPSTREAM"
 python3 -B tools/num42.py --compiler build/goodboy --previous "$JOBS041" --out /tmp/num42.json
 ```
 
-UPSTREAM 指包含 engine/oracle.py 的上游仓库，JOBS041 指 0.4.1 的 fighters/goodboy/jobs。
+UPSTREAM contains engine/oracle.py. JOBS041 is the 0.4.1 fighters/goodboy/jobs directory.

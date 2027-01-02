@@ -1,29 +1,25 @@
-# 不看动作总数，旧课程会教出什么
+# Ablating action count
 
-只将这张卡保留作对照。省掉动作总数后，选法对这一项的改写完全稳定。实际费用能否变低，取决于拿哪一组旧课检验。没有使用新模型或验收题。
+Use the original 553 lessons, source boundaries, card and compiler. Train `remember.boy` with all features or set feature two to 1 during training, leaving all 25 costs intact per row. Using 64 instead gave identical cards in all 14 fits. No node reads this feature after masking, so use ordinary inputs with `ap_choose`. Choosing a fixed method per training fold yielded method 15 in all 13 folds.
 
-## 做法
-
-只读第三轮 553 行旧课、来源分界、原卡与编译器源码。用原生 `remember.boy` 分别拟合全特征和屏蔽动作数的卡。后者只在训练时把第二个特征改成常量 1，每行 25 项费用保持原样。常量换成 64，在全部 14 次拟合中得到同一卡。卡中无任何节点读取这一维，运行时可以照常输入原特征。决策使用编译器源码中的 `ap_choose`。各折的固定方法仅用那一折的训练费用选择，13 次恰好全是方法 15。
-
-| 旧课程上的记账工作量 | 固定方法 | 全特征 | 屏蔽动作数 |
+| Original course | Fixed | All features | Masked |
 |---|---:|---:|---:|
-| 全量拟合再看同一批 | 2,287,316 | 1,886,640 | 1,918,152 |
-| 按来源逐组留一，汇合各组 | 2,287,316 | 3,233,712 | 2,678,736 |
-| 留一时命中逐题最低费用，平手算命中 | 123 | 96 | 96 |
+| Training cost on all rows | 2,287,316 | 1,886,640 | 1,918,152 |
+| Leave one source out, combined | 2,287,316 | 3,233,712 | 2,678,736 |
+| Per-task minima in held sources, including ties | 123 | 96 | 96 |
 
-屏蔽后逐题 46 降、431 平、76 升。按来源合计仅 1 降、7 平、5 升。`confirm3` 单组省 1,026,498，另 12 组反而多付 471,522。合计降低 17.16%，仍比固定方法贵 17.11%。所有旧课费用都低于超限标记。费用来自旧记录，无法据此推断运行时间或新题表现。
+Masking reduced costs on 46 rows, tied 431 and raised 76. Source totals split 1/7/5. The 1,026,498 saved on confirm3 outweighed an extra 471,522 elsewhere. Combined cost fell 17.16% yet remained 17.11% above fixed. No stored cost hit the limit. These records cannot predict timing or new-task success.
 
-逐组留一时，依次把动作数换成合法范围内其余 63 个值，原卡在 34,839 对输入中换选 5,639 次，屏蔽后为零。若只允许增加动作数，原卡在 30,715 对输入中换选 4,838 次。这里只检验选法对数字的敏感性，没有把改数字当成可运行的新题，也没有移用旧费用给假想新题打分。
+Substitute each of the other 63 legal counts per held-source row. All features switched choice on 5,639 of 34,839 pairs, masked on zero. Increases alone yielded 4,838 of 30,715 switches. These are sensitivity checks without assigning hypothetical costs to modified problems.
 
-## 两个容易混淆的现象
+## Two confounders
 
-- **动作数能暴露题目来源。** 13 组中 12 组的动作数为常量。553 行中 513 行只靠动作数就能锁定来源。按其余四个特征分组，有 15 格含多种动作数，其中 7 格允许按动作数分开选法可严格省费。即使允许每格事后任选一种方法，屏蔽仍造成 9,070 的样本内费用差。再固定来源，混合动作数的格子为零。旧课无法分辨这是动作数本身的作用，还是来源差异。
-- **答案不变，查找量也会变。** 在旧动作和编号不动、只追加永久禁用动作的条件下，合法策略集合及最优答案不变。若图搜索完整建图，前向展开 F 个状态，每个新增的禁用动作仍会让冷启动的 `ap_graph` 多检查 F 次、多调用 F 次 `step`。新增动作不产生边，单是这一步的记账费用就多 2F。找出零问解即提前停下的顺序搜索则可能根本不检查末尾新增动作。超过资源上限还可能转为未知。保证答案相同不能保证难度或最省费的方法相同。
+- Twelve of 13 sources use constant action counts. Count alone identifies the source on 513 of 553 rows. Grouping by the other four features yields 15 mixed-count cells, seven of which save cost with count-specific choices. Even with hindsight, masking raises in-sample cost by 9,070. Also fix source and no mixed cells remain. The course cannot separate count from source.
+- Appending permanently disabled actions preserves existing IDs and optimal answers. Yet a full cold `ap_graph` expansion of F states checks and calls `step` F more times per extra action, adding 2F in cost without an edge. Sequential search may stop after a silent solution without checking the tail. A budget overrun can yield unknown. Equal answers allow different work and optimal methods.
 
-## 复验
+## Reproduce
 
-在已具备 `build/goodboy` 的仓库根目录运行，脚本和输出位置可自行指定。省去 `--save` 时只向标准输出打印。指定的卡文件必须是新路径。
+From a built repository root run the following. Omit `--save` for stdout only. The card needs a new path.
 
 ```sh
 (
@@ -35,4 +31,4 @@
 )
 ```
 
-[记录](../../evidence/refine43/study/report.txt)中的 `best_*` 是最低费用命中数，`less same more` 比较屏蔽卡与全特征卡。`affected_*` 是至少一次换选的题数，`*_pairs` 是换选的输入对数。全量拟合的屏蔽卡保存于 `noaction.mem`。
+In the [record](../../evidence/refine43/study/report.txt), `best_*` counts minimum-cost hits, `less same more` compares masked with full, `affected_*` counts tasks changing at least once and `*_pairs` counts changed pairs. The full-course masked card is `noaction.mem`.

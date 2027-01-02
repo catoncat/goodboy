@@ -1,16 +1,16 @@
-# Goodboy first 验收
+# Validation of Goodboy `first`
 
-每个 .boy 都能单独运行。标准输入每行一组十进制 u32，空格分隔，每行输出一个结果。
+Each `.boy` file runs independently. Each input line contains space-separated decimal `u32` values and produces one result.
 
-| 文件 | 输入顺序 | 输出 |
+| File | Inputs in order | Output |
 |---|---|---|
-| archive.boy | 页数 | 能容纳文件的最小二次幂的指数 |
-| ports.boy | 占用掩码、检修掩码 | 最低空闲端口号 |
-| contact_sheet.boy | 照片数、允许额外增加的行数 | 排满整行所需的最少列数 |
-| badge.boy | 站点、闸机、流水号 | 加权和的十进制校验位 |
-| shuttle.boy | 到达分钟、取消的班次、班次间空闲分钟数、时刻表相位 | 窗口内最早可乘车的分钟数 |
+| archive.boy | Page count | Exponent of the smallest power of two that fits the file |
+| ports.boy | Occupied mask, maintenance mask | Lowest free port number |
+| contact_sheet.boy | Photo count, extra rows permitted | Fewest columns that fill whole rows |
+| badge.boy | Station, gate, sequence number | Decimal check digit of the weighted sum |
+| shuttle.boy | Arrival minute, canceled departure, idle minutes between departures, timetable phase | Earliest minute available to board within the window |
 
-在交付目录中执行，替换工具链绝对路径。
+Run in this directory with the absolute path to the toolchain.
 
 ```sh
 GB=/absolute/path/to/goodboy
@@ -18,6 +18,6 @@ nice -n 15 python3.11 -B first_test.py "$GB"
 printf '48 2\n' | nice -n 15 "$GB" run contact_sheet.boy  # 16
 ```
 
-正式验收分别运行默认模式和 `--discovery=source`。每种模式核对全部 7,281 个域内点、19 个域外合法点、10 个域外错误、3 个正向边界及 24 个编译拒绝用例。沿用 SPEC 的域积上限 4,096，另测域积乘候选数上限 1,048,576。反例诊断按十进制坐标检查，不限定措辞。
+The full check runs default mode and `--discovery=source` separately. Each mode covers all 7,281 in-domain points, 19 valid out-of-domain points, 10 out-of-domain errors, 3 positive boundary cases and 24 required compilation failures. The domain product limit in SPEC is 4,096. The tests also cover the 1,048,576 limit on the product of domain size and candidate count. Counterexample diagnostics must contain decimal coordinates, with no restriction on wording.
 
-快照尚无新语法。给上述 Python 命令追加 `--loops` 可重放普通函数循环自测，已通过 7,300 个结果、10 个运行时错误及 3 个正向用例。另用普通循环确认无解输入 37 和 (11, 13)、除零输入 39、移位越界输入 23，逐轴减一均成功。新语法及编译拒绝待集成后运行，正式验收不会自动切换到循环。
+The original snapshot lacked the new syntax. Append `--loops` to the Python command to replay the ordinary-function loop control. It passed 7,300 results, 10 runtime errors and 3 positive cases. Ordinary loops separately confirmed no solution at 37 and (11, 13), division by zero at 39 and an out-of-range shift at 23. Decreasing each axis individually by one succeeded. The snapshot leaves the new syntax and compilation rejections to integration testing. The full check never switches to the loop control automatically.

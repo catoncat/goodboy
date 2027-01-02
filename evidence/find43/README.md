@@ -1,10 +1,10 @@
-# 让 Goodboy 从反例改写自己的实现
+# Compiler revisions driven by counterexamples
 
-同一份冻结的编译器从 12 个新约束程序里为 10 个找到了可核验的新实现。只让它拟合公式时有 4 个。新增的 6 个保留了作者的原始条件，改变了尝试候选的顺序。另一位作者给出 3 个全新的四层循环，编译器为其中 2 个推导了增量状态。没有一种方案能覆盖所有程序。
+A single frozen compiler found verified implementations for **10 of 12** new constraint programs. Formula fitting alone solved four. The six additional solutions preserved the original conditions and changed candidate order. For three independently authored four-level loops it inferred incremental state twice.
 
-这是 **0.4.3-dev 的语言和编译器实验**。普通程序员提供源代码和语义约束，前端在检查同一份源码时建立观测、提出猜想、找反例和生成程序。用户无需提供样本、更新公式、搜索脚本或模型。此前的 [八开关程序](../open43/README.md)仍是独立应用。本轮所有入口都可以在不复制那个应用的情况下使用。
+In Goodboy 0.4.3-dev, the front end derives observations from source, proposes implementations, finds counterexamples and generates code during checking. The author provides semantics without samples, update formulas, search scripts or model access. These features work independently of the earlier [eight-switch application](../open43/README.md).
 
-## 三个可直接试的例子
+## Examples
 
 ```sh
 make -s -j1 kit
@@ -13,7 +13,7 @@ build/goodboy run --explain examples/settlement.boy -- 10 2
 printf '023-13\n' | build/goodboy run --explain examples/event_charges.boy
 ```
 
-### 只规定什么算一个好答案
+### State what counts as a solution
 
 ```text
 discover fn cartons(units: u32) -> u32 over (257u) {
@@ -21,89 +21,89 @@ discover fn cartons(units: u32) -> u32 over (257u) {
 }
 ```
 
-[装箱轨迹](cartons.log)从 0 件和 1 件开始，第一版猜 `boxes = units`。2 件只需 1 箱。提案器看到反例与附近观测后，用 5 个不同输入提出 `(units + 11u) / 12u`。独立于提案器的解释器实际求出了 257 个参考结果，逐项检查后才生成带范围判断的实现。域外继续顺序查找。把 12 改为 16，编译器会改用 `(units + 15u) / 16u`。[最早的语言设计对照](early-design.md)解释了为什么只检查和已有代码等价，仍可能忠实地算错业务答案。
+The [carton trace](cartons.log) starts with 0 and 1 items and proposes `boxes = units`. Two items fit in one box. After five distinct inputs including this counterexample and neighbors, the proposer derives `(units + 11u) / 12u`. An independent interpreter evaluates 257 reference results before the compiler installs a guarded replacement. Out-of-domain calls retain sequential search. Changing capacity to 16 yields `(units + 15u) / 16u`. The [early design comparison](early-design.md) shows how preserving existing code can preserve a business error.
 
-### 当公式找不到时，还能发现什么
+### Learn a search order
 
-[结算规则](../../examples/settlement.boy)规定每 14 天只有第 3 和第 11 天可以办理业务。作者要最早的可行日期。[完整轨迹](settlement.log)中的三次转折分别改变了编译器的工作。
+[Settlement](../../examples/settlement.boy) is allowed only on days 3 and 11 of a 14-day cycle. The [trace](settlement.log) shows three stages in the search for the earliest eligible date.
 
-1. 直接拟合日期失败。申报日为 10，通知期为 2 时，猜测的 11 已过早，正确日期是 17。
-2. 尝试折半查找。申报日和通知期均为 0 时，第 26 天不满足条件，但第 3 天已经能办理。把“不满足”当成“应当往后找”会跳过答案。
-3. 尝试从预测误差中保留仍然成立的关系。第一次误差 8，猜测答案与预测值相差 8 的倍数。后来出现误差 14，能共同保留的步长降到 2。这一例最终只查奇数日。全域 744 个输入的原始首个解都在新序列中，谓词调用总数由 39,868 降到 19,934。
+1. A formula predicts 11 for filing day 10 with two days' notice. The correct date is 17.
+2. Bisection fails for filing day and notice both zero. Day 26 is unavailable but day 3 works. Moving right on failure can discard the answer.
+3. A residual of 8 suggests that the answer differs from the prediction by a multiple of 8. A residual of 14 reduces the common stride to 2. Searching odd days preserves the first solution for all 744 inputs and cuts predicate evaluations from 39,868 to 19,934.
 
-这里没有要求日期规则单调。折半路线要核对每个输入上将访问的探测点，确保不触发原来不会到达的异常，且每步都保留最早解。步长路线只取原始有序序列的子序列。只要保留了首个解，所有更早的探测都已由原始求值检查过。直接公式、折半、步长都不合格时按原程序运行。[实现](../../compiler/first_plan.h)从未读过题目名。
+Monotonicity is not assumed. Each bisection probe must avoid new traps and retain the first solution. Stride search preserves an ordered subsequence. If the original first solution remains, all earlier probes were already safe under sequential evaluation. If formulas, bisection and strides all fail verification, the [planner](../../compiler/first_plan.h) uses the original program. It never consults task names.
 
-### 需要记住的是哪些量
+### Infer sufficient state
 
-[订单程序](../../examples/event_charges.boy)只用三层循环描述收费。编译器从“所有前缀都可以忘掉”起步。事件 `[0,2,3]` 证伪了这个猜想。它依次发现两种后续会暴露差异，重建出四类计数器。再换成加权表示，只用两个辅助量即可，分别累加开单费用、已确认组合的费用。最终总额与撤销日志单列。[完整轨迹](event_charges.log)
+[Event charges](../../examples/event_charges.boy) uses three nested loops. The event sequence `[0,2,3]` refutes the initial assumption that all prefixes can be discarded. Two distinguishing continuations give four counter classes. Weighted state needs only two auxiliary sums for opening charges and confirmed combinations, plus the total and undo log. See the [trace](event_charges.log).
 
-[清算程序](../../tests/find43/independent/heldstream/clearing.boy)让第一版暴露了更深的局限。只合并未来完全相同的前缀，三层需要 8、48、32 个计数器，合计 88。第一版耗尽了 63 个辅助量的预算，保留原批量算法，长历史测试在 30 秒超时。[首次结果](stream-first.txt)保留了这次失败。
+In [clearing](../../tests/find43/independent/heldstream/clearing.boy), merging only prefixes with identical futures requires widths 8, 48 and 32. The 88 counters exceed the budget of 63. The [first run](stream-first.txt) fell back to batch computation and timed out on a long history after 30 s.
 
-第二版允许一个前缀同时贡献给多个后续响应。它将每层残差按事件与剩余后缀拆成矩阵，从非零元素中选含因子 2 最少的主元。该主元的 2 的幂部分整除全部元素，只对剩余奇数部分在 32 位回绕下求逆。每轮抽出可以复用的一行，记录各行的系数，再对剩余误差继续。由此生成分层的加权转移。清算需要 8、36、8 个辅助量，合计 52，仍未放宽上限，全部 4096 个元组和原本超时的长历史通过了验证。[独立数学对照](linear-check.log)与[另一份推导](../../tests/find43/independent/auditlinear/NOTES.md)给出同样的层宽。没有声称这是所有可用表示中的最小值。
+The second version lets a prefix contribute to multiple future responses. At each depth, it reshapes residuals into an event-by-suffix matrix. The nonzero pivot with the fewest factors of two has a power-of-two factor dividing every entry. Only its odd part needs inversion modulo 2³². Each iteration extracts a reusable row, records coefficients and repeats on the residual. The weighted widths 8, 36 and 8 total 52 within the same cap. All 4,096 tuples and the long history passed. An [independent mathematical check](linear-check.log) and [separate derivation](../../tests/find43/independent/auditlinear/NOTES.md) agree on these widths. Global minimality is open.
 
-全历史的保证来自两个步骤。其一，单独把每个元组送入转移图，逐项对照批量费用。其二，状态保存各层已有子序列的贡献之和。追加一个事件时，每个新增子序列唯一地由一个旧子序列加上该事件组成。按深度从大到小更新，避免重复使用新事件。撤销时按相反顺序做减法，每一步用到的前驱都已恢复。这个归纳适用于所识别循环的任意可容纳历史。有限历史实测另行检查编译和运行是否遵守该构造。它不证明任意用户循环都可以这样处理。
+Each tuple is checked separately against batch cost. At every depth the state sums contributions from existing subsequences. Each new subsequence uniquely appends one event to an earlier subsequence. Descending updates prevent reusing the new event. Undo subtracts in the reverse order so predecessors are already restored. This induction applies to every representable history for the recognized loops. Finite runs check that code generation respects the construction.
 
-## 隔离和冻结
+## Evaluation protocol
 
-[28 个独立 Codex 对话](parallel.csv)均核对为 GPT-6.3 Astra、max。首批 16 个在 9 秒内创建，后续分批加入差分审查、另一套语义实现、约束语言、独立命题和数学复核。独立目录共享一台机器，通过任务分工、冻结快照、交付文件校验及延迟导入隔离。没有操作系统级的保密隔离。没有做并发倍增的耗时对照。
+[Independent implementations and checks](parallel.csv) covered differential testing, semantics, problem generation and mathematical review. Separate directories on a shared machine, frozen snapshots, file digests and deferred imports provided procedural isolation. The study measured neither OS-level isolation nor parallel scaling.
 
-标量研发分为两轮。[第一轮方案](plan.md)与[第一轮编译器摘要](freeze.sha256)先于首次导入两套独立标量题。另一条流式路径有[单独的初始冻结](stream-freeze.sha256)。第一批结果揭晓后，这批题转为回归材料。[第二轮方案](second-plan.md)和[第二轮摘要](second-freeze.sha256)先于导入新的 12 道约束题与 3 道流式题。命题人与求解器使用不同目录。每批由同一作者写出的同类题有相关性，不能将其视为独立同分布样本。作者是独立模型对话，尚未获得外部生产项目的验证。
+The [first plan](plan.md) and [compiler digests](freeze.sha256) preceded two independent scalar sets. Streaming had a [separate freeze](stream-freeze.sha256). Those sets then became regressions. The [second plan](second-plan.md) and [digests](second-freeze.sha256) preceded 12 new constraints and three new streams. Examples from a common source are correlated. These are internally authored studies without production validation.
 
-第二轮揭晓后针对大图生成过多代码的问题改用紧凑转移表，保持提案、学习、选择和核验不变。[交付摘要](delivery.sha256)区分这个工程版本。复验脚本从留存的文件恢复前两次冻结，另测交付的可执行程序。时间数据来自本机，单独报告。
+After round 2, compact transition tables reduced generated code for large graphs. Proposal, learning, selection and validation stayed fixed. The [delivery digests](delivery.sha256) identify that engineering change. Replay restores both frozen versions and separately tests the delivered executable. Local timings are reported separately.
 
-## 第一轮成绩
+## Round 1
 
-每格为通过全域等价检查的公式数 / 实际采用的公式数。安装还需通过节点数限制。
+Each cell gives formulas passing full-domain equivalence / formulas installed after the node limit.
 
-| 策略 | 开发 37 题 | 新纯函数 48 题 | 新约束 24 题 |
-|---|---:|---:|---:|
-| 只猜一次 | 3 / 3 | 0 / 0 | 0 / 0 |
-| 每轮只补首个反例 | 21 / 20 | 17 / 14 | 2 / 2 |
-| 反例加邻域与轴端点，冻结版本 | 24 / 20 | 22 / 15 | 2 / 2 |
-| 实验室全部策略 | 25 / 22 | 21 / 19 | 2 / 2 |
+| Policy | Development 37 | New pure functions 48 | New constraints 24 |
+| --- | ---: | ---: | ---: |
+| Single guess | 3 / 3 | 0 / 0 | 0 / 0 |
+| First counterexample per round | 21 / 20 | 17 / 14 | 2 / 2 |
+| Counterexample, neighbors and axis endpoints, frozen | 24 / 20 | 22 / 15 | 2 / 2 |
+| All experimental policies | 25 / 22 | 21 / 19 | 2 / 2 |
 
-[开发集](development/scores.csv)、[48 题](first/blind/scores.csv)和[24 题](first/future/scores.csv)都保留了每个候选和组合的结果及压缩的逐轮日志。提案器 A 至 F、K 各自独立编写。P 从残差寻找周期，I 用取整约束恢复分子和偏移，R 在错误出现处尝试局部修正。选用 F、K、P、I、R 的组合。初版单独按角点修正，容易把一道简单除法写成长串台阶。独立审查的 [x / 372 反例](../../tests/find43/independent/review/cost.boy)在早期原型里产生了 68 个活节点。最终版加入体积限制与额外验证预算。
+[Development](development/scores.csv), [48 functions](first/blind/scores.csv) and [24 constraints](first/future/scores.csv) include candidate and combination results plus compressed round logs. A–F and K were developed independently. P searches residuals for periods, I recovers numerators and offsets using rounding constraints, and R repairs local errors. The selected combination was F, K, P, I, R. Corner repairs alone could turn division into long staircases. An independent [x / 372 case](../../tests/find43/independent/review/cost.boy) produced 68 live nodes in the early prototype. The delivered version caps size and additional verification work.
 
-主动多问在这两组新题里只多采用 1 个公式。更强的证据来自允许根据反例重建，17 个被采用的公式都经历过推翻。全开在纯函数上采用数更多，但第一轮实测整批编译也更慢。原始时间见[纯函数](first/blind/cost.csv)和[约束题](first/future/cost.csv)。这些时间包含单次前端启动、解释和验证，不含 C 后端与链接，不能当作稳定的吞吐量比较。
+Active sampling installed only one extra formula across both new sets. All 17 installed formulas required revision after a refutation. Enabling every policy installed more pure functions but slowed batch compilation. The [function](first/blind/cost.csv) and [constraint](first/future/cost.csv) timings cover one front-end startup, interpretation and validation. They exclude C compilation and linking and provide no stable throughput estimate.
 
-[独立裁判与交付输出](first/blind/answers.json)和[约束输出](first/future/answers.json)的摘要逐批一致，共 51,053 个域内输入。找不到替代实现时回退，仍计入正确性核对，未记为发现。
+The [independent function judge](first/blind/answers.json) and [constraint checks](first/future/answers.json) matched delivered output digests across 51,053 in-domain inputs. Fallback counts toward correctness but receives no discovery credit.
 
-## 第二轮成绩
+## Round 2
 
-| 约束程序 | 首次猜测 | 第一版公式 | 直接公式 | 折半 | 步长 | 仍用原程序 |
-|---|---:|---:|---:|---:|---:|---:|
-| 已见 24 道，回归 | 0 | 2 | 2 | 6 | 5 | 11 |
-| 新 12 道，封存 | 0 | 4 | 4 | 4 | 2 | 2 |
+| Constraint programs | First guess | v1 formula | Direct formula | Bisection | Stride | Source |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 regressions | 0 | 2 | 2 | 6 | 5 | 11 |
+| 12 held out | 0 | 4 | 4 | 4 | 2 | 2 |
 
-前两列是对照，随后四列是新版相互排斥的结果。新题来自结算、印刷、云容量三类规则。[新题逐题数据](second/additional/scores.csv)和[输出校验](second/additional/answers.json)覆盖 10,255 个输入，顺序、只猜一次、第一版、默认版全部与独立公式一致。仅统计换了搜索计划的六个程序，遍历各自全域一次，计算出的谓词调用数从 168,670 降至 58,156。两道未改写程序为第 0 个结算日历和第 10 个云容量函数。完整的[源程序](second/additional/test.boy)可直接编译。[旧约束题复测](revisit/future/scores.csv)与[旧纯函数复测](revisit/blind/scores.csv)分开保留。
+The first two columns are controls. The last four are mutually exclusive outcomes. The [new cases](second/additional/scores.csv) cover settlement, printing and cloud capacity. Sequential, single-guess, v1 and default outputs matched [independent formulas](second/additional/answers.json) for 10,255 inputs. Over one full-domain sweep of each of the six changed search plans, predicate evaluations fell from 168,670 to 58,156. Settlement calendar 0 and cloud function 10 retained the source. See the [compilable programs](second/additional/test.boy), [constraint regressions](revisit/future/scores.csv) and [pure function regressions](revisit/blind/scores.csv).
 
-| 第二位作者的四层循环 | 第一版 | 第二版 | 独立输出 |
-|---|---|---|---:|
-| 权限审计 | 批量 | 39 个加权状态 | 326 / 326 |
-| 接驳车报价 | 批量 | 批量 | 326 / 326 |
-| 冷机计费 | 批量 | 37 个加权状态 | 326 / 326 |
+| Independent four-level loops | v1 | v2 | Outputs checked |
+| --- | --- | --- | ---: |
+| Permission audit | Batch | 39 weighted states | 326 / 326 |
+| Shuttle quote | Batch | Batch | 326 / 326 |
+| Chiller charges | Batch | 37 weighted states | 326 / 326 |
 
-[原始轨迹](freshstream.log)包含接驳车未获替换的记录。三题都超过单独计数的容量。接驳车第二种构造也未在实现预算内完成。这只说明当前搜索放弃，不代表更小表示不存在。另有 [3128 条历史与 18,791 个读数](stream.log)、[第一批作者验收](heldstream.log)、[域外和错误顺序](first-contracts.log)、[独立陷阱检查](first-safety.log)及[差分测试](differential.log)。
+All exceeded the counter budget. Both constructions exhausted the current limits for the [shuttle](freshstream.log). A smaller representation may still exist. Other checks cover [3,128 histories and 18,791 readings](stream.log), [first independent application](heldstream.log), [out-of-domain behavior and error order](first-contracts.log), [traps](first-safety.log) and [differential tests](differential.log).
 
-## 成本和退步
+## Costs and regressions
 
-本机 Darwin arm64，release，预热后交替计时六对。表中是原始顺序实现耗时除以默认耗时的配对中位数，含启动、读写和退出。每次整域工作负载 786,432 次调用，小输入 393,216 次。采用与解题率分开测量的开发程序。
+Darwin arm64 release builds ran six alternating pairs after warm-up. Each cell is the paired median of sequential time divided by default time, including startup, I/O and exit. Full-domain workloads used 786,432 calls and small-input runs 393,216. These are separate development workloads.
 
-| 开发程序 | 均匀全域 | 早期命中 | 主要变化 |
-|---|---:|---:|---|
-| 16 件装箱 | 5.02× | 1.05× | 直接公式 |
-| 发车时刻 | 11.74× | 1.49× | 周期公式 |
-| 递增储蓄 | 1.99× | **0.51×** | 折半 |
+| Program | Uniform domain | Early hits | Change |
+| --- | ---: | ---: | --- |
+| 16-item cartons | 5.02× | 1.05× | Direct formula |
+| Departures | 11.74× | 1.49× | Periodic formula |
+| Increasing savings | 1.99× | **0.51×** | Bisection |
 
-储蓄低目标的六对全部变慢，默认中位数 6.60 ms，顺序版 3.34 ms。编译器使用均匀全域估计，无法知道实际调用集中在小输入。对这种分布可用 `--discovery=source`。其余三份已有纯函数的配对收益不明显。[第一轮](first-timing.json)、[第二轮](second-timing.json)、[普通函数复测](scalar-second.json)保留全体样本。没有把上述数字外推到 CompilerBench。
+Savings with low targets lost all six pairs, at 6.60 ms default versus 3.34 ms sequential. The compiler estimates cost under a uniform domain. Use `--discovery=source` for clustered small inputs. Three existing pure functions showed little paired gain. [Round 1](first-timing.json), [round 2](second-timing.json) and [pure function retest](scalar-second.json) retain all samples. Results do not predict CompilerBench performance.
 
-流式计时每次重复八段确定性操作，核对 2608 个读数，六对交替。接驳车两边都保留批量实现。第一份大图逐边发射时，权限与冷机单次编译加链接约 988 和 645 ms。超过 128 条加权转移后改成按事件分段的表，仍按原先顺序更新。两次复测分别约 91 / 80 和 102 / 84 ms。与保留批量算法相比，最终复测的运行比值约 2.97× 和 3.01×。单次编译受缓存和系统负载影响，起始批次也发生过明显波动。这里没有用这三个程序做新一轮独立盲测。[展开](stream-unrolled.json)、[紧凑版](stream-packed.json)、[交付复测](stream-repeat.json)
+Stream timing repeated eight deterministic sequences and checked 2,608 readings per run over six alternating pairs. Both shuttle paths stayed batch. Emitting one instruction sequence per edge took about 988 and 645 ms to compile and link the audit and chiller applications. Tables grouped by event above 128 weighted transitions retained update order. Retests took about 91 / 80 and 102 / 84 ms. Final runtime ratios over batch were about 2.97× and 3.01×. Cache and system load caused substantial initial variation. These programs were already known at retest. [Unrolled](stream-unrolled.json) · [Packed](stream-packed.json) · [Delivery retest](stream-repeat.json)
 
-## 能力边界与复验
+## Scope and reproduction
 
-研究阶段的模型写出了不同的表示、试探和验证办法。交付后的编译器决定具体的公式、哪个猜想要推翻、哪些后缀能区分历史、所需的加权量、转移、步长和是否回退。新题没有模型参与挑选结果。可供尝试的构造器、可用观察、资源上限和切换规则仍由开发者设计。它不能从有限问答保证一个任意未知世界的规律，也没有自行产生任意新的学习器。
+The compiler chooses specific formulas, distinguishing suffixes, weighted quantities, transitions, strides and fallback without model assistance. Developers supplied the possible constructions, observations, budgets and switching rules. Finite observations cannot establish arbitrary unknown laws. The system cannot invent arbitrary learners.
 
-[语言说明](../../LANGUAGE.md)给出语法和限制。[提案与验证](../../compiler/discovery.h)、[最早可行值](../../compiler/first_plan.h)、[前缀学习](../../compiler/residual.h)、[加权状态](../../compiler/weighted.h)、[紧凑代码生成](../../compiler/edge_loop.h)位于编译器中。普通用户无需 Python。研究包用 Python 3.11 以上版本运行独立判据与复验工具。
+See [syntax and limits](../../LANGUAGE.md), [proposal and verification](../../compiler/discovery.h), [first feasible value](../../compiler/first_plan.h), [prefix learning](../../compiler/residual.h), [weighted state](../../compiler/weighted.h) and [compact code generation](../../compiler/edge_loop.h). Only the research judges and replay tools need Python 3.11+.
 
 ```sh
 make -s -j1 kit
@@ -113,7 +113,7 @@ nice -n 15 make -s -j1 test
 sh tests/native43/offline.sh dist/goodboy-0.4.3-dev.tar.gz
 ```
 
-[复验入口](../../tests/find43/replay.py)核对摘要和逐题成绩，重放真实编译及完整输出。首次的长历史超时用回退记录复核，避免再空耗 30 秒。各独立目录的原始说明描述当时的自测，后续综合验收以[复跑日志](replay.log)、[完整回归](regression.log)和[无 Python 环境](offline.log)为准。数学核验与图检查脚本只适配了路径，保留原始摘要用于区分交付版本。若需重测时间，用全新暂存目录并避免并行运行重负载。
+[Replay](../../tests/find43/replay.py) checks digests, per-task scores, compilation and complete outputs. The fallback record preserves the original long-history timeout without another 30-second wait. For integrated results see the [replay](replay.log), [regressions](regression.log) and [offline environment](offline.log). Mathematical and graph checkers had path-only adaptations, distinguished by original digests. Measure timing in fresh scratch directories without competing workloads.
 
 ```sh
 out=$(mktemp -d)

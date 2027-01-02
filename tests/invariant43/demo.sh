@@ -20,12 +20,12 @@ set -- $(awk '$1=="gate" && $2==4 {print $3,$4,$5,$6}' "$d/old")
 prior=$(awk '$1=="choose" {print $2}' "$d/old")
 show_rule() {
     awk -v p="$1" -v t="$2" -v x="$3" -v y="$4" 'BEGIN {
-        split("状态数 按钮数 起点数 终点种数 最高频次 1",s)
+        split("states buttons starts targets max_frequency 1",s)
         if(p>=216) exit 1
-        printf "  %s × %s − %s ≤ %d 时选 %d，否则选 %d。\n",s[1+int(p/36)],s[1+int(p/6)%6],s[1+p%6],t,x,y
+        printf "  If %s × %s − %s ≤ %d, choose %d. Otherwise choose %d.\n",s[1+int(p/36)],s[1+int(p/6)%6],s[1+p%6],t,x,y
     }'
 }
-awk '$1=="course" {printf "从 %d 道旧课重学。起点数只计有要求的起点，最高频次指同一终点收到的最多要求数。\n",$2}' "$d/old"
+awk '$1=="course" {printf "Training on %d tasks. Only constrained starts count. max_frequency is the largest number of starts requiring the same target.\n",$2}' "$d/old"
 show_rule "$@"
 sed -n '31p' "$course" > "$d/source"
 "$d/rebuild" attack "$1" "$2" < "$d/source" > "$d/twin"
@@ -76,7 +76,7 @@ awk '
             if(s==N)exit 1
         }
         if(!added)exit 1
-        printf "\n第 31 课。程序增加 %d 个状态、%d 条由旧条件推出的要求。现场验证通过，任意按键串的成败不变。\n",n-N,added
+        printf "\nTask 31 adds states (%d) and implied requirements (%d). Every button sequence retains its outcome.\n",n-N,added
     }
     END {if(NR!=2)exit 1}
 ' "$d/both"
@@ -94,21 +94,21 @@ awk 'FILENAME==ARGV[1]{ans=$1; next}
     $2!=ans {exit 1}
     END {
         if(!ok || orig==swap) exit 1
-        printf "  答案 %s。原题用策略 %d 查 %d 格。改写后沿用它查 %d 格，改选 %d 却要 %d 格。\n",live,orig,before,fixed,swap,after
-        print "  把上限收紧到 16,384 格再跑。沿用原策略成功，自动换法超限。"
+        printf "  Answer %s. Method %d took %d lookups before the edit and %d after it. Switching to %d took %d.\n",live,orig,before,fixed,swap,after
+        print "  At 16,384 lookups the original method succeeds and the automatic switch exhausts the budget."
     }' "$d/want" "$d/a" "$d/b" "$d/small" "$d/kept"
 
 "$d/rebuild" study "$1" "$2" < "$course" > "$d/new"
 cmp "$d/new" "$archive/rebuild/learned.txt"
-awk '$1=="forge" {printf "\n程序在旧课程中构造额外要求，让 %d 道题跨过原门槛，再按实际代价重学。\n",$7}' "$d/new"
+awk '$1=="forge" {printf "\nAdding implied requirements moves %d tasks across the decision boundary. Retraining uses the measured costs.\n",$7}' "$d/new"
 set -- $(awk '$1=="policy" && $2==3 {print $3,$4,$5,$6}' "$d/new")
 [ "$#" = 4 ]
 show_rule "$@"
 "$model" "$@" 50000 < "$d/twin" > "$d/retry"
 "$model" "$@" 16384 < "$d/twin" >> "$d/retry"
 awk 'NR==FNR {ans=$1; next}
-    FNR==1 {if($2!=ans) exit 1; printf "  再跑第 31 课改写版。答案 %s，查 %d 格。",$2,$3}
-    FNR==2 {if($2!="?") exit 1; print "16,384 格下依旧超限。"}' "$d/want" "$d/retry"
+    FNR==1 {if($2!=ans) exit 1; printf "  Edited task 31 returns %s after %d lookups. ",$2,$3}
+    FNR==2 {if($2!="?") exit 1; print "The 16,384 limit still binds."}' "$d/want" "$d/retry"
 
 # Replay both alternatives on the same joint dial. Pick the old arm only
 # for the counterfactual, never by inspecting a result or an oracle word.
@@ -131,18 +131,18 @@ awk '
         if($1!=arm[i]) changes++
         if(good && !fixed[i]){
             save++
-            if(save==1) example=sprintf("  第 %d 题。沿用 %d 超限，换成 %d 后查 %d 格得到 %s。",i,arm[i],$1,$3,$2)
+            if(save==1) example=sprintf("  Task %d exceeds the limit with %d. Switching to %d takes %d lookups and returns %s.",i,arm[i],$1,$3,$2)
         }
         if(!good && fixed[i]) lost++
-        if(good && fixed[i] && $3>cost[i] && !pricey) pricey=sprintf("  第 %d 题。两边都答对，但换法让查询从 %d 增至 %d 格。",i,cost[i],$3)
+        if(good && fixed[i] && $3>cost[i] && !pricey) pricey=sprintf("  Both methods solve task %d. Switching increases lookups from %d to %d.",i,cost[i],$3)
     }
     FILENAME==ARGV[6] {old+=good; baseline=$1}
     END {
         for(j=2;j<=6;j++)if(lengths[ARGV[j]]!=n)exit 1
         if(!n || !example || !pricey)exit 1
-        printf "\n未参与训练的双轴光阑。%d 个目标，每题上限 50,000 格。\n",n
-        printf "  双轴分开写，答对 %d 题。改成一个读数盘，沿用原策略答对 %d 题，允许改选答对 %d 题。\n",original,kept,chosen
-        printf "  %d 次改选救回 %d 题，丢掉 %d 题。\n",changes,save,lost
+        printf "\nHeld-out two-axis aperture, %d targets and 50,000 lookups per task.\n",n
+        printf "  Separate axes solve %d. With a single dial, retaining the method solves %d and allowing switches solves %d.\n",original,kept,chosen
+        printf "  %d switches recover %d tasks and lose %d.\n",changes,save,lost
         print example; print pricey
-        printf "  旧固定策略 %d 在合并读数盘上也答对 %d 题。这个例子只说明换法的得失。\n",baseline,old
+        printf "  Fixed method %d also solves %d on the combined dial. This comparison isolates the effect of switching.\n",baseline,old
     }' "$lens/answers.txt" "$d/separate" "$d/left" "$d/right" "$d/joint" "$d/prior"

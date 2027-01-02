@@ -1,42 +1,40 @@
-# 分拣场的四个滑台
+# Four sorting slides
 
-四个等大的箱子分别重 1、2、3、4 个单位。出货前，必须把它们从左到右排成 1、2、3、4。工人看不出重量，只能用仪表和相邻滑台的机构。每个动作占用整个工位。
+Four indistinguishable boxes weigh 1, 2, 3 and 4 units. Sort them in increasing order through adjacent mechanisms and instruments. Each action occupies the station.
 
-| 物理按钮 | 操作 | 耗时 |
-| --- | --- | --- |
-| 0、1、2 | 单独比较第 1、2、3 对相邻箱。左边重报 D，右边重报 U | 1 |
-| 3 | 整块仪表盘联读，一次给出三个相邻比较结果，如 DUD | 2 |
-| 4、5、6 | 借重力快速交换对应一对。只有左边较重时才允许合闸 | 1 |
-| 7、8、9 | 电动排秤，自动让这一对中较轻的箱在左。原本正确时照样耗时 | 3 |
+| Physical buttons | Effect | Ticks |
+|---|---|---:|
+| 0, 1, 2 | Inspect one adjacent pair. D means left heavier, U right heavier | 1 |
+| 3 | Read all three comparisons, e.g. DUD | 2 |
+| 4, 5, 6 | Gravity swap, legal only if the left box is heavier | 1 |
+| 7, 8, 9 | Mechanically put the lighter box on the left, paying even if sorted | 3 |
 
-机械动作都没有读数。不得用尝试合闸来排除可能的起点。保证全部初态按时排好的前提下，最小化任一路径上最多的仪表操作次数，整板联读也只计一次。同分时按当前控制台排列从左到右优先，每个回答后的子问题重新计算最优选择。
+Mechanical actions are silent. Never probe by trying a gravity swap. Guarantee the deadline for every start and minimize the worst-case number of instrument operations, counting a full panel once. At each reply recompute optimality and prefer the earliest console position.
 
-三个公开参数为货单、时限和控制台排列。`all` 表示所有 24 个排列都可能，`edge` 保证首箱重于第二箱，`pallet` 保证首箱最重。后二者分别有 12、6 个起点。两种控制台交换行动编号，不改变物理规则。
+Arguments give manifest, deadline and console order. `all` permits all 24 permutations, `edge` requires the first heavier than the second (12 starts) and `pallet` requires the first heaviest (6). Consoles change IDs only.
 
-## 试题的确定
+## Case selection
 
-先独立计算允许 0、1、2、3、4 次读数时，保证完成工作所需的最短时限。再枚举至 18 次，验证结果不再下降。18 拍内不读数已有方案，更多读数不能改善最短时限。
+Independent minimum deadlines by reading limit follow. Enumeration through 18 readings showed no further decrease. A silent plan already fits in 18 ticks.
 
-| 货单 | 0 次 | 1 次 | 2 次 | 3 次 | 4 次 |
-| --- | ---: | ---: | ---: | ---: | ---: |
+| Manifest | 0 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
 | all | 18 | 13 | 11 | 10 | 9 |
 | edge | 16 | 13 | 11 | 10 | 9 |
 | pallet | 12 | 9 | 8 | 8 | 8 |
 
-每份货单取所有不同的时限门槛及最紧门槛减一。另在无保证、最紧可行和刚好零读数三个门槛反转按钮顺序，形成 25 个配对条件。这些条件在运行工具链前按题意生成，不按表现筛选。`cases.tsv` 不含预期结果。
+Use every distinct threshold and one tick below the tightest. Reverse button order at the infeasible, tightest and first silent thresholds. This yields 25 conditions fixed before running the toolchain. `cases.tsv` omits answers.
 
-## 独立复验
+## Reproduce
 
-在仓库根目录运行 `python3 -B 路径/judge.py`，可用 `--goodboy` 指定工具链，或用 `--solver` 传入预编译的规则求解器。求解器每次接收一行的三个参数，成功时向标准输出写出普通 Goodboy 计划源码，无保证时退出 3 且无输出。
+Run `python3 -B tests/practice43/final/final3/judge.py` with `--goodboy` or a precompiled `--solver` taking three arguments per case, returning Goodboy source on success or exit 3 with empty stdout.
 
-裁判用四元组排列和集合，按读数预算反求最短时间。询问分组后取最慢分支，机械动作作用于所有仍可能的排列。忽略无效自环后，每个有作用的机械步骤都会降低候选排列的逆序数之和，询问则减少读数预算。恢复同分行动时重新允许空走。每份成功计划只改入口名，合并编译后只传题号和仪表回答，逐起点比对全部输出。原版实测 6 组无保证，19 份计划的 282 条轨迹全部一致。
+The oracle uses sets of four-tuples. Query cost follows the slowest reply, and mechanical actions apply to every possible permutation. Ignoring self-loops, effective mechanical moves reduce total inversions and queries consume budget. Reinstate no-op moves for tie reconstruction. Rename only entry points for combined compilation, pass just case ID and readings, and check all outputs. Baseline results were 6 infeasible and 282 matching paths across 19 plans.
 
-## 冻结记忆后的双路验收
-
-在仓库根目录执行下列命令。省略 `--plans` 时只检查控制器。
+## Frozen memory
 
 ```sh
 nice -n 16 python3 -B tests/practice43/final/final3/judge.py --memory evidence/practice43/final/course.mem --plans
 ```
 
-`controller --memory` 只编译一次，按每行的公开参数启动。`plan --memory` 逐题生成源码，再独立编译可行方案。两者都逐起点启动新进程，逐行动与独立裁判比较，只有在收到预期询问后才发送当前世界的真实读数。无保证时要求退出 3，控制器不能先行动，生成器不得留下文件。另在需要读数的方案上检查首次询问时断流和未知输入，要求退出 2 且不再输出后续动作。
+Omit `--plans` for controller only. Compile `controller --memory` once and launch with each row. Generate each `plan --memory` separately and compile feasible outputs. Start a fresh process per true state, verify actions and provide answers only after expected questions. Failure requires exit 3 with no controller action or plan file. At first queries, EOF and unknown input must produce exit 2 without further actions.

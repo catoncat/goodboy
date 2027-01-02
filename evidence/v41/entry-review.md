@@ -1,19 +1,19 @@
-# Goodboy
+# CompilerBench entry review
 
-https://github.com/catoncat/goodboy
+Archived checks for the [Goodboy](https://github.com/catoncat/goodboy) submission. The toolchain commands below refer to the submitted build environment.
 
-## Checked for you
+## Validation
 
 - The folder has everything it needs, and `fighter.json` is well formed
 - `look.json` and the logo hold only data, and every name in them exists
-- **It also changes 1 files outside its folder:** `engine/filetypes.py`
+- **It also changes 1 file outside its folder:** `engine/filetypes.py`
 - 755 lines of source. The others have 590 to 2632, and 953 in the middle
 
-The fight itself checks every answer.
+The benchmark checks answers during execution.
 
-## Read this
+## Execution environment
 
-What runs on the machine:
+The harness runs these commands.
 
 | Skin | Step | Command |
 |---|---|---|
@@ -23,7 +23,7 @@ What runs on the machine:
 | native | release build | `goodboy release build/release jobs/*.boy` |
 | native | release run | `build/release` |
 
-What the `Dockerfile` downloads and runs:
+The container image uses these build steps.
 
     FROM debian:trixie-slim AS toolchain
     RUN apt-get update && apt-get install -y --no-install-recommends  ca-certificates curl gcc libc6-dev binutils musl-tools musl-dev tcc libtcc-dev xz-utils xzdec  && curl -fsSL --retry 3 "https://codeload.github.com/catoncat/goodboy/tar.gz/${REV}" -o /tmp/goodboy.tar.gz  && echo "${SHA256}  /tmp/goodboy.tar.gz" | sha256sum -c -  && tar -xzf /tmp/goodboy.tar.gz --strip-components=1  && sh tools/kit-linux.sh /opt/goodboy
@@ -33,7 +33,7 @@ What the `Dockerfile` downloads and runs:
 
 A search for networks, other programs, clocks, hidden characters and tables of numbers found nothing.
 
-## Smile at this
+## Presentation metadata
 
 | Move | Named after | The body | The fireworks |
 |---|---|---|---|

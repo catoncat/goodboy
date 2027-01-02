@@ -1,21 +1,23 @@
-# 多转盘样品架的盲排布
+# Arranging a carousel sample rack without observations
 
-样品架上每个槽有一只密封样品盒。按一次按钮，机械手把一条闭合路径上的盒子沿指定方向轮换一格，其余盒子留在原槽。路径可以相交。作业过程中不能观察槽内的内容，控制器必须一次性给出整串按钮。工单规定每只盒子最终必须落到的槽号。可行时求最短串，同长度按按钮顺序取第一串。
+Every slot holds one sealed sample box. A button moves boxes one position along a directed cycle and leaves the others in place. Cycles may intersect. The controller cannot inspect slot contents during operation and must provide the whole sequence at once. Each work order specifies a final slot for every box. Choose the shortest feasible word and break ties in button order.
 
-有六台不同的设备，各有四种排布工单。make.py 的 fixtures 给出槽数、每个标记组的盒数和每个按钮有向轮换的槽号，排在第一的按钮为 a，依次类推。工单按 goals 的顺序为反向、平移两槽、奇偶交织和首尾对调。全部题位事先给定。部分设备所有按钮都是三槽轮换，任何按钮串只能生成偶排列，因此首尾对调不可能。
+Each of six devices has four work orders. In `make.py`, `fixtures` specifies the slot count, the number of boxes per marker group and the directed cycle of slots for each button. Buttons begin with a in listed order. In the order used by `goals`, the work orders reverse the slots, translate by two slots, interleave odd and even positions, or swap the endpoints. All cases were specified in advance. Some devices allow only three-cycles. Those generate only even permutations, making an endpoint swap impossible.
 
-## 两种记录方式
+## Two representations
 
-cases.txt 跟踪每只盒子的槽号，整张目标表都需要满足。pairs.txt 改用分组记录。每组给若干只盒子加上相同的示踪标记，只读出带这个标记的盒子占了哪些槽，不读出组内次序。同一盒子可以带多个不同标记。一个状态是一个无序的 k 元槽号集合，一个按钮对集合中的槽号同步执行轮换。表中列出所有可能的 k 元集合，只对少量原始组设置目标，其余初态不约束。选组时从所有尚无法区分的盒子对开始，每次选择拆开最多未决对的一个组，直到每只盒子的标记组合都不同。该过程只使用槽数和组大小。
+`cases.txt` tracks each box's slot and requires the complete target table. `pairs.txt` records groups. Several boxes share a marker and the observation gives the set of slots occupied by those boxes without any order. A box may carry multiple markers. A state is an unordered k-element set of slot IDs. Each button applies the same cycle simultaneously to its members. The table contains all possible k-element sets. Only a few original groups have targets. Other starts are unconstrained.
 
-## 对任意长度按钮串的证明
+Initially every pair of boxes is indistinguishable. At each step choose the group separating the greatest number of unresolved pairs until all boxes have different marker combinations. Selection uses only the number of slots and group size.
 
-每个按钮都是双射。任意串在原槽号上产生一个排列 P，包括空串的恒等排列。对任意初始组 S，执行同一串后的分组读数恰为集合 P(S)，由逐按钮复合可得。记工单要求的排列为 T。
+## Proof for arbitrary button sequences
 
-如果 P 等于 T，每组的验收都通过。如果所有选中组均满足 P(S) 等于 T(S)，那么先按 P 再按 T 的逆排列得到的排列 U 会把每个选中组映到自己。U 是双射，组外元素也只能映到组外。每个盒子的原始槽号 i 和 U(i) 因此具有相同的标记组合。选组过程保证全部组合两两不同，故 U(i) 必为 i。这对每个槽号都成立，所以 P 等于 T。
+Each button is bijective. Every word induces a permutation P of the original slots, with the empty word inducing the identity. Composing the button actions shows that the group reading for any initial set S is P(S). Let T be the requested permutation.
 
-两种表示接受的全部动作词完全相同，因而无解、最短长度与同长度顺序也完全相同。若按钮允许把两个位置合并，或有两只盒子的标记组合相同，以上推导便失去保证。
+If P equals T, every group passes. Conversely, suppose P(S) equals T(S) for every selected group. Applying P followed by the inverse of T yields a permutation U that maps each selected group to itself. By bijectivity, elements outside each group must remain outside it. Every initial slot i and its image U(i) therefore have the same combination of markers. All combinations are distinct by construction, so U(i) must equal i for every slot. Hence P equals T.
 
-## 生成
+Both representations accept exactly the same words, preserving infeasibility, shortest length and lexicographic order. The proof depends on buttons never merging positions and on all pairs of boxes having distinguishable marker combinations.
 
-执行 `python3 -B make.py`。独立目录下可用环境变量 ROOT 指定项目根目录。cases.txt、pairs.txt、answers.txt 逐行对应。只对原题调用 tests/experience43/judge.py 的 reference，得到 17 个精确短词和 7 项确证无解，未出现未知。没有读取或运行本轮学习器，没有按其表现筛题。
+## Generation
+
+Run `python3 -B make.py`. When working in a standalone directory, set `ROOT` to the project root. The rows of `cases.txt`, `pairs.txt` and `answers.txt` correspond. The `reference` function in `tests/experience43/judge.py` ran on originals only, finding 17 exact shortest words, 7 proven infeasible cases and no unknowns. Selection used no information from the current learner or its performance.

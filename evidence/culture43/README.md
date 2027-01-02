@@ -1,59 +1,52 @@
-# 上一代走了，新一代只看得见六段动作
+# Transferring search behavior between generations
 
-**本轮没有观察到自发出现的语言。** 到第 16 代，看到片段的组比从零开始多答对 5 次、少误答 12 次。完整观察组答对更多。屏蔽片段里的读数也能胜过保留读数。这些结果不足以认定少量片段承载了可组合的计算概念。
+Does partial observation of an earlier learner convey a reusable way to measure a new instrument? After 16 generations, six fragments produced five additional correct answers and 12 fewer errors than a fresh start. Complete observation helped much more. Masking the readings in the fragments also outperformed the unmasked fragments. No stable compositional language emerged in this experiment.
 
-Kirby、Cornish 和 Smith 观察到不完整的代际传递能让人造语言更易习得，也会让原有区别消失。[2008 年原文](https://www.pure.ed.ac.uk/ws/portalfiles/portal/8776820/cumulative_cultural.pdf#page=2) 后续研究考察了压缩压力和交流中区别意义的需要如何共同塑造语言结构。[2015 年原文](https://dspace.stir.ac.uk/bitstream/1893/22564/1/Kirby%20et%20al_Cognition_2015.pdf#page=1) 这里借用这种实验逻辑，传递的对象是测量行为。
+The design draws on experiments in [iterated learning](https://www.pure.ed.ac.uk/ws/portalfiles/portal/8776820/cumulative_cultural.pdf#page=2) and the interaction between [compression and communication](https://dspace.stir.ac.uk/bitstream/1893/22564/1/Kirby%20et%20al_Cognition_2015.pdf#page=1).
 
-## 只传行为
+## Partial observation
 
-给一个仪器 8 个二值开关，它会显示 0 到 3 的一个读数。每台只能测 24 个设置。[Goodboy 学习器](../../tests/culture43/behavior.boy)尝试找出用最少开关表示的完整真值表，最多四个。猜想必须符合所见的所有读数，且这张表没有空格。独立裁判在 256 个设置上检查它交出的整个程序。这个判据后来暴露了一个问题，详见[唯一性复核](../cert43/README.md)。
+Each device maps eight binary switches to readings in 0..3. The [learner](../../tests/culture43/behavior.boy) measures 24 settings and fits a complete table using at most four switches. The independent judge compares the prediction on all 256 settings. A correct prediction can still be underdetermined by the observations, as the [identifiability study](../cert43/README.md) shows.
 
-[冻结约定](behavior.md) · [独立观察者及裁判](../../tests/culture43/behavior.py) · [重建器](../../tests/culture43/reconstruct.py) · [真实传递记录](behavior-run/transmission.jsonl)
+Six chains start from generation zero. Each generation tests eight candidates on the same eight fresh three-switch devices. Selection favors exact tables, then fewer errors, then coverage of four-switch projections. Python constructs and ranks candidates. Fresh Goodboy processes query and infer responses.
 
-- 按 6 个起点分别运行。每条链有共同的第 0 代，再传 16 代。每代 8 个候选，各在同样的 8 台新三开关仪器上试验。先选全域答对数最多的，再选错误少的，最后按完整覆盖了多少种四位投影打破平局。候选生成与选择由 Python 驱动。提问和推导在新启动的 Goodboy 进程执行。
-- 观察者从胜者在第一台仪器上的连续测量截取互不相邻的 6 个转换，乱序交付。每个转换只有先前设置和读数、翻动哪些开关、后来的读数。接收者最多能恢复 12 个设置，没有时标、另外 12 个设置、程序、内部状态、评分和答案。它用全新的随机性重排、取舍、补齐候选设置。旧的读数若有变化会影响保留概率。这条偏好是研发者写的。
-- 受试重建器在临时空目录中的新进程里执行。审计文件由观察者单独保留。隔离依靠固定脚本、进程和输入协议，没有操作系统级文件访问封锁。六个对照都执行了相同候选数与测量数，完整组可见完整的有序轨迹。复制组保留第一个重建结果，不用训练成绩选优。
-- 先完成传代，再重放同一批 144 个未参与传代的仪器。48 个三开关表，双开关、条件选择、计数和五开关各 24 个。最后一类超过学习器的表达上限。**864 是六条链在同一批仪器上的答题次数**，分别以相同起点配对。不能当作 864 个独立世界。
+An [observer](../../tests/culture43/behavior.py) selects six nonadjacent transitions from the winner's first device and shuffles them. Each shows the initial setting and reading, which switches changed and the new reading. The [receiver](../../tests/culture43/reconstruct.py) can recover at most 12 settings. It receives no timing, program, score or hidden state. It reorders, samples and fills in settings with fresh randomness. The preference for a changed reading is built into the reconstruction method. Processes share a host and use a fixed input protocol.
 
-|可见信息|第 0 代|第 1 代|第 4 代|第 8 代|第 16 代|末代错答 / 放弃|
-|---|---:|---:|---:|---:|---:|---:|
-|从零开始|343|358|397|400|376|20 / 468|
-|六段真实行为|343|385|348|384|381|8 / 475|
-|完整行为|343|370|394|397|429|8 / 427|
-|错配情境与动作后果|343|372|398|371|362|10 / 492|
-|六段，屏蔽读数|343|392|399|371|399|11 / 454|
-|六段，不按成绩筛选|343|351|361|356|374|4 / 486|
+[Protocol](behavior.md) · [Transmissions](behavior-run/transmission.jsonl)
 
-相对从零开始，六条链末代分别多答对 −18、6、15、5、−13、10 次。末代总收益小于起点之间的波动。训练 CPU 约 15.2 秒，全流程约 16.0 秒。[逐代成绩](behavior-run/summary.csv) · [4,896 次提案](behavior-run/training.csv) · [25,920 次逐题结果](behavior-run/outcomes.csv) · [成本](behavior-run/time.log)
+The test set contains 144 devices held out from transmission. There are 48 three-switch tables and 24 each for two switches, conditional selection, counting and five switches. The last class exceeds the learner's representation. The six starts give 864 paired trials on the same devices.
 
-### 真的少看一段会怎样
+| Observation | Gen 0 | Gen 1 | Gen 4 | Gen 8 | Gen 16 | Final wrong / abstained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fresh start | 343 | 358 | 397 | 400 | 376 | 20 / 468 |
+| Six fragments | 343 | 385 | 348 | 384 | 381 | 8 / 475 |
+| Complete behavior | 343 | 370 | 394 | 397 | 429 | 8 / 427 |
+| Mismatched contexts and outcomes | 343 | 372 | 398 | 371 | 362 | 10 / 492 |
+| Fragments without readings | 343 | 392 | 399 | 371 | 399 | 11 / 454 |
+| Fragments without score-based selection | 343 | 351 | 361 | 356 | 374 | 4 / 486 |
 
-分别重放每条链从第 15 代到第 16 代的交接，共做 48 次干预。保留原始输入时，六条链都精确复现胜者、动作和逐题分数。将六段中动作和后果循环错配，总分从 381 到 371。分别移除一段的 36 种情形中，20 次提高、15 次降低、1 次持平。例如第 0 条链移除第 6 个片段，增加 15 题，丢失 2 题，56 变为 69。删除改变了采样长度和之后的随机选择，无法将差别全部归给被删片段的含义。[逐题增减](behavior-run/causal.csv) · [复核代码](../../tests/culture43/audit.py)
+The six gains from fragments were −18, 6, 15, 5, −13 and 10. The differences across starts exceed the combined gain. Training took about 15.2 CPU seconds and the full run about 16 seconds. [Scores](behavior-run/summary.csv) · [4,896 proposals](behavior-run/training.csv) · [25,920 outcomes](behavior-run/outcomes.csv) · [Timing](behavior-run/time.log)
 
-六条链都没有一个具体的翻转动作在全部 17 代中持续出现。表达同一含义的不同动作仍有可能存在，实验没有证实跨代稳定且可重组的功能单位。
+All six intact final transitions reproduced the original results. Rotating consequences among the fragments reduced the total from 381 to 371. Of 36 single-fragment deletions, 20 helped, 15 hurt and one tied. On chain zero, dropping fragment six raised the score from 56 to 69, gaining 15 and losing two. Deletion also changes subsequent sampling. No concrete switch flip persisted through all 17 generations of any chain. [Interventions](behavior-run/causal.csv) · [Audit](../../tests/culture43/audit.py)
 
-## 如果允许直接继承操作程序
+## Direct transmission of a program
 
-这是较早的两次实验，考题各自独立，不能拿分数直接减去上表的分数。允许传递一段 1 到 16 字节的循环翻转指令。从全关开始，指令直接改变下面要问哪些问题。每代重启，不传题目和读数。[初始计划](plan.md) · [预跑后的修改](decision.md) · [Goodboy 源码](../../tests/culture43/learner.boy) · [驱动](../../tests/culture43/run.py)
+Two earlier experiments passed cyclic switch-flip programs of 1–16 bytes. Each generation restarted without device data. These studies used different test sets from the partial-observation study.
 
-**用近期正确数选下一代。** 六条链、每条 16 代，每代 8 案，各试 12 台新仪器，总共 1,152 个不同训练环境。祖先 327 次正确，第 1、4、8、16 代为 388、430、405、402。第 16 代少于第 4 代，六个起点中有一个落后于自己祖先。相同总提案数的单代随机筛选得 394，重置成祖先再变异得 375，乱序得 374。只选最短，全部塌缩为一字节，864 次全部答错。单独加入中途按读数改变测量的方法从 328 到 426，但关掉同一份程序的反馈反而得 433。[成绩](scores.csv) · [传承记录](pedigree.csv) · [程序](snapshots.json)
+In the [first design](plan.md), each of six chains tested eight proposals on 12 new devices per generation, giving 1,152 training environments. Correct answers went from 327 to 388, 430, 405 and 402 at generations 1, 4, 8 and 16. Equal-budget random screening scored 394, repeated reset 375 and shuffling 374. Selection by length alone collapsed to a single byte and failed all 864 trials. Adding feedback increased the score from 328 to 426, but disabling feedback in that implementation reached 433. [Revision](decision.md) · [Learner](../../tests/culture43/learner.boy) · [Driver](../../tests/culture43/run.py) · [Scores](scores.csv) · [Lineage](pedigree.csv) · [Programs](snapshots.json)
 
-**先查能区分多少种变化。** 近期 12 台仪器表现不稳，改用不同的评价方法。机器自己算出哪些开关组合尚未看全，再尝试改写相邻两条指令，第二条抵消第一条对后续的影响。搜索阶段不接触仪器，按从少到多的开关数优先补齐投影。新评价和改写动作由研发者设计。每个起点共 128 次提案，三种方法合计 2,304 次，约 0.27 CPU 秒。[冻结计划](transfer.md) · [改写程序](../../tests/culture43/geometry.py) · [代际记录](geometry/evolution.csv)
+The [second design](transfer.md) measured coverage of switch subsets before consulting a device. A paired edit changes adjacent instructions so the second compensates for the first. The three search methods tested 128 proposals for each start, 2,304 proposals in about 0.27 CPU seconds. The coverage objective and edit operator were supplied by the implementation.
 
-|另一批 144 台仪器，六条链|答对|错答|
-|---|---:|---:|
-|祖先|337|109|
-|上轮留下的程序|391|63|
-|单代随机筛选|470|67|
-|逐代传承|493|41|
-|逐代传承且允许相邻两步一起修改|591|70|
+| Strategy | Correct | Incorrect |
+| --- | ---: | ---: |
+| Ancestor | 337 | 109 |
+| Prior experiment's winner | 391 | 63 |
+| One generation of random selection | 470 | 67 |
+| Iterated transmission | 493 | 41 |
+| Iterated transmission with paired edits | 591 | 70 |
 
-最后一组的六个分数是 103、96、100、92、99、101。它提高了答对数，也增加了相对普通传代的错答。五开关题一台都没解出。[逐链结果](geometry/scores.csv) · [逐题结果](geometry/detail.csv)
+The last row gained correct answers and increased errors. It solved none of the five-switch devices. [Implementation](../../tests/culture43/geometry.py) · [Evolution](geometry/evolution.csv) · [Scores](geometry/scores.csv) · [Individual cases](geometry/detail.csv)
 
-## 重放
+## Reproduce
 
-从研究包根目录运行下列命令。使用标准库 Python 3.11 以上和本机 C11 编译器，目录必须全新。脚本重建三轮，逐字比较除时间外的结果，并独立验证 612 条交接轨迹、全部考卷和 48 次干预。[复验日志](replay.log)
-
-```sh
-nice -n 15 sh tests/culture43/replay.sh "$(mktemp -d)/culture"
-```
+With Python 3.11+ and a C11 compiler, run `nice -n 15 sh tests/culture43/replay.sh "$(mktemp -d)/culture"`. The script compares non-timing results and verifies 612 transmissions, all test sets and 48 interventions. [Recorded verification](replay.log)

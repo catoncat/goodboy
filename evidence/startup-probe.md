@@ -1,32 +1,32 @@
-# 启动延迟复验
+# Rechecking startup latency
 
-2027-01-01，在 Apple M4 上的 Debian ARM64 虚拟机，固定在虚拟 CPU 1。原先两倍的启动差距没有稳定复现。建议保留现有驱动，把主要精力放在其余项目。
+2027-01-01, Debian ARM64 VM on Apple M4, pinned to virtual CPU 1. The earlier twofold gap did not reliably recur. The existing driver stayed in place.
 
-官方计时器 `engine/clock.c` 每次启动一个新进程，向其发送 `mix 2774813107 50`，核对首答 `4b52a0a6` 和进程退出状态。对比双方均为静态链接的完整参赛程序。先预热文件，再随机排列四种路径条件，每种条件随机选择 ABBA 或 BAAB，共 128 轮。每格为 256 个独立进程首答时间的中位数，单位为微秒。所有条件的峰值 RSS 中位数都是 908 KiB。
+Official `engine/clock.c` launched a fresh process, sent `mix 2774813107 50` and checked first answer `4b52a0a6` and exit status. Both complete entries were statically linked. After warming files, 128 rounds randomized four path conditions with ABBA or BAAB chosen randomly per condition. Each cell summarizes 256 independent first-response measurements in μs. All conditions had median peak RSS of 908 KiB.
 
-| 文件条件 | 本项目 app | TAS | 配对差中位数 | 95% 区间 |
+| File condition | Project app | TAS | Median paired difference | 95% interval |
 |---|---:|---:|---:|---:|
-| 直接运行原文件 | 151.27 | 153.04 | −5.42 | −8.67 至 −1.08 |
-| 同长度路径，各复制一次，文件名均为 app | 153.69 | 153.88 | −1.99 | −7.62 至 1.38 |
-| 上一行副本的硬链接，文件名均为 tas | 152.48 | 148.90 | −0.02 | −4.17 至 5.19 |
-| 每次重建副本 | 165.42 | 166.02 | −0.36 | −2.56 至 2.52 |
+| Run original directly | 151.27 | 153.04 | −5.42 | −8.67 to −1.08 |
+| Equal-length paths, one copy each named app | 153.69 | 153.88 | −1.99 | −7.62 to 1.38 |
+| Hard links to those copies, both named tas | 152.48 | 148.90 | −0.02 | −4.17 to 5.19 |
+| Fresh copy each time | 165.42 | 166.02 | −0.36 | −2.56 to 2.52 |
 
-配对差取每组四次中本项目两次首答的均值减去 TAS 两次的均值，再跨组取中位数。区间依二项分布的顺序统计量计算，假定各组独立，未校正多重比较。复制耗时在计时外。新副本仍可能命中系统页缓存，未清空全机缓存。单机短测不能推断官方排名。
+For each quartet subtract the mean of the two TAS responses from the project's pair mean. Take the median across quartets. Intervals use binomial order statistics assuming independent groups without multiple-comparison correction. Copying occurred outside timing. New files may still hit page cache. No system-wide flush was performed. One host cannot predict official ranking.
 
-再做 96 组实验，随机决定谁先跑，每个程序连续启动五次，模拟比赛里的启动抽样。两边五次中位数的跨组中位数为 137.92 和 141.79 微秒。单组比值在 0.425 到 2.420 之间。本项目有两组耗时超过对方两倍，TAS 也有一组超过两倍。
+Another 96 groups randomized which program ran first and started each five times consecutively to approximate competition sampling. Medians of five-run medians were 137.92 and 141.79 μs. Group ratios ranged from 0.425 to 2.420. The project took more than twice TAS time twice and TAS exceeded twice the project time once.
 
-另用相同的 24 份任务源码重新构建两份程序，分别用标准 I/O 和缓冲 read、手动十六进制转换及 write，两者都通过全套单元测试。64 轮原路径配对差为 2.03 微秒，区间为 −1.83 至 6.46 微秒。未将实验驱动并入代码。
+Rebuilding both programs from the same 24 task sources compared standard I/O with buffered read, manual hexadecimal conversion and write. Both passed the full unit suite. Across 64 original-path rounds the paired difference was 2.03 μs with interval −1.83 to 6.46 μs. The experimental driver was excluded.
 
-[原始配对记录](startup-pairs.csv)按启动顺序保存时间及峰值。每行的首尾均为 first 指定的程序，中间两次为对手。final 比较 app 与 tas，final-driver 比较 driver 与 raw。[五次成组记录](startup-bursts.json)的单位为纳秒。
+[Paired records](startup-pairs.csv) store times and peak memory in launch order. Each row starts and ends with the program named by first, placing the other in the middle. Final compares app and tas. Final-driver compares driver and raw. [Five-run records](startup-bursts.json) use nanoseconds.
 
-复测时，在可写的临时目录中指定计时器和两个程序的路径。脚本自动清理试验副本。
+Supply timer and program paths in a writable temporary directory. The script cleans up its test copies.
 
 ```sh
 taskset -c 1 python3 /src/tools/startup_probe.py /fast/clock /last/app /fast/tas --cycles 128 --out probe.json
 taskset -c 1 python3 /src/tools/startup_probe.py /fast/clock /last/app /fast/tas --cycles 96 --bursts --out bursts.json
 ```
 
-原文件 SHA-256
+Original SHA-256 digests
 
 - app `091f9dcad6682561f79f23efe31fe0c4b375085c0b7fbe33cd2b03f1689cf7fd`
 - tas `5a1613a9d539544a6709ffde7f24da597d90d0a0dec90620907020f183ce2be5`

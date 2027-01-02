@@ -1,10 +1,8 @@
 # gp_a
 
-主程序先包含 contract.h，再包含 gp_a.h。每轮用全部观测重建短表达式列，优先用最新反例筛错。对样本差分做模 2³² 消元，每步选含因子 2 最少的主元，只求逆奇数部分。尝试单列、稀疏双列、线性与二次组合、分支两侧各自的线性式，优先保留节点少的提案。最多 768 列，试 2900 对，无堆分配，主要栈数组约 303 KiB。指纹碰撞和预算限制可能漏解。宿主负责全域验证与源程序陷阱判定。
+Include `gp_a.h` after `contract.h`. Each round rebuilds short expression columns from all observations, testing the newest counterexample first. Fit sample differences modulo 2³² using pivots with the fewest factors of two and inverting only odd parts. Try single columns, sparse pairs, linear and quadratic combinations and independent linear branches. Prefer fewer nodes. The search caps columns at 768 and pairs at 2900. Main stack arrays use about 303 KiB with no heap allocation. Fingerprint collisions and limits can miss solutions. The host verifies the domain and source traps.
 
-初版通过前 10 例中的 4 例。分支变斜率与周期叠加失败后加入了分支、双列、组合列及异或偏置。96 点仅末点突变的压力组促使我把反例提前，100 次平均从 1.44 ms 降至 0.32 ms。
-
-在此目录中运行自测。
+The initial version passed 4 of 10. Slope and periodic failures motivated branches, pairs, composed columns and XOR offsets. A 96-point set changing only at the end motivated earlier counterexample checks, reducing the 100-run mean from 1.44 to 0.32 ms.
 
 ```sh
 bin=$(mktemp)
@@ -13,4 +11,4 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -I../../../../compiler check.c -o "$bin"
 rm "$bin"
 ```
 
-0–11 从 6 点起步，逐轮追加首个反例，最终均通过全域枚举。12–13 的 96 点压力例均拒答。检查了已知点、节点顺序、可达性和除数，另跑 UBSan 无报错。本机一次 -O2 重放最慢 337 µs，非硬上限。
+Cases 0–11 started at six samples and added the first counterexample each round until exhaustive verification. Cases 12–13 abstained on 96-point stress tests. Checks covered known values, node order, reachability and divisors. UBSan reported no errors. One local -O2 replay peaked at 337 µs, without a hard bound.

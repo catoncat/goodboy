@@ -1,91 +1,91 @@
-# 应用题组 · 出题人私有记录
+# Applied integer task sets
 
-仅供出题和验收使用。向解题端提供采样数据时请隔离此目录，包含题境的表格也会透露结构。
+Only the evaluator sees this directory. The context table itself reveals structure. Solvers receive sampled data.
 
-## 方法
+## Construction
 
-手工从实际规则写出两组整数映射，按题境逐项确定符号、阈值和计量单位。两份试卷采用固定顺序，各自首题固定，后续交错放置不同题型和运算量。所有量均取整数，时刻和盈亏可以为负。每行独立定义 x、y 及所求量。定义中 A 表示绝对值，M 取较大值，N 取较小值。二元减法按左结合读取。
+The two fixed sets translate practical rules into integer mappings with scenario-specific signs, thresholds and units. The first problem is fixed in each set. Other tasks interleave categories and operation counts. Times and profits can be negative. Each row defines its own x and y. A means absolute value, M maximum and N minimum. Subtraction associates to the left.
 
-仅复制 bank.py 即可调用 `problems(split, seed)`。split 取 1 或 2，seed 取无符号 32 位整数，固定题库忽略种子，每次返回新的列表。题号对应列表下标加一。
+The standalone `bank.py` exports `problems(split, seed)`. Split is 1 or 2. The fixed bank ignores the unsigned 32-bit seed and returns a fresh list. Row numbers are one-based.
 
-## 验证方法
+## Checks
 
-在本目录用 `nice -n 15 python3 -B verify.py` 复跑。逐字解析前缀表达式，按全域遍历每个语法节点，检查上界及整张函数表是否重复。另用独立的中缀语法树在 9×9 网格复核定义，检查两轴依赖和单值占比。在小网格上每次不放回抽取 12 个点。开发抽样用种子 1781 做 64 次，定稿后另用种子 94213 复核 256 次。统计能区分所有题目的次数和单次最少能区分的题数。这只能检验库内可分性，不能保证对任意候选程序唯一可辨。未接触外部题库。用 `shasum -a 256 -c freeze.sha256` 核对冻结版本。
+Run `nice -n 15 python3 -B verify.py` here. It parses prefix expressions character by character, evaluates every node over the full domain, checks bounds and detects duplicate tables. An independent infix tree checks the definitions on a 9×9 grid, including both-axis dependence and concentration at one value. Sampling 12 distinct small-grid points used seed 1781 for 64 development rounds and seed 94213 for 256 final rounds. The checks count draws distinguishing every problem and the minimum number distinguished by any draw. Separability within this bank cannot guarantee uniqueness against arbitrary candidate programs. No external bank was inspected. Verify the snapshot with `shasum -a 256 -c freeze.sha256`.
 
-## 第 1 套
+## Set 1
 
-| 序号 | 类别 | 题名 | 题境与所求量 | 定义 |
+| No. | Category | Task | Quantity | Definition |
 |---:|---|---|---|---|
-| 1 | schedule | 双工位交接 | 两线相对完工时刻为 x、y。以较晚时刻为准，两线相差超过一拍的部分另算交接时间。 | `M(x,y)+M(0,A(x-y)-1)` |
-| 2 | geometry | 街区取件 | 取件人位于 (x,y)，两柜在 (1,0) 和 (0,−1)。求走方格街道到较近柜的距离。 | `N(A(x-1)+A(y),A(x)+A(y+1))` |
-| 3 | game | 双人配合 | 两人各打出一张带符号的牌，面值为 x、y。得分为乘积扣除面值差的绝对值。 | `x*y-A(x-y)` |
-| 4 | timing | 错频计时 | 两只计时器读数为 x、y。第二只每跳一格相当于第一只两拍，且起始时晚一拍。求换到第一只计时器刻度后的绝对时间差。 | `A(x-y-y-1)` |
-| 5 | physics | 二维制动 | 两轴速度为 x、y。制动预算等于速度平方和，另加较快轴的速率作为峰值余量。 | `x*x+y*y+M(A(x),A(y))` |
-| 6 | billing | 双向过桥 | 两天净车流为 x、y。逐日按流量绝对值计费，较小的日流量享受一单位起免，超出部分返还。 | `A(x)+A(y)-M(0,N(A(x),A(y))-1)` |
-| 7 | control | 速度限幅 | 请求速度 x 可正可负，限速为传感器读数 y 的绝对值加一。求实际带方向速度。 | `M(0-(A(y)+1),N(x,A(y)+1))` |
-| 8 | inventory | 错峰补货 | 两店结余分别为 x、y。先取较低结余，再加上两店合计为正时能获得的等额补贴。 | `N(x,y)+M(0,x+y)` |
-| 9 | geometry | 斜向街道 | 点 (x,y) 沿两组斜轴的刻度为 x+y 与 x−y。第一刻度离原点的距离加第二刻度离 1 的距离作为里程。 | `A(x+y)+A(x-y-1)` |
-| 10 | settlement | 单边保底 | 合约的浮动损益为 x，另一种结算方式按 y 的平方扣一单位手续费。选择收益高者。 | `M(x,y*y-1)` |
-| 11 | physics | 温漂做功 | 恒力为 x，位移为 y，基准校准使力增加一单位，同时位移减少一单位。求校准后的有向功。 | `(x+1)*(y-1)` |
-| 12 | game | 外圈惩罚 | 飞镖落点 (x,y) 的基础分为两坐标之和，再扣离纵轴距离的平方和离横轴的距离。 | `x+y-x*x-A(y)` |
-| 13 | billing | 跨区返现 | 两区净用量为 x、y。总量按绝对值收款，两区都为正时按较小用量另收一份服务费。 | `A(x+y)+M(0,N(x,y))` |
-| 14 | routing | 两段折返 | 沿数轴从 1 走到 x，再走到 y，最后回到原点。求路程。 | `A(x-1)+A(y-x)+A(y)` |
-| 15 | control | 双探头修正 | 探头 x 读数直接输入，探头 y 的读数加一后输入。输出较低输入减去两原读数的偏差幅度。 | `N(x,y+1)-A(x-y)` |
-| 16 | game | 逆风追分 | 当前分差为 x，风向修正为 y。取维持分差和反转分差再加风向修正并扣一分的两种操作中更高的结果。 | `M(x,y-x-1)` |
-| 17 | inventory | 合库损耗 | 合并两库净余量 x、y，转运时损失两库较小的绝对余量。求合库后的净余量。 | `x+y-N(A(x),A(y))` |
-| 18 | geometry | 围栏接头 | 两段围栏的有向投影为 x、y，展开后的长宽分别为第一段的绝对投影加一和第二段的绝对投影。求面积。 | `(A(x)+1)*A(y)` |
-| 19 | physics | 偏心弹簧 | 两弹簧的测量位置为 x、y，自然位置分别为 1、−1。求两段伸长量的平方和。 | `(x-1)*(x-1)+(y+1)*(y+1)` |
-| 20 | schedule | 交付与罚期 | 两订单交付时刻为 x、y，约定时刻分别为 1 和 0。先记最早交付时刻，再加上第一单的延迟和第二单的双倍延迟，提前交付的订单不计罚。 | `N(x,y)+M(0,x-1)+M(0,y+y)` |
-| 21 | game | 贴近靶线 | 落点为 (x,y)，得分为横坐标的两倍，减去纵坐标与横坐标平方之间的距离。 | `x+x-A(y-x*x)` |
-| 22 | billing | 反向电量 | 两时段表计净增量为 x、y。正向电量每单位收一分，反向电量按两时段中较大的回送量抵扣一次。 | `M(0,x)+M(0,y)-M(0,0-N(x,y))` |
-| 23 | geometry | 双标尺 | 点 (x,y) 到直线 x+y=1 以及 x−y=0 的距离均乘以根号二。求较短值。 | `N(A(x+y-1),A(x-y))` |
-| 24 | physics | 相对碰撞 | 一维质点速度为 x、y。取相对速度的平方，扣掉较慢质点的速率，得到碰撞指标。 | `(x-y)*(x-y)-N(A(x),A(y))` |
-| 25 | settlement | 利润分摊 | 两组净利为 x、y。取较高净利，再扣两组合计亏损的绝对金额，合计不亏时不扣。 | `M(x,y)-M(0,0-(x+y))` |
-| 26 | control | 偏置跟随 | 请求值为 x，中心值为 y。执行器只能在中心上下各一单位内运动。求最接近请求值的输出。 | `N(y+1,M(y-1,x))` |
-| 27 | game | 背靠背 | 双方回合分为 x、y。基础分为两者中的低分，若两分异号则另加乘积的绝对值，零分不加。 | `N(x,y)+M(0,0-x*y)` |
-| 28 | inventory | 包材预留 | 两批订单修正量为 x 和 y。每批分别按偏离零点的幅度留料，再给较大的一批多留同样一份。 | `A(x)+A(y)+M(A(x),A(y))` |
-| 29 | physics | 带偏置的力矩 | 沿杆坐标 x 处施加有向力 y，支点在 −1。制动器从原力矩中扣去力的幅度。 | `(x+1)*y-A(y)` |
-| 30 | schedule | 联赛起跑 | 起跑信号时刻为 x，选手准备好时为 y。两条件都满足后起跑，跑完还需从时刻零到准备完成的绝对时长加一。 | `M(x,y)+A(y)+1` |
-| 31 | geometry | 有向梯形 | 两条有向底边长为 x、y，高取两底边数值之差的绝对值加一。求两倍有向面积。 | `(x+y)*(A(x-y)+1)` |
-| 32 | billing | 错价追补 | 约定单价为 x，实际单价为 y，两者都允许负值。基本账单按实际价付一份，再追补约定价超过实际价部分的三倍。 | `y+M(0,x-y)*(1+1+1)` |
-| 33 | game | 对角突围 | 棋子位于 (x,y)。横向推进每格记一分，纵向倒退每格记一分，再加两坐标乘积距 1 的幅度。 | `x-y+A(x*y-1)` |
-| 34 | routing | 并行巡检 | 两个巡检员各从原点出发，一人沿横轴到 x，另一人沿纵轴到 y。两人同时出发且每拍走一格，第二人另需一拍检查，求全部完成所需时间。 | `M(A(x),A(y)+1)` |
+| 1 | schedule | Shift handover | Use the later completion time and add any gap beyond one tick. | `M(x,y)+M(0,A(x-y)-1)` |
+| 2 | geometry | Street pickup | Find the shorter grid walk from (x,y) to either (1,0) or (0,−1). | `N(A(x-1)+A(y),A(x)+A(y+1))` |
+| 3 | game | Team cards | Take the product of two signed cards less their absolute difference. | `x*y-A(x-y)` |
+| 4 | timing | Clock offset | The second clock starts one tick late and advances two ticks at once. Find the absolute discrepancy. | `A(x-y-y-1)` |
+| 5 | physics | Braking | Sum squared velocities and add the faster absolute speed as margin. | `x*x+y*y+M(A(x),A(y))` |
+| 6 | billing | Bridge toll | Charge both daily flow magnitudes, refunding the smaller flow above one unit. | `A(x)+A(y)-M(0,N(A(x),A(y))-1)` |
+| 7 | control | Speed limit | Clamp signed speed x to the magnitude limit given by absolute y plus one. | `M(0-(A(y)+1),N(x,A(y)+1))` |
+| 8 | inventory | Restocking | Use the lower store balance plus the positive part of their combined balance. | `N(x,y)+M(0,x+y)` |
+| 9 | geometry | Diagonal streets | Add the distance of x+y from zero to the distance of x−y from one. | `A(x+y)+A(x-y-1)` |
+| 10 | settlement | Guaranteed settlement | Choose the better of x and squared y less a one-unit fee. | `M(x,y*y-1)` |
+| 11 | physics | Work after calibration | Increase force x by one and decrease displacement y by one before multiplying. | `(x+1)*(y-1)` |
+| 12 | game | Dart penalty | Subtract squared distance to the vertical axis and distance to the horizontal axis from x+y. | `x+y-x*x-A(y)` |
+| 13 | billing | District surcharge | Charge absolute net usage plus the lower usage if both are positive. | `A(x+y)+M(0,N(x,y))` |
+| 14 | routing | Return route | Travel along a line from 1 to x, then y, then zero. | `A(x-1)+A(y-x)+A(y)` |
+| 15 | control | Two probes | Take the smaller of x and adjusted y+1, then subtract the raw discrepancy. | `N(x,y+1)-A(x-y)` |
+| 16 | game | Wind correction | Keep the score gap or reverse it with a wind adjustment less one. Take the higher score. | `M(x,y-x-1)` |
+| 17 | inventory | Stock loss | Merge two balances and lose the smaller absolute quantity in transit. | `x+y-N(A(x),A(y))` |
+| 18 | geometry | Fence area | Use the magnitude of the first projection plus one as width and the second magnitude as height. | `(A(x)+1)*A(y)` |
+| 19 | physics | Offset springs | Sum squared displacements of x and y from rest positions 1 and −1. | `(x-1)*(x-1)+(y+1)*(y+1)` |
+| 20 | schedule | Late delivery | Start with the earlier delivery time. Add lateness beyond 1 for x and twice lateness beyond 0 for y. | `N(x,y)+M(0,x-1)+M(0,y+y)` |
+| 21 | game | Target line | Score twice the horizontal coordinate less the vertical distance from the parabola. | `x+x-A(y-x*x)` |
+| 22 | billing | Energy return | Charge positive increments and credit the larger reverse flow once. | `M(0,x)+M(0,y)-M(0,0-N(x,y))` |
+| 23 | geometry | Two scales | Use the shorter distance to x+y=1 or x−y=0, scaled by the square root of two. | `N(A(x+y-1),A(x-y))` |
+| 24 | physics | Collision index | Subtract the slower speed from squared relative velocity. | `(x-y)*(x-y)-N(A(x),A(y))` |
+| 25 | settlement | Profit sharing | Take the higher profit and subtract any combined loss. | `M(x,y)-M(0,0-(x+y))` |
+| 26 | control | Biased tracking | Move as close as possible to request x within one unit of center y. | `N(y+1,M(y-1,x))` |
+| 27 | game | Back to back | Use the lower score, adding the absolute product only for opposite signs. | `N(x,y)+M(0,0-x*y)` |
+| 28 | inventory | Packing reserve | Reserve both absolute adjustments and the larger magnitude once more. | `A(x)+A(y)+M(A(x),A(y))` |
+| 29 | physics | Torque | Apply force y at x about pivot −1 and subtract the force magnitude. | `(x+1)*y-A(y)` |
+| 30 | schedule | Race start | Start when both signal and readiness conditions hold. Add absolute readiness time plus one. | `M(x,y)+A(y)+1` |
+| 31 | geometry | Signed trapezoid | Double the signed area, using the absolute base difference plus one as height. | `(x+y)*(A(x-y)+1)` |
+| 32 | billing | Price correction | Pay y and add three times the excess of agreed price x over y. | `y+M(0,x-y)*(1+1+1)` |
+| 33 | game | Diagonal escape | Score horizontal progress and vertical retreat, plus the distance of the product from one. | `x-y+A(x*y-1)` |
+| 34 | routing | Parallel inspection | Take the longer of the two trips, allowing an extra check tick for the second. | `M(A(x),A(y)+1)` |
 
-## 第 2 套
+## Set 2
 
-| 序号 | 类别 | 题名 | 题境与所求量 | 定义 |
+| No. | Category | Task | Quantity | Definition |
 |---:|---|---|---|---|
-| 1 | billing | 双表结算 | 两个双向电表的增量为 x、y。先按合计净量结算，再按各表绝对读数中较大者超出一单位的部分收峰值费。 | `x+y+M(0,M(A(x),A(y))-1)` |
-| 2 | geometry | 方格避难所 | 位置为 (x,y)，可沿八个方向等速行走。求到 (−1,1) 的最少步数。 | `M(A(x+1),A(y-1))` |
-| 3 | game | 连击蓄力 | 第一击积累 x 点有向能量，第二击再积累 y 点。把第一击的能量与总能量相乘，再扣第二击的幅度。 | `x*(x+y)-A(y)` |
-| 4 | physics | 滑块势差 | 滑块在抛物面上的起终横坐标为 x、y，单位势能等于横坐标的平方。求终点势能减起点势能。 | `y*y-x*x` |
-| 5 | schedule | 互斥机位 | 首架到达时刻 x，次架到达时刻 y。必须按此顺序使用停机位，首架至少占用一拍，次架停靠耗时取两架到达时差的绝对值。求次架离开时刻。 | `M(x+1,y)+A(y-x)` |
-| 6 | control | 弹性死区 | 控制量为 x，干扰为 y。传感器读数为两者之和，将读数绝对值超过一单位的部分从原控制量中扣除。 | `x-M(0,A(x+y)-1)` |
-| 7 | inventory | 双库备货 | 两库的净余量为 x、y。按亏空总量备货，另为两库净余量的差异留出同等数量的搬运箱。求总件数。 | `M(0,0-x)+M(0,0-y)+A(x-y)` |
-| 8 | billing | 两档配送 | 票据的有向结算额为 x，行程里程为 y 的绝对值。普通档为结算额加里程，折扣档为双倍结算额加一。取低价。 | `N(x+A(y),x+x+1)` |
-| 9 | geometry | 轴上中继 | 两位安装员从数轴上的 x、y 出发，分别去 −1 和 1 处安装。按两人中较长的路程加上原出发点间距结算里程。 | `M(A(x+1),A(y-1))+A(x-y)` |
-| 10 | physics | 反向阻尼 | 速度为 x，外力为 y。模型的有向阻尼为速度乘其幅度，求扣除阻尼的合力。 | `y-x*A(x)` |
-| 11 | game | 一票否决 | 两名评委给出 x、y 分。基础分为两分之和，最终得分不得超过低分的平方减去两人分差的绝对值。 | `N(x+y,N(x,y)*N(x,y)-A(x-y))` |
-| 12 | routing | 斜桥调度 | 水平方向位移为 x，纵向位移为 y。两段有向里程分别为横向位移加双倍纵向位移、纵向位移减一。求总行程。 | `A(x+y+y)+A(y-1)` |
-| 13 | settlement | 同向保险 | 两个仓位的盈亏为 x、y。结算保留较好仓位的盈亏，同时对较差仓位的正收益另加一份等额奖励。 | `M(x,y)+M(0,N(x,y))` |
-| 14 | physics | 双轴耦合 | 二维位移为 (x,y)。势能由两轴平方和与一次交叉项组成，交叉项按两坐标的乘积扣减。 | `x*x+y*y-x*y` |
-| 15 | geometry | 矩形边距 | 轴对齐矩形以原点为中心，半宽一格、半高两格。求点 (x,y) 的有符号切比雪夫边距，外正内负。 | `M(A(x)-1,A(y)-(1+1))` |
-| 16 | inventory | 退租抵扣 | 仓库净库存为 x，客户变更量为 y。原库存和变更后库存各按绝对量计租，较低一笔返还一份，另收变更量的绝对值。 | `M(A(x),A(x+y))+A(y)` |
-| 17 | schedule | 双车会合 | 两车从数轴 x、y 同速驶向坐标 1，到达较早者先入库。求先入库所需的时间。 | `N(A(x-1),A(y-1))` |
-| 18 | game | 同号加倍 | 底分取两张牌 x、y 的乘积。乘积若为正则再加一份，逆风扣掉两牌之和的幅度。 | `x*y+M(0,x*y)-A(x+y)` |
-| 19 | control | 单步追踪 | 当前读数为 x，目标为 y。向目标最多移动一格，记录移动后的带符号残差，正值表示目标更大。 | `M(0,y-x-1)-M(0,x-y-1)` |
-| 20 | billing | 分时阶梯 | 实时价为 x，预约价为 y。首件按较低价，次件按实时价与零中的较高者，最后另计一份两价之和的绝对值。 | `N(x,y)+M(x,0)+A(x+y)` |
-| 21 | geometry | 直线截距 | 直线斜率为 x，在横坐标 x+1 处经过纵坐标 y。求该直线的纵截距。 | `y-x*(x+1)` |
-| 22 | physics | 双向拉索 | 两轴伸长量为 x、y，正值表示拉伸。取较大正伸长量作为拉力，无拉伸时取零。求该拉力乘以两轴伸长量之和的绝对值再加一倍拉力。 | `M(0,M(x,y))*(A(x+y)+1)` |
-| 23 | game | 城门追击 | 城门位于数轴原点，攻守双方位于 x、y。攻方以自身到城门的距离减去守方到城门的距离的两倍，再扣双方间距。 | `A(x)-A(y)-A(y)-A(x-y)` |
-| 24 | settlement | 门槛分红 | 两个部门的净收益为 x、y。收益较高的一方拿到超过一单位的部分作为奖励，另计第一部门的净收益。 | `x+M(0,M(x,y)-1)` |
-| 25 | routing | 过弯里程 | 小车沿数轴从 x 到 y 再到 −1。第一段为上坡，单位消耗是第二段的两倍。求总消耗。 | `A(x-y)+A(x-y)+A(y+1)` |
-| 26 | inventory | 两仓择一 | 两仓的净余量为 x、y。选择余量较高者，随后发出数量等于两仓余量之和的绝对值的货物。求该仓新余量。 | `M(x,y)-A(x+y)` |
-| 27 | physics | 恒加速行程 | 初速为 x，加速度为 y，计时长度等于初速的绝对值。求两倍有向位移。 | `(x+x+y*A(x))*A(x)` |
-| 28 | control | 信号整形 | 信号 x 与基准 y 相乘，再加一单位偏置，取整流后的绝对幅度。 | `A(x*y+1)` |
-| 29 | game | 加赛保分 | 两轮得分为 x、y。可选择扣除一分保留较好一轮，或以两轮之和的绝对值扣掉较差一轮的幅度。求最优分。 | `M(M(x,y)-1,A(x+y)-A(N(x,y)))` |
-| 30 | geometry | 抛物线带宽 | 点 (x,y) 与抛物线 y=x² 在相同横坐标处的竖直间隔，另加横坐标到 1 的距离作为布线余量。 | `A(y-x*x)+A(x-1)` |
-| 31 | billing | 净额封顶 | 账面净额为两项 x、y 之和。客户支付额上限为两项中绝对值较小者加一。负值原额退款。 | `N(x+y,N(A(x),A(y))+1)` |
-| 32 | schedule | 批次排队 | 两批到达时刻为 x、y。调度器在较晚时刻再等待一段时长，等待量为较早时刻距零点的绝对值。 | `M(x,y)+A(N(x,y))` |
-| 33 | game | 相邻占位 | 两枚棋子在数轴 x、y。己方得分为位置乘积，加上两子间距偏离一格的绝对值。 | `x*y+A(A(x-y)-1)` |
-| 34 | geometry | 两段投影 | 有向向量为 (x,y)。第一段投影取横坐标的绝对值，第二段取纵坐标与横坐标绝对值的差，求第二段长度，再加第一段长度。 | `A(x)+A(y-A(x))` |
+| 1 | billing | Two meters | Settle the net total and add the larger magnitude above one as peak charge. | `x+y+M(0,M(A(x),A(y))-1)` |
+| 2 | geometry | Grid shelter | Reach (−1,1) in the fewest equal-cost steps in eight directions. | `M(A(x+1),A(y-1))` |
+| 3 | game | Combo energy | Multiply first energy by total energy, then subtract the second magnitude. | `x*(x+y)-A(y)` |
+| 4 | physics | Potential change | Subtract starting potential from ending potential on a quadratic surface. | `y*y-x*x` |
+| 5 | schedule | Shared gate | The first arrival occupies at least one tick. The second stays for the absolute arrival gap. | `M(x+1,y)+A(y-x)` |
+| 6 | control | Dead zone | Reduce control x by the amount the combined reading magnitude exceeds one. | `x-M(0,A(x+y)-1)` |
+| 7 | inventory | Stock planning | Cover both shortages and add containers for the absolute imbalance. | `M(0,0-x)+M(0,0-y)+A(x-y)` |
+| 8 | billing | Delivery rates | Choose between x plus travel distance and twice x plus one. | `N(x+A(y),x+x+1)` |
+| 9 | geometry | Relay | Take the longer trip from x to −1 or y to 1, plus the original separation. | `M(A(x+1),A(y-1))+A(x-y)` |
+| 10 | physics | Drag | Subtract velocity times its magnitude from applied force y. | `y-x*A(x)` |
+| 11 | game | Judge veto | Cap the total score at the lower score squared less the absolute difference. | `N(x+y,N(x,y)*N(x,y)-A(x-y))` |
+| 12 | routing | Oblique bridge | Sum the lengths of signed legs x+2y and y−1. | `A(x+y+y)+A(y-1)` |
+| 13 | settlement | Position insurance | Keep the better result and reward the positive part of the worse result. | `M(x,y)+M(0,N(x,y))` |
+| 14 | physics | Coupled axes | Sum squared displacements and subtract the product of the coordinates. | `x*x+y*y-x*y` |
+| 15 | geometry | Rectangle margin | Compute the signed Chebyshev margin around an origin-centered rectangle of half-width 1 and half-height 2, positive outside. | `M(A(x)-1,A(y)-(1+1))` |
+| 16 | inventory | Lease credit | Charge old and new stock magnitudes, refund the smaller one and add the change magnitude. | `M(A(x),A(x+y))+A(y)` |
+| 17 | schedule | Two vehicles | Both move at unit speed toward 1. Find the first arrival. | `N(A(x-1),A(y-1))` |
+| 18 | game | Matching signs | Double a positive card product and subtract the absolute sum of the cards in all cases. | `x*y+M(0,x*y)-A(x+y)` |
+| 19 | control | One-step tracking | Move at most one unit from x toward y and report the signed remaining error. | `M(0,y-x-1)-M(0,x-y-1)` |
+| 20 | billing | Time tiers | Charge the lower price, the positive part of the live price and the magnitude of their sum. | `N(x,y)+M(x,0)+A(x+y)` |
+| 21 | geometry | Intercept | Find the vertical intercept of a line of slope x through (x+1,y). | `y-x*(x+1)` |
+| 22 | physics | Two cables | Multiply the greatest positive extension, or zero, by the magnitude of total extension plus one. | `M(0,M(x,y))*(A(x+y)+1)` |
+| 23 | game | Gate pursuit | Take the attacker's distance to zero, less twice the defender's distance and the gap. | `A(x)-A(y)-A(y)-A(x-y)` |
+| 24 | settlement | Dividend threshold | Add the higher profit above one to the first department's result. | `x+M(0,M(x,y)-1)` |
+| 25 | routing | Turn cost | Travel from x to y then to −1 with double unit cost on the first leg. | `A(x-y)+A(x-y)+A(y+1)` |
+| 26 | inventory | Warehouse selection | Ship the magnitude of combined balances from the better-stocked warehouse. | `M(x,y)-A(x+y)` |
+| 27 | physics | Constant acceleration | Find twice the signed displacement at initial speed x and acceleration y over absolute x time units. | `(x+x+y*A(x))*A(x)` |
+| 28 | control | Signal shaping | Multiply signal and reference, bias by one and take the magnitude. | `A(x*y+1)` |
+| 29 | game | Overtime score | Choose the better round less one or the magnitude of the sum less the lower score's magnitude. | `M(M(x,y)-1,A(x+y)-A(N(x,y)))` |
+| 30 | geometry | Parabolic bandwidth | Add vertical distance from y=x² to horizontal distance from 1. | `A(y-x*x)+A(x-1)` |
+| 31 | billing | Bill cap | Cap the net amount at the smaller magnitude plus one. Refund negative totals as-is. | `N(x+y,N(A(x),A(y))+1)` |
+| 32 | schedule | Batch queue | At the later arrival, wait the magnitude of the earlier arrival time. | `M(x,y)+A(N(x,y))` |
+| 33 | game | Adjacent pieces | Add the distance of the pieces' separation from one to the product of their positions. | `x*y+A(A(x-y)-1)` |
+| 34 | geometry | Two projections | Add the first projection's magnitude to the distance of y from that magnitude. | `A(x)+A(y-A(x))` |

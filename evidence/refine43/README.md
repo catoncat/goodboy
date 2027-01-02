@@ -1,117 +1,114 @@
-# 哪些改动值得用来质疑自己的经验
+# Challenging a learned selector with equivalent plans
 
-Goodboy 学会了在已求解的条件行动计划里找一类可验证的删改。它也能用这些删改找出自己选错搜索方法的情况，把反例变成新练习，写出下一份可执行的选择规则。**三轮检验没有证明这种重学能稳定地让陌生题更省。** 最后一轮，给被点名的旧练习增加权重，已经解释了大部分改善。保留研究入口，默认工具链不变。
+Goodboy identified a verifiable class of edits to solved conditional plans, exposed costly method switches and turned counterexamples into executable selection rules. **Three evaluations found no consistent savings on unfamiliar tasks.** Reweighting the same original exercises accounted for most of the final improvement. This work remains experimental and leaves the default toolchain unchanged.
 
-[读一个具体例子并动手试](../../design/REFINE.md) · [演示输出](demo.txt) · [一条命令复验](../../tools/verify-refine.sh) · [上一轮基准](../practice43/README.md) · [主线的有限状态实验](../invariant43/README.md)
+[Example](../../design/REFINE.md) · [Demo](demo.txt) · [Verification](../../tools/verify-refine.sh) · [Previous baseline](../practice43/README.md) · [Finite-state study](../invariant43/README.md)
 
-## 先区分两类发现
+Two different problems arise. First, find global action deletions and deadline reductions preserving the complete answer. The method searches 512 supplied checkers, generates examples, rejects inconsistent programs and computes valid ranges. It uses predefined rules for time bisection, original action IDs and interpolation. Second, select an inexpensive search method. Equal answers need not imply equal costs, so both representations must be measured. The learner chooses splits, thresholds and leaf methods from 25 supplied candidates, features and an objective. Each evaluation uses a fixed, offline implementation.
 
-- **哪些改动保留答案。** 研究者规定可全局删动作、缩短外部预算，规定如何比较完整答案，提供 512 个候选检查程序。Goodboy 原生出题、找反例、排除错误程序，并从每道已解题中找出实际可删的动作与时限范围。二分时限、保持原编号、两端之间的推理与证明由研究者提供。
-- **这些改动说明哪种搜索方法好。** 同一行动方案可以有不同的搜索成本。程序必须两边都重测，不能因为答案相同就强迫两边选同一方法。候选库的 25 种方法、特征、学习目标及质疑方式由研究者给定。哪些方法胜出、在哪一项分叉、分界值和每个分支选谁，由 Goodboy 决定。每轮换什么检验和何时停止由研究者决定。执行阶段不调用模型。
+## 1. Learning a deletion test
 
-## 1. 从删除实验学出条件
+The first 80 tables from the [generator](../../tests/refine43/judge.py) supply rules and deletion proposals. Independent cold solves generated 1,571 labels. After eight counterexamples the [native learner](../../tests/refine43/law/law.boy) isolated candidate 287. It checks the actions used on every reachable path of the existing plan. It requires a solved instance.
 
-[旧题生成器](../../tests/refine43/judge.py)的前 80 张表只给原始规则与删除提议。用两个独立的冷启动求解生成 1,571 个标签。八次反例后，[原生学习器](../../tests/refine43/law/law.boy)找到候选空间里唯一符合的程序 287，检查原计划每条可达路径上用到的全部动作。它依赖已有计划，不能直接解出一道新题。
+| Verification | Result |
+| --- | --- |
+| [Native](law.log) and [independent](independent-law.txt) teachers | All 5,511 comparisons on another 240 tables agreed. Excluding already infeasible cases and empty deletions left 722 preserved and 2,055 changed. |
+| [Full trees](trees.txt) | 7,082 policies on 320 tables. Comparing just the first step and worst query count misses 197 changes. |
+| [Native ranges](cert.txt) | 41,331 interior points and 1,176 outside boundaries, 42,507 trees total |
+| [Independent enumeration](rectangle.txt) | 4,096 tiny and 163 larger tables, 78,428 points, 646,015 pairs of restrictions |
 
-| 复验 | 结果 |
-|---|---|
-| [原生教师](law.log)与[独立教师](independent-law.txt) | 另外 240 张同源表、5,511 次对照，预测全部一致。排除已无解或没删动作后，722 次保持、2,055 次改变 |
-| [完整树对照](trees.txt) | 320 张表共 7,082 个策略。仅核对首步和最坏询问数会漏掉 197 次变化 |
-| [原生范围复验](cert.txt) | 对 41,331 个范围内点与 1,176 个范围外边界重求，共 42,507 棵树 |
-| [独立小模型枚举](rectangle.txt) | 4,096 张微型表、163 张较大表，共求解 78,428 个点，比较 646,015 对限制 |
+Fix deterministic rules, starts, goals, parameters, action IDs and tie order. Deleting actions shrinks the feasible set. If the canonical plan remains available, deletion cannot introduce a better plan or an earlier tied action. Applying the same argument on each reachable branch preserves the entire answer. If the original and tightest point give the same plan, all intermediate subsets and budgets do too. A deadline shorter than any actual path breaks equality. See [assumptions and counterexamples](../../tests/refine43/law/README.md).
 
-确定性规则、起点、目标、命令参数、动作原编号和同分顺序均固定。按编号删动作时只收缩可选计划集合。只要原来的规范计划还可执行，就不会凭空多出更好的计划或原本不存在的较小编号平局。对每个可达分支重复这个推理，保留完整答案。若原题与最紧点相同，中间的动作集合和时间预算也保留该计划。若时间变得更紧，原计划中任何一条实际路径超时都不能再保留完整答案。详见[适用条件与反例](../../tests/refine43/law/README.md)。
+The [probe](../../tools/refine43/probe.boy) uses a [temporary adapter](../../tools/refine43/adapter.awk) to preserve IDs in a trusted library copy at compile time. Author source and command parameters stay unchanged. At least one action must remain. The solver rechecks joint deletion, falling back to individual deletions on failure, computes the time bound, then independently resolves both the tightest point and the specific method switch. Unknown results cannot certify equality. Pairs with two proven infeasible outcomes contribute only to diagnostics.
 
-[实现](../../tools/refine43/probe.boy)使用[临时适配器](../../tools/refine43/adapter.awk)，仅在编译时给受信任的行动库副本加原编号映射。既不改写作者源文件，也不把外部时限偷换成作者的命令参数。至少保留一个动作。对预测允许联合删除的动作集合重求一次，若失败则逐项求解。再求时间下界，并从头重求最紧点和具体换法点。遇到未知可能少收一些改写，未知不能证明相同。两次都确定无保证的记录只用于诊断，不把改写送入学习。
+A [deliberately bad checker](rejected.txt), 256, accepts all deletions. A nine-minute delivery would retain only a ten-minute collection point. Rechecking rejected that proposal and individual trials removed only the collection point, retaining tide observation and both docks. Reproduce with `build.sh --law FILE` and a single line containing `256`.
 
-另做了一次[故意教错的检验](rejected.txt)。把条件换成 256，即一律同意删除，九分钟送件只会剩下十分钟才能走完的代收点。程序重求后拒绝这条预测，回退逐项试删，只删掉代收点，保留看潮位和东、西码头。可向 `build.sh` 传 `--law FILE` 重现，文件中只有一行 `256`。
+Across 553 exercises, [exhaustive deletion](study/exhaustive.txt) and [learned checking](study/pairs.txt) agreed on boundaries, selections, features and 29,425 individual costs. Cold solves for range discovery fell from 5,996 to 2,006. Including one original solve and two checks per task gives 7,655 versus 3,665. Both require 29,425 method trials. These totals exclude example generation, learning, original-tree traversal and compilation. A direct traversal could also collect used actions and longest paths. No comparison establishes superiority over that simpler method.
 
-在原 553 个练习上，[逐项求解](study/exhaustive.txt)与[使用学到的规则](study/pairs.txt)得到的边界、选择、特征和 29,425 个单项费用全部一样。寻找范围时，冷求解调用从 5,996 次降到 2,006 次。再计每题一次原求解和两次核查，为 7,655 次和 3,665 次。两边另有相同的 29,425 次方法试算。这个比较不含教师造题、学习、遍历原树和编译开销，不能当作端到端提速。直接遍历一遍完整计划收集用过的动作和最长路径，也是一个人工可写的更简单办法。这里没有证明学出的检查比该直接算法便宜。
+## 2. First evaluation
 
-## 2. 第一轮失败
+[Protocol](protocol.md) · [Freeze](frozen.sha256) · [Results](exam.txt) · [Costs](held/trials.tsv)
 
-[开封前约定](protocol.md) · [冻结记录](frozen.sha256) · [逐组成绩](exam.txt) · [全部费用](held/trials.tsv)
+Of 553 exercises, 391 had a guarantee and 362 admitted a nontrivial equivalent edit. The diagnostic minimizes deletions plus ticks removed, breaking ties by fewer deletions and restoring available actions by ID. All 56 feasible method switches required only deletions. [Accounting](counts.txt) found the original method cheaper in both representations 48 times and the alternate cheaper in both eight times. Rankings never reversed. These cases targeted the old selector and cannot measure generalization.
 
-在原 553 题中，391 题可以保证完成，362 题有非平凡的等答案改写。检查上一轮选择器从原题出发最少要删几个动作、缩短几拍才会换法。按总改动量从小到大试，同距先选删动作少的，再按编号补回可选动作。找到 56 次有解换法，全部只需删动作。[逐项核账](counts.txt)显示，在对比的两种方法里，48 次原方法两边都便宜，8 次换过去的方法两边都便宜，没有一次相对排名反转。改写是针对旧选择器寻找的，不能以这 56 题判新选择器获胜。
+The [rebuild](../../tools/refine43/rebuild.boy) groups the original, nearest switch and tightest endpoint, deduplicating and excluding infeasible edits. The 553 groups contain 961 rows. Subtract each row's cheapest of 25 costs, take the largest excess in each group and minimize the sum. A depth-two tree greedily tests features and thresholds at the root, left and right, evaluating 625 method pairs per split with at least two groups per side. Original rows reproduce version 93 byte for byte. Edited rows shift the [root threshold](study/rebuild.trace) from seven actions to five.
 
-[重建程序](../../tools/refine43/rebuild.boy)按原题分组。每题保留原行、最近换法和最紧端点，去重并排除无保证的改写后共 553 组、961 行。每种表示分别扣去该表示上 25 种方法的最低费用。取每组中最大的额外费用，再对组求和。拟合深度二的树，按根、左、右顺序贪心尝试特征和阈值，同时测试一对叶子上的 625 种方法组合。每侧至少有两组。只用原行时逐字恢复上轮 93 版记忆。加入改写后，[第一问](study/rebuild.trace)由动作数是否至多 7 变成至多 5。
+| 69 new inputs | Cost | Checks | Expansions | Rule calls |
+| --- | ---: | ---: | ---: | ---: |
+| Previous | 236,727 | 141,497 | 15,171 | 70,275 |
+| Rebuilt | 277,304 | 160,937 | 21,406 | 70,180 |
+| Repeat 56 originals | 143,027 | 93,194 | 8,648 | 38,426 |
+| Fixed 15 | 184,067 | 112,357 | 15,217 | 37,970 |
+| Fixed 21 | 430,263 | 251,151 | 29,375 | 126,884 |
 
-| 69 个新输入 | 费用估算 | 检查 | 展开 | 调用规则 |
-|---|---:|---:|---:|---:|
-| 原记忆 | 236,727 | 141,497 | 15,171 | 70,275 |
-| 重建 | 277,304 | 160,937 | 21,406 | 70,180 |
-| 只重复 56 个原题 | 143,027 | 93,194 | 8,648 | 38,426 |
-| 固定 15 | 184,067 | 112,357 | 15,217 | 37,970 |
-| 固定 21 | 430,263 | 251,151 | 29,375 | 126,884 |
+Original cost rose 17.1% with 51 ties and all 18 regressions in dual tanks. Repetition helped only the flash family. Cost fell from 97,112 to 61,761 on 54 feasible tight endpoints. Across all action-count and deadline combinations, tasks with switches rose from 16 to 28 and summed worst excess between originals and endpoints rose from 137,170 to 138,448. Lower edited costs failed to predict original performance. See [hiding the action count](../../tests/refine43/NO-ACTION.md) and [partial augmentation](exam.txt).
 
-原题费用增加 17.1%，51 次持平，18 次退步全在双罐供水。重复原题的优势只来自试闪。54 个有解等答案最紧端点的费用却从 97,112 降到 61,761。在允许的全部动作数与时限组合中能触发换法的题数由 16 升至 28，原题与端点的较大额外费用合计从 137,170 升至 138,448。加入改写后在改写版上更省，不足以预测原题。另有[隐藏动作数](../../tests/refine43/NO-ACTION.md)与[仅增加部分行等对照](exam.txt)。
+## 3. Second evaluation
 
-## 3. 第二轮有收益，但固定方法更省
+[Protocol](second-protocol.md) · [Freeze](second.sha256) · [Results](second.txt) · [Costs](sealed/trials.tsv) · [Family exclusions](counts.txt)
 
-[开封前约定](second-protocol.md) · [冻结记录](second.sha256) · [逐组成绩](second.txt) · [全部费用](sealed/trials.tsv) · [去一族复算](counts.txt)
+Adding the first 69 cases yielded 622 groups and 1,099 rows. The same tree and loss gained [16 candidate features](../../tools/refine43/FEATURES.md). A path accessing them triggers one probe charged one check and one real rule call for every unique initial state and remaining action pair. Search cannot reuse this cache. Original-only training produced identical memories with and without probes. Paired training first tests [the proportion of legal pairs](probe/paired.trace), branching left when the floor of 64 times that ratio is ≤61. The right branch measures how many starts one observation eliminates under the worst reply.
 
-加入已经看过的第一批 69 题，得到 622 组 1,099 行。继续使用相同的树和分组目标，提供[额外 16 项候选特征](../../tools/refine43/FEATURES.md)。只有选择路径访问新特征时才试算一次，每个去重初态与每个剩余动作组合都收一次检查和一次真实规则调用。搜索不能读取试算缓存。只给原行和只给原行且禁用试算，学出同一份记录。加入配对数据后，[首问变成可用组合的比例](probe/paired.trace)，把比例乘 64 向下取整，至多 61 走左边。右边再看一次观察在最坏回答下能排除多少起点。
+| Family | Originals | Paired | Fixed 21 | Paired wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: |
+| Loading, 22 | 502,652 | 366,582 | 357,808 | 20 / 0 / 2 |
+| Inventory cart, 20 | 42,853 | 41,858 | 39,778 | 5 / 0 / 15 |
+| Film, 22 | 25,707 | 28,843 | 21,416 | 0 / 0 / 22 |
+| Total | 571,212 | 437,283 | 419,002 | 25 / 0 / 39 |
 
-| 第二批原题 | 只看原题 | 配对重建 | 固定 21 | 重建更省 / 持平 / 更贵 |
-|---|---:|---:|---:|---:|
-| 装车，22 个输入 | 502,652 | 366,582 | 357,808 | 20 / 0 / 2 |
-| 盘点车，20 个输入 | 42,853 | 41,858 | 39,778 | 5 / 0 / 15 |
-| 底片，22 个输入 | 25,707 | 28,843 | 21,416 | 0 / 0 / 22 |
-| 合计 | 571,212 | 437,283 | 419,002 | 25 / 0 / 39 |
+- Estimated cost fell 23.4%, checks 434,033 → 367,961 and expansions 35,823 → 21,252. Probing 6,604 pairs increased actual calls from 9,075 to 15,718. Excluding loading, cost rose from 68,560 to 70,701.
+- The original five features cost 568,137. Ungrouped training cost 508,661. Fixed 21 beat the rebuilt selector on every input. Even free probes leave a 5,073 gap. Fixed 21 had been costly in round 1.
+- For 39 feasible cases with distinct endpoints, switches between endpoints fell from 23 to zero. Worst excess fell from 96,286 to 35,758 versus 24,998 for fixed 21. Endpoint agreement does not establish invariance between endpoints.
 
-- 总估算下降 23.4%，检查从 434,033 降至 367,961，展开从 35,823 降至 21,252。试算了 6,604 个组合，真实规则调用从 9,075 增至 15,718。去掉装车后，估算从 68,560 升到 70,701。
-- 同组仅用原五个特征为 568,137，打散配对独立学习为 508,661。固定 21 在 64 题逐题都胜过重建。即便假设试算免费，重建仍多花 5,073。固定 21 在第一轮也很贵，不能据此断定它普遍占优。
-- 39 个有解且端点不同的题，比较两个端点时换法数由 23 降至 0，较大额外费用合计由 96,286 降至 35,758。固定 21 则为 24,998。只检查这两个端点无法证明中间所有表示都不换法。
+## 4. Relearning with the same fitter
 
-## 4. 用同样的程序再学一轮
+[Protocol](last-protocol.md) · [Freeze](last.sha256) · [Challenges](siblings.txt) · [Retest](rediscover.txt) · [Family results](last.txt) · [Costs](final/trials.tsv)
 
-[第三轮约定](last-protocol.md) · [冻结记录](last.sha256) · [再次质疑](siblings.txt) · [重学后再查](rediscover.txt) · [原题成绩和去一族结果](last.txt) · [全部费用](final/trials.tsv)
+A new challenge keeps action count and deadline fixed while exchanging which optional actions remain. Search tries single deletions and single restorations separately at each level, stopping at the first switch relative to the first variant. It adds the original and two measured variants only if both rechecks pass and the same method strictly wins on each. This bounded search omits many subsets. Round 2 test tasks stayed out of training.
 
-在第二轮之后，由研究者提出新挑战，保持动作数与时限完全一样，只交换留下的可选动作。程序在同一层分别试仅删一个和仅恢复一个，对比第一个版本与首次引起换法的版本，找到一对便停。只在两个版本都重求验证、且两种选法有同一个严格赢家时，才追加原行和这两个版本的实测行。这个有限搜索不穷举所有子集。没有把第二批新题加入训练。
+Of 622 old inputs, 364 qualified, 91 switched and 87 exposed a strict disadvantage. Adding [new examples](renew/new.txt) to the [same fitter](../../tools/refine43/fit.boy) gave 709 groups and 1,360 rows. [Repeating the selected groups](renew/replay.txt) gave 709 groups and 1,295 rows with identical group weights. Both [new data](renew/new.trace) and [replay](renew/replay.trace) split first on new one-step destinations as a fraction of the union of observed states. The second right split and leaves differed. The challenge found 53 disadvantages after training, 20 repeated and 33 newly exposed. In the eligible known second set errors rose from zero to two.
 
-在 622 个旧输入里，364 个可试，91 个换法，87 个出现严格劣势。把这些[新课](renew/new.txt)交给同一个 [Goodboy 拟合器](../../tools/refine43/fit.boy)，共 709 组 1,360 行。对照只把这 87 个输入的[既有组再练一次](renew/replay.txt)，共 709 组 1,295 行。两者每个补充组权重相同。[新课](renew/new.trace)和[重复](renew/replay.trace)都将首问改为一步后新目的状态占已见状态并集的比例，差别在右侧第二问及叶子。重新寻找时，严格劣势从 87 变成 53，其中 20 个旧输入仍被挑中，33 个是新暴露的。第二批已知题的可试输入中，这类失误由 0 变成 2。挑战得分下降会掩盖新失误。
+| 46 new inputs | Cost | Checks | Expansions | Rule calls |
+| --- | ---: | ---: | ---: | ---: |
+| Previous paired | 1,181,226 | 1,089,754 | 39,442 | 21,449 |
+| Actual counterexamples | 663,482 | 614,222 | 14,098 | 21,141 |
+| Replay selected groups | 658,961 | 610,002 | 14,139 | 21,272 |
+| Originals from 622 groups | 655,785 | 611,004 | 14,477 | 16,719 |
+| Fixed 15 | 660,624 | 615,297 | 14,774 | 16,704 |
+| Fixed 21 | 272,336 | 235,352 | 11,503 | 19,856 |
 
-| 第三批 46 个新输入 | 费用估算 | 检查 | 展开 | 真实规则调用 |
-|---|---:|---:|---:|---:|
-| 上轮配对记忆 | 1,181,226 | 1,089,754 | 39,442 | 21,449 |
-| 加入实际反例 | 663,482 | 614,222 | 14,098 | 21,141 |
-| 重复被选中旧课 | 658,961 | 610,002 | 14,139 | 21,272 |
-| 622 组只看原行 | 655,785 | 611,004 | 14,477 | 16,719 |
-| 固定 15 | 660,624 | 615,297 | 14,774 | 16,704 |
-| 固定 21 | 272,336 | 235,352 | 11,503 | 19,856 |
+Relative to the previous policy, estimated cost fell 43.8% and checks 43.6%, with 29 wins, six ties and 11 losses. Removing any one family preserved the cost improvement. Against replay, actual counterexamples cost 4,521 more with 4,220 extra checks, six wins, 35 ties and five losses. Stations and cartridges tied. All differences came from folded tape. **The improvement cannot be attributed to the content of the edits.**
 
-相对上轮，估算降 43.8%，检查降 43.6%，逐题 29 胜 6 平 11 负，去掉任意一族估算仍下降。相对重复对照，估算多 4,521，检查多 4,220，逐题 6 胜 35 平 5 负。驿站和片匣两族完全持平，差距全在折纸带。**尚不能把改善归功于新增反例的内容。** 选择哪些旧课重新练习，和改写内容的价值，必须分开验。这轮约定里没有随机重练，因此又做了下面的探索性核对。
+### Post hoc control for example selection
 
-### 事后分析，选哪 87 道旧题有区别吗
+[Script](../../tests/refine43/random_replay.py) · [64 samples and fitted memories](random.txt)
 
-[脚本](../../tests/refine43/random_replay.py) · [全部 64 个样本及拟合出的记忆](random.txt)
+With the same 46 known tests and fitter, sample 87 of 364 eligible groups without replacement and increase only their original weights. A second control matches the selected family quotas. Both use the same deterministic ordering for indices 0–31. Goodboy fitted each memory. Python evaluated branches against the frozen per-method table, charging probes along the selected path.
 
-看过第三轮成绩后，固定同一批 46 道考题与同一拟合器。在有资格参加等量删动作挑战的 364 个原组中，每次不放回抽 87 组，只增加原组的权重。另一路固定每个题族的名额与程序实际点名的一样，在族内无放回抽样。两路每个编号都沿用同一个确定性排序，编号取 0 至 31。Goodboy 原生拟合每份记忆。此项事后分析用 Python 解读分叉并按冻结的逐方法费用表逐行重算，包含新记忆路径上应付的试算费用。这里没有重新开封任何陌生题。
+| Sampling | Minimum | Median | Maximum | Targeted replay wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: |
+| Equal count | 270,763 | 1,181,226 | 1,185,828 | 26 / 0 / 6 |
+| Family quotas | 270,763 | 1,181,226 | 1,205,676 | 28 / 0 / 4 |
 
-| 对照 | 估算最小值 | 中位数 | 最大值 | 程序点名后重练旧课的胜 / 平 / 负 |
-|---|---:|---:|---:|---:|
-| 等量随机 | 270,763 | 1,181,226 | 1,185,828 | 26 / 0 / 6 |
-| 同题族配额随机 | 270,763 | 1,181,226 | 1,205,676 | 28 / 0 / 4 |
+Targeted replay cost 658,961. Controls produced five and six distinct memories, seven total after deduplication. Of 64 runs, 35 reproduced the previous memory exactly. Some random memories cost much less. Targeted replay won every cartridge comparison but lost 24 and 25 folded-tape comparisons. These correlated tests suggest an example-selection hypothesis for independent evaluation. They did not select a replacement policy.
 
-程序点名后重练旧课是 658,961。两路随机分别得到 5 种和 6 种不同记忆，合并去重只剩 7 种。其中 35 次与上轮选择器逐字相同。有些随机记忆明显更省。片匣一族中点名组胜过全部随机组，折纸带一族却输给了 24 和 25 组。**这给出了值得独立复验的挑题信号。** 64 次抽样共用一份考试，结果彼此相关。这里既没有依成绩更换记忆，也不把挑题收益归给改写内容。
+## 5. Reproduction
 
-## 5. 怎样核对这份记录
+The [verification log](verification.log) reproduces all memories and three sets of per-method costs. In a subsequent standalone check of `worn 7 LR`, one launch missed a five-second first-output deadline. Without changing any conditions, regenerating and launching the same program 18 times returned the expected instruction every time. The family and all nine program groups passed on replay. The timeout remains unexplained.
 
-[本机复验记录](verification.log)分两段。第一段重现所有记忆和三册逐方法账本。之后在双轨签 `worn 7 LR` 的独立成品验收里，一次启动未在 5 秒内交出首行。未修改超时、题目、记忆或判定条件，用同一命令重新生成该题的成品，启动 18 次都有预期的第一条指令，单独复跑该族再完整重跑九组实际程序都通过了。超时原因未确定。
-
-从项目根目录运行，Python 用未加 `-O` 的标准解释器，编译与重算串行进行。脚本只往临时目录写中间产物，正常结束后清理。
+Run from the project root with Python assertions enabled. Compilation and recomputation run serially in temporary directories cleaned on normal exit.
 
 ```sh
 make -s -j1 kit
 nice -n 16 sh tools/verify-refine.sh
-# 可单独重跑九组实际程序，复核已存下的记忆
+# Replay all nine application groups with their recorded memories.
 nice -n 16 sh tools/verify-refine.sh --products-only
-# 以下为单独的事后抽样核对
+# Post hoc sampling control.
 nice -n 16 python3 -B tests/refine43/random_replay.py | cmp - evidence/refine43/random.txt
 ```
 
-- 脚本检查[上一轮冻结记录](../practice43/final.sha256)及以上三份清单，重新出题、找改写、训练和对比 3 份逐方法账本。本轮没有修改默认运行库和编译器。清单用于核对文件内容，不能单独证明时间先后或出题人完全不知情。
-- 三轮正式考试的选法、求解和重学都在原生 Goodboy 程序里。研究用脚本读取可信本地练习记录，组织运行和归档。独立重算[第一轮](study/reference.txt)与[第二轮](probe/reference.txt)重现了各切点和最终记忆。另核对 163 组特征工况，包括 4,096 个后继、哈希冲突、原动作映射和已有计数。
-- [逐路径复验](../../tests/refine43/paths/README.md)在第二轮 64 个原题和 39 个不同的可行端点，另用独立规则求解。25 种候选共 2,575 次，28,800 条逐起点路径和 174,725 个原始动作编号逐项相符。含原版参照共 2,678 份原始搜索账单相符。这项额外核验只覆盖这 103 个问题。
-- 第一轮[试闪](held/blind1.log)、[双轨签](held/blind2.log)、[双罐](held/blind3.log)共 662 条控制器轨迹，独立成品复验其中 548 条。第二轮[装车](sealed/sealed1.log)、[盘点车](sealed/sealed2.log)、[底片](sealed/sealed3.log)的两种入口分别核对同样的 648 条。第三轮[驿站](final/final1.log)、[片匣](final/final2.log)、[折纸带](final/final3.log)核对 386 条控制器轨迹。三批分别有 15、18、11 个输入证明无法保证。每一批使用新题，作者了解项目背景。179 个输入来自 9 种机制，调时限与换布局不能当成独立领域。
-- 费用沿用[上一轮定义](../../design/PRACTICE.md)，逐状态检查、规则调用、展开、排序参与、缓存命中和建图种子检查相加。未逐项计入内存、哈希、特征算术、训练和编译，不等于运行时间。考试时失败尝试连同重试都计费，参照也耗尽就停。训练对超限方法给固定高罚分，主考试原输入上未发生重试。每组方法的最优值与该表示的真实时限有关。训练组和损失函数不同的分数不能直接相减。
+- Verification checks the [previous freeze](../practice43/final.sha256) and three manifests above, then regenerates cases, edits, training and cost tables. The default runtime and compiler are unchanged. Digests verify contents alone.
+- Native Goodboy handled formal selection, solving and retraining. Independent [round 1](study/reference.txt) and [round 2](probe/reference.txt) checks reproduced splits and memories. Another 163 feature cases covered 4,096 successors, hash collisions, ID mappings and existing counters.
+- [Path verification](../../tests/refine43/paths/README.md) separately solved 64 originals and 39 distinct feasible endpoints from round 2. Across 25 candidates, 2,575 runs agreed on 28,800 paths and 174,725 action IDs. Including the baseline, 2,678 cost records agreed. This covers only those 103 instances.
+- Round 1 [flash](held/blind1.log), [dual-track labels](held/blind2.log) and [tanks](held/blind3.log) covered 662 controller paths and 548 standalone paths. Round 2 [loading](sealed/sealed1.log), [cart](sealed/sealed2.log) and [film](sealed/sealed3.log) checked the same 648 paths through both interfaces. Round 3 [station](final/final1.log), [cartridge](final/final2.log) and [folded tape](final/final3.log) checked 386 controller paths. Proven infeasible counts were 15, 18 and 11. The 179 inputs cover nine mechanisms with correlated variants. Authors knew the project context.
+- [Cost](../../design/PRACTICE.md) adds checks, rule calls, expansions, sorting participants, cache hits and graph seeds. It omits memory, hashing, feature arithmetic, training and compilation. Failed attempts and retries count during evaluation. Baseline exhaustion stops the comparison. Training applies a fixed penalty for exhausted methods. Original test inputs required no retries. The best method depends on the representation's actual deadline. Losses across different training groups and objectives are not directly comparable.

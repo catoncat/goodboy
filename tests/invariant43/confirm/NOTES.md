@@ -1,17 +1,17 @@
-# 两个条件一起才能证明的等价
+# Implication by two conditions jointly
 
-这份事后审计独立于学习器及原有全词裁判。验证时只读取三组公开的 `cases.txt`、`pairs.txt`，不读取答案或生成器。验证器作者参与过 finalA 和 freshA 的命题，finalB 由另一位作者命题。这里的独立性指复核程序和证明路径，不能当作增加了一批第三方盲题。
+This post-hoc check reads only `cases.txt` and `pairs.txt` from three public groups, excluding generators and answers. It uses an independent proof and replay method. Some problem design overlapped, so this adds no new blind cases.
 
-每一项指定起点与终点的约束都对应一个可接受的操作串集合。整道题接受这些集合的交集。编号按输入中非通配约束的出现顺序从 0 起算。两边动作必须同数且顺序固定。选状态较少的一边为左侧，平手保留原序，`swap` 记录是否交换。
+Each constrained start and target defines a language. Their intersection is the accepted set. Number non-wildcard conditions from zero in input order. Both sides must share the ordered action alphabet. Put the smaller state space on the left, preserving input order on ties, and record any `swap`.
 
-- 对每个右侧条件，逐一测试它能否推出各左侧条件。保留对每个左侧条件的一个右侧见证，记录在 `forward`。这证明右侧整体推出左侧整体。
-- 对每个右侧条件，测试刚找到的左侧条件里，是否有零个、一个或两个合取后能反推它。空集合表示恒真。保留选中编号写入 `backward`。这证明左侧整体推出右侧整体。
-- 每个蕴含都必须在同步积图中成立。初始节点是条件所列起点的向量。每条边对向量各分量施加同一动作，遍历所有可达向量，检查是否有前提全真而结论为假的向量。初始节点包含空串，按串长度归纳，每个操作串恰好走到对应向量，故无需设置长度上限。搜索采用字节表广搜，独立重放直接按原始整数表深搜，只共用解析器。证书里没有题解。
-- 这是充分条件。某次蕴含失败只是否定这条蕴含，不否定两题等价。若找不到双向覆盖、遇到预算不足，返回 `?`。替换字母顺序、非确定性转移等不在此次语义内。
+- For each left condition find a right condition implying it and record that witness in `forward`. This establishes right-to-left implication.
+- For each right condition find zero, one or two selected left conditions whose conjunction implies it. An empty premise is true. Store indices in `backward` to establish left-to-right implication.
+- Verify every implication in the synchronous product graph. Begin with the vector of specified starts, apply one common action to every component per edge and reject a reachable vector satisfying all premises but violating the conclusion. The root covers the empty word. Induction gives coverage of all lengths. Discovery uses byte-table BFS. Independent replay uses DFS on the original integer tables and shares only parsing. Certificates contain no solution.
+- These conditions suffice but may miss equivalence. A failed implication rejects only that implication. Missing coverage or insufficient work returns `?`. Permuted alphabets and nondeterministic transitions are outside scope.
 
-## 复现
+## Reproduce
 
-在脚本目录中运行，ROOT 为 Goodboy 工程根目录的绝对路径。
+Run here with `ROOT` set to an absolute Goodboy project path.
 
 ```sh
 python3 -B check.py "$ROOT" --save certs.json > checks.csv
@@ -19,12 +19,12 @@ python3 -B check.py "$ROOT" --verify certs.json > replay.csv
 python3 -B small.py > small.txt
 ```
 
-直接运行 `python3 -B check.py "$ROOT"` 会将发现与独立重放结果输出到标准输出。使用 `--verify` 则跳过发现，只重做验证。每题从 60,000 个图顶点的独立预算开始。发现与重放各自都计入两张原始图的顶点和每次登记的积图节点，失败尝试同样计费。数字不代表运行时间或表访问次数。旧裁判已用掉的工作属于另一项实验，旧结果保持原样。
+`python3 -B check.py "$ROOT"` prints discovery and independent replay. `--verify` skips discovery. Each problem starts with a fresh 60,000-vertex allowance. Both passes count the original graphs and each registered product vertex, including failed attempts. These counts measure neither time nor reads. Earlier checker costs belong to their own experiment.
 
-| 组别 | 证成 | 发现总量 | 重放总量 | 每题合计最大值 | 反向用到双条件的次数 |
+| Group | Certified | Discovery total | Replay total | Largest combined case | Two-condition reverse checks |
 |---|---:|---:|---:|---:|---:|
 | finalA | 24/24 | 66,131 | 17,810 | 7,973 | 84 |
 | finalB | 24/24 | 45,193 | 5,530 | 4,079 | 126 |
 | freshA | 24/24 | 260,394 | 23,056 | 40,924 | 450 |
 
-两状态、二动作、每个起点任选两个终点或通配，共 144 个表。另一份直接对全部起点追踪的裁判穷尽 20,736 个有序表对，确认 1,860 个全词等价。证书法确认其中 1,120 个，剩余 740 个保守未知，零误证。额外构造的篡改证书也被拒绝。当前三族全部证成不能推出一般情形完备，也不改变冻结学习器的成绩。
+Two states and two actions with two targets or wildcard per start give 144 tables. The all-start oracle classified all 20,736 ordered pairs and found 1,860 equivalent. Certificates proved 1,120, conservatively left 740 unknown and made no false claim. Tampered certificates were rejected. Certifying all three groups does not imply general completeness or change frozen results.

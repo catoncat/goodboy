@@ -1,26 +1,26 @@
-# 独立双卷题库
+# Two independent splits L
 
-每卷 97 题。仅评测端可读取题库及返回的类别与表达式。向求解端提供采样后的输入输出三元组，避免把本目录、类别、源码或答案放入其上下文。
+Each split has 97 tasks. Only the evaluator sees the bank, categories and expressions. Solvers receive sampled input/output triples.
 
-## 用法
+## Interface
 
-用 Python 3 导入单文件 bank.py，调用 `problems(split, seed)`。卷号取整数 1 或 2，种子取 0 到 4294967295 的整数。每次返回新的有序二元组列表。两卷各自固定首题，后续题目按卷号和种子用独立的局部伪随机数生成器洗牌。种子不改变题目集合。若需逐项复现顺序，请保持 Python 版本一致。
+Import `problems(split, seed)` from standalone Python 3 file `bank.py`. Use integer split 1 or 2 and integer seed 0 through 4294967295. Each call returns a fresh ordered list of pairs. The first problem is fixed per split. Independent local random generators shuffle the remainder by split and seed without changing membership. Use the same Python version for exact order.
 
-## 方法与边界
+## Construction and limits
 
-逐题编写两列算式，再展开为单字符前缀树并固化。设计时保留不同运算次序、分支和非线性程度，混排不同难度。每卷首题在抽样筛查前选定，含多种基本运算。未访问既有课程或求解器，跨课程查重由评测端完成。
+Two sets of hand-written formulas were expanded into single-character prefix trees. They vary evaluation order, branching and nonlinearity and mix difficulty levels. The first task of each split was selected before sample screening and combines several primitives. The course and solver were unavailable. The evaluator checks cross-course duplication.
 
-验证脚本独立从右向左解读前缀树。它在完整的 57 × 57 整数网格上逐节点检查数值界限，用全网格输出摘要做两卷联合去重，并在中心 7 × 7 上直接比较输出向量。小网格要求每题至少 8 种结果，单值覆盖不超过 21 格，至少 4 行和 4 列有变化。还筛查绝对值单侧、极值分支失效或在小网格极少生效的情况。
+The verifier parses independently from right to left. It checks node bounds over the 57 × 57 integer grid, deduplicates across splits by full-grid output digest and compares vectors directly over the central 7 × 7 grid. Each task needs at least 8 distinct results, no more than 21 cells per value and variation in at least 4 rows and 4 columns. It screens one-sided absolute values and dead or rarely active extrema branches.
 
-另以固定种子 510073 从中心 11 × 11 网格抽取 64 组样本，每组含 12 个不同坐标。逐组检查两卷所有题目的输出向量。该检验只反映样本在本题库内的区分能力，无法保证任意 12 点可以唯一确定所有合法程序。
+Seed 510073 produced 64 panels of 12 distinct coordinates from the central 11 × 11 grid. Each panel checks output vectors across both splits. This measures separation within the bank only.
 
-## 复验
+## Replay
 
-在本目录执行以下命令。运行时请保留 Python 断言。
+Run here with Python assertions enabled.
 
 ```sh
 nice -n 15 shasum -a 256 -c freeze.sha256
 nice -n 15 python3 -B verify.py
 ```
 
-validation.txt 保存冻结后的验证结果。freeze.sha256 仅覆盖 bank.py。
+`validation.txt` records the frozen run. `freeze.sha256` covers only `bank.py`.

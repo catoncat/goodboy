@@ -1,5 +1,7 @@
-# 对照约定
+# Paired signal protocol
 
-两个独立的 GPT-6.3 Astra Max 对话各判断一次同样的 32 对中间量，匿名换位。M 只交选择，N 先保存文字规则再选。接收器只读相同的 384 行数字和各 4 字节的选择。选项从第 1 组开发题无标签运行生成。保留空消息、同长度随机位和打乱 M 的位，连同未修改的强引擎、J、K，在另一位作者 L 的两套新题逐套报告。规则和位在出题人开始前封存。此次只比较行为，模型内部表征不可见。每组只有一次模型交付，行为差异不能消除模型抽样和个体差异。
+The two conditions see the same 32 anonymous pairs of intermediate results, with randomized sides. M makes direct choices. N records a written rule before applying it. The receiver gets the same 384 rows of numbers and a four-byte signal. The pairs come from an unlabeled run on the first development set. Both signals and the rule were fixed before the independent task sets were written.
 
-每题 12 行输入，最多 16,000 个搜索动作。独立裁判核对完整有限域。接收器可以改变单位动作成本，故另计含装载和拟合的进程 CPU，报告至少三次中位数。交换题序核对结果和尝试数。对每次真实信号执行选择位逐个翻转的事后消融，不据此重新选择正式信号。题目选择和出题种子见 ../messages/plan.md。
+Compare each signal with an empty message, random bits of the same length, a permutation of M, the unchanged baseline and J and K. Report the two sets from L separately. Each condition has one signal, so sampling variation is a limitation.
+
+Each task provides 12 input rows and a budget of 16,000 search actions. An independent evaluator checks the entire finite domain. Report median process CPU over at least three runs including load and fitting costs. Reverse task order to verify results and attempt counts. Flip each bit individually after evaluation, without using that analysis to select the reported signals. The [message plan](../messages/plan.md) records seeds and task selection.

@@ -1,12 +1,8 @@
 # gp_k
 
-只接收 GbFacts。先拟合 u32 仿射式和二次式，再沿互素小整数方向、乘积和位运算投影。按投影排序，分别从两端加入方程，利用首次矛盾缩小可行切分范围。尝试阈值或单层相等，两侧独立拟合。另试非负投影的整除和取模。节点复用，按节点数及系数大小选解。固定数组，无堆分配。
+Fit affine and quadratic u32 expressions from GbFacts. Project onto coprime small integer directions, products and bit operations. Add equations from both ends of sorted projections and use the first contradiction to narrow candidate splits. Try thresholds or single equalities with independent fits on each side, plus integer division and remainders for nonnegative projections. Share nodes and minimize node count and coefficient magnitude. All arrays are fixed size.
 
-二维权重至 6，三四维线性方向限 0、±1，除数至 32。欠定系统会选自由元为零，可能漏解。样本吻合仍需宿主全域验证。
-
-## 复测
-
-在此目录中运行自测。
+Two-dimensional weights reach 6. Three- and four-dimensional linear directions use 0 and ±1. Divisors reach 32. Setting free variables to zero can miss solutions. The host must verify the full domain.
 
 ```sh
 bin=$(mktemp)
@@ -15,6 +11,6 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -I../../../../compiler check.c -o "$bin"
 rm "$bin"
 ```
 
-按宿主首个反例加邻点、最多 12 轮，13 个手写例全域验证通过 13 个，独立运行 corner 通过 3 个。四维 96 行二值例平均约 0.15 ms，非最坏时间保证。150 批不规则数据返回 48 个提案，均匹配已知样本。
+Adding the first counterexample and neighbors for up to 12 rounds verified all 13 hand-built cases. The separate corner baseline passed 3. A four-dimensional 96-row binary case averaged about 0.15 ms locally. Of 150 irregular batches, 48 returned proposals matching all known samples.
 
-另用 stage/compiler 注册 corner 和 gp_k，原 Makefile 单线程建 kit。对 48×48 域中的 2x+3y<54 分支，编译器经 3 次修正、15 个样本生成 16 节点，验证 2304/2304，构建运行通过。
+Registering corner and gp_k in the staged compiler and building the kit serially produced a 16-node solution for `2x+3y<54` on a 48×48 domain. Three revisions used 15 samples, passed 2304/2304 points and built and ran successfully.

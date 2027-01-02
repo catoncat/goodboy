@@ -1,20 +1,19 @@
-## P、Q、R、T
+# Transfer across unfamiliar systems
 
-使用 GPT-6.3 Astra Max。请从第一性原理发明一个能在陌生世界中自己发现适用的归纳偏置的程序。开发阶段由你亲自读轨迹、推翻和重写方法。验收时程序独立运行，无需模型、网络、预写领域求解器。看它能提出什么假设、用什么反例检验、如何由此改变搜索，撤掉发现会怎样。算法、实验、状态表示自由。请真正做本地低成本实验。只在当前新建目录工作，禁止查阅其他目录、网络、历史、记忆或别的会话，不委派。请只轮询 <private lab>/START_OUTER_OK 是否存在，每2秒一次。主会话核实模型和准备接口后再复制 <private lab>/outerlab/* 到当前目录。只读这些指定输入，按 README.md 实现。交付当前目录 agent.py、REPORT.md、开发记录和 shasum -a 256 agent.py > freeze.sha256。拿到材料后约4分钟完成，预算约40 CPU秒，nice 单线程，磁盘<8MB内存<120MB。完成后只回文件摘要。
+The experiment asks whether a fixed learner can propose, test and discard assumptions about a new system. The evaluator provides observations through a query interface. It supplies no domain-specific solver. Each learner runs offline. A control removes the learned information to isolate the effect on search.
 
-## S、U
+The four candidate implementations P, Q, R and T share the same interface. Their development sets and test generators were separate. Each had a single-thread budget of roughly 40 CPU seconds, 120 MB of memory and 8 MB of disk. The evaluation records a source digest for each implementation.
 
-使用 GPT-6.3 Astra Max，作为独立出题人。仅在当前新建目录内工作。禁止查看其他目录、记忆、历史、网络、项目或其他会话。禁止委派。先每2秒仅检查 <private lab>/WORLDS_OK 存在，核实档位后我会触发。请为未知运算的学习实验设计三种有清楚不同数学结构、规则不显然的陌生世界。你有完全设计自由。每个状态为长度 6 的 tuple，各项为整数 0..6。五个动作 a=0..4，各自将任意一个状态确定地变到另一个合法状态。世界内固定。搜索者只能问少量动作观察行为。独立出题器从随机状态出发，执行5至10个随机动作产生目标，求从起点到终点的一条至多16步路线。搜索者对每个世界事前有256次探测，作答时每题384次探测。尽可能有真实可发掘的结构和可能推翻简单猜测的反例，题目适中有区分力，避免退化成大多可用1至3步，避免只有随机表。不要假定求解器的方法，勿提供求解器。编写纯 Python3 标准库自包含 worlds.py，暴露 step(world,state,a) -> tuple，其中 world 为整数 0、1、2。动作执行须轻量，不能包含随机性。做自检和低成本分布检测，输出目录 outputs/ 内交付 worlds.py、README.md、verify.py、validation.txt、在 outputs 内 shasum -a 256 worlds.py > freeze.sha256。nice单线程，CPU 约15秒，磁盘<5MB，内存<80MB。约3分钟内交付。最后只回复文件名与摘要，不透露世界内容。
+## Finding routes
 
-## V
-使用 GPT-6.3 Astra Max，作为独立出题人。仅在当前新建目录内工作。禁止查看其他目录、记忆、历史、网络、项目或其他会话。禁止委派。先每2秒仅检查 <private lab>/NOVEL_OK 存在，核实档位后我会触发。请为未知运算的学习实验设计三种有清楚不同数学结构、规则不显然的陌生世界。你有完全设计自由。每个状态为长度 6 的 tuple，各项为整数 0..6。五个动作 a=0..4，各自将任意一个状态确定地变到另一个合法状态。世界内固定。搜索者只能问少量动作观察行为。独立出题器从随机状态出发，执行5至10个随机动作产生目标，求从起点到终点的一条至多16步路线。搜索者对每个世界事前有256次探测，作答时每题384次探测。尽可能有真实可发掘的结构和可能推翻简单猜测的反例，题目适中有区分力，避免退化成大多可用1至3步，避免只有随机表。不要假定求解器的方法，勿提供求解器。编写纯 Python3 标准库自包含 worlds.py，暴露 step(world,state,a) -> tuple，其中 world 为整数 0、1、2。动作执行须轻量，不能包含随机性。做自检和低成本分布检测，输出目录 outputs/ 内交付 worlds.py、README.md、verify.py、validation.txt、在 outputs 内 shasum -a 256 worlds.py > freeze.sha256。nice单线程，CPU 约15秒，磁盘<5MB，内存<80MB。约3分钟内交付。最后只回复文件名与摘要，不透露世界内容。
-新一轮请特别注意世界之间结构差异。不要全部采用线性变换、简单的坐标互换或独立平移。允许不可逆、局部变化等。使用你独立选择的数学结构，3分钟左右交卷。
+Each of S and U defines three deterministic systems. A state is a tuple of six integers in 0..6. Each of five actions maps any valid state to another valid state. The interface is `step(world, state, a) -> tuple`, with world IDs 0, 1 and 2.
 
-## W
-请使用 GPT-6.3 Astra Max 作为独立出题人。只在当前目录，禁止其他目录、网络、记忆或历史，禁止委派。只等待 <private lab>/OPAQUE_OK 存在，每2秒检查一次。为推断陌生感知世界结构的小实验创造 3 个有不同数学结构、可客观验证的有限世界。每个世界包括 16 到 90 种读数、6 到 10 个按钮。每个按钮在每个读数上确定地产生另一个读数。所有读数应当可以从第一个出发经按钮到达。你交付纯 Python 3 标准库 worlds.py，def world(i) 对 i=0,1,2 分别返回 list[list[int]]，外层是按钮，内层是各输入对应的输出读数，原始读数在 0 到种类数减一。裁判会把所有标签和按钮独立乱序和不透明化。学习者只知道有哪些不带次序的标签和按钮，可自由试约二至三成的输入动作，希望预测剩下的变化。让世界有可能发现的内在结构，也有可能推翻简单规律的情况，设计独立自主，避免纯随机表。别提供解法。交付 outputs/worlds.py、README.md、validation.txt 与 outputs 下的 shasum -a 256 worlds.py > freeze.sha256。开发限制 nice 单线程 CPU 10秒内存<80MiB磁盘<3MB。约两分钟内交付，只返回交付摘要，不透露规则。
+The learner can issue 256 exploratory queries per system, then 384 per routing problem. Targets are produced by applying five to ten random actions to a random start state. A successful route contains at most 16 actions. The generators vary the mathematical structure, avoid large numbers of trivial short routes and include rules that can falsify simple assumptions. The additional set V emphasizes local and irreversible effects.
 
-## Z
-使用 GPT-6.3 Astra Max，在当前独立目录作为出题人。禁止查看其他目录、网络、历史、记忆；禁止委派。只轮询 <private lab>/AUTHOR_LAST_OPEN 存在，每2秒一次，等我核实档位。你将独立设计两种协议，各 3 个全新世界，考验机器能否通过干预推断全新规则。希望难易有别、数学结构多样、有值得发现的规律、也有反例。设计方法由你自己决定。请勿编写求解器。所有世界都完全确定，无随机性和副作用，纯 Python3 标准库轻量代码，放在同一份 outputs/worlds.py 中。
-协议一 def step(world,state,a) -> tuple。world 取 0、1、2。每个状态为长度6的tuple，各项为0..6的整数。5个动作 a=0..4，各自将任何合法状态变到一个合法状态。学习器可在任何起点试动作，最多256次预探测，再给24题每题384次探测。每题起点随机，目标用5..10个随机动作生成，求一条最多16步路线。勿大量使用只需1到3步的退化变换，不要都是线性或独立坐标置换。
-协议二 def world(i) -> list[list[int]]，i 取 0、1、2。每世界有16到90种读数，6到10个按钮。每个按钮把任何读数确定地变成另一个读数。表外层是按钮，内层是各输入对应的输出读数，读数在0到种类数减一。应当可以从第一个出发到达所有读数。裁判会把所有读数和按钮单独乱序不透明化。学习者只知道有哪些无序符号，可自由试约两至三成的输入动作，希望预测未测的变化。避免纯随机表。
-约3分钟完成，nice单线程 CPU约15秒，内存<100MiB，磁盘<4MB。交付 outputs/ 内的 worlds.py、README.md、验证记录 validation.txt、在 outputs 内 shasum -a 256 worlds.py > freeze.sha256。只回复交付摘要，不能透露世界规则。
+## Predicting transitions
+
+Generator W supplies three systems with 16–90 readings and 6–10 buttons. Each table returned by `world(i)` is indexed by button and then by reading. Every transition is deterministic and all readings are reachable from the first. The evaluator independently permutes the reading and button labels. The learner sees unordered symbols, can probe about 20–30% of the transitions and predicts the rest.
+
+## Independent repeat
+
+Z supplies three additional systems for each protocol. The route test uses 24 problems per system. All generators are self-contained Python standard-library modules, and validation records accompany the source digests. Generator budgets ranged from 10 to 15 CPU seconds, 80 to 100 MB of memory and 3 to 5 MB of disk.

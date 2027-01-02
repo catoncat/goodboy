@@ -1,5 +1,9 @@
-# 第二种假设从哪来
+# Generating a second kind of hypothesis
 
-第一版保留观测中经常出现的整体翻转规律，并在引入新生成元时验证与所有已接纳变化的组合不会冲突。权重读数与阈值两组全失败。整体翻动一对开关，可能只有它们起初处于不同位置时才保持读数。新程序开始猜测局部设置替换。两次观察结果相同，去掉没动的开关，留下两个可以相互替换的局部模式。在别的背景下再看到同一替换被支持，才尝试把它当作所有背景都成立的规则。每次形成可达等价类后如果任何两个真实读数冲突，整条撤销。新观测可以直接驳回旧替换。学习器并不知道求和或阈值公式。
+The first version retained frequent global switch-flip patterns and accepted a new generator only if all compositions with accepted changes remained consistent. It failed on both weighted readings and thresholds. Flipping two switches together may preserve the reading only if their original values differ.
 
-先在开发组看结果。使用完全一样的测量方法，增加这个假设生成过程，96 次时从 48/88 到 64/88。主动只追逐两种解释最不同的位置反而降到 58。在首轮打开独立作者和外部探索者的交卷之前，选定 mixed 策略，用首版提问，比较移除两类假设中的一类、固定提问和优先追问分歧。采信改为同一份完整表连续三次四步复查都不变，至少 12 步。中途任何直接反例会重置计数。这仅是暂时信任的策略，无法排除稀有例外。初版与本版的测量组分开评测，不把首版与二版归到同一个开发盲测中重复计算。
+The revision proposes substitutions of local settings. When two observations have equal readings, discard unchanged switches and retain the two remaining local patterns as candidates for mutual substitution. Only after observing support in another context does it try applying the rule in every context. If any two real readings conflict in the resulting reachable equivalence classes, withdraw the entire substitution. New evidence can directly refute an older rule. The learner receives no sum or threshold formula.
+
+With the measurement method fixed, adding the new hypothesis generator raised complete recovery after 96 measurements from 48/88 to 64/88 on development cases. Actively pursuing only the strongest disagreements reduced that to 58. Before opening independent tasks and outside approaches, select `mixed` with the first version's question selection. Compare removing either hypothesis family, fixing the measurement schedule and prioritizing disagreements.
+
+The revised acceptance rule requires the same complete table to survive three consecutive checks four steps apart, for at least 12 steps. A direct counterexample between checks resets the count. This is provisional trust and cannot rule out rare exceptions. Evaluate the first and second measurement sets separately without counting the same development data twice as held-out evidence.

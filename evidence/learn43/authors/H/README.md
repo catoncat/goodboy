@@ -1,28 +1,28 @@
-# 独立题库交接说明
+# Independent task bank H
 
-本目录只供出题与评测端使用。搜索端只接收评测端按实验规则挑选的观测数据。请隔离题库源码、类别、种子、程序文本和内部验证材料。没有读取课程或搜索器，课程重合由评测端另查。
+The evaluator keeps the generator, categories, seeds, source expressions and validation materials separate from search. The course and search engine were unavailable during generation. The evaluator checks course overlap.
 
-## 调用与复现
+## Interface
 
-在本目录导入 `from bank import problems`。调用 `problems(split, seed)`，每次得到一份全新的有序列表，元素是两个普通字符串组成的元组，依次为类别和前缀程序。两个参数均使用内置整数，split 取 1 或 2，seed 取 0 至 4294967295。非法参数抛出 ValueError。只用 Python 3 标准库，不读取外部数据，不修改全局随机状态。精确复现实验请记录解释器版本、文件摘要、split 和 seed。
+Import `from bank import problems` here. `problems(split, seed)` returns a new ordered list of (category, prefix program) string pairs. Both arguments must be built-in integers. Use split 1 or 2 and seed 0 to 4294967295 inclusive. Invalid input raises ValueError. The generator uses only the Python 3 standard library, reads no external data and leaves global random state intact. Record the interpreter version, file digest, split and seed.
 
-每套 140 道，14 类各 10 道。分十轮，每轮每类一道，轮内洗牌。首轮先放预先选定的中等难度题，首题与种子无关。每套 30 道有 3–4 个运算，其余 110 道有 5–9 个运算。类别标记生成来源，运算数按语法树计算，不代表最短等价程序长度或实际求解用时。
+Each split has 140 problems, 10 in each of 14 categories. Ten rounds each contain one item per category, shuffled within the round. A preselected moderate first task is independent of the seed. Per split, 30 programs have 3–4 operations and 110 have 5–9. Categories identify construction methods. Tree counts need not equal minimal equivalent sizes or predict search time.
 
-## 方法与保证
+## Construction and guarantees
 
-两套分别使用不同的构造式和独立的伪随机流。生成器从变量变换、分段选择、整式组合和绝对值折叠等操作中取样，按结构组合，拒绝不符合条件的候选。单个位置最多试 1024 次，若耗尽，整套回退到同一 split 已验证的种子 0。开发抽测未触发。不同种子在同一 split 内允许复用题目。
+The splits use different constructors and independent pseudorandom streams. Structures sample variable transformations, piecewise selection, polynomial combinations and absolute-value folds. Each position allows 1024 candidate attempts. On exhaustion the entire split falls back to its validated seed 0. Development checks never triggered this. Different seeds may share tasks within a split.
 
-- 逐节点用绝对值上界检查整个整数方形。变量界为 28，加减用界之和，乘法用界之积，最大最小用较大的界，绝对值沿用输入界。每个节点的界必须严格小于十亿。
-- 在 [-3,3]² 的 49 个点按固定顺序取值。完整取值元组用于套内去重。其有符号 32 位小端编码的 CRC32 最低位决定唯一归属。任何两个在全域相等的程序都具有相同取值元组，故跨种子也不会跨套重复。仅小网格相同的不同函数可能被保守合并。CRC32 只分组，不用于判等。
-- 筛除未充分激活的分支、恒定运算、与真子式或任意至多两步程序在小网格上等价的结果。两个方向各有至少 15 条相邻边取值改变，输出至少 7 种，单值覆盖最多 15 格。每处比较的两边各至少严格胜出 7 格，绝对值输入也须有足够正负样本。
+- Bound every node's magnitude over the integer square. Variables are bounded by 28, addition and subtraction by summed bounds, products by multiplied bounds, extrema by the larger bound and absolute values by their input bound. Each must remain strictly below one billion.
+- Evaluate 49 points of [−3,3]² in fixed order. Exact tuples deduplicate within a split. The low bit of CRC32 of signed 32-bit little-endian encodings assigns a unique split. Identical functions necessarily share a tuple and cannot cross splits even across seeds. Different functions agreeing on the small grid may merge conservatively. CRC32 partitions only.
+- Reject inactive branches, constant operations and results matching a proper subtree or any program of at most two steps on the grid. Each axis must change on at least 15 adjacent edges, with at least 7 outputs and at most 15 cells per value. Each comparison side must win strictly on at least 7 cells. Absolute-value inputs must include enough of both signs.
 
-## 验证
+## Validation
 
 ```sh
 nice -n 15 shasum -a 256 -c freeze.sha256
 nice -n 15 python3 -B verify.py
 ```
 
-验证记录见 `validation.txt`。验证器独立递归解析程序，在 4 个种子的两套题上穷举 57×57 个输入，检查所有节点、完整解析、复现性、语义去重、配额与小网格活性。另对每套追加 64 个种子核对规模、顺序变化和首题稳定性。
+See `validation.txt`. The independent recursive parser evaluates both splits for 4 seeds over 57×57 inputs, checking all nodes, complete parsing, reproducibility, semantic uniqueness, quotas and activity. Another 64 seeds per split test size, order variation and first-task stability.
 
-记录中 max_abs_node 是全域最大节点绝对值，min_outputs 与 max_mass 分别是小网格的最少输出种数与最高单值频率。panel_unique 在 32 组独立抽取的 12 个不重复小网格点上，统计同一套中观测向量唯一的题次。此项只估计有限题库内的辨识度，不保证 12 个观测能在整个程序空间唯一确定目标。验证不输出题目、观测或答案。
+`max_abs_node` is the maximum magnitude over the domain. `min_outputs` and `max_mass` are minimum diversity and highest value frequency on the small grid. `panel_unique` counts uniquely identifiable tasks within a split over 32 independent draws of 12 distinct small-grid points. This measures finite-bank separation only. Validation emits no tasks, observations or solutions.

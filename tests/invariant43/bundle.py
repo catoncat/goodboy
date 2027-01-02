@@ -19,11 +19,11 @@ for sub in ['tools/invariant43', 'tests/invariant43', 'evidence/invariant43', 't
     files.extend(p for p in (root/sub).rglob('*')
                  if p.is_file() and p.name != '.DS_Store' and '__pycache__' not in p.parts)
 entries = {p.relative_to(root).as_posix():p.read_bytes() for p in files}
-entries['README.md'] = """# Goodboy · 让程序质疑自己的经验
+entries['README.md'] = """# Equivalent problems and search costs
 
-[研究报告](evidence/invariant43/README.md) · [打开双轴光阑回放](evidence/invariant43/replay.html) · [演示输出](evidence/invariant43/demo.txt)
+[Report](evidence/invariant43/README.md) · [Replay](evidence/invariant43/replay.html) · [Example output](evidence/invariant43/demo.txt)
 
-在本目录执行以下命令。第一条用随包的 Goodboy 源码从头学习和演示，无需 Python。第二条核对两轮封存测试和八轮自动挑战。第三条补充历史消融、语义裁判和旧地图复核。全部离线运行，无需模型。
+The first command rebuilds the demonstration. The second checks the two test sets and eight rounds of search. The third adds controls, semantic checks and map replay.
 
 ```sh
 sh tests/invariant43/recheck.sh --demo
@@ -31,7 +31,7 @@ sh tests/invariant43/recheck.sh
 sh tests/invariant43/recheck.sh --all
 ```
 
-依赖 C 编译器、Make、POSIX shell、tar 和 shasum 或 sha256sum。后两条还需要 Python 3.10 以上标准库。隔离构建时只用一个编译任务，退出后清理临时目录。原 0.4.3-dev 编译器、求解内核、旧课程位于 dist 内冻结包。附带 [Google 公开旧地图与许可](tests/transfer43/google/README.md)。完整材料仅含本次主线研究，愿景对话的行动规划属于独立实验。
+Requires a C compiler, Make, a POSIX shell, tar and shasum or sha256sum. The last two commands also use Python 3.10 or later. The original compiler, solver and course are under `dist/`. See the [map license](tests/transfer43/google/README.md).
 """.encode()
 with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
     output = Path(tmp)/'out'

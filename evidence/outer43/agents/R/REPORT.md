@@ -1,22 +1,22 @@
-# 用反例决定能否从终点往回走
+# Testing whether backward search is possible
 
-先问预测各列需要看哪些输入，再问能否廉价列举全部前驱。对每个动作，六列取模七的 x+i·y 后分别置换数值，49 行恰好覆盖任何列对。拟合仿射，用其余行找矛盾，再尝试一元表、由一列选择另一列和斜率截距、二次多项式。每动作再查独立点及依赖集指引的挑战点，共 255 次。任意两列都能用查表解释前 49 行，因此未知列保留观测，题内再查起终点及十个独立点，只接受唯一存活的二元表，也试减去一个输入后的残差。
+First identify which inputs predict each column, then ask whether all predecessors are cheap to enumerate. For each action, individually permute the six columns x+i·y modulo seven. The 49 rows cover every pair. Fit affine functions, test against remaining rows and try unary tables, selectors choosing another column with slope and intercept, and quadratic polynomials. Add independent and dependency-guided challenges per action for 255 probes total. Any pair of columns interpolates all 49 rows. For unknown outputs retain observations, probe endpoints and ten independent points during the task and accept only a unique surviving binary table. Also try subtracting one input and fitting the residual.
 
-公开世界 2 动作 0 第 0 列在 (5,5,1,2,1,3) 仿射预测 3，实测 1。改成按第 0 列选择第 5 列的乘数。锚点 (2,1,2,5,0,2) 与挑战点 (2,0,3,1,3,2) 第 0 列均为 4。整个动作只涉及 0、2、5 三列，枚举 343 个局部输入即可收集全部前驱，包括多解。
+For public world 2 action 0, the first affine prediction at (5,5,1,2,1,3) was 3 against 1. A replacement used column 0 to select a multiplier for column 5. Both anchor (2,1,2,5,0,2) and challenge (2,0,3,1,3,2) produced 4 in column 0. The action touched only columns 0, 2 and 5. Enumerating 343 inputs recovered every predecessor, including multiple solutions.
 
-局部表、可逆仿射消元、一元置换反查支持双向分层搜索，优先扩展较小一侧。缺逆向枚举时正向模拟，模型不全则混用已知边和真实查询，按深度加两倍不同坐标数排序。所有候选在真查询及题内缓存上重放。有限探测不能排除稀有分支或高阶交互。
+Local tables, invertible affine elimination and unary inverse permutations support bidirectional layered search, expanding the smaller side. If inverses are missing, simulate forward. Incomplete models mix known edges with real queries and rank by depth plus twice the number of differing coordinates. Replay candidates with real probes and within-task caching. Rare branches and high-order interactions can escape finite testing.
 
-每行 24 题，查询含发现。空记忆在题内重跑同一学习器。仅正向保留模型，关闭逆向并使用正向计算上限。
+Each row has 24 tasks. Queries include discovery. Cold mode relearns during each task. Forward-only keeps the model, disables reverse search and applies a forward work limit.
 
-|世界|BFS|空|有|空 / 有查询|仅正向|
+| World | BFS | Cold | Matched | Queries cold / matched | Forward only |
 |---|---:|---:|---:|---:|---:|
-|公开 0|1|24|24|6283 / 418|13|
-|公开 1|0|24|24|6300 / 435|16|
-|公开 2|1|24|24|6264 / 399|20|
-|公开 3|12|24|24|6227 / 362|24|
-|自造 4 二元增量|6|24|24|7656 / 1791|未测|
-|自造 5 二次增量|5|24|24|6257 / 392|未测|
-|自造 6 三角仿射|0|24|24|6282 / 417|6|
-|自造 7 二元表加第三列立方|6|14|22|8857 / 4030|未测|
+| Public 0 | 1 | 24 | 24 | 6283 / 418 | 13 |
+| Public 1 | 0 | 24 | 24 | 6300 / 435 | 16 |
+| Public 2 | 1 | 24 | 24 | 6264 / 399 | 20 |
+| Public 3 | 12 | 24 | 24 | 6227 / 362 | 24 |
+| Internal 4, pair increments | 6 | 24 | 24 | 7656 / 1791 | — |
+| 5, quadratic increments | 5 | 24 | 24 | 6257 / 392 | — |
+| 6, triangular affine | 0 | 24 | 24 | 6282 / 417 | 6 |
+| 7, binary table plus third-column cube | 6 | 14 | 22 | 8857 / 4030 | — |
 
-公开集均为 96/96，查询从 25074 降至 1614。只正向为 73/96，差异包含工作量上限。世界 7 未学出完整模型，省下的重学成本让真实搜索多解 8 题。未知世界无保证。最大快照 4879 字节，本地完整组最长约 0.154 CPU 秒，未测隔离通信。
+Both public conditions scored 96/96. Queries fell from 25074 to 1614. Forward only scored 73/96, partly affected by the work cap. World 7 never acquired a full model. Probes saved on relearning allowed real search to solve 8 extra cases. Unknown worlds carry no guarantee. Largest snapshot was 4879 bytes. The slowest local group took about 0.154 CPU seconds, excluding isolated communication.

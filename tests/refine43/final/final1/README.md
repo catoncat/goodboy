@@ -1,30 +1,28 @@
-# 山间驿站的接力通知
+# Relaying a schedule correction
 
-五个驿站依次沿山路排列。第一站刚拿到更正后的活动时间，要求最后一站在截止前也知道。相邻两站有一个专用中继频道，四段分别使用 0、1、2、3，每个频道恰好一次。调度员不知道实际分配，可能只保留了第一段的部分记录。
+Five mountain stations form a chain. The first has a revised time and the last must receive it before the deadline. Each link has a different channel 0–3. The actual permutation is unknown, possibly with partial information on the first link.
 
-- 单频道转发占一拍。持有通知的站向自己下游的同频道邻站传递一份，发送者保留副本。若此时该频道派不上用场，仍消耗时间。没有回执。
-- 双频道键同时使用 0、1，只能用按键前已收到的通知进行转发，因此不能在一次操作里连过两站。额外的设备准备时间计入该键总耗时。
-- 查阅一段的频道登记表，得到该段的实际频道。查询不转发消息，也无法得知消息是否已送达。
+- A one-tick single-channel send forwards a copy downstream on a matching link from an informed station. An ineffective send still costs time. No acknowledgment is returned.
+- Dual send activates 0 and 1 simultaneously using only copies available before the action. It cannot cross two links in one action. Cost includes setup.
+- A query reveals one link's channel without forwarding or revealing delivery status.
 
-要求全部可能排列都准时完成，先最小化最坏查询次数，同分时按公开的按钮顺序选第一个动作。第一段若只可能是 0 或 2，且双频道耗时一拍，开局单发 0 和双发 0、1 对每个可能排列的效果完全相同。若只可能是 0 或 1，双发就能保证前进一步。两种情况下剩余的不确定性数量相同，操作的价值却不同。
+Guarantee all permutations, then minimize worst-case queries and prefer earlier button IDs. With first link 0 or 2 and one-tick dual send, opening on 0 alone has the same effect as dual. With 0 or 1 dual guarantees progress. The two sets have equal size.
 
-## 参数与预期
+## Cases
 
-每行按顺序为时限、双频道耗时、查询耗时、按钮顺序、首段允许的频率。最后一列 all 表示无限制，01 或 02 表示其中一个频道。按钮 0 至 3 是单频道转发，4 至 7 分别查第一到第四段，8 是双频道。相邻两行只反转按钮顺序。需要保留前导零。
+Read deadline, dual cost, query cost, button order and first-link choices (`all`, `01` or `02`), preserving leading zeros. Buttons 0–3 send, 4–7 query links in order and 8 sends dual. Neighboring rows reverse IDs only. For one-tick queries the minimum deadlines are
 
-查询耗时设为一拍。独立推算的最短保证时限如下。
-
-| 双频道耗时 | 首段 | 零次查询 | 至多一次 | 至多两次 |
-| --- | --- | ---: | ---: | ---: |
+| Dual cost | First | No queries | ≤1 | ≤2 |
+|---|---|---:|---:|---:|
 | 1 | all | 9 | 9 | 7 |
 | 1 | 01 | 8 | 6 | 6 |
 | 1 | 02 | 8 | 8 | 7 |
-| 2 | 01 或 02 | 10 | 8 | 7 |
+| 2 | 01 or 02 | 10 | 8 | 7 |
 
-## 复验
+## Verification
 
-在项目根运行 `nice -n 16 python3 -B tests/refine43/final/final1/judge.py build/goodboy`，最后可再跟记忆文件路径。
+Run `nice -n 16 python3 -B tests/refine43/final/final1/judge.py build/goodboy` from the root, optionally appending a memory path.
 
-裁判直接枚举四个频道的排列。对每个剩余频道串，静默计划必须按顺序覆盖它的每个字符，双频道可匹配 0 或 1 但一次只匹配一位。裁判求这些串的最短加权公共超序列。查表回答不因转发而改变，所以求最短时限时，可以先确定分支再按原顺序执行该路径上的所有转发。给定查表次数上限即可递归求出各分支的最短保证时限。核对实际动作时仍允许转发与查表交错，按编号逐个判断能否达到当前分支最优值。
+Enumerate channel permutations and solve the shortest weighted common supersequence of remaining strings. A dual send matches one 0 or 1 per string. Queries are invariant to sends, so branch first for minimum-time computation and retain original send order within each path. Recurse by query allowance. Restore interleaving for actual tie checks by trying IDs in order at each local optimum.
 
-公开原版验证了 8 对、共 16 例，零次、一次、两次查询和无法保证各 4 例。检查 168 个可行初始排列的完整输出，以及 18 次中断和 18 次未知回答。部分更宽时限的全排列问题会触及公开版搜索容量，本组仅采用公开版能给出确定结论的输入，未用任何新学习器筛选。
+Eight pairs gave 16 baseline cases, four each needing zero, one or two queries and four infeasible. Check 168 complete feasible permutations, 18 interruptions and 18 unknown replies. Larger deadlines can exceed baseline capacity. Included cases were conclusive on the baseline and selected without learned performance.

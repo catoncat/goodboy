@@ -1,10 +1,10 @@
-# 214 字节能帮搜索器做什么
+# A 214-byte ranking function
 
-在同一个整数搜索器里，只替换对候选的排序。固定 100 道练习后得到的 24 个可用运算、观测的 12 组整数、裁判和每题 16,000 次预算。所有参赛方法先解简单式子，在尝试数达到 4,200 后的下一次外层循环开始时启动一次排序。先找出答案的题不会触发排序。每一种根运算各选前 14 个操作数，按相同次序尝试配对。未解的题继续原有搜索直到耗尽预算。没有额外引导的一组直接继续原有搜索。[冻结约定](../growth-plan.md)在揭示考题前写入。
+The controlled experiment varies only candidate ordering in one integer search engine. Every method gets 24 operations learned from 100 practice tasks, 12 observations, the same judge and a budget of 16,000 attempts. After searching simple expressions, the engine ranks candidates once, at the start of the outer iteration following attempt 4,200. Tasks solved earlier skip ranking. Each root operator gets the first 14 operands in ranked order and the same pairing schedule. Ordinary search continues until success or exhaustion. The baseline skips ranking altogether. The [protocol](../growth-plan.md) predates evaluation.
 
-## 一个必要条件
+## Necessary conditions
 
-[完整的引导函数](../../../compiler/guide.h)共 214 个 UTF-8 字节，含类型、空格、换行和常数。设一个候选在某行的输出是 a，目标是 b。想让最大值等于 b 时，任何一行 a 大于 b，都足以否决这个候选。最小值的方向相反。若想用乘法，a 必须整除 b，a 为零时 b 必须为零。对 −1 直接放行，避免最小有符号整数取余时溢出。其余候选按直接命中多少行排序。−1 分仅排到末尾。一个候选排在前面不代表存在合适的搭档。
+The [complete function](../../../compiler/guide.h) occupies 214 UTF-8 bytes including types, whitespace, newlines and constants. Let a be a candidate output and b the target. For a maximum, any row where a exceeds b rules the operand out. The inequality reverses for a minimum. For multiplication a must divide b, and zero requires a zero target. Accepting −1 directly avoids signed remainder overflow on the smallest integer. Remaining candidates score one point per direct match. A score of −1 moves a candidate to the end. Even the highest score may have no compatible partner.
 
 ```c
 static double guide(char o,const int64_t*x,const int64_t*y){
@@ -18,43 +18,43 @@ static double guide(char o,const int64_t*x,const int64_t*y){
 }
 ```
 
-这 214 字节只负责打分。所有组共用的[搜索器](../../../compiler/concept_search.h)为 6,259 字节，[排序与对照组适配](../../../compiler/concept_queue.h)为 2,772 字节。引导函数加上全部 concept 头文件是 24,183 字节，包含存储、归纳、生成代码、梦境和实验开关。它还使用 2,276 字节的[实验经验库](../growth/memory/100/grow.db)、普通 Goodboy 工具链和系统运行库。介入时机与候选数是公共参数，开发期间也做过调整。单独的 214 字节无法运行整个搜索。
+The shared [search engine](../../../compiler/concept_search.h) occupies 6,259 bytes and the [queue and adapters](../../../compiler/concept_queue.h) 2,772. Including all concept headers brings the total to 24,183 bytes for scoring, storage, induction, generation, synthetic practice and experimental switches. The run also requires the [2,276-byte library](../growth/memory/100/grow.db), toolchain and system runtime. Timing and candidate count are common parameters tuned during development.
 
-## 失败如何改变策略
+## Development and ablation
 
-[小试验](../../../tests/native43/pilot.sh)先发现 `x²−y` 被写成 `(x²+x)−(y+x)`。将简短的基本组合放到反向查找前面，消去了相互抵消的项。[此前程序](early.boy)和[修订后程序](revised.boy)均可执行。试验库生成 64 道开发题，[日志](ablation.csv)里不额外引导过 55，按序、相等计数和余弦平方各过 54。不能根据这批题评价泛化。
+In a [pilot](../../../tests/native43/pilot.sh), the solver expressed `x²−y` as `(x²+x)−(y+x)`. Trying short combinations before reverse lookup eliminated the cancelling terms. Compare the [original](early.boy) and [revised](revised.boy) programs. On 64 generated development tasks, [unguided search passed 55](ablation.csv). Original order, direct matches and squared cosine each passed 54. These tasks were used for tuning.
 
-| 打分函数 | 在简单组合后立即介入 | 延后介入 |
-|---|---:|---:|
-| [第一版](first.h)，极值单侧约束和余弦 | [54](first.csv) | [58](late-first.csv) |
-| [第二版](later.h)，整除、极值和额外权重 | [53](early-later.csv) | [59](later.csv) |
-| [删掉额外加权](trim.h) | 未测 | [59](trim.csv) |
+| Score | Immediately after simple combinations | Delayed |
+| --- | ---: | ---: |
+| [First](first.h), one-sided bounds and cosine | [54](first.csv) | [58](late-first.csv) |
+| [Second](later.h), divisibility, bounds and extra weights | [53](early-later.csv) | [59](later.csv) |
+| [Extra weights removed](trim.h) | Untested | [59](trim.csv) |
 
-开发第 29 题的解为 `y * max(−x²,y)`。筛掉不可能的因子使这一项从未解变为可解。过早引导还让第 9、13 题选到在 12 点上巧合成立的分支。延后排序给短表达式和基础搜索更多机会。延后组的按序、余弦各过 55，纯相等过 57。每个阶段的解、错误及成本可复算。
+Rejecting impossible factors unlocked task 29, `y * max(−x²,y)`. Early ranking picked branches for tasks 9 and 13 that happened to fit the 12 samples. Delaying ranking gave short expressions and ordinary search more time. Delayed original order and cosine each passed 55. Direct matches passed 57.
 
-## 冻结后结果
+## Frozen results
 
-[92 题逐条记录](race.csv)按三组分列。前两组合计 28 题由独立出题者编写。最后一组 64 题用与开发集相同的生成器，从不同的已学库和新种子生成，证据强度较低。每题预测 12 点后输出一个式子，再交给独立 C 裁判核对全部 128 点。每份通过的程序也确实编译运行并对照了所有输出，86 份不同源码。相同源码只编译一次。
+The [92 cases](race.csv) comprise 28 tasks in two independently authored groups and 64 generated with new seeds and a different learned library using the development generator. The latter provide weaker evidence of transfer. After observing 12 points, each solver returned one expression. An independent C judge checked all 128 points. Every successful program also ran against all outputs, reusing builds for identical source across 86 distinct programs.
 
-| 同一搜索器 | 重组 /16 | 其他任务 /12 | 同生成器 /64 | 总正确 | 错 | 未解 | 全部尝试 | 搜索 CPU ms |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 无额外排序 | 11 | 2 | 41 | 54 | 9 | 29 | 744817 | 123.69 |
-| 原序取前 14 | 9 | 2 | 33 | 44 | 7 | 41 | 878353 | 97.22 |
-| 仅相等计数 | 13 | 2 | 40 | 55 | 7 | 30 | 800695 | 98.37 |
-| 余弦平方 | 10 | 2 | 37 | 49 | 8 | 35 | 846126 | 96.00 |
-| 识别网络，整式对数概率 | 9 | 2 | 34 | 45 | 7 | 40 | 869920 | 101.78 |
-| 识别网络，逐符号平均 | 9 | 2 | 33 | 44 | 7 | 41 | 878347 | 101.30 |
-| **214 字节** | **14** | **2** | **45** | **61** | **7** | **24** | **737149** | **89.22** |
+| Ranking | Recombined /16 | Other /12 | Same generator /64 | Passed | Wrong | Unsolved | Attempts | Search CPU ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| None | 11 | 2 | 41 | 54 | 9 | 29 | 744817 | 123.69 |
+| First 14 in order | 9 | 2 | 33 | 44 | 7 | 41 | 878353 | 97.22 |
+| Direct matches | 13 | 2 | 40 | 55 | 7 | 30 | 800695 | 98.37 |
+| Squared cosine | 10 | 2 | 37 | 49 | 8 | 35 | 846126 | 96.00 |
+| Recognition, log probability sum | 9 | 2 | 34 | 45 | 7 | 40 | 869920 | 101.78 |
+| Recognition, mean per symbol | 9 | 2 | 33 | 44 | 7 | 41 | 878347 | 101.30 |
+| **214 bytes** | **14** | **2** | **45** | **61** | **7** | **24** | **737149** | **89.22** |
 
-事后复核发现第 105 题与课程第 68 题公式相同。全部方法都通过。去掉它后短策略是 60/91，无额外引导 53/91，较好的网络接法 44/91。保留原表以便复核。另有同一个生成器产生的等价式风险，不能视为 91 种独立的数学结构。跨题材一组没有相对收益。没有统计显著性或普遍优势的结论。
+A later audit identified task 105 as a duplicate of training task 68. Every method solved it. Excluding it leaves 60/91 for the compact scorer, 53/91 for the baseline and 44/91 for the stronger network adapter. Equivalent formulas may still occur under the shared generator. The other-domain group showed no gain. These results establish neither significance nor a general advantage.
 
-[官方识别器](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/recognition.py)使用[独立训练的参数](../reference/train.log)。1024 个合成程序，3072 次更新，16113 个参数，69417 字节磁盘文件。对数概率顺序为 `*+-mnaxy01`。对照使用原始程序的前缀展开，十种符号的对数概率求和或取平均。模型只能预测语法概率，手写引导也使用搜索中已有的中间结果。两者得到同一批题目输入，利用信息的方式不同。没有运行 DreamCoder 自己的枚举器、上下文语法或其整套库学习循环。训练分布、模型大小、排序接法和预算都会影响差距。详见[适配和复训](../../../tests/native43/reference/README.md)。
+The [reference recognizer](https://github.com/ellisk42/ec/blob/cb0e63f5c33cd2de360b791038b0f5272750270e/dreamcoder/recognition.py) used [independent training](../reference/train.log) on 1,024 synthetic programs with 3,072 updates, 16,113 parameters and a 69,417-byte file. Symbol order is `*+-mnaxy01`. The adapters sum or average log probabilities over prefix expansions. The network predicts grammar probabilities. Goodboy also uses intermediate values obtained during search. Both receive the same inputs. The experiment excludes DreamCoder's enumerator, contextual grammar and full library learning cycle. Distribution, model size, adapter and budget affect the gap. See [integration and retraining](../../../tests/native43/reference/README.md).
 
-搜索 CPU 覆盖读取库、提出解及生成源码。每种方法在独立 CLI 进程里的搜索墙钟合计约 0.91 至 1.19 秒，含启动。短策略 0.914 秒，网络两种接法 0.913 和 0.927 秒，后两者另需[推断](neural.log)约 92 毫秒和一次约 1.26 秒的冷加载，推断结果复用于两个接法。独立复验和编译时间未计入搜索。每个查找、生成、打分各计一次，单次工作量并不相等。只在正确题上统计的尝试中位数为短策略 3861、无额外引导 2959、网络整式 2356，各组通过题目不同。单次计时存在噪声，多会话存在共享资源干扰。
+Search CPU includes library loading, proposal and code generation. Total wall time across separate CLI processes including startup ranged from 0.91 to 1.19 seconds per method. The compact scorer took 0.914 s and the two network adapters 0.913 and 0.927 s, plus a shared [inference pass](neural.log) of about 92 ms and cold loading of about 1.26 s. Compilation and independent verification are separate. Lookup, generation and scoring each count once despite different costs. Median attempts on successful tasks were 3,861 for the compact scorer, 2,959 unguided and 2,356 for whole-expression probability, each over different solved sets. These single timings are sensitive to shared load.
 
-## 重放
+## Replay
 
-从研究包根目录执行。第一条实验完全离线。第二条使用同一网络实际输出的[对数概率](prior.txt)，可独立复核排序对结果的影响。若要重新运行网络，改用 `--network /path/to/venv/bin/python`。
+Run from the research archive root. The first experiment runs offline. The second reuses [recorded log probabilities](prior.txt). To recompute them, replace the score option with `--network /path/to/venv/bin/python`.
 
 ```sh
 make -s kit

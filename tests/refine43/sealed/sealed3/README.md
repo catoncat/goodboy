@@ -1,35 +1,35 @@
-# 底片馆的校样台
+# Proofing glass negatives
 
-玻璃底片装进旧校样机后，操作者看不到乳剂朝向，也看不到曝光标尺的实际位置。机器要在时限内交存一份中性、正向的校样。可以选择慢速自动夹具，也可以先读标记再手动校正。设备时间取离散拍数，均为本题设定。
+The emulsion orientation and exposure position are hidden. File a neutral, front-facing proof by the deadline through slow automatic controls or readings and manual adjustments.
 
-## 公开输入
+## Inputs
 
-每行是一组命令行参数，按制式、总拍数、面板排序，用制表符分隔。制式 `clear` 和 `hood` 的初始标尺位置可以是 0 至 4 中任意一格，`strip` 只可能是 1、2、3。每一格都可能正面朝上或背面朝上。手动移动后的范围统一为 0 至 4。时限允许恰好用尽。
+Rows give format, tick budget and panel. `clear` and `hood` start at positions 0–4, `strip` at 1–3. Each may face either way. Manual range is always 0–4. Exact deadline completion is allowed.
 
-| 控件 | 动作或回答 | 拍数 |
+| Control | Effect or reply | Ticks |
 |---|---|---|
-| meter strip | 读标尺，正面时回答 `mark x`，背面时回答 `mark (4−x)`。实发文本用算出的十进制数字 | 正面 1，背面 2 |
-| read notch | 读缺口，回答 `front up` 或 `back up`。clear 全部可读，hood 仅 1 至 3，strip 仅 2 | 1 |
-| one brighter | 标尺上移一格，越界禁用 | 1 |
-| one darker | 标尺下移一格，越界禁用 | 1 |
-| turn holder | 翻转底片，实际标尺位置不变 | 1 |
-| auto level | 向 2 移动一格，到 2 后停在原位 | 3 |
-| auto face | 夹具自动调成正面朝上 | 原来正面 2，背面通常 4，hood 背面 5 |
-| file proof | 仅在正面且标尺位于 2 时可交存。交存终止 | 1 |
+| meter strip | `mark x` for front or `mark (4−x)` for back using decimal digits | Front 1, back 2 |
+| read notch | `front up` or `back up`. Legal everywhere for clear, at 1–3 for hood, at 2 for strip | 1 |
+| one brighter | Increase by one within range | 1 |
+| one darker | Decrease by one within range | 1 |
+| turn holder | Reverse face without changing position | 1 |
+| auto level | Move one step toward 2, staying at 2 | 3 |
+| auto face | Set front up | Front 2, back 4 except hood back 5 |
+| file proof | Terminate, legal only front up at 2 | 1 |
 
-只有前两项会回答。耗时不公开，不允许通过真实用时分支。每次发出指令，都要对仍可能的每条历史合法且不超时。各条历史分别扣除实际耗时。必须保证交存，在此基础上最小化最坏询问次数，在每一个决策点按面板顺序选最靠前的同分动作。一个查询只有一种可能回答时仍要计费。
+Only the first two controls answer. Duration is private and cannot guide branching. Each action must be legal and affordable in every remaining history, charging actual duration separately. Guarantee filing, minimize worst queries and prefer the earliest panel entry at every decision. A deterministic reply still costs one query.
 
-`bench` 按上表顺序编号。`rack` 按 one darker、turn holder、one brighter、auto face、auto level、read notch、meter strip、file proof 的顺序编号。两块面板的物理语义一致。
+`bench` uses table order. `rack` uses one darker, turn holder, one brighter, auto face, auto level, read notch, meter strip, file proof. Physical rules stay fixed.
 
-## 独立复验
+## Independent checks
 
-从仓库根目录运行。第二个参数可选，显式指定时同时传给控制器和计划生成器的 `--memory` 选项。下面使用支持第 94 版记忆的实验工具，省略记忆参数时它转交原版工具链。
+Run from the root. The optional memory path goes to both controller and plan via `--memory`. The experimental driver accepts version 94 memory and delegates to the ordinary toolchain without it.
 
 ```sh
 nice -n 16 python3 -B tests/refine43/sealed/sealed3/judge.py tools/refine43/goodboy evidence/refine43/probe/paired.mem
 nice -n 16 python3 -B tests/refine43/sealed/sealed3/judge.py tools/refine43/goodboy
 ```
 
-裁判以相对中点的有符号偏差及正负方向表示底片，逐条保留原始历史，即使物理状态重合也不合并。它按面板顺序独立枚举可行动作，按可见回答分组，递归求各组最少的最坏询问数。逐起点核对运行中实际收到的完整输出与退出状态，并在每个可达询问前缀分别测试输入结束和未知回答。无保证时要求退出 3 且没有行动，资源耗尽不算证明。裁判只编译一次当前控制器，同时为每个参数组合独立调用 `plan`。可解时核对源文件声明的最坏询问数和时限，编译成独立程序并移除生成的源码，再将完整轨迹和错误输入检查同样应用于成品。无保证时检查生成器退出 3 且没有输出源文件，临时产物自动清理。
+The oracle uses signed midpoint offsets and face signs, retaining all histories even after physical states merge. Enumerate legal actions in panel order, group by visible reply and recursively minimize worst-case query counts. Check complete output and status per start plus EOF and unknown replies at all reachable query prefixes. Infeasibility requires exit 3 and no actions. Capacity exhaustion proves nothing.
 
-输入组合在运行工具链前固定。两种布局检验同分时的优先顺序。各时限和布局都属于同一个机制的参数变化。
+Compile the controller once. Invoke `plan` separately for each input. Verify declared worst-case queries and deadline, compile independently, remove generated source and repeat replay and error checks. An infeasible plan must exit 3 without source. Temporary outputs are cleaned automatically. Inputs were fixed before execution. Both panels test ties within the same mechanism.

@@ -1,60 +1,58 @@
-# 第一阶段跨任务实验
+# Transfer to different sequence problems
 
-**同一套学习算法在三道封存题中通过两道。** 字符串题得到 15 个状态，图题得到 212 个状态。单机预约题用尽状态额度。生成程序只在图题的一种分布上取得明确的速度优势，两道通过的题按三种分布等权汇总，手写程序都更快。
+The same learner passed two of three held-out tasks, using 15 states for strings and 212 for connectivity. Scheduling exhausted the cap. Only one graph distribution showed a clear speed gain. Both generated programs were slower than handwritten baselines when averaging equally across distributions.
 
-## 哪些历史必须分开
+## Learning distinctions
 
-按[预先约定](protocol.md)，三名协作者分别准备问题、独立裁判和手写 Goodboy 基线。学习器、预算及任务文件的哈希记入[冻结清单](cross-freeze.json)。[学习器](../../tools/remember/learn.py)只接收字母表大小、输入串的最终得分和候选校验结果。它不能读取题名、裁判内部状态、基线代码或运行时间。
+The [protocol](protocol.md) separates specifications, judges and handwritten Goodboy baselines from the learner. A [manifest](cross-freeze.json) records files and budgets. The [learner](../../tools/remember/learn.py) gets alphabet size, whole-string scores and candidate verdicts without task names, internal judge state, baseline source or timing.
 
-设 `F(h)` 为历史 `h` 的得分。学习器用若干后缀 `s` 的增量 `F(h+s) − F(h)` 区分历史，按 32 位无符号数回绕。它暂时合并增量相同的历史，保留一个代表，再逐个尝试追加每种符号，构造下一状态和本步得分。遇到最短反例，就沿反例二分，找到被错误合并的两段历史，把能区分它们的后缀加入下一轮。
+For history h, use suffix increments F(h+s) − F(h) modulo 2³². Temporarily merge histories agreeing on sampled suffixes, then append each symbol to a representative to infer state and step score. Binary search on the shortest failed example locates an incorrect merge and a new distinguishing suffix. For example, empty and 0 both score zero. Counterexample 010 exposes suffix 10, which adds zero and two respectively.
 
-例如，字符串题的空串和 `0` 都得零分。第一轮反例是 `010`。追加相同的 `10` 后，空串增加 0 分，`0` 增加 2 分。学习器由此发现，读到末尾的那个 `0` 会影响未来得分。
+## Budgets and controls
 
-## 冻结预算和对照
+Each method has 40,000 distinct strings, 800,000 queried symbols, 96 checks, 256 control states and 100,000 state pairs per check. Cache hits cost no additional queries. Learning CPU includes queries and checks.
 
-每题每种方法最多查询 40,000 个不同串、累计 800,000 个查询符号、校验 96 个完整候选。候选最多 256 个状态，每次校验最多访问 100,000 个状态对。缓存命中不重复计入查询。下表列出主方法的实际消耗，学习 CPU 时间包含查询与校验。
+| Task | Strings | Symbols | Checks | CPU ms | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Overlapping patterns](strings.json) | 185 | 1,005 | 5 | 1.30 | 15 states |
+| [Connectivity after one edge failure](graph.json) | 26,928 | 165,689 | 15 | 86.27 | 212 states |
+| [Single-machine scheduling](optimum.json) | 21,652 | 172,487 | 15 | 47.40 | State cap |
+| [Parenthesis control](overflow.json) | 8,687 | 799,945 | 92 | 367.72 | Next query exceeds symbol cap |
 
-| 任务 | 不同串 | 查询符号 | 校验次数 | 学习 CPU 毫秒 | 结果 |
-|---|---:|---:|---:|---:|---|
-| [重叠模式加权计分](strings.json) | 185 | 1,005 | 5 | 1.30 | 通过，15 状态 |
-| [单边故障后仍连通的站点对](graph.json) | 26,928 | 165,689 | 15 | 86.27 | 通过，212 状态 |
-| [单机预约最优报酬](optimum.json) | 21,652 | 172,487 | 15 | 47.40 | 达到状态上限 |
-| [公开负例，括号配对](overflow.json) | 8,687 | 799,945 | 92 | 367.72 | 下一次查询会超出符号预算 |
+Absolute scores exhausted the state cap on all three tasks even with counterexamples. With increments, length-order suffixes solved strings only. Random seed 0 solved strings and graphs. Two other seeds solved only strings. On graphs seed 0 used 27,663 queries and 77.86 ms versus 26,928 and 86.27 ms with counterexamples. Fewer queries can still cost more time. Enumeration and random controls received pass/fail only.
 
-保留当前绝对分数和各后缀总分，即使给予反例，三题都触及状态上限。改用未来增量后，按长度枚举后缀只通过字符串题。随机后缀的预定主种子 0 通过字符串和图题，另两个种子只通过字符串题。图题上，随机种子 0 用 27,663 次查询、77.86 毫秒 CPU，反例引导用 26,928 次、86.27 毫秒。查询更少也可能花费更多时间。枚举和随机对照仅获知候选是否通过。
+All six scheduling methods failed. The [reference](../../tools/remember/holdouts/optimum.py) has five bounded reward differences, so budget exhaustion does not rule out finite state. Only the primary method ran on parentheses. Distinct unmatched depths are separated by enough closing parentheses to exhaust the shallower one. No fixed additive controller suffices.
 
-预约题六种方法均未通过。[裁判](../../tools/remember/holdouts/optimum.py)用五个有界的收益差表示状态，预算失败不能推出该题没有有限表示。括号负例只运行主方法。任意两个不同的未闭合深度都能用一串右括号区分，直到较浅的那边第一次无法配对。因而任意固定数量的控制状态都不够。
+## Proof boundary
 
-## 证明覆盖到哪里
+The [verifier](../../tools/remember/judge.py) explores reachable pairs of learned and reference states by breadth-first search, comparing each symbol's increment. Equal empty scores and matching reachable transitions establish all-length equivalence relative to that reference. Final checks expanded 1,093 pairs and 3,279 edges for strings, 256 pairs and 2,304 edges for graphs.
 
-[校验器](../../tools/remember/judge.py)从双方初态开始，广度优先遍历候选和手写裁判的可达状态对，对每种输入符号检查单步增量。空串分数相同且所有可达转移增量一致，才能推出对该裁判的任意长度输入都等价。最终一次校验在字符串题展开 1,093 对、检查 3,279 条边，在图题展开 256 对、检查 2,304 条边。
+The [driver](../../tools/remember/study.py) independently compares direct definitions on all strings through length four, every nonempty prefix of three 197-symbol words and long inputs. Short and prefix checks totaled 712, 7,972 and 2,146, including duplicates. Full outputs were compared batchwise. These checks alone prove neither reference correctness on every input nor state minimality.
 
-这个证明依赖手写裁判的语义。[实验驱动](../../tools/remember/study.py)另用直接定义检查长度 0 到 4 的全部串、三条长 197 的串的每个非空前缀及下述长串。前三题的短串及前缀检查分别为 712、7,972、2,146 次，包含重复。成品程序逐批比对完整输出。这样的抽查没有证明裁判与题意在所有输入上等价，也没有证明所学状态数最小。
+## Runtime and build cost
 
-## 运行和构建成本
+Each macOS ARM64 batch contained six strings and 304,944 symbols per distribution. Eight alternating runs after warm-up reused each batch, one process per run. Entries are paired median handwritten/generated CPU ratios. The last column gives the geometric mean.
 
-在 macOS ARM64 上，每种分布的一批输入含 6 条串，总计 304,944 个符号。每轮一个进程，预热后正反交错 8 轮，重复使用同一批输入。每格取手写基线 CPU 时间除以生成程序 CPU 时间的配对中位数，大于 1 表示生成程序更快。末列取三种分布的几何平均。重复计时不能视为独立样本。
+| Baseline | Uniform | Stable or repeated | Oscillation or long deployment | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| [Shift-And](../../tools/remember/holdouts/strings.py) | 0.9342 | 0.9360 | 0.9288 | **0.9330** |
+| [Graph bitsets and reachability](../../tools/remember/holdouts/graph.py) | 1.0461 | 0.9985 | 0.9238 | **0.9882** |
 
-| 任务与手写基线 | 均匀随机 | 稳定读数或局部重复上报 | 振荡读数或长时间部署 | 等权比值 |
-|---|---:|---:|---:|---:|
-| [字符串 Shift-And](../../tools/remember/holdouts/strings.py) | 0.9342 | 0.9360 | 0.9288 | **0.9330** |
-| [图的位掩码与环上可达性传播](../../tools/remember/holdouts/graph.py) | 1.0461 | 0.9985 | 0.9238 | **0.9882** |
+Generated graph code won all eight uniform runs but only one long-deployment run. The handwritten method skips repeated reports and recomputation once all ten station pairs tolerate edge failure. Scheduling timed only the handwritten eight-slot circular dynamic program.
 
-图题均匀输入下，生成程序 8 轮全胜。长时间部署下，手写程序遇到重复上报，或全部 10 对站点都能承受任意一次断边时，可以跳过重新计算。生成程序在这种分布下仅胜 1 轮。预约题只测量了手写的八槽环形动态规划，没有生成程序可比较。
+| Program | Table u32s | Build CPU ms | Binary bytes | Median RSS KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Handwritten strings | — | 107.82 | 74,480 | 2,136–2,144 |
+| [Generated strings](strings.boy) | 45 | 103.95 | 74,480 | 2,144 |
+| Handwritten graph | — | 109.88 | 74,480 | 2,144 |
+| [Generated graph](graph.boy) | 1,908 | 309.17 | 91,008 | 2,160 |
+| Handwritten scheduling | — | 103.34 | 74,480 | 2,136–2,144 |
 
-| 程序 | 表内 u32 数 | 构建 CPU 毫秒 | 可执行字节 | 运行 RSS 中位数范围 KiB |
-|---|---:|---:|---:|---:|
-| 字符串手写 | — | 107.82 | 74,480 | 2,136–2,144 |
-| [字符串生成](strings.boy) | 45 | 103.95 | 74,480 | 2,144 |
-| 图手写 | — | 109.88 | 74,480 | 2,144 |
-| [图生成](graph.boy) | 1,908 | 309.17 | 91,008 | 2,160 |
-| 预约手写 | — | 103.34 | 74,480 | 2,136–2,144 |
+Each generated program packs successor and increment into one lookup per symbol. Graph source grew from 1,731 to 41,783 bytes. JSON files retain single builds, CPU, wall time and memory for each task.
 
-两份生成程序都将下一状态和增量打包，每读一个符号查表一次。图题生成源码达 41,783 字节，手写为 1,731 字节。表格给出各程序单次构建和三种分布的运行数据，原始 CPU、墙钟时间和内存记录见各题 JSON。
+## Replay
 
-## 复验
-
-从研究仓库根目录运行以下命令可重排保存的结果，对照[首轮日志](cross.log)，不会重新计时。
+Regenerate the report and compare with the [first log](cross.log) without retiming.
 
 ```sh
 python3 -B tools/remember/study.py report \
@@ -62,4 +60,4 @@ python3 -B tools/remember/study.py report \
   evidence/memory/optimum.json evidence/memory/overflow.json
 ```
 
-完整复跑请使用独立副本，保留原冻结清单，先运行 `make -j1 kit`，再运行 `python3 -B tools/remember/study.py test`。驱动会核对冻结哈希，并用清单摘要派生固定种子。复跑会覆盖该副本的结果文件，计时随机器负载而变。
+For a full run use a fresh copy with the original manifest, then `make -j1 kit` and `python3 -B tools/remember/study.py test`. The driver checks the digests, derives deterministic seeds from the manifest and overwrites results. Timing depends on load.

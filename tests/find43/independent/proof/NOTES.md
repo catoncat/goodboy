@@ -1,7 +1,7 @@
-# Goodboy 候选检查与发射
+# Checking and emitting Goodboy candidates
 
-在 checked.h 引入 history.h 和 contract.h 后包含 gp_check.h。先用实际参数个数调用 gp_validate，成功后才可对同一候选调用其余三个函数。外层范围守卫、源程序陷阱检查和全域等价性验证由主线负责。
+Include `gp_check.h` after `history.h` and `contract.h` in `checked.h`. Call `gp_validate` with the actual argument count. Call the other three functions on the same candidate only after validation succeeds. The enclosing compiler supplies range guards, checks for source traps and verifies equivalence across the domain.
 
-gp_cost 按末节点可达的节点数计费，含参数和字面量，共享节点只计一次。无用节点也须合法，但不计分、不发射。合法候选所有操作均纯且安全，可顺序求值。
+`gp_cost` counts nodes reachable from the final node, including parameters and literals. Shared nodes count once. Unused nodes must still be legal but carry no cost and produce no code. Every operation in a valid candidate is pure and safe to evaluate sequentially.
 
-运行 `sh replay.sh [快照目录]`。实测快照前端 gen 发射的 C 在 -O2 下通过 26 × 128 次差分，另在临时 checked.h 的 history.h 后接入并以 -O0 复测通过。含非法结构、全部操作、独立边界预期值、非连续参数编号及 160 节点上限。
+Run `sh replay.sh [snapshot-directory]`. C emitted by the snapshot front end `gen` passed 26 × 128 differential comparisons at `-O2`. A temporary integration after `history.h` in `checked.h` also passed at `-O0`. Coverage includes invalid structures, all operations, independent boundary expectations, nonconsecutive parameter numbers and the 160-node limit.

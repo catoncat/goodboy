@@ -1,19 +1,19 @@
-# Goodboy 0.4 源码成本消融
+# Goodboy 0.4 source cost ablation
 
-只替换 CSV、parse、Markdown 的普通和变体程序。以归档的 0.4 三轮记录为起点，用上游 `engine.code.measure` 重新测量源码，再按 `tools/v4_report.py` 的 TAS 7 单次 PR 锚定法计算假设分数。其他五轴完全冻结。0.3 同样投影到同一份参赛者记录，单独入场。这些分数不代表官方成绩。
+Only ordinary and variant CSV, parse and Markdown programs changed. Starting with archived 0.4 three-round measurements, upstream `engine.code.measure` recalculated source costs. Projections follow the single-round TAS 7 anchor in `tools/v4_report.py`, freezing the other five axes. Version 0.3 entered the same field separately. These projections are unofficial.
 
-|方案|原始 token|压缩比|变更 token|投影综合分|
+| Variant | Raw tokens | Compression ratio | Changed tokens | Projected score |
 |---|---:|---:|---:|---:|
 |0.3|6308|2.680|434|83.002|
 |0.4|7671|3.269|598|82.370|
-|容器表 pair|7625|3.254|518|82.538|
-|每行生成标签 more|7557|3.254|504|82.577|
+| Container table, pair |7625|3.254|518|82.538|
+| Tags per line, more |7557|3.254|504|82.577|
 
-- 推荐 `tools/expression41.patch`。Markdown 使用小型容器表，普通题只需要列表，变体另加表格。只在样式变化时打开、关闭容器。用词表选择标题，不再计算子串位置。
-- 互斥备选 `tools/expression41-small.patch` 每行构造标签并比较字符串，代码更短，但本机 Markdown 相对速度偏低。
-- 两个版本都将 CSV 固定词表交给 fields 初始化。变体对缺失行号按原顺序维护后缀哈希和乘数，最后合并城市总额的前缀哈希，省掉 n 个临时槽位。仍生成全部 CSV 并逐行解析。
-- parse 递归退出时统一返回值和位置。变体在这个出口处理除零，递归错误仍逐层传递。三道题的变更量分别由 242、88、97 降至 184、86、77。
+- The preferred `tools/expression41.patch` uses a small Markdown container table. Ordinary input needs lists, the variant adds tables. Containers open or close only on style changes. A vocabulary selects headings without substring offsets.
+- The alternative `tools/expression41-small.patch` constructs tags per line and compares strings. This shorter source was slower locally on Markdown.
+- Both initialize fields from a fixed CSV vocabulary. For missing row numbers the variant maintains a suffix hash and multiplier in order, then joins the city-total prefix hash. This saves n temporary slots while still producing and parsing all CSV rows.
+- Parse returns value and position at one recursive exit. The variant handles division by zero there and propagates errors up the stack. Change counts fell from 242, 88 and 97 to 184, 86 and 77.
 
-在 macOS 上使用隔离构建的 0.4.0-dev 工具链，普通与变体各通过 build 和 release 的 108、117 个上游 oracle 对照。另将 Markdown 3000 块、parse 4000 项 40 次的整批查询交替顺序运行。预热一批后计 8 批，每批 6 个独立种子，共享首批开销。子进程 CPU 时间中位配对速度比分别为 pair 1.023×、1.000×，more 0.946×、0.998×。不同候选在不同批次各自对比基线。并行负载和样本量限制了精度，几百分点差距仍需复测，CSV 未单独计时。
+The isolated macOS 0.4.0-dev toolchain passed 108 ordinary and 117 variant upstream oracle comparisons in build and release. Alternating batches used 3000 Markdown blocks and 4000 parse terms repeated 40 times. After warm-up, eight batches each shared startup across six independent seeds. Median paired child CPU speedups for Markdown and parse were 1.023× and 1.000× for pair, 0.946× and 0.998× for more. Candidates faced the baseline in different batches. Concurrent load and sample size limit precision. Small gaps need retesting and CSV was untimed.
 
-用 `python3 -B tools/expression41.py path/to/fighter` 可对任一完整参赛目录重测源码和投影，用 `python3 -B tools/expression41_check.py path/to/fighter` 可独立复测正确性。若传入的是已经加入其他改动的参赛目录，投影会包括它们的源码成本。
+Run `python3 -B tools/expression41.py path/to/fighter` on any complete entry for source measurement and projection. Use `python3 -B tools/expression41_check.py path/to/fighter` to check correctness. Other changes in the entry contribute to projected costs.

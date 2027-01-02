@@ -1,49 +1,49 @@
-# Goodboy checked 前端的消融与反例
+# Checked frontend ablations and counterexamples
 
-在 0.4 开发快照上，24 道题和 aux.boy 一次翻译共 24,477 字节。先冻结优化，再拿这批真实源码验证。把两个补丁只从临时副本反向撤销，得到对照组。保留优化时，20 对交错实验中每对都更快。
+The 0.4 snapshot translated 24 tasks plus aux.boy totaling 24,477 bytes. Optimizations were frozen before evaluation. Reversing two patches in a temporary copy produced the control. The optimized build won all 20 interleaved pairs.
 
-| 0.4 实际源码 | 对照 | 采用的 FPL 加自比较修正 | 降幅 |
+| Actual 0.4 sources | Control | FPL with self-comparison fix | Reduction |
 |---|---:|---:|---:|
-| 前端 CPU 时间中位数 | 6.840 ms | 4.336 ms | 36.6% |
-| 生成 C 的字节数 | 78,140 | 53,235 | 31.9% |
-| 生成 C 的行数 | 3,844 | 2,368 | 38.4% |
+| Median frontend CPU | 6.840 ms | 4.336 ms | 36.6% |
+| Generated C bytes | 78,140 | 53,235 | 31.9% |
+| Generated C lines | 3,844 | 2,368 | 38.4% |
 
-先预热一对，然后按固定随机顺序各跑 10 对 AB、BA。每次开新进程，在 goodboy_translate 前开始读取进程 CPU 时钟，输出刷新到空设备后结束，含文件读取、检查、代码生成。两组生成的 C 都经 Clang 语法检查。主机为 Darwin arm64，Apple Clang 21。这里没有计入启动、后端编译和链接，也没有测试官方 Linux/TCC 的整套开发构建或运行分数。
+After one warm-up pair, fixed random order interleaved ten AB and ten BA pairs. Each fresh process measured CPU from before goodboy_translate through flushing to a null device, including file reads, checks and code generation. Both outputs passed Clang syntax checks on Darwin arm64, Apple Clang 21. Startup, backend compilation, linking and Linux/TCC development and runtime scores are outside this test.
 
-[原始配对数据](emit-jobs.csv) · [源文件摘要](emit-jobs-sha256.txt) · [输出规模](emit-jobs-sizes.txt)
+[Paired data](emit-jobs.csv) · [Source digests](emit-jobs-sha256.txt) · [Output size](emit-jobs-sizes.txt)
 
-## 如何得到这个方案
+## Design
 
-0.3 的前端为每次局部读取和字面量都写一条 C 临时声明，每次格式化都先询问长度再写入。选用 3 类独立的小程序，各生成 8 份不同函数名和参数的源码，共 10,990 字节。它们覆盖数组、分支、记录、函数调用、循环、rank 和 fold。先分开试验，再合并。以下是修正自比较之前的 0.3 结果。共 16 轮，每轮打乱各版本顺序，去掉第 0 轮。
+The 0.3 frontend emitted a C temporary for every local read and literal and measured length before each formatted write. Three small program families with eight name and argument variations each totaled 10,990 bytes, covering arrays, branches, records, calls, loops, rank and fold. These 0.3 results precede the self-comparison fix. Sixteen rounds randomized variant order and discarded round 0.
 
-| 变体 | 前端 CPU 中位数 | 生成 C 字节数 |
+| Variant | Median frontend CPU | C bytes |
 |---|---:|---:|
-| B 基线 | 5.309 ms | 36,680 |
-| F 短格式一次写完，缓冲区不足再重试 | 4.082 ms | 36,680 |
-| P 按字符识别运算符优先级 | 5.175 ms | 36,680 |
-| L 局部绑定和整数、布尔字面量直接使用 | 4.429 ms | 25,919 |
+| B baseline | 5.309 ms | 36,680 |
+| F write short formats once, retry on overflow | 4.082 ms | 36,680 |
+| P character-based operator precedence | 5.175 ms | 36,680 |
+| L direct local bindings and integer and Boolean literals | 4.429 ms | 25,919 |
 | FP | 4.202 ms | 36,680 |
 | FPL | 3.448 ms | 25,919 |
-| FPIL 再内联部分纯整数运算 | 3.364 ms | 24,189 |
+| FPIL also inline selected pure integer operations | 3.364 ms | 24,189 |
 
-优先级查询单独的收益很小。FP 与 F 的先后顺序也说明了测量波动。FPIL 进一步缩短约 0.08 ms，但会扩大拼接表达式的范围，暂不采用。早期试过把比较表达式也内联，Clang 在 if 条件中将多余括号诊断为错误。这一版已放弃。
+Precedence alone helped little. FP versus F shows noise. FPIL saved about 0.08 ms more but widened expression composition and was dropped. Inlining comparisons triggered Clang errors for redundant parentheses in conditions and was discarded.
 
-B、F、P、FP 的 C 输出逐字节相同，另测后端 cc -O0 -c 却得到了 365 到 531 ms 的不同中位数。共享主机上这组后端墙钟结果受干扰太大，只留作观察。
+B, F, P and FP emitted identical C, yet backend `cc -O0 -c` median wall times ranged from 365 to 531 ms on the shared host. Treat these as observations only.
 
-[前端数据](emit-front.csv) · [后端数据](emit-clang.csv) · [输出规模](emit-sizes.txt) · [旧版测试结果](emit-tests.log)
+[Frontend](emit-front.csv) · [Backend](emit-clang.csv) · [Output size](emit-sizes.txt) · [Earlier tests](emit-tests.log)
 
-## 安全边界
+## Semantic boundaries
 
-- 被调用函数无法通过引用改写调用方局部绑定。数组元素、字段、调用以及可能触发错误的运算仍按求值次序保留临时值，避免别名和副作用改变结果。
-- 每个 each 循环在进入前保存上界。循环体修改上界变量不会改变迭代次数。fold 和 rank 的运行时同样先取快照。
-- 直接使用 64 个最长正整数字面量会超过旧参数缓冲区的估计。现在先求实参文本总长。
-- 直接比较同一局部变量会触发 Clang 的自比较诊断。保留一个操作数的独立快照，仍可接受合法的自比较。补充测试同时覆盖大字串、短路、可变折叠参数、别名和四种源码定位诊断。
+- Callees cannot mutate caller bindings by reference. Array elements, fields, calls and operations that may fail still retain ordered temporaries to preserve alias and effect semantics.
+- Every each loop snapshots its bound on entry. Updating the bound in the body cannot change iteration count. Fold and rank do likewise.
+- Passing 64 maximum positive integer literals directly exceeded the old argument buffer estimate. The frontend now sums actual argument lengths.
+- Comparing a local with itself triggered Clang's diagnostic. Snapshot one operand to preserve legal self-comparisons. Additional cases cover long strings, short-circuiting, mutable fold parameters, aliasing and four source-location diagnostics.
 
-0.3 加 FPL 通过了 semantics、calculator、programs、recurrences、typed_rank 和 regions 测试。加自比较修正后又专门运行了 tests/emit4.py 的两种构建。独立构建的 [0.4 主机工具链](emit-host-tests.log) 也通过了 emit4 和 semantics，含每种构建各 8 个运行时错误及 24 条前端定位诊断。
+Version 0.3 with FPL passed semantics, calculator, programs, recurrences, typed_rank and regions. After the fix both modes ran tests/emit4.py. The independently built [0.4 host toolchain](emit-host-tests.log) passed emit4 and semantics with 8 runtime errors per mode and 24 frontend location diagnostics.
 
-## 复验
+## Reproduction
 
-在项目根目录执行。写入结果的目录必须尚未创建。脚本逐个构建，结束后移除临时副本。0.4 持续开发中，实际源码的变化可通过摘要核对。
+Run at repository root with a nonexistent output directory. Builds run sequentially and temporary copies are removed. Check source digests for development changes.
 
 ```sh
 python3 -B tools/emit4_jobs.py --read evidence/v4
@@ -53,4 +53,4 @@ python3 -B tools/emit4.py --source build/repos/goodboy --out /tmp/goodboy-03-var
 python3 -B tests/emit4.py /path/to/build/goodboy
 ```
 
-0.3 实验使用 Goodboy 源码 325b281cab5050e1462957d8e2158fa9d59aa315。可在该命令加 --quick，仅做 B 与 FPL 冒烟测试。0.4 对照实验依赖 tools/emit4.patch 和 tools/emit4-self.patch。若后续编译器结构变化导致逆向应用失败，请在相应的 0.4 开发快照上重跑。
+The 0.3 study used revision 325b281cab5050e1462957d8e2158fa9d59aa315. Add `--quick` for B and FPL smoke tests only. The 0.4 study uses tools/emit4.patch and tools/emit4-self.patch. If later frontend changes prevent reversal, rerun on the corresponding 0.4 snapshot.

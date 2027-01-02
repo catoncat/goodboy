@@ -1,10 +1,8 @@
 # gp_b
 
-在 contract.h 后包含 gp_b.h。每轮从全部观测重建投影，按差值中 2 的幂次选主元，在 u32 回绕下拟合系数。比较单项、二次式、分支及变换组合的节点数和常数长度。仅使用栈上定长数组，主要特征池约 114 KiB，无跨轮状态。
+Include `gp_b.h` after `contract.h`. Each round rebuilds projections from every observation, picks pivots by powers of two in differences and fits coefficients with u32 wraparound. Compare node counts and constant lengths for individual terms, quadratics, branches and composed transforms. Fixed stack arrays hold a roughly 114 KiB feature pool. No state persists between rounds.
 
-自测初版通过 9/15。两项叠加、外层取模等失败后，加入同值行消元、模线性拟合及组合投影。现在 15/15，逐题从 6 点开始，追加首个反例，22 次调用完成每题 585 点穷举。这是开发集。另测 500 批，接受 310 批，逐条检查已知样本均一致，平均 173 微秒，最慢 1.42 毫秒。1 ms 是目标，非硬界限。搜索有限，复杂分支可拒答，泛化须由宿主裁判核验。
-
-在此目录中运行自测。
+The initial version passed 9/15. Additive pairs and outer remainders motivated equal-row elimination, modular linear fits and composed projections. The revised version passed 15/15 development cases. Starting at six points and adding first counterexamples took 22 calls to verify 585 points per case. Of 500 additional batches, 310 yielded answers consistent with all observations. Mean time was 173 µs and maximum 1.42 ms, above the 1 ms target. Complex branches can cause abstention. The host verifies generalization.
 
 ```sh
 bin=$(mktemp)

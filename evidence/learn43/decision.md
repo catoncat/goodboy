@@ -1,7 +1,7 @@
-# 新复核的实现冻结
+# Frozen revision for independent replication
 
-新作者 I 的主判断为 merge 经过整轮学习对同一程序零状态，继续使用原样 12 个点和 16,000 次预算。这个版本在课程中只对已经走过的重复步骤发起假设，每题最多验证 12 个，已证实的才可删除。优先级固定，和原先的 42 字节调序实验分开。训练时按 12 个可见样本和完整方形的验证反馈学习，测试冻结。
+The primary comparison on author I's new tasks is a full course of `merge` against the same program with zero state. Preserve the original 12 observations and 16,000-attempt budget. During training this version proposes hypotheses only about repeated steps already encountered. It checks at most 12 per task and removes only proven redundancies. Priorities stay fixed, separating this experiment from the earlier 42-byte ordering trial. Training uses the 12 visible samples and verification feedback over the full square. Freeze the learner before testing.
 
-补充报告在 4,000、8,000、12,000 次的实际重跑，以及所有 4 至 16,000 的首次命中曲线。即使到 16,000 正确总数持平，较小预算可能因删除冗余而增加。三个档次与全曲线一起报告，避免只挑有效档。误答单列。随机换点和主动换点单列，不算入上述成绩。第二组原始考试失败的结论不变。
+Report actual reruns at 4,000, 8,000 and 12,000 attempts together with first-hit curves for every limit from 4 through 16,000. Eliminating redundant work may help at smaller budgets even if the final totals at 16,000 tie. Report all three limits and the complete curves, with wrong answers separate. Report random and active changes to observation points outside the main scores. Retain the negative result from the second original evaluation.
 
-独立梦境用 rank 100 的快照。仅给出计算环境和固定资源，接受最多 640 个完整核验。随机组在相同初始候选里随机出题，主动组优先研究较早的分支，用反例修订后续问题。终局另取已封存第三组，看相对不做梦是否多解题或降低尝试。另测实际 CPU 成本。两组的单次验证上限相同，运算时间可能不同。删除实验直接去掉生成的指令并重新运行。
+The independent self-generated practice test starts with the `rank` snapshot after 100 lessons. Provide the execution environment and a fixed budget of at most 640 complete verifications. The random condition samples questions from the same initial candidates. The active condition prioritizes earlier branches and uses counterexamples to revise later questions. On the separately sealed third set compare against no extra practice by tasks solved and attempts saved. Measure CPU separately. Equal verification limits need not produce equal runtimes. For the removal test, delete the generated instructions and rerun.

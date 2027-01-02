@@ -1,28 +1,26 @@
-# 未知运算实验 · 出题端
+# Unknown operations V
 
-本目录供出题端保管。搜索者仅通过外部计数接口调用 `step`，不接触源码、自检报告、生成动作或本说明。无需安装依赖。
+The external evaluator counts queries. A solver gets only the single-step interface. All source, verification artifacts and route-generation records stay with the evaluator.
 
-## 接口与抽题
+In Python 3, import `from worlds import step`. For worlds 0, 1 and 2, `step(world, state, a)` maps a six-tuple of integers 0–6 and action 0–4 to a new tuple. The caller supplies legal inputs. The function is deterministic, stateless and independent of external data.
 
-从 `worlds` 导入 `step(world, state, a)`。调用方传入整数世界编号 0、1、2 之一，六元组 `state` 的各分量为 0 至 6 的整数，动作编号为 0 至 4 的整数。返回新的合法六元组。只约定合法输入上的行为。函数没有随机性、缓存或跨调用状态。
+Each world permits 256 initial probes, followed by 384 per task. The generator samples each starting component uniformly, chooses a uniform length from 5 through 10 and applies independent uniform actions with replacement. Only the endpoints reach the solver. The judge replays any proposed sequence of at most 16 legal actions. The hidden walk proves reachability. It need not be shortest and coincident endpoints are possible.
 
-独立出题器均匀抽取起点的六个分量和 5 至 10 的步数，逐步独立均匀抽取动作，可重复。起终点交给搜索者，由出题器保留生成记录。每个世界事前允许 256 次探测，每题允许 384 次探测。计数和隔离由外层执行。验收时从起点重放提交的至多 16 个合法动作，抵达目标即成功。生成轨迹本身保证可达，无须要求最短或与生成轨迹相同。
+## Construction
 
-## 设计记录（仅出题端）
+- **0** performs a two-block Feistel update over a finite field. A three-factor product couples the action parameters and the state. The retained half uniquely determines how to recover the other.
+- **1** sows counters around six circular cells. Empty the chosen cell, add one counter and distribute sequentially among the other five, skipping the selected cell. Counts are modulo seven. The total increases by one modulo seven. Distinct predecessors can merge.
+- **2** combines adjacent base-seven digits, applies a multiply-add modulo 49 and restores digits in reverse order. All multipliers are units modulo 49. Carries cause value-dependent interactions. Disjoint edges commute.
 
-- 世界 0 采用有限域上的双块 Feistel 更新。三项乘积耦合与动作参数共同作用，保留的半块使另一半可唯一恢复。
-- 世界 1 在六个环形格子上取走并播撒。选中格清空，增加一粒后绕过该格向其余五格依次分发，格内计数模七。每步总量模七增加一，且不同前态可以合流。
-- 世界 2 在相邻两格组成的七进制整数上作模 49 的乘加并反向放回数位。乘数均为模 49 的单位，进位使分量间的作用依赖具体数值。分离的边可交换。
+## Verification
 
-## 复验
-
-在本目录运行以下命令。核对冻结文件后，复验会直接比较文本，不覆盖原始报告。
+Run here to compare the output directly without overwriting the recorded report.
 
 ```sh
 shasum -a 256 -c freeze.sha256
 nice -n 15 python3 -B verify.py | diff -u validation.txt -
 ```
 
-`verify.py` 单线程穷举全部状态与动作，检查输出类型和取值，统计后继重复、固定点和各动作的像集大小。另用固定种子抽检重放一致性，记录模七仿射恒等式的反例以及动作次序造成差异的情况。未观察到反例不能证明恒等式成立。
+`verify.py` enumerates every state and action on one thread, checking types, ranges, repeated successors, fixed points and image sizes. Fixed-seed samples check replay consistency and find counterexamples to modular affine identities and commutativity. A sample without counterexamples cannot establish an identity.
 
-分布检测给每个世界使用相同的抽样序列，每种长度各 256 题。只计目标是否落入起点零至三步的可达集合，不保存短路径。若任一世界样本中这一比例达到 10%，自检失败。该阈值仅用于筛查短题过多。报告不估计完整最短路分布，也不代表给定探测预算下的实测求解率。
+Each world shares the same sampling sequence, with 256 tasks per length. The screen counts goals reachable in zero to three actions without storing paths. If any world reaches 10%, the check fails. This screens short cases without estimating the full shortest-path distribution or solver performance under the probe budget.

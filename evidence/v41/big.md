@@ -1,36 +1,36 @@
-# 大整数的乘法形状与输出
+# Big integer operand shape and output
 
-[受检作业](../../fighters/goodboy/jobs/bigint.boy)保持原样。每轮仍生成两组完整因子，计算两个精确乘积，再计算 `a * (b + 1)`，生成全部十进制数字并逐字节做 FNV-1a。改变集中在[大整数标准库](../../stdlib/library.c)。没有按作业、种子、题目规模或因子取值选择路径。
+The [checked job](../../fighters/goodboy/jobs/bigint.boy) still generates both factor sets and exact products, computes `a * (b + 1)`, emits all decimal digits and runs FNV-1a byte by byte. Only the [big integer library](../../stdlib/library.c) changed. Selection uses no task, seed, benchmark size or factor value.
 
-## 等量乘积的反例
+## Equal work estimates, different outcomes
 
-把成本只看作两数的十进制块数之积，会把下面三种输入归为一类。它们都恰好包含 50,176 对块。直接计算每次同时累加四行。补零版先把较短的数补到等长，再做 Karatsuba 分治。第三列实现采用实际块数决策。
+The following inputs all contain 50,176 limb pairs. Direct convolution accumulates four rows together. Padded Karatsuba equalizes operand lengths first. The adaptive version uses actual limb counts.
 
-| 块数 | 四行直接计算 | 补零后分治 | 自适应 |
+| Limb counts | Four direct rows | Padded divide and conquer | Adaptive |
 |---|---:|---:|---:|
 | 224 × 224 | 12016 ns | 10633 ns | 10711 ns |
 | 112 × 448 | 11656 ns | 33281 ns | 11664 ns |
 | 56 × 896 | 11680 ns | 102422 ns | 11844 ns |
 
-同机 M4、Clang -O3。每组九轮，三种实现轮换先后，每轮 128 次卷积，表中为进程 CPU 时间中位数。[原始记录](big-shape.csv)和[程序](../../tools/big41_shape.c)包含额外的 32 × 32 对照。独立逐项相乘核对每一列。表中仅有卷积时间，进位和十进制打印另在整题复测。
+M4 with Clang -O3. Nine rounds rotate the three methods with 128 convolutions per round. Values are median process CPU. [Raw measurements](big-shape.csv) and [program](../../tools/big41_shape.c) include a 32 × 32 control. Independent term-by-term multiplication verifies every column. The full task also includes carry and decimal output.
 
-平衡输入的分治少做约四分之一的子乘法，足够偿还构造两半之和的成本。极不平衡时，补零制造的工作远远抵消了它的收益。实际实现只对最长边至多 1024、短边至少 48 且超过长边三分之二的块尝试分治，还要确保交叉项左移后装得下。48 是实验性阈值，未声称是不同 CPU 的统一最优点。
+For balanced inputs, saving about a quarter of the subproducts pays for computing half sums. Padding overwhelms the benefit for very uneven lengths. Divide and conquer requires a long side at most 1024 limbs, a short side at least 48 and strictly over two thirds of the long side, plus room for the shifted cross term. The threshold 48 is empirical and CPU-dependent.
 
-## 精确性边界
+## Exactness
 
-每块存 8 位十进制数。四行直接算法在内部列只读写一次累加器，头尾三列分别处理，不越界读取零填充。对平衡输入，把两数拆成低半和高半，计算低半乘积、高半乘积以及两半和的乘积。最后用第三项减去前两项得到交叉项。所有列还原后才进位。
+Each limb holds 8 decimal digits. Four-row accumulation accesses each interior column once and handles three columns at each boundary separately, avoiding out-of-range padding reads. Balanced multiplication computes the low product, high product and product of half sums. Subtracting both earlier products yields the cross term. Carry follows complete reconstruction.
 
-- 最长边 1024，半宽向上取至 4 的倍数。最多递归五层，加起来的块不超过 `32 * 99999999`，能放进无符号 32 位。
-- 中间交叉项可能溢出无符号 64 位，按模 2⁶⁴ 的加减乘仍然还原每一列。最终未进位的精确列值至多为 `1024 * 99999999²`，加上进位也小于 2⁶⁴。
-- 超过限制的长数每 1024 行传播一次进位，包含上一批已标准化的余数。十进制格式化把八位大块拆成两个四位组，再按十进制字符对写入，末端补零并跳过开头多余的零。值为零时仍返回一个字符。
+- At length 1024, round each half up to a multiple of 4. At most five recursion levels keep summed limbs at or below `32 * 99999999`, within unsigned 32 bits.
+- Intermediate cross terms can overflow unsigned 64 bits. Arithmetic modulo 2⁶⁴ still reconstructs each column. Its exact pre-carry bound is `1024 * 99999999²` and remains below 2⁶⁴ with carry.
+- Longer inputs propagate carry every 1024 rows including normalized remainders from the previous batch. Decimal formatting splits eight-digit limbs into two four-digit groups and emits digit pairs with padding, skipping excess leading zeros. Zero still emits one character.
 
-[独立全数字验证](../../tests/big41.py)涵盖空乘积、零、最大 32 位因子、同一操作数平方、连锁进位、非等长块和临界值前后一位。普通构建与 ASan/UBSan 各通过 364 例、1,820 个完整十进制字符串，最长 32,808 位。[全数字日志](big-digits.log)和[库客户端日志](big-library.log)另含构建、发布两模式的参考答案复核。
+[Independent full-digit checks](../../tests/big41.py) cover empty products, zero, maximum 32-bit factors, squaring an aliased operand, carry chains, unequal lengths and adjacent threshold values. Ordinary and ASan/UBSan runs each passed 364 cases and 1,820 complete decimal strings up to 32,808 digits. [Digit logs](big-digits.log) and [client logs](big-library.log) include reference checks for both build modes.
 
-## 整题消融
+## Whole-task ablation
 
-同一份 Goodboy 源码分别与五种标准库版本链接。每个尺寸抽取五个新种子，预热后跑七轮，每轮随机排列程序顺序。独立用 Python 整数重算每个结果。表中是每请求子进程 CPU 时间中位数，单位为微秒，含程序启动的摊销。加速比是七组配对比值的中位数。
+Link identical Goodboy sources to five library variants. Sample five new seeds per size and randomize program order for seven rounds after warm-up. Python integers independently verify each result. Values are median child CPU μs per request including amortized startup. Speedup is the median of seven paired ratios.
 
-| 因子 × 轮数 | 旧库 | 撤回数字对输出 | 撤回四行累加 | 撤回分治 | 新库 | 旧 / 新 | 新库胜出 |
+| Factors × rounds | Old | Without digit pairs | Without four-row accumulation | Without divide and conquer | New | Old / new | New wins |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 31 × 40 | 1233 | 1318 | 1172 | 1220 | 1174 | 1.028 | 4/7 |
 | 101 × 19 | 1566 | 1446 | 1444 | 1546 | 1619 | 1.013 | 5/7 |
@@ -39,9 +39,9 @@
 | 431 × 11 | 4236 | 3021 | 3124 | 3057 | 3044 | 1.388 | 7/7 |
 | 903 × 3 | 3341 | 2310 | 3109 | 2389 | 2321 | 1.458 | 7/7 |
 
-小输入没有可靠收益。101 因子的两组总体中位数甚至与配对结论方向相反。200 因子单独撤回分治时，配对比约 0.995，故不能把整题收益全归结为 Karatsuba。更大输入中，撤回四行累加的损失明显。独立的 [Linux ARM64 短测](big-linux.log)在相同公开规模上观察到 1.84 倍配对加速和 10/10 胜出，不能直接与本机 CPU 时间相除。
+Small inputs showed no reliable gain. Both 101-factor groups reversed direction between aggregate medians and paired comparisons. For 200 factors, removing divide and conquer gave a paired ratio around 0.995. Karatsuba alone cannot explain the improvement. Larger inputs suffered more from removing four-row accumulation. An independent [Linux ARM64 test](big-linux.log) at the same public size saw 1.84× paired speedup and 10/10 wins. Absolute CPU times cannot be combined across machines.
 
-## 复验
+## Reproduction
 
 ```sh
 python3 -B tests/big41.py
@@ -53,4 +53,4 @@ cc -std=c11 -O3 -Wall -Wextra -Werror -Istdlib -Iruntime tools/big41_shape.c std
 /tmp/big41-shape
 ```
 
-[整题脚本](../../tools/big41.py)也接受 `--baseline` 指向[公开 0.3 的 library.c](https://github.com/catoncat/goodboy/blob/325b281cab5050e1462957d8e2158fa9d59aa315/stdlib/library.c)，它与上轮 0.4 开发包中的版本逐字节相同。原文件 SHA-256 为 `f28b7b090bb607a253cee30a6190f9d7d220df0e721c41142ac2ae8c04c6235a`。
+The [whole-task script](../../tools/big41.py) accepts `--baseline` pointing to the [public 0.3 library.c](https://github.com/catoncat/goodboy/blob/325b281cab5050e1462957d8e2158fa9d59aa315/stdlib/library.c), byte-identical to the preceding 0.4 development kit. Original SHA-256 was `f28b7b090bb607a253cee30a6190f9d7d220df0e721c41142ac2ae8c04c6235a`.

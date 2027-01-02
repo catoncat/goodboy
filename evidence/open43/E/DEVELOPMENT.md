@@ -1,17 +1,17 @@
-# 开发记录
+# Development record
 
-固定开发种子 0 至 4，生成器和逐次断言见 trials.py。表中为三个节点的整表正确数和采信净收益，各节点 115 台。原始分组数据含未测准确率。
+Seeds 0–4 use generators and callback assertions in `trials.py`. Each checkpoint covers 115 devices. Group logs include unseen accuracy.
 
-|实现 / 数据|整表正确|收益|
+| Version / data | Exact tables | Utility |
 |---|---|---|
-|initial.py / v0.txt|16、21、29|−8、−3、3|
-|round1.py / v1.txt|47、75、94|−10、26、44|
-|round2.py / v2.txt|53、72、89|16、33、51|
-|第三轮 / v3.txt|60、85、98|20、57、69|
-|policy.py / development.txt|61、87、102|29、63、74|
+|initial.py / v0.txt|16, 21, 29|−8, −3, 3|
+|round1.py / v1.txt|47, 75, 94|−10, 26, 44|
+|round2.py / v2.txt|53, 72, 89|16, 33, 51|
+|Round 3 / v3.txt|60, 85, 98|20, 57, 69|
+|policy.py / development.txt|61, 87, 102|29, 63, 74|
 
-初版固定洗牌后寻找最小无冲突投影。六开关表到 96 次仍全败，单点例外经常被当作常量采信。第一轮改为反例约束投影和多种解释竞争，按缺组主动补测。六开关到 96 次全中，但决策列表五台全误采信。
+The initial method shuffled deterministically and found the smallest consistent projection. All six-bit tables failed at 96. Isolated exceptions often appeared constant. Round one used counterexample constraints, competing explanations and missing-group probes. All six-bit cases passed at 96 but all five decision lists were wrongly accepted.
 
-第二轮挑战合取中的每个条件，增加进位及稀疏二次修正，收紧树的采信。只优化间距的 14 个初始点造成混叠，256 个奇偶掩码在这批点上仅有 16 种签名。第三轮强制扩张张成空间，增加仿射子空间与区间四分探测。列表仍全败，最终沿单色分支剥离，主动追查尾部，96 次恢复四台。双通道仿射与少量覆写难以区分，最终对这类压缩证据单独保守处理，牺牲了干净仿射的采信率。
+Round two challenged each conjunction condition, added carry and sparse quadratic corrections and tightened tree acceptance. Optimizing only spacing of the first 14 points left 16 distinct signatures across 256 parity masks. Round three forced span expansion and added affine subspaces and interval quartering. Decision lists still all failed. Following monochrome branches and probing tails recovered four at 96 in the final version. Dual affine channels were hard to distinguish from sparse overrides. Conservatism here reduced acceptance on clean affine cases.
 
-trace.txt 保存最终版种子 0 的逐节点错误、采信与理由。复现方式为 nice -n 12 python3 -B trials.py policy 1 0 trace。各轮有多项变化，单独控制变量的选点消融见报告。
+`trace.txt` records final seed 0 errors, acceptance and explanations by checkpoint. Replay with `nice -n 12 python3 -B trials.py policy 1 0 trace`. Main rounds group several changes. See the report for isolated probe ablation.

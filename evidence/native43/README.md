@@ -1,27 +1,29 @@
-# Goodboy 0.4.3-dev · 让编译器从反例中学习
+# Learning from counterexamples in Goodboy 0.4.3-dev
 
-这份本地实验覆盖了三种不同的判断。证明两个程序对任意历史等价需要不变量。确定某个有限输入域的实现正确可以逐点比较。仅凭样本找到的程序仍有可能猜错。下面分别列出每次实验用到的证据。
+The studies below distinguish three levels of evidence. Equivalence for every possible history needs an invariant. Equivalence on a finite domain can be checked point by point. A program that agrees with a sample can still be wrong elsewhere.
 
-## 一段程序能代替多少神经引导
+## Ranking candidates
 
-[214 字节打分函数](../../compiler/guide.h)按必要条件排列候选。想取最大值，一个操作数在任何观测上都不能高于目标。乘法中，一个非零因子必须整除目标。剩下的候选，直接解释的行越多就越早尝试。删去余弦项和额外权重，开发集结果不变。介入时间也重要，过早排序会挤掉简单的正确答案。
+A [214-byte scoring function](../../compiler/guide.h) ranks operands using necessary conditions. An operand of a maximum cannot exceed the target on any observation. A nonzero factor must divide the target. The remaining candidates are ranked by the number of direct matches. Removing the cosine term and extra weights left development results unchanged. Early ranking can displace simple correct answers.
 
-| 同一搜索器，每题 16,000 次预算 | 通过 / 92 | 误答 | 放弃 |
-|---|---:|---:|---:|
-| 无额外引导 | 54 | 9 | 29 |
-| DreamCoder 官方识别器，按整式概率 | 45 | 7 | 40 |
-| 同一网络，按符号平均 | 44 | 7 | 41 |
-| Goodboy 短策略 | **61** | 7 | 24 |
+| Same search engine, 16,000 attempts per task | Passed / 92 | Wrong | Abstained |
+| --- | ---: | ---: | ---: |
+| No extra guidance | 54 | 9 | 29 |
+| DreamCoder recognizer, whole expression | 45 | 7 | 40 |
+| Same network, mean per symbol | 44 | 7 | 41 |
+| Goodboy scoring function | **61** | 7 | 24 |
 
-[研究记录和复验](guide/README.md) · [逐题结果](guide/race.csv) · [外部网络适配和复训](../../tests/native43/reference/README.md)。214 字节只计打分函数。共用搜索、生成和实验代码加上打分函数共 24,183 字节，经验库另占 2,276 字节。网络由原版 RecognitionModel 在独立合成的 1,024 题上训练。它只用于对照。此次没有复现 [DreamCoder](https://arxiv.org/pdf/2006.08381) 的整个系统。两种网络适配都用同一批输入估计语法概率，短策略会直接读子表达式在这些点上的值。
+[Study and reproduction](guide/README.md) · [Per-task results](guide/race.csv) · [Recognizer integration and retraining](../../tests/native43/reference/README.md)
 
-每个解要在 12 个可见点和 116 个复核点全部通过，且生成的 Goodboy 程序要编译和运行。扣除事后查出的课程重复题后，短策略、无额外引导、整式概率各过 60、53、44 题，共 91 题。其中 64 题与开发题共用生成器。换题材的 12 题三者都只过 2 题。不能据此主张任意新领域上的优势。
+The 214 bytes cover scoring alone. Search, synthesis, experiments and scoring together occupy 24,183 bytes, plus 2,276 bytes of learned operations. The comparison used the original `RecognitionModel` trained on 1,024 independently generated tasks. Both adapters inferred grammar probabilities from the same inputs. The Goodboy policy also reads subexpression values at these points. The experiment covers one component of [DreamCoder](https://arxiv.org/pdf/2006.08381).
 
-## 放开整个搜索器
+Each solution had to pass 12 visible and 116 additional checks and compile and run as Goodboy code. Removing one training duplicate identified afterward leaves 60, 53 and 44 passes out of 91 for the compact policy, unguided search and whole-expression probabilities. Of these tasks, 64 share the development generator. On the 12 tasks from other domains, all three solved just two. The study establishes no general advantage across domains.
 
-[五组独立对话与三轮冻结](field/README.md)允许改变候选的表示、组合和查找方式。首轮最好的完整求解器通过 78/92。另一批 164 题上，C 组把第二版缩至 4,971 字节，通过 156 题、误答 8 题。热批次每题 CPU 均值约 134 微秒。各组搜索成本不同，这些数字与上表分开。它们也不代表编译时间或 CompilerBench 分数。
+## Changing the search algorithm
 
-[普通 Goodboy 工具链](../../LANGUAGE.md)已接入短策略和 C 组的子表达式配对器。编译并运行可信应用，提出候选，让独立验证找到反例，再把出错的输入带回下一次搜索。以单车调度的第四个观测为例，(−1,0) 推翻了第一版。新程序的 [predict](transfer/first/native-4.boy) 在整个有界方形成立。下面能在干净的源码包中重试。
+[Five independent solvers across three rounds](field/README.md) varied representation, composition and search. The strongest first-round solver passed 78/92. On a separate set of 164 tasks, version C2 used 4,971 source bytes and passed 156 with eight errors, averaging about 134 µs of CPU time per task in warm batches. Search budgets varied. The timings measure batch search alone, excluding compilation and CompilerBench.
+
+The [toolchain](../../LANGUAGE.md) includes the compact scorer and C2's subexpression matcher. It runs a trusted application, proposes a candidate and feeds counterexamples from independent verification into the next search. For observation 4 in the bicycle scheduler, (−1, 0) refuted the first guess. The revised [predict function](transfer/first/native-4.boy) matches throughout the bounded square. Run this in a clean source kit.
 
 ~~~sh
 make -s kit
@@ -30,20 +32,20 @@ build/goodboy derive "$D/legs.boy" 28 4 tests/native43/apps/first.boy
 printf '%s\n' -5 3 6 -2 | build/goodboy run "$D/legs.boy"
 ~~~
 
-结果为 8、10。两份新应用由第六个独立对话编写。第一份用于开发，在第二份上五组都只过 5/6。暴露失败后，增加了从**完整网格**读出取整不等式的求解路径，才达到两份应用共 12/12。每个整数函数均重新编译后比较 3,249 对输入。保证限于这个方形，超出范围直接报错。业务测试及全域比较没有证明对任意副作用或完整业务流程的等价性。
+Expected outputs are 8 and 10. An independent author supplied two applications. The first was available for development. Each solver passed only 5/6 on the second. After that failure, a new path recovered rounding inequalities from the **entire grid** and reached 12/12 across both applications. Each generated integer function was recompiled and checked on 3,249 pairs. Inputs outside the square raise an error. These comparisons establish no equivalence for arbitrary side effects or complete business processes.
 
-## 能否记住值得记住的东西
+## What state is worth keeping?
 
-- [有公式的历史](watch-results.md)。程序员在[包裹计费](../../examples/parcels.boy)里只写有序对总额，编译器自己引入既往总重量。用空历史、每次追加和读出的一致性验证更新。在受支持的 u32 片段内按分配律成立。允许撤销时还要记住每个活跃事件。检查 717,009 个答案，三种负载相对全量重算的配对 CPU 速度比为 1.663、1.302、1.032。没有稳定胜过手写增量程序。设计参考 [Opera 第 4 至 6 节](https://www.cs.utexas.edu/~isil/opera.pdf)。仅提取源码聚合的对照是简化实验。另一条前缀回退仍可能每步扫描历史。
-- [只有黑箱读数](observer-results.md)。不给真值数量、步数、公式或原数组，允许从同一快照分叉。程序用有理数差分和坐标变换生成了与 n+1 可逆等价的坐标和追加公式。校准后，两批各 2,048 步全对。研究者事先知道均值的差分提示，并提供了探测和公式搜索机制。有限读数无法唯一确定任意黑箱。
-- [再次发明观察方式](orbit-results.md)。一次探测的方案在训练转移上吻合，却在 2,048 次预测中错了 1,694 次。把六个同起点分叉改成连续六步，才在储能例子中恢复有用状态。位移例子需要[挪到下一快照再问](lag-results.md)。三次冻结各自首次接触的新应用共 **0/3**。修订后解决了前两个例子的新历史，滑窗和封箱仍失败。
-- [跨题积累](growth/README.md)。按[预先约定](growth-plan.md)在第 1 题之前冻结。100 题通过 69，误答 2，未解 29。通过的程序提取带参数片段，库可跨进程保存并导出[普通函数](growth/library.boy)。只读快照学过 0、10、50、100 题后在相同 16 题上各过 12、12、13、11，误答 2、2、0、0。百题后的空库、整题缓存、可组合整题、无淘汰片段库、有限片段库、去掉反向查找各过 12、12、13、11、11、6 题。
-- [逐条删除经验](growth/omit.csv)。第 101 题从 1,019 次尝试变成 7,416 次。第 102 题却能把两个旧片段拼成 [min(x+1,abs(x−y))](growth/100-grow-102.boy)，在第 12,983 次通过。逐个移除 24 个活跃片段，恰好移除这两个中的任何一个会在 16,000 次内无解。第 110 题的疑似依赖则没有通过删除检验。只在这个搜索器和预算下观察到因果作用。
-- [自造练习与策略](dream/README.md)。由已有库生成 64 道新题，41 道通过，7 道误答。利用验证通过的轨迹生成[两个可执行的排序表达式](dream/policy)。28 道独立考试，原库、重放、自造练习都过 13，加入生成的排序策略后降到 10。把单题预算放宽到 48,000 的对照过 20、错 2。训练与测试合计的 CPU 预算未严格配平。该策略保留供研究，默认关闭。
+- [Known historical formula](watch-results.md). The [parcel example](../../examples/parcels.boy) gives only an ordered-pair sum. The compiler derives prior total weight and checks initialization, append and readout using distributivity in a supported u32 fragment. Undo also needs every active event. Across 717,009 answers, paired CPU speedups over recomputation were 1.663×, 1.302× and 1.032×. The generated code did not consistently beat handwritten incremental code. The source-aggregate control simplifies [Opera, sections 4–6](https://www.cs.utexas.edu/~isil/opera.pdf). A prefix fallback may still scan history on every step.
+- [Black-box readings](observer-results.md). Without access to counts, step numbers, the formula or the input array, the learner could branch from a common snapshot. Rational differences and coordinate transforms yielded an invertible encoding of n+1 and an append rule. After calibration it made zero errors in two runs of 2,048 steps. The probe and expression search were designed with prior knowledge of a difference identity for the mean. Finite observations cannot identify arbitrary black boxes uniquely.
+- [Changing observations](orbit-results.md). One probe matched training transitions yet failed on 1,694 of 2,048 predictions. Replacing six branches with six consecutive steps exposed useful state in the energy-storage task. The displacement task needed [a probe from the next snapshot](lag-results.md). Across three freezes the first unseen applications scored **0/3**. Revisions solved new histories of the first two, while sliding windows and sealed containers remained unsolved.
+- [Learning across tasks](growth/README.md). Under the [preregistered protocol](growth-plan.md), the learner was frozen before task 1. It passed 69 of 100, got two wrong and left 29 unsolved. Verified programs yielded parameterized fragments, persistent across processes and exportable as [ordinary functions](growth/library.boy). Read-only snapshots at 0, 10, 50 and 100 tasks solved 12, 12, 13 and 11 of the same 16 tasks, with 2, 2, 0 and 0 errors. After 100 tasks, the empty library, exact cache, composable whole programs, unbounded fragments, bounded fragments and disabled reverse lookup scored 12, 12, 13, 11, 11 and 6.
+- [Deleting individual fragments](growth/omit.csv). Task 101 rose from 1,019 to 7,416 attempts. Task 102 combined two fragments into [min(x+1,abs(x−y))](growth/100-grow-102.boy) at attempt 12,983. Of 24 single deletions, removing either of those two alone caused failure within 16,000 attempts. The apparent dependency on task 110 failed this check. Causality here is specific to this search engine and budget.
+- [Generated practice and policies](dream/README.md). Of 64 self-generated tasks, 41 passed and seven were wrong. Successful traces yielded [two executable ranking expressions](dream/policy). On 28 independent tasks the original library, replay and generated practice all passed 13. Adding the generated policy cut that to 10. A 48,000-attempt control passed 20 with two errors. Combined training and test CPU budgets were not matched exactly. The policy remains disabled by default.
 
-## 从研究包复跑
+## Reproduce from the research archive
 
-从解压后的根目录执行。普通构建和应用只需要本地工具链。部分复验脚本使用 Python 3，重训官方识别网络还需独立依赖。建议串行运行。脚本会把生成的输入、日志和二进制保留在新建的临时目录中，方便复核后清理。
+Run from the extracted root. Ordinary builds and applications use the local toolchain. Some checks use Python 3 and retraining the optional recognizer requires additional dependencies. Run the scripts sequentially. They retain generated inputs, logs and binaries in temporary directories for inspection.
 
 ~~~sh
 make -s -j1 kit
@@ -59,4 +61,6 @@ nice -n 15 sh "$T/dream.sh" "$D/growth" "$D/dream"
 cmp "$D/dream/policy" evidence/native43/dream/policy
 ~~~
 
-[无 Python 源码包重建记录](offline.log) · [全套回归](verification.log) · [三代发现器重放](reproduction.log) · [短引导复验](guide/README.md) · [独立研究复验](field/README.md)。历史冻结清单中的文件如有变化，复验脚本按版本覆盖取回原件。历史计时只用于记录当时的硬件和软件状态。此目录无官方榜单测试结论。
+[Source kit rebuild without Python](offline.log) · [Regression suite](verification.log) · [Three generations of discovery](reproduction.log) · [Scoring comparison](guide/README.md) · [Independent solvers](field/README.md)
+
+The replay scripts restore versioned copies of changed files in historical manifests. Timings are specific to the original hardware and software. These experiments report no official leaderboard results.

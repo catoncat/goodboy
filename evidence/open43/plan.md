@@ -1,11 +1,17 @@
-# 没有开关数量上限的实验
+# Instrument identification without a sparsity bound
 
-学习器只知道八个开关和一个取 0、1、2、3 的无噪声读数，任何确定的函数都合法。没有隐藏的稀疏性上限。每台重新开始。在连续不重复的 24、48、96 次测量后都交付一整张与实测一致的猜想、是否暂时采信、及简短说明。中途只给所请求的读数，不给分数和反例。只要有一个没问过的输入，修改该处就得到另一个与当前观测相容的世界，因此前三个检查点均没有无条件的全局唯一性证明。
+The learner knows only that eight binary switches yield a noiseless reading of 0, 1, 2 or 3. Any deterministic function is legal. There is no hidden cap on the number of relevant switches. Start from scratch for each instrument. After 24, 48 and 96 distinct measurements in one sequence, submit a complete table consistent with the readings, a provisional acceptance flag and a short explanation. The learner receives only the readings it requests, without scores or counterexamples. While even one input is unobserved, changing its value produces another compatible world. None of the three checkpoints admits an unconditional proof of uniqueness.
 
-主测由 G、H 各出 96 台。保留原序，报告跨库和与主线开发数据重复的完整函数。每个检查点记录所有猜想的整表正确数、未测点正确率、暂时采用的正确数与错误数、成本及推翻上一步的第一个实测反例。采用时答对加 1，错一处扣 4，保留意见为 0。原目标是正确还原完整函数，计分只用来考察是否值得采信。每轮列出所有方法，不用后见组合给主测计分。触发修订后另请新的独立作者复核。独立作者与探索者只有不同会话和目录，共享机器，不宣称操作系统级的隔离。
+## Evaluation
 
-A 到 F 的方法完全独立。第七份由主对话用 Goodboy 实现。裁判对每次提案恢复已测集，枚举所有 256 个设置独立判定。另查任意读数已强制依赖的最少开关数。对每个候选集合，同投影有不同读数就排除，反之总能补成一份一致的查表程序。最少位数是逻辑下界，不能断言其余开关无用。
+G and H each supply 96 instruments for the primary test. Keep the original order. Report identical complete functions across sets and matches to the main development data. At every checkpoint record exact tables among all predictions, accuracy on unmeasured inputs, correct and incorrect provisional acceptances, cost and the first actual observation refuting the previous prediction. A correct acceptance earns 1, an acceptance with even one error costs 4 and abstention scores 0. Exact table recovery remains the objective. The score measures the value of accepting a table.
 
-对照为先前封存的四开关程序、简单的最近邻填表、只假设依赖某些输入位但没有数量限制的策略。先前程序可提前结束，只按原样记录它输出表、保留和矛盾的结果。正式探测严格限额，独立计提问和还原时间。还要让冻结后的程序遇到此前观察无法识别的例外，判断它会不会撤回猜想。若全表验证，则单计额外测量。此实验与编译器性能和排行榜无关。
+Report all methods in each round without retrospective combinations. Use new independent authors for checks after a revision. Development and test design were separated by workspace and project role on a shared machine, without operating-system isolation.
 
-主对话在未打开其他方法和题目之前选定 translate.boy 作为首版。另保留关闭主动选点和只允许翻转单个无影响开关的删减组。两组额外开发对照为简单最近邻和不限制数量的最小开关子集。首版暂时采用的判据是覆盖全部位置持续至少九步，尚不要求九步之间的猜想完全相同。后续实验单列。取舍次序为 96 次整表准确数，未测准确率，再看错信与成本，前两个检查点同样保存。
+## Evaluator and controls
+
+A through F developed independent methods. The seventh is written in Goodboy. For every proposal, the evaluator reconstructs the observed set and checks all 256 settings independently. It also finds the minimum number of relevant switches forced by the observations. A candidate subset is impossible if two different readings have the same projection. Otherwise the partial table can always be completed consistently. This minimum is a logical lower bound and cannot establish that all remaining switches are irrelevant.
+
+Controls include the previously frozen four-switch program, nearest-neighbor completion and a projection method with no limit on the number of relevant inputs. The earlier program may stop early. Record its original table, abstention or contradiction result. Enforce the observation budget and time question selection and reconstruction separately. Test whether a frozen program withdraws a hypothesis when an exception indistinguishable from earlier observations appears. Count extra measurements for exhaustive verification separately. This experiment has no compiler-speed or benchmark-ranking objective.
+
+The initial choice was `translate.boy`, fixed before the other methods and tasks were available. Ablations disable active point selection or allow flipping only a single irrelevant switch. Additional development controls use nearest neighbors and the smallest consistent switch subset without a size cap. The first acceptance rule requires complete coverage for at least nine steps and does not require the prediction to stay identical throughout. Report later tests separately. Prioritize exact tables after 96 probes, then unmeasured accuracy, false acceptances and cost. Preserve both earlier checkpoints too.

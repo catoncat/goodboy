@@ -18,18 +18,18 @@ for sub in ['tests/transfer43', 'evidence/transfer43']:
     files.extend(p for p in (root/sub).rglob('*')
                  if p.is_file() and p.name != '.DS_Store' and '__pycache__' not in p.parts)
 entries = {p.relative_to(root).as_posix():p.read_bytes() for p in files}
-entries['README.md'] = '''# Goodboy · 冻结之后
+entries['README.md'] = '''# Search transfer to new maps
 
-[实验报告](evidence/transfer43/README.md) · [打开交互回放](evidence/transfer43/replay.html)
+[Report](evidence/transfer43/README.md) · [Replay](evidence/transfer43/replay.html)
 
-在解压后的目录下运行。需系统 C 编译器、Make、tar、POSIX shell 和 Python 3.9 或更新版本。使用包内冻结源代码，验证过程无需网络或模型。运行结果写进临时目录，退出时自动清理。
+Run from the unpacked directory with a C compiler, Make, tar, a POSIX shell and Python 3.9 or later. The script uses the archived sources offline in a temporary directory.
 
 ```sh
 sh tests/transfer43/recheck.sh
 sh tests/transfer43/recheck.sh --all
 ```
 
-前者复跑第三方地图，后者另检查课程删减、重排、固定顺序、编号变化和反例轨迹。原课程、求解器源码、编译器与初次实验的记录在 `dist/goodboy-0.4.3-offline-lab.tar.gz` 内。第三方原始数据和许可证见 [Google 数据说明](tests/transfer43/google/README.md)。这是独立研究包，不改变已发布版本。
+The first command checks the [external maps](tests/transfer43/google/README.md). The second also checks course removal, permutations, fixed orders, relabeling and counterexamples. The original course, solver and compiler are under `dist/`.
 '''.encode()
 with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
     output = Path(tmp)/'out'

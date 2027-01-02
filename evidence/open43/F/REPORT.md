@@ -1,35 +1,35 @@
-# 八开关仪器实验报告
+# Eight-switch experiments
 
-在 240 台自制仪器上，用同一批新种子比较初版和冻结版。每台各自从零开始。每行整表命中含未采信的猜想，未测准确率仅统计当时没问过的位置。均分按全部 240 台计算，弃权计零。
+The initial and frozen versions used the same fresh seeds on 240 internal devices. Each started from scratch. Exactness includes withheld hypotheses. Unseen accuracy covers only unqueried inputs. Scores average over all 240 devices with zero for abstentions.
 
-|版本|测量|整表命中|未测准确率|采信 / 其中错误|总分|每台均分|
+| Version | Probes | Exact | Unseen | Accepted / wrong | Score | Mean |
 |---|---:|---:|---:|---:|---:|---:|
-|初版|24|15|50.49%|22 / 11|−33|−0.138|
-|初版|48|31|54.98%|26 / 9|−19|−0.079|
-|初版|96|78|66.91%|40 / 9|−5|−0.021|
-|冻结版|24|120 (50.00%)|85.33%|22 / 0|22|0.092|
-|冻结版|48|208 (86.67%)|95.80%|142 / 0|142|0.592|
-|冻结版|96|224 (93.33%)|98.08%|199 / 0|199|0.829|
+| Initial |24|15|50.49%|22 / 11|−33|−0.138|
+| Initial |48|31|54.98%|26 / 9|−19|−0.079|
+| Initial |96|78|66.91%|40 / 9|−5|−0.021|
+| Frozen |24|120 (50.00%)|85.33%|22 / 0|22|0.092|
+| Frozen |48|208 (86.67%)|95.80%|142 / 0|142|0.592|
+| Frozen |96|224 (93.33%)|98.08%|199 / 0|199|0.829|
 
-## 从反例产生下一次实验
+## Designing the next probe
 
-任意两次不同读数都否定了把它们归入同一格的所有解释。把这种约束用于三种不同的构造。
+Two different readings rule out any explanation merging their cells. Three constructions exploit that constraint.
 
-1. 尝试开关子集、带符号计数、周期、移位等分组。用四个位平面并行排除违反约束的计数分组。只为少数低代价分组展开全表，优先探测空格。
-2. 把读数不同的两点之异或列为禁止平移。由剩余平移生成若干封闭子群，以陪集作为新格子。另在整数顺序上找分段，在间隙内探测边界。
-3. 把四种读数拆为三个二值问题，任取两个独立坐标能还原全表。各自搜索低次异或式、稀疏项组合、分组和有搜索上限的决策树。这样两个输出可以采用不同机制。
+1. Test supports, signed counts, periods and shifts. Four bit planes eliminate inconsistent count groups in parallel. Expand only a few low-cost partitions and prioritize empty cells.
+2. Forbid XOR differences of inputs with unequal readings as translations. Generate closed subgroups from the remaining translations and use their cosets as cells. Also segment the integer order and probe boundaries inside gaps.
+3. Split four readings into three binary questions. Any two independent coordinates recover the table. Search separately for low-degree XOR expressions, sparse combinations, groups and bounded decision trees. Each output can use a different mechanism.
 
-在 16、24、36、48、68、96 点重新竞争。代价近似描述长度，计入分组数、空格、项数或叶数。相近候选若给出不同整表，就选预测有分歧的点。用固定打乱顺序补足探索。旧猜想撞上反例立即失去原资格，少量反例可作为付费补丁重新竞争，补丁猜想不采信。note 的外推错误从最近一次内部重选算起。
+Rerank at 16, 24, 36, 48, 68 and 96. Approximate description size includes groups, holes, terms or leaves. For similarly priced candidates, query points where predicted tables disagree. A fixed shuffle fills remaining probes. A refuted table loses eligibility immediately. A few exceptions may compete again as paid patches, but patched hypotheses are never accepted. Extrapolation errors in notes count from the last internal selection.
 
-## 采信和边界
+## Acceptance and limitations
 
-若整表正确概率为 p，采信期望为 5p−4，盈亏线为 80%。没有给定仪器分布，无法由有限观测推出这个概率。实际使用保守门槛，检查覆盖、复杂度、近分异表和前轮预测错误，早期尤其严格。常值与简单二值仿射猜想保留弃权。不同解释可能都漏掉同一处例外。
+For complete-table probability p, expected value is 5p−4 with an 80% break-even point. Finite observations without a distribution cannot determine p. Conservative thresholds check coverage, complexity, nearby dissent and recent errors, especially early. Constant and simple binary affine guesses are withheld. Several explanations can miss the same exception.
 
-冻结版 96 点仍有 16 张错表，包括 6 张随机表、6 张只错一处的单点扰动或孤点表，以及 4 张边界或稀有条件表。任意未问位置都可以改变而不影响实验轨迹。零误采信仅描述本批数据。开发中见过这些生成族，部分固定函数在不同种子下重复，不能当作陌生出题人的独立盲测结果。
+At 96 probes the frozen policy still missed 16 tables, including 6 random, 6 perturbed or isolated singleton tables with one wrong value and 4 boundary or rare-condition tables. Any unseen reading could change without changing the trajectory. Zero false acceptances applies to this batch only. Development exposed these generators and some fixed functions repeat across seeds. This is internal validation.
 
-## 复验
+## Replay
 
-在 outputs 内运行以下命令。dev/verify.py 对每轮时点、输入唯一性、输出类型、范围、观测一致性及说明长度作断言，并在其他仪器结束后复跑前五台比较完整轨迹。
+Run in the output directory. `dev/verify.py` checks checkpoints, unique inputs, types, range, consistency and note length, then replays the first five devices after other tasks and compares traces.
 
 ```sh
 shasum -a 256 -c freeze.sha256
@@ -37,4 +37,4 @@ nice -n 15 python3 -B dev/verify.py policy 6 301
 nice -n 15 python3 -B dev/verify.py initial 6 301
 ```
 
-本机 Python 3.14.7，使用 Python 3.11 可用的标准库语法。冻结版导入 CPU 0.200 秒，含回调检查的单台平均 CPU 10.11 毫秒，单台最高 40.10 毫秒，进程峰值 RSS 24,920,064 字节。时间约束按平均值检验。计时和文件操作均在验证程序中。policy.py 的跨调用数据只由输入空间构造。
+Local Python 3.14.7 used syntax available in 3.11. Frozen import CPU was 0.200 s. Per-device CPU including callbacks averaged 10.11 ms with a 40.10 ms maximum. Peak RSS was 24,920,064 bytes. The time constraint applies to the mean. Only the validator measures time and accesses files. Shared policy data depends solely on the input space. See the [experiment sequence](dev/notes.md).

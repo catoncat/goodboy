@@ -1,18 +1,18 @@
-# 独立测验题库
+# Independent bank O
 
-在本目录用 Python 3 导入 `from bank import problems`。调用 `problems(split, seed)` 获得新的有序二元组列表，每项为类别和单字符前缀程序。分卷编号为 1 或 2，种子为 0 到 4294967295 的整数。每卷 88 题，首题固定。种子只改变余下 87 题的次序，使用分卷独立的局部随机数发生器。复现实验请记录 Python 版本、分卷、种子和冻结摘要。
+With Python 3, import `from bank import problems` in this directory. `problems(split, seed)` returns a new ordered list of category and single-character prefix program pairs. Split is 1 or 2 and seed is an integer from 0 to 4294967295. Each split has 88 tasks. A local random generator shuffles the last 87 only. Record the Python version, split, seed and digest.
 
-## 设计与筛选
+## Design and screening
 
-逐题编写两套固定表达式，按构造思路分组，改变组合层次、对称性和变量参与方式。首题预先指定，难度以运算数量和结构估计。小网格筛查后改写了输出集中、变化不足的候选。题库不依赖外部程序、数据或运行时生成器。请将题库、类别和验证脚本留在评测端。
+Two fixed sets of hand-written expressions vary nesting, symmetry and variable use. A preselected first problem anchors each split. Difficulty estimates use operation count and structure. Candidates with concentrated outputs or too little variation were revised after grid screening. The bank has no external dependencies or runtime generator. The evaluator retains the bank, categories and validation code.
 
-验证器按前缀语法独立求值，在整数方形 [-28,28]² 的 3249 个点检查每个中间节点。在 [-4,4]² 上要求每题至少有 7 个不同输出，同值至多占 32/81，每个方向至少有 4 种不同的行或列。两卷合并后排除同值、交换输入、整体反号及其组合产生的重复。子网格上的差异已足以证明完整网格上不同。
+An independent prefix evaluator checks every intermediate node at all 3249 points of [−28,28]². On [−4,4]² every problem needs at least 7 distinct outputs, at most 32/81 cells per value, and at least 4 distinct rows and columns. Both splits exclude duplicates under identity, argument exchange, sign reversal and combinations. A difference on the subgrid implies a difference on the full grid.
 
-另用同一组 12 个公开于验证脚本的坐标检查输出向量是否互异。这只证明该组坐标可区分库内各题，不能保证任意抽样或库外表达式的唯一辨识。未接触既有课程，跨课程去重由评测端完成。
+A shared panel of 12 coordinates in the verifier distinguishes all tasks in this bank. This does not guarantee uniqueness on other samples or against external programs. The evaluator checks overlap with the previously unseen course.
 
-## 复核
+## Replay
 
-在本目录运行以下命令，验证通过时打印汇总。冻结摘要仅覆盖题库源文件。
+Run here for aggregate results. The manifest covers only the bank source.
 
 ```sh
 nice -n 15 shasum -a 256 -c freeze.sha256

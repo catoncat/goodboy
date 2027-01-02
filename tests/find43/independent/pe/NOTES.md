@@ -1,8 +1,6 @@
 # gp_e
 
-在 contract.h 后 include gp_e.h。每轮用全部观测重新拟合，不保留旧状态。把原变量、积、位运算、商余等看成带表达式的列，对差分矩阵按最低有效位选主元，在 u32 回绕下求系数。还尝试用派生列分支、分别拟合两侧，或从首点恢复模运算相位。按可达节点及常量位数选短式，合并公共子式。无匹配则拒答。只用固定栈数组，无堆分配。未知点正确性及源程序陷阱仍由宿主裁判处理。
-
-在此目录中运行自测。
+Include `gp_e.h` after `contract.h`. Refit from all observations each round without persistent state. Columns represent variables, products, bit operations, quotients and remainders. Choose difference-matrix pivots by lowest set bit and solve with u32 wraparound. Try split fits on derived columns and infer modular phase from the first point. Share common expressions, favor fewer reachable nodes and smaller constants, and abstain if nothing fits. Storage uses fixed stack arrays. The host checks unseen inputs and source traps.
 
 ```sh
 bin=$(mktemp)
@@ -11,4 +9,4 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -I../../../../compiler check.c -o "$bin"
 rm "$bin"
 ```
 
-每题从 5 点起，逐轮核对样本，追加全域首个反例。初版过 5/14，补派生条件、复合变换及二次项后过 14/14。扩测新增 4 题均拒答，补共享周期、移位异或、双变量模运算及奇偶条件后过 18/18。末次本机提案 CPU 平均 35.1 µs，最大 158 µs。自设测试参与了调优，不能代表盲测或最坏耗时。多层嵌套分支、大周期或高次混合规律可能拒答。
+Start each case with five points, check samples and add the first domain counterexample per round. The initial 5/14 reached 14/14 with derived conditions, composed transforms and quadratics. All four extension cases initially failed. Shared periods, shifted XOR, bivariate remainders and parity conditions reached 18/18. Final local CPU averaged 35.1 µs, peaking at 158 µs. These development measurements give no blind or worst-case bound. Nested branches, large periods and mixed higher degrees can cause abstention.

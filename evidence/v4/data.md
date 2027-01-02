@@ -1,39 +1,39 @@
-# Goodboy 0.4 的集合与对象任务
+# Collections and objects in Goodboy 0.4
 
-五个程序和三个变体都使用受检的 Goodboy 源码。最短路在源码中建图并执行 Dijkstra，每次松弛最多增加 256，因此能用优先级单调前进的窗口队列。词频统计使用哈希表，变体先按字节序排列索引，再按频次稳定降序排列。缓存的过期时间以写入为准，命中只更新最近访问次序。形状题保留 1024 个有状态对象，对每次选中的对象调用同一个方法。方法根据种类选择新的状态和返回值。
+Five programs and three variants use checked Goodboy. Route constructs the graph and runs Dijkstra with a monotone window queue because each relaxation adds at most 256. Words counts via a hash table. Its variant orders indices lexicographically by byte, then stably by descending frequency. Cache expiry follows writes and hits change recency alone. Shapes retains 1024 stateful objects and calls a common method that chooses the state update and return value by kind.
 
-[标准库接口](../../compiler/bind_data.h)提供短键计数表、窗口队列和 LRU 缓存。输入生成、图的边、松弛循环、对象行为、树的插入与历史查询以及结果归约都在参赛源码里。
+The [standard library](../../compiler/bind_data.h) supplies a short-key counter, window queue and LRU cache. Entry code generates inputs, edges, relaxation loops, object behavior, tree insertion, historical lookup and reduction.
 
-## 从树的更新操作推出版本表示
+## Deriving versions from tree updates
 
-[持久树](../../fighters/goodboy/jobs/snapshots.boy)只插入新键。每条子链接只会从空变为非空一次。为新节点顺次编号，版本保存当时最大的编号。访问某个历史版本时，遇到编号更大的子节点就停下，等价于访问插入当时的空链接。重复键沿用旧编号上限。这个性质依赖插入规则，若支持删除或旋转，就需要记录链接的修改历史。
+The [persistent tree](../../fighters/goodboy/jobs/snapshots.boy) only inserts keys. Each child changes from absent to present once. Number nodes in creation order and save the highest number per version. A higher child number means that link was absent in the queried version. Duplicate keys retain the previous bound. Deletion or rotation would require link history.
 
-0.3 路径复制版预留 `20n+1` 个 12 字节节点和 n 个 4 字节根索引，必要时扩容。新实现预留 `n+1` 个节点、n 个版本号和 12 个查询槽。n 为 10,000 时，数组的初始有效载荷从 2,440,012 降至 160,060 字节，减少 93.4%。这项计算不含分配器、对齐和其他内存，进程 RSS 需另测。
+The 0.3 path-copying implementation reserved `20n+1` nodes of 12 bytes and n root indices of 4 bytes, growing as needed. The new one reserves `n+1` nodes, n version numbers and 12 query slots. For n = 10,000 initial payload fell 93.4%, from 2,440,012 to 160,060 bytes. This excludes allocator, alignment and other overhead. Measure process RSS separately.
 
-## 小规模消融
+## Small ablation
 
-在并发负载较高的 Apple M4 上使用发布构建，按轮换序测六轮。每种方法使用 24 个已知输入和 `engine/clock.c`，每次调用计时器的目标时间为 55 毫秒。表中列出各轮时间中位数和逐轮以 0.3 耗时除以候选耗时所得比值的中位数。下面是探索阶段原型的数字，仅用于选择实现。构建中包含的任务数有差异，运行时间波动很大，无法据此估算正式成绩。
+Six rounds rotated release builds on a busy M4. Each used 24 known inputs and `engine/clock.c` with a 55 ms target. Values are median times and median paired ratios of 0.3 to candidate. Prototype builds included different numbers of tasks. Variability prevents official score projections.
 
-| 任务 | 实现 | 微秒/请求 | 配对速度比 |
+| Task | Implementation | μs/request | Paired speedup |
 |---|---|---:|---:|
-| snapshots 10000 | 0.3 路径复制 | 6491 | 1.00× |
-| | 编号上限，逐个查询 | 5191 | 1.37× |
-| | 编号上限，合并左右插入分支 | 5009 | 1.29× |
-| | 合并分支，交错查询 4 条路径 | 3893 | 1.71× |
-| | 合并分支，交错查询 8 条路径 | 4138 | 1.57× |
-| words 50000 | 0.3 栈上短字符串 | 4807 | 1.00× |
-| | 共享追加缓冲区 | 8258 | 0.52× |
-| | 短键使用 8 字节数组 | 4286 | 0.82× |
-| | 短键使用 64 位值 | 4055 | 1.04× |
+| snapshots 10000 | 0.3 path copying | 6491 | 1.00× |
+| | Upper bound, serial queries | 5191 | 1.37× |
+| | Upper bound, merged left/right insertion | 5009 | 1.29× |
+| | Merged, 4 interleaved paths | 3893 | 1.71× |
+| | Merged, 8 interleaved paths | 4138 | 1.57× |
+| words 50000 | 0.3 short strings on stack | 4807 | 1.00× |
+| | Shared append buffer | 8258 | 0.52× |
+| | 8-byte array keys | 4286 | 0.82× |
+| | 64-bit keys | 4055 | 1.04× |
 
-选择交错查询 4 条路径，在最后一批不足 4 条时只按原序折入有效结果。短键选择 64 位值，最多容纳 7 个非零字节，高 8 位存已用比特数。它允许在值上逐字节追加，免去大缓冲区和字符串切片。正式源码还把取词长和取字母的表达式提取到共享函数。词频统计相对 0.3 的微小差距不足以证明加速。
+Four interleaved paths fold only valid tail results in order. Short keys hold up to seven nonzero bytes in a 64-bit value with used bit count in the high eight bits. Direct byte appends avoid large buffers and slices. Shared functions compute word lengths and letters. The word-count difference from 0.3 is too small to establish a gain.
 
-首轮单独对照中，route、shapes、lru 相对 0.3 的配对速度比分别为 0.85×、0.98×、1.13×。最短路可能回退，需要在负载稳定的环境复测。
+Initial paired speedups against 0.3 for route, shapes and lru were 0.85×, 0.98× and 1.13×. Route needs another test under stable load.
 
-## 验证
+## Verification
 
 ```sh
 python3 -B tests/v4_data.py build/goodboy --arena build/repos/leaderboards
 ```
 
-[测试脚本](../../tests/v4_data.py)的 build 和 release 各通过 237 条常规答案和 51 条变体答案。常规题包括 120 条归档的正式规模答案、5 条小样例、44 条独立的路径复制树对照及 68 条上游参考程序计算的答案。变体包括 9 条已有答案与 42 条额外答案。另一个独立程序覆盖计数表扩容与切片、空键、非 ASCII 键、循环队列、缓存淘汰和到期，两种构建分别验证 13 条运行时错误，前端拒绝 4 处死分支中的类型错误。单独检查标准库可用 `--api-only`。
+The [test script](../../tests/v4_data.py) passed 237 ordinary and 51 variant answers per build mode. Ordinary cases comprised 120 archived full-size answers, 5 examples, 44 independent path-copying controls and 68 upstream answers. Variants included 9 existing and 42 additional answers. A separate client checked table growth and slicing, empty and non-ASCII keys, circular queues, eviction and expiry. Both modes detected 13 runtime errors. The frontend rejected 4 type errors in dead branches. Use `--api-only` for the library alone.

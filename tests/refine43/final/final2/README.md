@@ -1,28 +1,22 @@
-# 修复幻灯片匣
+# Restoring a slide tray
 
-放映前，一匣按编号 1 到 N 排好的幻灯片可能被动过。要么顺序正确，要么有人抽出一张，隔着至多 K 个位置插了回去，其他幻灯片彼此的先后关系保持不变。所有可能的排列都是起点。目标是在 D 拍内保证整匣恢复升序。
+Slides 1 through N are initially sorted or one has moved at most K positions while all others retain relative order. Restore ascending order within D ticks from every possible start. Headerless `cases.tsv` gives N, K and D, with N from 3–5, K from 1 to N−1 and D from 0–64. Every operation costs one tick.
 
-`cases.tsv` 每行依次给出 N、K、D，按制表符分隔，无表头。模型支持 3 到 5 张，K 从 1 到 N−1，D 从 0 到 64。每条命令占一拍，设备没有额外的提示。
-
-| 动作编号 | 命令 | 规则 |
+| ID | Command | Effect |
 |---|---|---|
-| 0 到 N−2 | `do align-i` | i 从 1 到 N−1。机械夹将槽位 i 和 i+1 内的两张片按编号升序放回。原已排好也可操作，夹具不会告知是否发生交换。 |
-| N−1 | `ask crease` | 寻找左大右小的相邻两片，返回左槽位名，例如 `s2`。整匣有序则返回 `clear`。 |
-| N | `ask slant` | 返回偏移最大那一片应当往前移 `early` 或往后移 `late`。只有相邻逆序时答 `pair`，已经有序时答 `clear`。 |
+| 0 through N−2 | `do align-i` | Silently sort slots i and i+1 for one-based i. Already sorted pairs are legal. |
+| N−1 | `ask crease` | Return the left slot of the adjacent inversion, e.g. `s2`, or `clear`. |
+| N | `ask slant` | Direction needed by the most displaced slide, `early` or `late`. Return `pair` for an adjacent transposition or `clear` if sorted. |
 
-一次抽插会留下至多一个相邻倒序点。夹具若实际交换两片，错位片便离原位近一格，依然保持这一性质。若查出相邻倒序点，往往还不能由此认定被抽出的是哪一片。比如 1、4、2、3 和 1、3、2、4 都会回答 `s2`，第一次整理之后前者仍有错位。
+A single insertion leaves at most one adjacent inversion. Every effective swap moves the displaced slide one step closer while preserving this property. Both 1,4,2,3 and 1,3,2,4 return `s2`, but the first still needs work after one alignment. Minimize worst-case queries then prefer lower original IDs at every step. Spare ticks can favor ineffective moves.
 
-目标是在时限内最小化最坏路径上的询问次数。每一步同分选原动作编号最小者。多出的拍数可能让当前不起作用的夹具赢得平局。
-
-## 验收
-
-在项目根目录运行。
+## Verify from the root
 
 ```sh
 nice -n 16 python3 -B tests/refine43/final/final2/judge.py build/goodboy
 nice -n 16 python3 -B tests/refine43/final/final2/judge.py tools/refine43/goodboy evidence/refine43/renew/new.mem
 ```
 
-裁判仅依赖 Python 3 标准库。它通过实际抽出、插回、去重枚举起点，以排列元组为状态，逐个比较每条命令在所有可能回答分支上的最坏询问次数。方向由整匣各片的偏移量计算。裁判保留每个决策点的动作编号和全部回答分支。有未使用动作时，它还会在只留下策略实际使用的动作后重新求解，比较整棵树，保持原动作编号。
+The standard-library judge enumerates and deduplicates starts by actual removal and insertion. It solves on permutation tuples by comparing worst-case queries across all replies. Compute direction from slide displacements. Retain IDs and the full reply tree. If actions go unused, solve again with only used actions and original IDs and compare complete trees.
 
-控制器只编译一次。每个有保证的参数组合逐一回放所有起点，核对完整命令、时限、最坏询问数及退出状态。在每个可达的询问前缀测试输入结束、陌生回答和所有当前不可能的同类回答，要求立即以状态 2 停下。没有保证时要求状态 3 且不发出任何命令。删动作复算只在独立裁判中进行，控制器始终使用原题的完整动作集。
+Compile the controller once and replay all feasible starts, checking commands, time, worst-case queries and status. Every reachable query prefix tests EOF, unknown and currently impossible replies of the same type, requiring immediate exit 2. Infeasibility requires exit 3 and no commands. Only the oracle removes actions.

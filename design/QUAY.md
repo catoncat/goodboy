@@ -1,12 +1,10 @@
-# 潮汐面包房
+# Decisions with private information
 
-[打开实验记录](../evidence/quay43/README.md) · [离线回放文件](../evidence/quay43/harbor.html) · [编译器语义](../LANGUAGE.md#知道多少才能行动)
+[Tidewater Bakery](../examples/quay.boy) is a two-day simulation. Tang has promised the last loaf to Lan. Man arrives just before the ferry leaves. Tang knows what is on the shelf and remembers the promise. The shopkeeper has no direct access to either customer's intentions.
 
-一条长面包已被阿岚预订。小满要赶早船。阿棠只知道自己答应了什么，能看到货架，没听过别人的内心独白。把两位顾客的私人信息直接交给店主，程序会变得很容易写，最有意义的问题也随之消失。
+The example separates three problems. The compiler determines which question can justify an action. The application learns how to reach a customer. Only the customer can release a reservation.
 
-## 试一遍
-
-在仓库根目录运行。前两条只需要本地工具链，最后一条还需要 Python 3.11+。网页展示由编译后的程序实际跑出来的记录。浏览器不需要任何服务。
+## Run the example
 
 ```sh
 make -s -j1 quay
@@ -14,62 +12,58 @@ sh tools/quay43/demo.sh
 make -s -j1 quay-test
 ```
 
-下载 [harbor.html](../evidence/quay43/harbor.html) 后用浏览器打开。先在「第一班船」播放到最后。改成「见客就卖」再看一次，屏幕下方会标出第一次不同的选择。再试「窗边的便条」与「同一张便条」，选「请教顾问」并切换到小满的视角。网页的咨询来自存档，页面本身不会调用任何模型。自己的程序改完后可以重建离线回放。
+The demo works offline. Tests also require Python 3.11 or later. The [results](../evidence/quay43/README.md) include a [local replay](../evidence/quay43/harbor.html) built from the compiled program's output. To generate a new replay after changing the example, run the following command.
 
 ```sh
 python3 -B tools/quay43/replay.py build/quay build/town.html
 ```
 
-## 谁作决定
+## Which component makes each decision?
 
-- [counter.boy](../examples/counter.boy) 只写三个事实、两种询问和三种成交条件。无预订或已确认解除可以卖长面包，有替代品且本人同意可以换。无法保证成交的情况由世界选择暂留。编译器不知道面包、预订或任何地名。
-- [quay.boy](../examples/quay.boy) 维护时钟、承诺、货架、收银和次日到访。店主只用当前获得的事实，顾客本人答复是否愿意。联系地点只在模拟电话接通时由世界核对，顾问无法写账。第一天没有买到早餐，小满次日就换摊；预订落空，阿岚次日就托邻居。两个条件都是作者给的行为假设，可以通过抹掉记忆检验。这里没有模拟家庭资产、真实通勤或长期声誉。
-- [route.boy](../examples/route.boy) 从已经核实的便条里找地点的提法。它比较地点词两边的上下文和以前联系失败的线索，可能答错，也可以不猜。这个学习器属于应用。编译器提供的通用能力是根据知识和预算合成下一步。
-- [live.py](../tools/quay43/live.py) 只传递一个请求和响应。外部顾问只见请求号和原便条。店主拿到地点仍需拨号并听本人回复。输入是虚构教学材料，桥只供可信输入的本地实验。没有把通用文本视为可信指令，也没有建立安全沙箱。真实往返会暂停这份单进程模拟，耗时按每开始 60 秒计一个模拟分钟。超时、错号、拒答、迟到的响应都没有放货权。
+- [counter.boy](../examples/counter.boy) declares three facts, two possible questions and the conditions for three actions. A loaf is available if unreserved or explicitly released. Substitution requires both stock and consent. The [decision policy](../LANGUAGE.md#decisions-under-uncertainty) uses only established facts and the time left.
+- [quay.boy](../examples/quay.boy) controls the clock, stock, accounts, promises and visits. Man goes elsewhere tomorrow if breakfast falls through today. Lan sends a neighbor after a broken promise. These are explicit assumptions of the simulation. Resetting customer memory tests their effect.
+- [route.boy](../examples/route.boy) uses previously confirmed notes to interpret the words around a place name. It can choose the wrong place or abstain. Its behavior is specific to the application.
+- [live.py](../tools/quay43/live.py) passes a request identifier and note to an optional advisor. It can suggest where to call. The transaction still requires a timely call to the right person and a fresh answer.
 
-### 自己换开局
+## Input and output
 
-第一行是既有课程条数 0 到 128，每行一条，见 [course.tsv](../tests/quay43/course.tsv)。随后每行是一份独立的两日营业初态。下例只改变预订人的真实意愿，直到接通本人前，店主的动作应相同。
+The first line gives the number of training records, from 0 through 128. Supply that many [records](../tests/quay43/course.tsv), followed by one two-day scenario per line. These two scenarios differ only in Lan's private intention. Tang's actions should match until the first successful contact.
 
 ```sh
 printf '0\n1 local 1 1 0 0 2 1 - 0 *\n2 local 2 1 0 0 2 1 - 0 *\n' | build/quay
 ```
 
-| 输入位置 | 含义 |
-|---|---|
-| 1、2 | 正整数单号和策略。rush 直接卖，keep 保守留货，local 本地判断，monitor 只记录顾问答复，assist 允许建议影响拨号，request 仅导出必要的求助，live 在标准输入等待答复 |
-| 3、4 | 实况。0 无预订，1 仍需要，2 本人愿解除。随后为 0 无法或不应联系，1 码头值班室，2 织坊，3 邮局 |
-| 5、6 | 是否有杂粮卷、小满是否接受，分别为 0 或 1 |
-| 7、8 | 出发前还可用 0 到 8 分钟，次日是否保留记忆 |
-| 9、10 | 录制答复（单号:地点，或 -）及模拟时延，0 到 60 分钟 |
-| 11 | 不含空白的便条。`*` 表示可直接联系，`-` 表示无联系方式 |
+| Fields | Values |
+| --- | --- |
+| 1–2 | Positive request ID and policy. `rush` sells immediately, `keep` holds the loaf, `local` uses local information, `monitor` records advice, `assist` can use it, `request` exports requests and `live` waits for input. |
+| 3–4 | Reservation status (0 absent, 1 still needed, 2 releasable) and actual contact point (0 none, 1 dock, 2 workshop, 3 post office). Only the environment reads these values directly. |
+| 5–6 | Whether a roll is available and whether Man would accept one, each 0 or 1. |
+| 7–8 | Minutes before departure (0–8) and whether to retain customer memory on day two (0 or 1). |
+| 9–10 | Recorded answer (`ID:location` or `-`) and simulated delay in minutes (0–60). |
+| 11 | Single-token note. `*` permits direct contact. `-` indicates no contact information. |
 
-每个事件一行 JSON。seen 是获知这条消息的角色集合，T 为阿棠、M 为小满、L 为阿岚。另附的全镇观测快照只供复核。end 行给出单号、没买到、违约、首日与两天累计收款、拨号数、咨询数、本地地点判断以及总结。两天的营业额均为模型里的整数，不代表真正的货币交易。
+Each JSON event has a `seen` field identifying its audience. T, M and L represent Tang, Man and Lan. Full snapshots are available to the evaluator. The `end` record reports the request ID, missed sale, broken promise, first-day and cumulative receipts, calls, consultations, local prediction and summary. Money is counted in simulation units.
 
-### 模型是可选的
+## Learning from a verified call
 
-默认演示、测试、回放都离线。以下命令才会用已登录的 Codex CLI 发送一条写在脚本里的虚构便条，消耗一次模型调用。它不包含营业记录。首次使用请先查看 [传输程序](../tools/quay43/advise.py) 和 [发出的便条](../tools/quay43/live.py)。建议仅用于这组虚构材料。
+The `grow` policy extends `assist` by storing the note and verified location after a successful call, regardless of whether Lan released the loaf. The `short` policy instead tests contiguous fragments in increasing character length, breaking ties from left to right. It only compresses notes up to 32 characters and 128 bytes. A failed, late or mismatched reply teaches neither policy a location.
+
+A process holds at most 128 records. It emits each addition as a `learn` record with ID, location and fragment. The program does not write to disk. A new scenario resets stock and receipts. It never carries permission to sell across transactions.
+
+```sh
+python3 -B tests/quay43/return.py build/quay
+```
+
+This test replays one verified call, disconnects the advisor and compares the three policies on new notes. The [case analysis](../evidence/quay43/README.md#what-compression-lost) explains why the shortest memory failed.
+
+## Optional external advice
+
+The following command sends one synthetic note using the locally authenticated Codex CLI. Review the [transport](../tools/quay43/advise.py) and [input](../tools/quay43/live.py) first. Use only trusted fictional data. Choose a new audit path for every run.
 
 ```sh
 python3 -B tools/quay43/live.py build/quay --live --audit build/new-receipt.json
 ```
 
-执行 live 时每个单号必须严格递增。遇到 ask 后，输入一行「单号:地点 时延」。过期不执行，单个请求只收一次回复。同一批 28 份便条的发行记录通过离线复用建议评估；若要重新咨询，则另选两个未存在的文件，运行 `python3 -B tests/quay43/letters.py build/quay --live build/new-batch.json --save build/new-pairs.tsv`。新模型的选择和耗时都可能不同。
+Live IDs must increase strictly. After `ask`, the caller supplies one line containing `ID:location delay`. The process pauses during a request and charges one simulation minute per started 60 seconds. Expired responses cannot release goods.
 
-## 接通一次，下次能不能少问
-
-「第二封信」场景先在同一个进程中回放上次通话。之后断开顾问，给店主一条措辞不同的新便条。切换四种经验，比较真正联系到阿岚之前店主怎么做。新买卖不会继承上一次放货的许可。收银与每次开局的货架重置，只有明确选择留下的地点经验跨开局延续。
-
-- `grow` 使用和 `assist` 相同的建议，实际联系到本人后，把此前没读懂的便条和联系地点写进本进程的课本。收到确认预订或同意转卖都会学到地点。没接通、错单和过期答复都不会教会它错误地点。
-- `short` 改为由 Goodboy 寻找能重现刚才地点判断的最短连续片段，按字符长度和从左到右尝试。只压缩最多 32 字且不超过 128 字节的便条。最短片段可能缺少日后有用的信息。
-- 最多 128 条记录，课本满后停止积累。新增记录以 learn 行输出，列为单号、已核实地点、所存片段。可保存这些虚构业务记录，以后作为课本的第 3、4 列重新读入。程序不自行写入磁盘。
-
-```sh
-{ echo 24
-  cat tests/quay43/course.tsv
-  echo '41 grow 2 3 0 0 2 1 41:3 1 到寄挂号信的柜台找我，我在盖今天的邮戳。'
-  echo '42 local 1 3 0 0 2 1 - 0 挂号信还堆着半筐，进门看见的第二个窗口就是我'
-} | build/quay
-```
-
-第一次有人建议拨邮局，第二次对方换了说法，店主靠保存的记录自己打去。第二次阿岚仍要取货，小满不能拿走这一条面包。将 `grow` 换成 `short` 或 `assist` 后观察少了哪通电话。
+The recorded 28-case comparison runs offline. To collect a new batch, run `python3 -B tests/quay43/letters.py build/quay --live build/new-batch.json --save build/new-pairs.tsv` with unused paths. The current adapter uses the CLI default. Its outputs and latency can differ from the archived run.

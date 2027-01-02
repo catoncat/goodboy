@@ -1,13 +1,13 @@
-# 两天营业的黑箱复核
+# Two-day black-box checks
 
-在项目根目录给脚本传入已经编译好的小镇可执行文件。以下命令假定产物在 build/quay。
+From the project root pass the compiled town executable to the checker.
 
 ```sh
 python3 -B tests/quay43/checks.py build/quay
 ```
 
-不导入世界或编译器的实现。每个进程从零封已知便条开始，输入一串情境和可能的回信，独立按交货人、商品和价格重建库存及现金。核对预订人确认之前的销售权、改买要有同意、一次交付、营业结束捐赠、次日补货和两位居民的到店行为。故意违约的对照策略也须按实际结果记录后果。
+Each process starts with zero known notes. The script supplies scenarios and possible replies, then independently rebuilds stock and cash from recipients, goods and prices. It imports neither the world nor the compiler. It checks permission before selling a reservation, consent to substitutions, single delivery, closing donations, restocking and both residents' return visits. Even a control that deliberately breaks a promise must record the consequences.
 
-常规矩阵含 2,880 次完整营业。固定其他条件，分别只改变预订人当天是否仍要面包、实际可接通地点、买家是否接受改买或是否保留记忆。比较两份日志中这些差异被揭示前的全部事件，而非只看最后成交与否，共 5,280 对。这个数重复使用了同一情境，不能当作独立样本量。
+The main matrix covers 2,880 complete runs. Vary only the holder's intention, reachable location, buyer's willingness to substitute or retained memory. Compare every event up to disclosure of that difference. The 5,280 paired prefixes reuse scenarios, so they are not independent samples.
 
-另有 144 组同一建议与时延的三路回放。检查外部通道与录制答复效果一致，仅记录建议时不打电话，顾问不能代替居民解除预订。这里由脚本模拟顾问，未调用在线服务。另跑空答复、错误格式、过期、重复、错单和身份校验。总计 3,321 次完整营业，另有只观察询问及应当失败的输入未计入。结果覆盖这些明确列出的交互，无法证明任意策略或任意协议输入都不会泄露信息。
+Another 144 triples replay identical advice and latency. Check agreement between external and recorded replies, no calls from monitoring alone, and no release by an advisor on the resident's behalf. The checker simulates the advisor offline. It also tests empty, malformed, expired, duplicate and mismatched replies and identity checks. The 3,321 complete runs exclude query-only and expected-error inputs. These cases cannot rule out leakage under arbitrary policies or inputs.

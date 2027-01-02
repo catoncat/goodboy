@@ -1,6 +1,4 @@
 {
-  "model": "gpt-6.3-astra",
-  "effort": "max",
   "requests": 16,
   "calls": 1,
   "event_types": [

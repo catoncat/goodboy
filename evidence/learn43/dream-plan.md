@@ -1,5 +1,5 @@
-# 无人出题的独立实验
+# Independent self-generated practice
 
-不改动第 100 题实验。新机制利用离线运行中来自已验证程序的可执行语义，自行选择值得解决的问题，保留搜索产物，独立复验。候选、预算、选择与删除对照在看考试结果前冻结。任何生成时就给定的原始程序不计为新解。程序自身最多运行一个短批次，不常驻，不调用外部模型。分开报告课程、生成、筛选、独立验证和搜索代价。比较原始学习状态、随机练习及主动选择练习。若没有净收益，记录失败。
+Keep the 100-task experiment unchanged. The additional mechanism uses executable semantics from verified programs during offline runs to select problems, retain search results and recheck them independently. Freeze candidates, budgets, selection and removal controls before seeing evaluation scores. A program already supplied by generation cannot count as a new solution. The program runs one short batch without persistent services or external model calls. Report costs for the course, generation, filtering, independent verification and search separately. Compare the original learned state, random practice and actively selected practice. Record absence of net benefit as a negative result.
 
-第三组预留使用两个出题人剩余的应用和 H 新种子 92823397 产生的另一批数学组合，最多 12 题应用加 80 题数学。去除与前两组、开发题和课程相同的行为。测试结果不反馈。这检验同作者新题，不能推出跨语言或任意题材迁移。另在主测验后进行原点和远端点替换、仅换采样种子两组 12 点复测，不用于修改机制。
+Reserve the unused applications from the two authors and another mathematical set from H with seed 92823397 for group three. The caps are 12 application tasks and 80 mathematical tasks. Remove functions behaviorally identical to the first two groups, development cases or course. Return no evaluation feedback. This tests fresh problems from the same authors and cannot establish transfer to other languages or arbitrary subject matter. After the main test run two separate 12-point controls, one replacing observations with the origin and a distant point and one changing only the sampling seed. Neither may influence the mechanism.

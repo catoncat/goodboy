@@ -1,9 +1,9 @@
-# 开发记录
+# Development checks
 
-1. 先只测预测。每个动作另取 100 个输入。公开 3 动作 3 错 14 次，检查第 5 位发现门值 1 时错误选了第 4 位乘 4 加 5。修订为优先复用兄弟分支的规律，四个世界共 2000 次留出预测均通过。
-2. 接入双向搜索后公开 96/96。自造 4–8 首轮分别 9、18、7、6、23。固定两次留出不能消除查表歧义。
-3. 保留表候选并主动质询，加入相对增量，变成 24、18、19、24、24。再允许秩亏矩阵多原像和三角消元，五组均 24。最后加入无明显结构的映射，双组均失败。
-4. 复现时在交付目录依次执行以下命令。单线程，标准库，脚本不参与验收。
+1. Test 100 fresh predictions per action. Public world 3, action 3 failed 14 times. Output 5 at gate value 1 incorrectly used four times input 4 plus 5. Preferring rules shared with sibling branches passed 2000 held-out predictions over four worlds.
+2. Bidirectional search solved 96/96 public tasks. Internal worlds 4–8 initially scored 9, 18, 7, 6 and 23. Two fixed holdouts were insufficient to resolve table ambiguity.
+3. Retaining tables, asking discriminating questions and adding relative shifts raised those to 24, 18, 19, 24 and 24. Multiple preimages for rank-deficient matrices and triangular elimination then gave 24 on all five. Both conditions failed on a later unstructured mapping.
+4. Replay these single-threaded standard-library checks in order. Evaluation excludes these scripts.
 
 ```sh
 nice -n 12 python3 -B practice.py

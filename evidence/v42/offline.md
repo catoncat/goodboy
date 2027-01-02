@@ -1,120 +1,120 @@
-# 独立合成程序｜哪些费用可以等到最后再算
+# Offline synthesis of deferred charges
 
-**研究专用，未纳入 Goodboy 0.4.2。** 这组实验在 macOS ARM64 上从一个双参数函数生成可独立编译的 Goodboy 源码。和[边生成边执行](live.md)的排序实验分开计量，没有运行 CompilerBench 对局，不能据此推算榜单成绩。
+**Research only, excluded from Goodboy 0.4.2.** This macOS ARM64 experiment generates standalone Goodboy source from a binary function. It is measured separately from [ranking during generation](live.md). There was no CompilerBench match or score projection.
 
-第三轮首次加入的联赛题上，引导搜索在第 **32** 次提案后把逐事件修正项降到零。六条未用于选型的事件流合在一个进程里运行，12 个配对轮次全部快于直方图和随机搜索的入选程序，CPU 配对速度比分别为 **1.397×** 和 **1.218×**。事后复核时发现更短的求解方法。选任意一列作参照就能直接构造同样的分解，64 列全部有效。这项反例限定了结论，联赛题确实可以省去大量计算，尚无证据表明必须靠搜索才能做到。
+On the league problem introduced in round three, guided search eliminated all per-event residual corrections at proposal **32**. Six streams excluded from selection ran in one process. The resulting program beat histogram and random search in all 12 paired rounds with CPU speedups of **1.397×** and **1.218×** respectively. A later check found a simpler method. Any of the 64 columns as reference directly produces the same decomposition. The league problem admits substantial simplification, but search is unnecessary here.
 
-## 任务、基线和冻结顺序
+## Task, controls and freeze order
 
-输入是一行事件，每个事件取值 0 到 63。给定无副作用的 Goodboy 函数 `charge(a: u32, b: u32) -> u32`，要求任意一对的费用介于 0 和 65,535 之间。较早的事件记为 a，较晚的记为 b。相同代码的两次登记仍算两件事。目标为
+Each line contains events from 0 to 63. A pure Goodboy function `charge(a: u32, b: u32) -> u32` must return 0 through 65,535 on every pair. Event a precedes b. Repeated codes count as separate occurrences. The target is
 
 ```text
 M[a,b] = charge(a,b)
-总额 = Σ(i < j) M[event[i], event[j]]  mod 2^32
+total = Σ(i < j) M[event[i], event[j]]  mod 2^32
 ```
 
-实验先编译并运行给定函数，**穷举 64 × 64 个有序对**，与独立 Python 实现逐项比对。搜索能看到这张完整矩阵，没有接收长事件流的答案。候选必须精确重建矩阵，允许用无符号回绕实现减法。生成的 `.boy` 程序读取新事件流，完成全部计算，运行时不需要 Python、搜索进程或训练数据。
+Compile and execute the input function on **all 64 × 64 ordered pairs** and compare with an independent Python implementation. Search sees this matrix but receives no answers for long streams. Candidates must reconstruct the matrix exactly. Unsigned wraparound may implement subtraction. The generated `.boy` program reads fresh event streams and does all computation without Python, a search process or training data.
 
-- `pairs` 逐一枚举先后事件对，只用于短输入校验。把它用作加速基线会夸大收益。
-- `hist` 在启动时填好 4,096 项费用表，为每行维护 64 个历史计数。每来一个 b，先累加各类历史次数乘以对应费用，再增加 b 的计数。它在事件数上已经是线性算法，以下速度比均以同场 `hist` 为基线，除非另行写明。
-- `random` 和 `guided` 使用同一轮的表示、正确性约束和各 144 次提案。随机对照也有完整的代数求解规则，区别是如何选择下一步。两者的 CPU 预算并不相同，跨轮的一次提案也不等价。`previous` 是上轮校准选中的非直方图程序，直接复用旧源码。
+- `pairs` enumerates ordered event pairs for short-input checks only. Using this quadratic baseline would exaggerate gains.
+- `hist` fills a 4,096-entry charge table at startup and maintains 64 counts per line. On each event b it first adds the products of past counts and corresponding charges, then increments b. This is already linear in stream length. Unless stated otherwise, speedups compare with `hist` in the same session.
+- `random` and `guided` share representation, correctness constraints and 144 proposals each per round. Random selection has the complete algebraic solver. Only selection of the next step differs. CPU budgets vary, as does work per proposal across rounds. `previous` reuses the prior calibrated non-histogram source unchanged.
 
-| 冻结记录 | 搜索器 | 本轮首次加入的任务 | 旧任务的作用 |
+| Freeze | Search engine | New task | Earlier tasks |
 |---|---|---|---|
-| [第一轮](offline-freeze.json) | [discover.py](../../tools/raw42/discover.py) | [发票互认](../../tools/raw42/mystery.py)、[无线干扰](../../tools/raw42/mystery2.py) | 首轮对照 |
-| [第二轮](second-freeze.json) | [reinvent.py](../../tools/raw42/reinvent.py) | [环形场馆广告](../../tools/raw42/mystery3.py) | 回看前两题，检验新表示的得失 |
-| [第三轮](third-freeze.json) | [defer.py](../../tools/raw42/defer.py) | [国际象棋联赛](../../tools/raw42/mystery4.py) | 回看前三题，保留旧赢家 |
+| [Round 1](offline-freeze.json) | [discover.py](../../tools/raw42/discover.py) | [Invoice recognition](../../tools/raw42/mystery.py), [radio interference](../../tools/raw42/mystery2.py) | Initial controls |
+| [Round 2](second-freeze.json) | [reinvent.py](../../tools/raw42/reinvent.py) | [Circular venue advertising](../../tools/raw42/mystery3.py) | Revisit the first two tasks under a new representation |
+| [Round 3](third-freeze.json) | [defer.py](../../tools/raw42/defer.py) | [Chess league](../../tools/raw42/mystery4.py) | Revisit the first three tasks and keep prior winners |
 
-三份清单记录引擎和题目生成器的 SHA-256。题目常量来自首轮引擎摘要确定的种子，后两轮复用相同题目定义。第四题只在第三份清单出现。跨轮回看已经暴露失败的题目属于开发验证，不能重复计作新题上的成功。
+The manifests record engine and generator SHA-256 digests. Task constants come from a seed derived from the first engine digest. Subsequent rounds reuse definitions. The fourth task appears only in the third manifest. Revisited failures count as development checks.
 
-每轮先对短流逐对校验，再删去慢速的 `pairs`。用四条均匀随机流做六轮校准，按每进程 CPU 中位数选择程序。将选择和构建记录一起计算摘要，用前 64 位作为新种子，换成六条不同长度、非均匀分布的流。每个可执行文件先预跑一次，然后计 12 轮，每两轮先洗牌再反转顺序，逐次核对完整输出。每轮计算基线 CPU 除以候选 CPU，再取 12 个比值的中位数。绝对时间包含进程启动、建表、输入、求解和输出。各轮的输入计划和摘要不同，只比较同场对照。
+Each round verified short streams pairwise and removed slow `pairs`. Six calibration rounds on four uniform random streams selected programs by median process CPU. The first 64 bits of a digest of selection and build records seeded six nonuniform streams of varying length. After one warm-up per binary, 12 rounds alternated a shuffled order with its reverse, checking every output. Report medians of the 12 within-round baseline/candidate CPU ratios. Times include startup, table construction, input, computation and output. Input plans and digests vary. Compare controls within each session.
 
-## 第一轮 · 把历史压成几个和
+## Round 1. Compressing history into sums
 
-若可以精确写成 `M[a,b] = Σ uₖ[a] × vₖ[b]`，读取 b 时只需取此前各个 `uₖ` 的前缀和，与 `vₖ[b]` 相乘。算完本次费用后再更新前缀和，就不会多收费给当前事件自身。
+For an exact factorization `M[a,b] = Σ uₖ[a] × vₖ[b]`, each b needs only the preceding prefix sums of `uₖ` multiplied by `vₖ[b]`. Update sums after charging to avoid charging an event against itself.
 
-[搜索器](../../tools/raw42/discover.py)从尚未解决的一列或一行出发，用整数行运算找出能消去这一列的乘积项。每次最多保留 16 项。随机方法每步试一个方向，引导方法最多试五个，优先检查总误差大的列与非零项少的列，再看剩余行列种类、系数位数和计算成本。生成器尝试把向量写成位域运算，不能写成短表达式时才用查表。候选完全重建了 4,096 个费用值才有资格进入校准。
+The [searcher](../../tools/raw42/discover.py) starts from an unresolved row or column and uses integer row operations to find a product term eliminating that column. Retain up to 16 terms. Random tries one direction per step and guided up to five, favoring columns with large total error or few nonzeros, then considering distinct residual rows and columns, coefficient bit lengths and work. The generator tries bit-field expressions before table lookups. Calibration requires exact reconstruction of all 4,096 charges.
 
-| 任务 | 随机与引导首次精确分解的提案数 | 校准选择 | 留出流 CPU 速度比 | 胜轮 |
+| Task | First exact proposal, random / guided | Calibration choice | Held-out CPU speedup | Wins |
 |---|---:|---|---:|---:|
-| [发票](mystery.log) | 64 / 70 | [guided0](mystery.boy)，14 项 | 1.046× | 9/12 |
-| [无线干扰](mystery2.log) | 均未找到 | [hist](mystery2.boy) | 1.000× | 基线 |
+| [Invoice](mystery.log) | 64 / 70 | [guided0](mystery.boy), 14 terms | 1.046× | 9/12 |
+| [Radio interference](mystery2.log) | Neither found a solution | [hist](mystery2.boy) | 1.000× | Baseline |
 
-[发票记录](mystery.json)中，引导方案的搜索 CPU 为 145.47 ms，随机为 146.12 ms。引导程序用了更少的项，却没有更早找到首个精确解。入选程序源码 43,746 字节，可执行文件从 74,480 增至 91,008 字节。未入选的 guided1 在留出流上达到 1.074×，没有事后改选。[无线干扰记录](mystery2.json)中两种搜索都用完 144 次提案，未找到满足限制的分解。这个结果只说明当时的表示和预算没有解决它。
+The [invoice run](mystery.json) used 145.47 ms guided search CPU and 146.12 ms random. Guided used fewer terms but found its first solution later. The chosen source totaled 43,746 bytes and the executable grew from 74,480 to 91,008 bytes. The unselected guided1 achieved 1.074× on held-out streams. Selection stayed frozen. Both [radio searches](mystery2.json) exhausted 144 proposals without a solution under this representation and budget.
 
-## 第二轮 · 状态数量与访问次数分开
+## Round 2. Separating state size and access count
 
-无线干扰既依赖频道距离，也有幅度阈值和局部过载费用。即使保留多个状态，一种事件也可能只更新其中几个。[新搜索器](../../tools/raw42/reinvent.py)将残差行按最大公约数和符号归一化。每次减去一项后重建方向字典，引导方法优先选被最多未解决行共享的方向，随机方法从未解决行中取样。各行对整数倍数投票，若能消去的项太少就保持该行不动。还会交换行列，让稀疏的一侧用于读取或更新。
+Radio charges depend on channel distance, amplitude thresholds and local overload. An event can touch few of many states. The [new searcher](../../tools/raw42/reinvent.py) normalizes residual rows by gcd and sign and rebuilds a direction dictionary after subtracting each term. Guided favors directions shared by many unresolved rows. Random samples unresolved rows. Each row votes for integer multiples and stays unchanged when too few entries vanish. Transposition can put sparsity on reads or updates.
 
-每次最多分解为 32 项，稀疏一侧每个事件最多访问 12 个状态。另一侧仍可能遍历所有状态。离线筛选代价为状态数加三倍最大稀疏访问数。两种搜索各最多取两份候选进入编译。
+Allow up to 32 terms and at most 12 accesses per event on the sparse side. The other side may visit every state. Offline cost is state count plus three times maximum sparse accesses. Each method sends up to two candidates for compilation.
 
-| 任务 | 新表示的结果 | 校准选择 | 留出流 CPU 速度比 | 胜轮 |
+| Task | New representation | Calibration choice | Held-out CPU speedup | Wins |
 |---|---|---|---:|---:|
-| [发票](second-mystery.log) | 两边都未找到新解 | [previous](second-mystery.boy) | 1.051× | 11/12 |
-| [无线干扰](second-mystery2.log) | 随机第 18 次、引导第 16 次得到精确解 | [guided1](second-mystery2.boy) | 1.201× | 11/12 |
-| [广告，新题](second-mystery3.log) | 两边都未找到新解 | [hist](second-mystery3.boy) | 1.000× | 基线 |
+| [Invoice](second-mystery.log) | Neither found a new solution | [previous](second-mystery.boy) | 1.051× | 11/12 |
+| [Radio](second-mystery2.log) | Exact at random 18, guided 16 | [guided1](second-mystery2.boy) | 1.201× | 11/12 |
+| [Advertising, new](second-mystery3.log) | Neither found a new solution | [hist](second-mystery3.boy) | 1.000× | Baseline |
 
-[无线干扰原始记录](second-mystery2.json)中，入选程序维护 16 个状态，每次只需要在稀疏侧读取两个，再在另一侧更新 16 个。随机的 random0 在同场留出流上反而达到 1.257×，高于 guided1 的 1.201×。引导方法的搜索 CPU 为 123.00 ms，随机为 119.82 ms。[发票](second-mystery.json)仍靠旧程序获益。[新增广告题](second-mystery3.json)存在环形距离、亮度差和平方赔偿，搜索未能压到限定的表示之内。保留基线和旧程序避免了强行采用新方法。
+The [radio winner](second-mystery2.json) maintains 16 states, reading two on the sparse side and updating 16 on the other. Random0 achieved 1.257× on the same held-out streams versus guided1 at 1.201×. Guided and random search CPU took 123.00 and 119.82 ms. [Invoice](second-mystery.json) still benefited from its previous program. [Advertising](second-mystery3.json) combined circular distance, brightness difference and quadratic compensation, exceeding what search found under these limits. Baseline and earlier candidates remained available.
 
-## 第三轮 · 只在到达时处理顺序敏感的部分
+## Round 3. Charging only order-sensitive terms on arrival
 
-前两轮都要求来一个事件，就立刻付清它与所有过去事件的费用。实际上最终只输出整行总额。只要一部分费用对交换顺序不敏感，就能等到最后按次数一次结算。[第三轮搜索器](../../tools/raw42/defer.py)尝试以下恒等式。
+Both prior rounds settled all charges against history on every arrival. Only a final line total is observable. Terms invariant under swapping events can instead be computed from final counts. The [third searcher](../../tools/raw42/defer.py) tests the following identity.
 
 ```text
 M[a,b] = p[a] + H[a,b] + R[a,b]
 H[a,b] = H[b,a]
 ```
 
-- `p[a]` 只取决于一对事件中较早的那个。维护一个历史前缀和，每来一个新事件就把前缀和计入总额，然后更新前缀和。
-- 对称部分 `H` 只需要结尾的计数。不同代码各出现 c 和 d 次就贡献 `c × d` 对，同码出现 c 次就有 `c × (c−1)/2` 对。生成器先折半一个偶数因子，再做 32 位乘法，避免先回绕再除二。
-- 只有残差 `R` 需要新事件到达时逐项修正。对仍然不对称的每一对代码，只在一个方向保留差额。用临时顶点补齐奇数度，再沿闭合路径确定方向，让每个代码承担的修正数尽量均衡，最多 32 项。代码生成前逐项验证原矩阵等式。
+- `p[a]` depends only on the earlier event. Add its historical prefix sum to the total on each arrival, then update the prefix.
+- Symmetric `H` needs only final counts. Distinct codes with counts c and d contribute `c × d` pairs. One code with count c contributes `c × (c−1)/2` pairs. Halve an even factor before 32-bit multiplication to avoid dividing after wraparound.
+- Only residual `R` requires immediate corrections. For every remaining asymmetric pair retain the difference in one direction. Join odd-degree vertices to a temporary vertex and orient closed paths to balance corrections across codes with at most 32 each. Verify every matrix entry before code generation.
 
-初始 `p` 全零，保留所有必要的修正即可得到精确答案，所以第三轮日志里的 `first = 0` 指**一开始就能精确计算**。它不表示在线修正已经归零。搜索要优化的是最多要读几个修正项、总共有多少条不对称边和多少个非零标签。每次选一个 a，让各个 b 对 `M[a,b] − M[b,a] + p[b]` 投票。两种方法都只接受能增加一致票数的修改。随机方法随机选 a，引导方法优先选不一致项最多的 a，并避开最近 48 次尝试过的顶点。
+With initial `p` all zero, retaining all required corrections already computes exact answers. Thus `first = 0` means **exact at initialization**. Online corrections can still be nonzero. Minimize maximum corrections read, total asymmetric edges and nonzero labels. For a chosen a each b votes for `M[a,b] − M[b,a] + p[b]`. Both methods accept only improvements in agreement. Random samples a uniformly. Guided selects high disagreement and avoids the 48 most recently attempted vertices.
 
-| 任务 | 引导候选最大修正数 / 总边数 | 最终校准选择 | 留出流 CPU 速度比 | 胜轮 |
+| Task | Guided maximum corrections / edges | Calibration choice | Held-out CPU speedup | Wins |
 |---|---:|---|---:|---:|
-| [发票](third-mystery.log) | 20 / 912 | [guided0](third-mystery.boy) | 1.081× | 12/12 |
-| [无线干扰](third-mystery2.log) | 28 / 1,792 | [previous](third-mystery2.boy) | 1.190× | 11/12 |
-| [广告](third-mystery3.log) | 14 / 768 | [guided0](third-mystery3.boy) | 1.223× | 12/12 |
-| [联赛，新题](third-mystery4.log) | **0 / 0** | [guided0](third-mystery4.boy) | **1.397×** | **12/12** |
+| [Invoice](third-mystery.log) | 20 / 912 | [guided0](third-mystery.boy) | 1.081× | 12/12 |
+| [Radio](third-mystery2.log) | 28 / 1,792 | [previous](third-mystery2.boy) | 1.190× | 11/12 |
+| [Advertising](third-mystery3.log) | 14 / 768 | [guided0](third-mystery3.boy) | 1.223× | 12/12 |
+| [League, new](third-mystery4.log) | **0 / 0** | [guided0](third-mystery4.boy) | **1.397×** | **12/12** |
 
-[发票](third-mystery.json)的同场旧解为 1.042×。[无线干扰](third-mystery2.json)的引导候选只有 1.111×，继续保留第二轮程序。[广告](third-mystery3.json)的随机候选也达到 1.218×，引导与随机得到了相同的修正宽度和边数。这些成功不足以单独证明选择顶点的启发式更好。
+The prior [invoice](third-mystery.json) solution gave 1.042× in the same session. The guided [radio](third-mystery2.json) candidate achieved only 1.111×, retaining round two's program. For [advertising](third-mystery3.json) random also achieved 1.218× with identical correction width and edge count. These results alone do not establish a better vertex-selection heuristic.
 
-### 联赛题为什么能消去全部修正
+### Why all league corrections disappear
 
-[联赛](../../tools/raw42/mystery4.py)把 64 个场地放在 8 × 8 的格子上，后登记的队伍要拜访所有先登记的队伍。每场固定收费 317，路程每格 24。跨河只能经第 2 或第 5 行的桥，另付 17 或 68。只有向西入城的方向额外收 93。
+The [league](../../tools/raw42/mystery4.py) has 64 venues on an 8 × 8 grid. Later teams visit all earlier teams. Each match costs 317 plus 24 per grid step. A river can be crossed only at bridges on rows 2 and 5 costing an extra 17 or 68. Westbound entry alone adds 93.
 
-桥和距离决定的最低通行费是对称的。非对称部分恰好来自东西两岸的差价。归档的[生成代码](third-mystery4.boy)给西岸赋 0、东岸赋 −93，在 `u32` 中写作 `4294967203u`。减去前一个场地的标签后，每对场地的剩余费用都对称了。逐事件循环只需把前缀和加进总额，累加当前标签，再增加当前场地次数。结束时仍需结算 64 个对角项和 2,016 个不同场地组合。**修正数为零不等于在线工作为零**，短输入尤其可能被固定结算成本拖慢。
+The minimum route fee from distance and bridge cost is symmetric. Asymmetry comes entirely from bank direction. The [generated code](third-mystery4.boy) labels west 0 and east −93, encoded as `4294967203u` in `u32`. Subtracting the earlier venue's label leaves every pair symmetric. The event loop adds the prefix to the total, adds the label to the prefix and increments the venue count. Final settlement still processes 64 diagonal terms and 2,016 distinct venue combinations. **Zero corrections leave online work**, and fixed settlement can dominate short inputs.
 
-[原始搜索轨迹](third-mystery4.json)中，初始有 32 × 32 = 1,024 条不对称边。引导搜索第 30、31、32 次提案后分别剩 124、63、0 条。随机候选最优最大修正数为 16、总边数 1,024。实际两边都完成了 144 次提案，首次归零不是提前停止时间。
+The [search trace](third-mystery4.json) starts with 32 × 32 = 1,024 asymmetric edges. Guided proposals 30, 31 and 32 left 124, 63 and 0 respectively. The best random candidate required at most 16 corrections and 1,024 edges. Both ran all 144 proposals even after the first zero.
 
-校准后冻结的六条测试流分别长 15,913、36,691、41,803、67,407、73,809 和 108,233，共 343,856 个事件。输入包括多支球队共用少数场地和按街区分批登记。以下是每进程中位数，最右两列按同轮配对。
+The six frozen test streams had lengths 15,913, 36,691, 41,803, 67,407, 73,809 and 108,233, totaling 343,856 events. Inputs include many teams sharing a few venues and registrations grouped by neighborhood. Values are process medians except for the two paired columns.
 
-| 程序 | CPU μs | 墙钟 μs | 峰值 RSS KiB | 可执行字节 | hist / 候选 CPU | CPU 胜轮 |
+| Program | CPU μs | Wall μs | Peak RSS KiB | Binary bytes | hist / candidate CPU | CPU wins |
 |---|---:|---:|---:|---:|---:|---:|
 | hist | 8,701 | 10,022 | 2,256 | 74,496 | 1.000× | — |
 | random0 | 7,824 | 9,059 | 2,272 | 91,008 | 1.109× | 10/12 |
 | guided0 | 6,276 | 7,579 | 2,256 | 74,496 | **1.397×** | **12/12** |
 
-直接按各轮计算 `random0 / guided0` 的 CPU 中位比为 **1.218×**，墙钟为 1.203×，两项各赢 12/12。`hist / guided0` 的墙钟比为 1.311×。不能用两栏中位数相除代替配对计算。短流校验阶段只测三轮，guided0 的进程 CPU 中位数为 1,591 μs，慢于 hist 的 1,282 μs。这个小样本提示长流上的结果不能直接外推到短流。
+Median paired `random0 / guided0` ratios were **1.218×** CPU and 1.203× wall, both 12/12 wins. The wall ratio for `hist / guided0` was 1.311×. Dividing column medians gives another statistic. In three short-stream validation rounds guided0's median CPU of 1,591 μs exceeded hist at 1,282 μs. Long-input results may not transfer to short streams.
 
-### 一次研究要花多少成本
+### Development cost
 
-联赛题随机和引导搜索分别耗费 37.46、41.83 ms CPU。提取费用矩阵的程序和四个候选的构建 CPU 合计 662.97 ms，其中 hist、random0、guided0 分别为 112.96、209.59、133.21 ms，另有提取器和短流用的逐对实现。已记录的六轮校准进程另用 102.02 ms CPU。这些成本都不包含在 1.397× 中，也没有覆盖 Python 生成输入和答案、预跑等全部研究开销。相同费用函数可重复使用生成结果，换函数就必须重新核验。
+Random and guided league searches took 37.46 and 41.83 ms CPU. Building the matrix extractor and four candidates cost 662.97 ms CPU total. Hist, random0 and guided0 took 112.96, 209.59 and 133.21 ms. The remainder covered extraction and short-stream pair enumeration. Six calibration rounds used another 102.02 ms. The 1.397× ratio excludes these costs. Input and reference generation in Python, warm-up and other research costs also remain outside the total. Reuse generated code for the same charge function. Reverify on changes.
 
-## 独立复查和一次反证
+## Independent checks and a counterexample
 
-[复查脚本](../../tools/raw42/offline_check.py)核对三个引擎、四个题目生成器的摘要和九份入选源文件，重新编译每份源码。每份检查 4,105 条请求，包括全部 4,096 个双事件输入、8 条独立生成并逐对计算的流，以及 135,791 个相同事件组成的长流，检查对角项和无符号回绕。[九份程序均通过](offline-audit.log)。
+The [review script](../../tools/raw42/offline_check.py) verifies three engine digests, four task generators and nine selected sources, then rebuilds each. Each receives 4,105 requests covering all 4,096 event pairs, 8 independently generated and pairwise evaluated streams and 135,791 identical events to test diagonal handling and unsigned wraparound. [All nine passed](offline-audit.log).
 
-[冻结后的敏感性检查](offline-robust.json)只改变联赛题的搜索种子，保留同一张矩阵。32 个种子下，引导方法全部在第 32 次提案首次消掉所有边，随机方法 0/32。随机和引导的最大修正数中位数为 16 和 0，搜索 CPU 中位数为 30.99 和 42.18 ms。这里是 32 次搜索同一道题，不能视作 32 个独立任务。
+A [post-freeze sensitivity test](offline-robust.json) varied only the league search seed. Guided first removed all edges at proposal 32 for every seed. Random did so 0/32 times. Median maximum corrections were 16 random and 0 guided, at 30.99 and 42.18 ms median CPU. These are 32 searches on one problem.
 
-再问一个能推翻“必须搜索”的问题。任取一个参考场地 r，令 `p[i] = M[i,r] − M[r,i]`。若所有方向差恰好都是一个标签差 `q[i] − q[j]`，这个构造就给出 `q[i] − q[r]`，相差的常量不影响对称性。逐项检查 `M[i,j] − p[i] = M[j,i] − p[j]` 即可决定能否用它。联赛题的 **64 个参考列全部通过**。这是观察赢家后提出并验证的确定性简化。它解释了为什么搜索成功，也给出了以后应当先试的廉价办法。
+To test whether search was necessary, choose any reference venue r and set `p[i] = M[i,r] − M[r,i]`. If directional differences equal `q[i] − q[j]` this gives `q[i] − q[r]`, a constant shift that preserves symmetry. Check `M[i,j] − p[i] = M[j,i] − p[j]` entry by entry. **All 64 reference columns passed.** This deterministic shortcut was proposed and verified after inspecting the winner. It explains the search result and gives a cheap first attempt for future tasks.
 
-## 如何使用事后整理的命令行工具
+## Follow-up CLI
 
-[goodboy-discover](../../tools/goodboy-discover)把上述方法做成了可复用的本地工具。它是在三轮冻结实验结束后编写的，未加入原对照。先保留 hist，全零矩阵另试常量程序，否则先以第 0 列直接构造标签并核验。无法完全对称化才调用引导式延后结算搜索。非零矩阵还试第一轮和第二轮的引导生成器。候选经全部有序对与短流检查，再用三条流校准六轮，按 CPU 中位数选型，最后换四条流验证八轮。
+[goodboy-discover](../../tools/goodboy-discover) packages the results in a local tool developed after the three frozen comparisons. It retains hist, tries a constant program for an all-zero matrix and otherwise constructs labels directly from column 0. Guided deferred search runs only if exact symmetrization fails. Nonzero matrices also try the first two guided generators. Candidates pass exhaustive ordered pairs and short-stream checks, then compete on three streams for six calibration rounds by median CPU. Four fresh streams run eight validation rounds.
 
-在研究目录根目录运行，输出路径应是尚不存在的新目录。工具会编译和执行输入源码，只对可信的、无 `main` 的纯函数源码使用。工具检查输出数量和值域，不能单靠一次枚举证明函数没有副作用。
+Run at the research root with a nonexistent output path. This tool compiles and runs the supplied source. Use only trusted pure functions without `main`. It checks output count and range. Enumeration alone cannot prove absence of side effects.
 
 ```sh
 make -j1 kit
@@ -124,13 +124,13 @@ build/goodboy release "$lab/solve" "$lab/league/solution.boy"
 printf '04\n40\n00\n' | "$lab/solve"
 ```
 
-每行一条事件流，每个事件编码为单个字节 **48 + 事件值**，所以字节范围为 48 至 111。上例三行依次表示事件对 (0,4)、(4,0)、(0,0)，应输出 619、526、317，各占一行。每行重新计数。生成目录中的 `solution.boy` 是可独立编译的程序，`trace.json` 保存源摘要、搜索过程、候选源码、校准与留出测试记录。
+Each line is one stream. Each event occupies one byte **48 + event value**, in the range 48 through 111. The three lines encode (0,4), (4,0) and (0,0) and should print 619, 526 and 317 on separate lines. Counts reset per line. Generated `solution.boy` compiles independently. The `trace.json` file includes source digests, search traces, candidate sources, calibration and held-out results.
 
-[联赛 CLI 记录](cli.json)选择了 direct，留出流 CPU 配对速度比为 1.384×，8/8。与原第三轮 guided0 相比，生成源码只多一行注释，同机可执行程序的 SHA-256 完全一致。两次的流和轮数不同，不能把差异解释为速度变化。[CLI 日志](cli.log)还包含其他输入的试用记录，均未并入三轮结果。
+The [league CLI record](cli.json) selected direct with paired CPU speedup 1.384× and 8/8 wins. Generated source differed from round three guided0 only by a comment. Executable SHA-256 digests agreed on the same machine. Different streams and round counts preclude interpreting the difference as a speed change. Other [CLI attempts](cli.log) are also excluded from the three-round study.
 
-## 复算与重跑
+## Recalculate and rerun
 
-以下命令只读归档，复算九场结果和联赛直接配对，核对第 32 次归零、64 个参考列及事后生成的二进制摘要。
+These commands read the archive to recalculate nine comparisons and paired league ratios and verify proposal 32, the 64 columns and the later binary digest.
 
 ```sh
 E=evidence/v42
@@ -157,7 +157,7 @@ assert load('cli')['programs']['direct']['binary'] == record['artifacts']['guide
 PY
 ```
 
-以下会重新编译或计时，输出写入新目录。第二轮和第三轮脚本从 `evidence/v42` 读取上一轮的入选源码，便于复验原对照。冻结摘要包含构建记录，重新运行可能改变校准选择和留出流种子。保留原归档可独立复算当时的结果。
+The following commands rebuild or retime into a new directory. Round two and three scripts read prior winners in `evidence/v42` to reproduce controls. Digests include build records. Reruns may change calibration choices and stream seeds. Keep the archive for independent recalculation.
 
 ```sh
 make -j1 kit
@@ -176,4 +176,4 @@ done
 python3 -B "$R/offline_check.py" "$out/offline-robust.json"
 ```
 
-这些结果适用于固定的 64 符号域、只依赖两个事件代码的纯费用函数、按时间对所有先后对求和且最终只需整行总额的任务。更大的符号域会增加穷举和行末结算成本。如果每个事件都要求立即输出精确的累计费用，第三轮推迟结算的前提就消失了。
+Results apply to 64 symbols, a pure charge depending only on two event codes, chronological pair sums and one final total per line. Larger domains increase enumeration and final settlement cost. Exact output after every event invalidates the deferred-settlement premise.

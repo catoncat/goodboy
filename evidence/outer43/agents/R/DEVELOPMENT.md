@@ -1,6 +1,6 @@
-# 开发记录
+# Development checks
 
-1. 读单步轨迹，常量向量掩盖搬移，单列扰动可能漏掉乘积，故做两列覆盖。
-2. 初版置换 192873 得 24、24、18、22。额外随机轨迹发现世界 2 动作 0 在 (6,4,2,0,2,2) 第 0 列预测 0 实测 5。分段表最后一档错用第 4 列。世界 3 同样出错。
-3. 固定一列的七行中，另外两列可能恰为仿射关系。独立于世界的 420 个检查中原设计有 4 处混淆，置换 17 为 0。只换设计后四组均 24。
-4. 增加二次、残差表与定向挑战，加入超出表达能力的反例。运行 nice -n 15 python3 -B experiments.py 及 nice -n 15 python3 -B check.py，分别见 results.txt 与 checks.txt。后者检验快照不变、预算、解释长度并消融逆搜索。
+1. Single-step traces showed constant vectors mask transfers and single-column perturbations can miss products. This motivated pair coverage.
+2. Initial permutation 192873 scored 24, 24, 18 and 22. Additional traces for world 2, action 0 at (6,4,2,0,2,2) showed first output 5 against 0. The final piecewise bin incorrectly used column 4. World 3 failed similarly.
+3. When one column is fixed over seven rows, two other columns may accidentally be affine. Of 420 world-independent checks the original design had 4 collisions. Permutation 17 had 0. This design change alone solved 24 in every group.
+4. Add quadratic fits, residual tables, targeted challenges and examples outside the language. Run `nice -n 15 python3 -B experiments.py` and `nice -n 15 python3 -B check.py`. See `results.txt` and `checks.txt` respectively. The latter checks snapshot immutability, budgets, explanation length and reverse-search ablation.

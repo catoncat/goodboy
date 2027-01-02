@@ -1,14 +1,12 @@
-# 第二版冻结记录
+# B2: a shared projection for arithmetic roots
 
-首版原样保留。第二版只需 solve.cpp，哈希见 freeze.sha。
+With at least six nonzero targets the lookup projection excludes zero rows. Addition, subtraction and multiplication then share a linear index. Exact quotient lookup uses determined coordinates and verifies every row. Branches combine disjoint missing masks after one-sided checks. Inversion runs incrementally by depth. When a short solution exists, the final layer streams magnitude checks. The positive-sample clipping prior was removed. Sparse outputs fall back to all coordinates and can miss free factors. Attempts count generation, inverse queries and branch-mask pairs, excluding collisions and failed divisibility tests.
 
-关键简化是把零输出行从检索投影中拿掉（至少 6 个非零输出时）。这样加、减、乘共用同一张线性索引，乘法只在确定的坐标做整除反查，命中后复核全部坐标。分支只记录单侧界缺失哪些行，找两个不相交的缺失集合。分层增量反查，已有短解时末层只流式尝试幅值匹配。删掉了首版的全正样本多项式截断先验。遇到稀疏输出则退回全坐标索引，可能漏掉带自由因子的乘积。尝试数统计候选生成、反查请求、分支掩码配对次数，不含探测冲突和整除失败。
+Two 256-task sets from `cases.py` cover arithmetic, branches, paired subtrees and outer transformations with 12 samples and 116 checks per task. Pass/wrong/unsolved counts on fresh were 195/55/6 → 197/53/6. On the post-freeze extra set they were 201/52/3 → 203/50/3 with four gains and two losses. Original development fell from 64 to 63.
 
-cases.py 预生成两组各 256 题，分别含算术、分支、双子树和带外层变换四族，每题 12 个输入及 116 个复核点。数据摘要见 sets.sha。按正确/错误/未解计，调参批 fresh 首版 195/55/6，第二版 mid 197/53/6。冻结后才对照 extra，首版 201/52/3，第二版 203/50/3，4 个改善、2 个退步，效应小。原开发集从 64 降至 63。正式盲测仍待独立执行。
+On extra, user CPU fell from 0.37 to 0.32 s. Byte counts were peak RSS 12,222,464 → 8,454,144, source 6,609 → 4,168, binary 36,048 → 34,688 and data including zero initialization 16,056,320 → 10,076,160. Both link libSystem and libc++ without training files. See `*.size`, `*.libs`, `*.time`, `*.out` and `*.rows` for resource and task records.
 
-extra 上首版和第二版用户 CPU 分别为 0.37 和 0.32 秒，峰值 RSS 为 12222464 和 8454144 字节，源文件含常量及注释 6609 和 4168 字节，二进制 36048 和 34688 字节，数据段含零初始化区 16056320 和 10076160 字节。均链接系统 libSystem、libc++，无需外部表、模型或训练文件。详见 *.size、*.libs、*.time。每题尝试量见 *.out，逐题结果见 *.rows。测试工具不参与求解。
-
-在 second 目录复验，保留原始记录，使用不同结果名。
+In a fresh copy of the original `second/` workspace run the following commands.
 
 ```sh
 nice -n 15 sh -c '

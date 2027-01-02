@@ -1,26 +1,26 @@
-# 从已验证程序里学“给哪个子式套哪层运算”
+# Learning which operation to wrap around a subtree
 
-在 100 道课程后保存 16,904 字节快照。统一裁判的 92 道开发题上，空经验答对 83，学后答对 85，原来答对的都保留。尝试总数下降 16.9%。这两道增益都来自消除误答。开发中检查过失败题的额外点，结果有选择偏差，正式盲测留给主会话。
+A 100-task course produced a 16,904-byte snapshot. On 92 development tasks the same solver improved from 83 to 85 correct, retained every previous success and used 16.9% fewer attempts. Both gains corrected wrong answers. Inspection of extra points on failed development tasks introduces selection bias.
 
-|同一最终程序|正确|误答|放弃|总尝试|
+| Final solver | Correct | Wrong | Abstain | Attempts |
 |---|---:|---:|---:|---:|
-|课程在线|97|2|1|174586|
-|空经验|83|4|5|258821|
-|仅子式|83|4|5|213650|
-|仅外层|83|4|5|258821|
-|完整快照|85|2|5|215026|
+| Online course |97|2|1|174586|
+| Empty |83|4|5|258821|
+| Subtrees only |83|4|5|213650|
+| Contexts only |83|4|5|258821|
+| Full snapshot |85|2|5|215026|
 
-只看课程通过的前缀树，把至少两个运算的子树按首次遇到的变量重命名，另把非叶子孩子挖成一个孔。两张表按出现次数降序，同频优先短结构，更新后各留 160 项，另有临时插入空间。最终有 146 个子式和 155 个上下文。按出现计数，同题内重复也计入。没有保存点、题号或未通过的猜测。查询先把重复子式换向，再把频率最高的外层套到它们上面，和基础列共同参与反查。低频子式延后尝试。
+From verified prefix trees, normalize variables in first-occurrence order for subtrees with at least two operations. Replace a nonleaf child with a hole to extract a context. Sort both tables by descending frequency, breaking ties toward shorter structures. Keep 160 each after updates with space for temporary insertions. The final tables held 146 subtrees and 155 contexts. Repeated occurrences within a task count. No points, IDs or rejected hypotheses are stored. Try recurring fragments in both orientations, wrap them with frequent contexts and combine them with base columns for reverse queries. Delay rare subtrees.
 
-第 10 题空库选 max(x²−y,y)，在 (−1,20) 上给 20，正确值 19。第 34 题空库选 max(y²+x,2)，在 (0,−1) 上给 2，正确值 1。课程中 a@ 出现 31 次。把它套在反复出现的平方加减另一变量上，两题都通过。单删任一表就失去这两个增益。第 49、87 题仍把样本偶合当作规律，24–28 未解。十二点不能唯一确定程序。
+For task 10 the cold solution max(x²−y,y) gave 20 at (−1,20) against 19. For task 34, max(y²+x,2) gave 2 at (0,−1) against 1. The course contained 31 occurrences of `a@`. Applying it to recurring square-plus-or-minus-variable terms solved both. Removing either table removed both gains. Tasks 49 and 87 still overfit the samples. Tasks 24–28 remained unsolved. Twelve points do not determine a unique program.
 
-## 搜索与计费
+## Search and accounting
 
-两个状态都有同一套搜索。去重以 12 行值为键。加减查补列，乘法先筛整除，最大最小按单侧界和等值行建位集索引。绝对值下的加减在两个投影行试符号组合，哈希碰撞回到全部行求值。每个种子、k_try 候选（含记忆）、新列的一次联合特征扫描、位集搭档查询、配对长度评分、补列查询、投影插入与每次符号查找、带绝对值的掩码配对检查各记 1。命中后构造也计费。每题上限 16000。学习只统计已通过的树。最终开发查询 CPU 合计空库 17050 微秒、学后 15878 微秒，单次计时有噪声。
+Both conditions deduplicate by vectors of 12 values. Addition and subtraction look up complements. Multiplication filters divisibility. Maxima and minima index one-sided bounds and equal rows as bitsets. Under absolute value, try sign choices in two projected rows and verify hash collisions against all rows. Charge one each for seeds, `k_try` candidates including memory, joint feature scans of new columns, bitset partner queries, pair-length scoring, complement queries, projection insertions, sign lookups and absolute-value mask pairing checks. Charge hit construction too. The cap is 16000. Learning counts verified trees only. Query CPU totaled 17050 microseconds cold and 15878 learned in one noisy run.
 
-## 复验与负结果
+## Replay and failed variants
 
-在根目录运行下列命令。第二个脚本只消去快照的一半，最后再用原快照独立重载。
+The second script ablates half the snapshot at a time before independently reloading the original.
 
 ```sh
 shasum -a 256 -c freeze.sha256
@@ -28,4 +28,4 @@ nice -n 15 python3 -B practice.py > work/recheck.csv
 nice -n 15 python3 -B work/ablate.py > work/recheck-ablate.csv
 ```
 
-work 中各版 .h、.csv、.log 保留代码、逐题输出和总计。原始 base 为 65→65。v1 只重用子式为 77→77。v2 大量组合到 80 但增加尝试。v3 提前搜索到 79。v4、v5 按学习频率打开绝对值反查，分别 77→83、77→85。force 证明把这个通用反查直接给空库也能到 83，最终保留这项强化。final 与 ablate 是最终记录，未把算法升级计入学习收益。
+Versioned .h, .csv and .log files in work hold code, task outputs and totals. Base scored 65→65. v1 reused fragments alone for 77→77. v2 reached 80 with excess combinations. Earlier search in v3 reached 79. In v4 and v5, learned frequencies enabled inverse absolute value for 77→83 and 77→85. The force control reached 83 by granting that general operation to cold search too. The final and ablate records retain that improvement in both conditions to isolate learning.

@@ -1,32 +1,32 @@
-# 第二轮 · 只学习如何分配搜索预算
+# Learning only how to allocate the search budget
 
-首版在反馈的 120 题上丢了 122，回放挤掉了原本可用的搜索。第二轮完全移除代码库。42 字节快照只含 42 个类别各自的饱和次数。无法从中恢复某道题、变量方向或解式。
+The first version lost task 122 on the 120-task feedback set when replay displaced useful search. This revision removes the code library. A 42-byte snapshot contains one saturating count for each of 42 classes. It cannot recover a particular task, variable orientation or solution.
 
-每次成功证明只统计局部运算事件。按运算、是否用两个变量、有无常量、是否涉及零、绝对值是否作用在极值等结构分桶。每桶第 6 次后不再加权，淘汰发生在查询时。先根据当题 12 行将基础运算和绝对值去重，再按长度、零常量、纯变量基础操作和学到的桶支持度排序。前 26 项两两组合，落选项保留与单变量结合的机会。冷启动使用同一评分器，支持度全部为零。没有按题号或训练进度切换求解器。
+Successful proofs contribute local operation events only. Buckets distinguish operators, use of both variables, constants, zero and whether absolute value wraps an extremum. Each bucket saturates after 6 occurrences. Selection occurs at query time. Deduplicate basic operations and absolute values on the current 12 rows. Rank by length, zero constants, variable-only primitives and learned bucket support. Pair the top 26 with each other. Other terms can still combine with a single variable. Cold starts use the identical scorer with zero support everywhere. Neither task IDs nor training progress switch solvers.
 
-对初步结果继续试平方、倍增、取绝对值。全局相反数共用一个哈希键，用目标与操作数的和、差两次检索覆盖四种符号配对，命中再核验。极值用 12 个冲突位集求覆盖，乘法用商及零点试配。每个种子、构造求值、排序打分、逐列联合兼容性打分、逆运算或位集搭档查询各 1，命中构造另计 1。索引现有列、去重、排序比较不生成候选。上限 16000，失败更新不搜索。
+Try squares, doubling and absolute values on preliminary results. Opposites share a hash key. Two lookups using the sum and difference of target and operand cover four sign combinations, followed by verification. Extrema use 12 conflict bitsets for coverage. Multiplication uses quotients and zero trials. Charge 1 per seed, construction and evaluation, ranking score, joint column compatibility score, inverse lookup or bitset partner query. Hit construction adds 1. Indexing, deduplication and sort comparisons create no candidates. The cap is 16000. Failed updates do no search.
 
-## 开发结果
+## Development results
 
-使用 practice.py 的 128 点判定，非封存考试。所有试验只在 second 内。两遍 340 行的答案、状态和尝试完全一致。
+`practice.py` verifies 128 points on development tasks only. Two runs agreed on all 340 answers, statuses and attempts.
 
-|组|通过|误答|弃答|尝试|查询 CPU 微秒|
+| Group | Pass | Wrong | Abstain | Attempts | Query CPU µs |
 |---|---:|---:|---:|---:|---:|
-|课程|95|2|3|314524|14040|
-|空库|102|1|17|761530|33869|
-|学习后|105|1|14|705735|33120|
+| Course |95|2|3|314524|14040|
+| Cold |102|1|17|761530|33869|
+| Learned |105|1|14|705735|33120|
 
-反馈编号 102、125、178 从弃答变为抽查通过，都涉及绝对值包裹平移，未损失原有通过项。120 仍误答，在反馈反例 (-5,26) 上预测 -9，实际 -11。用反馈已有全域通过式作参照，两组各有 91 道可比，逐题全 3249 点一致。新增三题均无这种参照，不能宣称全域通过。统计量来自课程解的写法，也会继承求解器偏差。
+Tasks 102, 125 and 178 changed from skipped to passing the sample check. All apply absolute value to shifted terms. No previous passes were lost. Task 120 still predicted −9 at (−5,26) against −11. Both conditions had 91 tasks with earlier full-grid reference programs. All agreed on 3249 points per task. The three new gains had no such references. Counts inherit biases in how the solver expresses its course solutions.
 
-## 反例和复验
+## Ablations and replay
 
-records 下每版保留源代码、逐题 CSV、计时日志。broad 无学习 95，shape 只看频次时 96 降到 93，classes 细分后仍从 99 降到 97，低频倍增被挤出。diversity 保留纯变量基础操作优先级后 99 到 103。sign 合并正负索引后 102 到 105。opt 直接算基础列并提前查短搭档，正确数相同，学后尝试从 807199 降至 705735。widen 加宽一位正确数不变，尝试升至 731136，冻结 opt。
+Versioned source, per-task CSVs and timing logs are under records. broad scored 95 without learning. Frequency alone in shape dropped 96 to 93. Finer classes still fell from 99 to 97 when rare doubling was displaced. diversity preserved priority for variable-only primitives and moved 99 to 103. sign merged opposite indices for 102 to 105. opt computed base columns directly and queried short partners early. Correct counts were unchanged and learned attempts fell from 807199 to 705735. widen added one slot, kept accuracy and increased attempts to 731136. The frozen version uses opt.
 
-在 second 内运行
+Run inside the original second directory.
 
     shasum -a 256 -c freeze.sha256
     nice -n 15 python3 -B practice.py > results.csv
     nice -n 15 cc -std=c11 -O3 records/check.c -o work/check
     nice -n 15 python3 -B records/check.py results.csv | nice -n 15 work/check
 
-最后两行仅离线审计可比题，策略不接触反馈。原始全域核对见 records/grid.csv。
+The final two lines audit comparable tasks offline. The policy has no access to feedback. Original full-domain checks are in `records/grid.csv`.

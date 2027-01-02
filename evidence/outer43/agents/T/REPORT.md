@@ -1,28 +1,28 @@
-# 先找能反推的局部规律
+# Local laws for reverse search
 
-在 117649 个状态上，预算不足以记住整张图。可复用的对象是跨状态成立的等式。我的先验是少数变量、低次代数关系或按一个坐标切分后变简单。程序独立选择每个动作每个输出的解释，没有世界分类或预写路线。
+The budget cannot cover all 117649 states. Reusable equations may depend on few variables, have low degree or simplify when one coordinate is fixed. The program selects explanations per action and output without a world classifier or preset routes.
 
-## 发现和反驳
+## Discovery and refutation
 
-每动作 49+2 次。取模 7 平面上的六个不同方向，对各列独立重标号。任意两列恰好覆盖全部 49 对。任意固定一列的一层，其余列都走遍七值。先检验一元表和仿射式，再试固定一列后各层独立选来源、斜率、偏移，优先复用相同分支。仍失败则检验二次式、二元输出表和二元位移表。两行额外探测破除部分混淆。二元表能完美记下前 49 行，故解题还用起点和额外样本继续淘汰候选。
+Spend 49+2 probes per action. Six directions in the plane modulo 7 with independently relabeled columns cover all 49 combinations of every pair. Within each fixed level of one column, all others cover seven values. Test unary tables and affine expressions. Then fit per-level source, slope and offset, preferring branch reuse. Try quadratics, binary output tables and binary displacement tables next. Two extra rows resolve some ambiguity. Every pair perfectly interpolates the first 49 rows, so task starts and additional probes eliminate further candidates.
 
-公开例 3 动作 0 把 (2,1,2,5,0,2) 原样返回，但 (6,1,4,6,1,5) 变成 (5,1,4,6,1,6)，推翻输出 0 恒等。分层找到第 3 列取 0、1、2 时输出 0 是输入 0 加二，否则复制输入 5。输出 5 另行拟合。这样只需枚举三列就能反查，碰撞保留多个前像。
+In public case 3, action 0 leaves (2,1,2,5,0,2) unchanged but maps (6,1,4,6,1,5) to (5,1,4,6,1,6), refuting identity for output 0. When column 3 is 0, 1 or 2 the first output adds two to input 0. Otherwise it copies input 5. Output 5 is fitted separately. Three-column enumeration suffices for reverse lookup, preserving all preimages.
 
-搜索从较小一端扩张。大范围作用尝试逆置换、矩阵求逆或局部约束拼接。未知动作正向实测。回放发现矛盾就撤下该动作模型再试，失败后用真实探测按匹配坐标数保留候选。前像拼接有宽度上限，预算耗尽时可能交出未经完整验证的路径。无完备性保证。
+Search expands the smaller side. Broad actions try inverse permutations, matrix inversion or joined local constraints. Unknown actions use forward probes. Replay contradictions remove the action model for a retry. On failure, real probes retain candidates by matching coordinates. Preimage joins have a width cap. Budget exhaustion may lead to a route without full verification. The search is incomplete.
 
-## 本地复验
+## Local checks
 
-运行 `nice -n 10 python3 -B ablate.py`。每格为 24 题中通过数。末列含一次发现。原始 CPU 秒、快照字节及探测数见 results.txt。
+Run `nice -n 10 python3 -B ablate.py`. Counts are out of 24 tasks. The last column includes one discovery pass. See `results.txt` for CPU seconds, snapshot bytes and probes.
 
-|例|队列|空记忆重学|有记忆|关闭逆向|有记忆探测|
+| Case | Queue | Cold relearning | Matched | No reverse | Matched probes |
 |---|---:|---:|---:|---:|---:|
 |0|1|24|24|17|418|
 |1|0|24|24|18|435|
 |2|1|24|24|23|399|
 |3|12|24|24|24|362|
-|4 稠密仿射|0|24|24|5|430|
-|5 随机表位移|11|24|24|24|715|
-|6 环形非线性|0|24|24|5|410|
-|7 全局三次|8|19|23|23|3937|
+|4 Dense affine|0|24|24|5|430|
+|5 Random table shift|11|24|24|24|715|
+|6 Nonlinear cycle|0|24|24|5|410|
+|7 Global cubic|8|19|23|23|3937|
 
-公开题两组都是 96/96，复用发现把 25074 次降至 1614 次。空记忆有足够额度原样重学，不能据此声称记忆提高了公开成功率。关闭逆向仍允许真实探测补救。例 7 的提升可能仅来自省下的探测。4 至 7 是开发中自造的压力测试，未接触独立验收世界。
+Both public conditions scored 96/96. Reuse reduced 25074 probes to 1614. Cold budgets allowed identical relearning. Disabling inverse search still permits recovery with real probes. Case 7 may benefit only from saved probes. Cases 4–7 are internal development stress tests. Independent evaluation worlds were withheld.

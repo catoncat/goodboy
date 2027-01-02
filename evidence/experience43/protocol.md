@@ -1,7 +1,11 @@
-# 开卷之前的约定
+# Evaluation protocol
 
-独立的两个作者只提供陌生表和题目说明。检验前不打开出题器、说明或输入。用同一套 Goodboy、同一组 100 个训练世界和两个从零开始的进程，分别学习等式和试探顺序。另 24 题仅供开发，原方案给常规搜索省工作却不及当题在线记录碰撞。开发阶段在 1、2、4、8、12 条之间试验后固定使用前 8 条。固定实现、课程、发放协议和计分。A 与 B 在同一批评测内揭晓，答错不重调，复测不当新题。
+Two independent authors supply unfamiliar tables and task descriptions. The generators, descriptions and inputs stay sealed until evaluation. Two fresh processes use the same Goodboy version and 100 training worlds to learn equations and probing order respectively. Another 24 tasks are development cases. On these, the original method reduced work relative to ordinary search but lost to recording collisions within the current task. Development compared 1, 2, 4, 8 and 12 entries and fixed the prefix at eight. Freeze the implementation, course, delivery protocol and scoring before opening A and B together. Do not retune on errors or count reruns as new tasks.
 
-任务只给每个匿名操作的完整作用表和要求的结果，不给操作含义、生成过程或答案。解是动作最少且同长度字典序最先的一串操作。BFS 首次达到 60,000 个变换而未命中或第 16 层仍未完结且未命中时，给未知。只从搜索过程中的完整碰撞学等式。独立样本投影的合并不能当作全局规律。每个候选必须验证全部指定符号，失败可加入反例重试。各次重试分别有相同的容量上限，累计花费，不能将额外预算解释成同预算多解题。
+Each input contains only complete transformation tables for anonymous operations and the required outcomes. Operation meanings, generation and answers are hidden. Choose the shortest word and break ties lexicographically. Return unknown if breadth-first search reaches 60,000 transformations without a match, or reaches depth 16 without matching or exhausting the search. Learn equations only from collisions of complete mappings. Agreement under projection onto selected inputs cannot establish a global law. Verify every candidate on every constrained symbol. A failure may supply a counterexample for another attempt. Retries have the same individual capacity limits. Accumulate their costs and distinguish extra-budget successes from equal-budget results.
 
-主结果是带反例和已验证等式的学后搜索相对无旧经验的强对照（当题记录冗余步骤、每次补一条反例、固定先看六列再回退），同时列出原始 BFS、只用等式、只用课程的试探顺序。不因测试结果重选优胜者。主指标是各次构建向量时读取的转移表格数加上所有运行期核验读取。另报实际构造的向量数、整个进程耗时、学习成本、每题新增与退步。判题器单独做精确 BFS 并逐符号核对，等价身分与最短性都要通过。独立裁判容量未能定论时单列，不把未解记为省工作。对同一批问题取五次轮换整批运行中位数，计入进程启动和读取经验。等式筛选和数值评分不收录测试反馈。
+## Comparisons and cost
+
+Compare the trained search with counterexamples and verified equations against a strong baseline with no prior experience. The baseline records redundant steps within a task, adds one counterexample per retry and starts with six columns before falling back. Also report plain breadth-first search, equations alone and course-derived probe order alone. The primary comparison is fixed in advance.
+
+Count transition-table entries read while constructing vectors across all attempts plus all runtime verification reads. Separately report vectors built, total process time, training cost, per-task gains and regressions. An independent evaluator performs exact breadth-first search and checks each symbol. Both equality and shortest length must hold. List evaluator capacity failures separately. Unsolved tasks cannot count as saved work. Use median time over five rotated whole-batch runs on the same tasks, including startup and memory loading. Evaluation feedback never enters equation selection or numerical scoring.

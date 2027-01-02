@@ -1,9 +1,9 @@
-# 追加练习与策略复验
+# Synthetic practice and learned search policies
 
-下文路径相对复跑时的临时目录。归档保存策略、训练流、库、汇总表和编译索引 `verified.csv`。逐题输入、二进制和输出由脚本重新生成。
+Run `sh tests/native43/dream.sh GROWTH_DIR "$(mktemp -d)" build/goodboy` from the project root. Paths below refer to the output directory. The archive retains policy, training stream, libraries, summaries and compilation index `verified.csv`. Per-task inputs and binaries are regenerated.
 
-从仓库根目录运行 `sh tests/native43/dream.sh GROWTH_DIR "$(mktemp -d)" build/goodboy`。两条支路均从 growth 第 100 题后的 grow 库开始。replay 逐题复制 1–64 题，dream 每次用原始第 100 题库和种子 71291 加序号独立生成练习。每题只给归纳器前 12 行。独立裁判核对全部 128 行，通过才将本题加入所在支路的库。stream 仅含通过的自造题，每个前缀后跟该题前 12 行。用 `goodboy dream < stream | cmp - policy` 可核对策略文件。
+Both branches start from the growth library after task 100. Replay copies tasks 1–64. Dream generates independent exercises from that same original snapshot with seed 71291 plus index. Induction sees 12 rows. Only programs passing all 128 independent checks enter the branch's library. In `stream`, each successful synthetic prefix precedes its 12 examples. Check with `goodboy dream < stream | cmp - policy`.
 
-train.csv 和 exam.csv 记录归纳结果。snapshot 为处理本题前累计练习题数，包含先前失败的练习。pass 表示 128 行全对，wrong 的末列为首错行号、x、y、预测与真值，none 表示未求出前缀。cpu_us 为引擎报告的搜索开销。考试 101–116 和 201–212 的种子均为 849221 加题号，各以五个配置独立调用 grow，考试不更新库。awake 用原库，extra 在原库上设 GOODBOY_BUDGET=48000，replay 用重放库，dream 用自造题库，method 在自造题库上设 GOODBOY_POLICY 指向 policy。其余配置不继承这两个环境变量。
+In `train.csv` and `exam.csv`, snapshot counts all preceding exercises including failures. A pass covers all 128 rows. Wrong results end with first failing row, x, y, prediction and truth. None indicates no prefix. Search CPU is in µs. Each test in 101–116 and 201–212 uses seed 849221 plus ID with five independent read-only calls to `grow`. Awake uses the original library, extra raises `GOODBOY_BUDGET` to 48000, replay uses the replay library, dream uses the synthetic library and method adds `GOODBOY_POLICY` pointing to `policy` on top of dream. Other configurations clear both overrides.
 
-cases 下的 replay、dream、exam 分别保留原始题表、样例、程序输入和期望值。用 `bin/judge "$prefix" < cases/exam/ID.txt` 复判考试。生成源码在 source/阶段/快照-模式-题号.boy。每个考试通过项还需实际执行，verified/index.csv 记录按源码逐字节核对后复用的编译结果。用 `cmp cases/exam/ID.expected verified/快照-模式-题号.actual` 核对输出。全部流程完成后才写出本说明。
+The `cases/replay`, `cases/dream` and `cases/exam` directories contain task tables, samples, inputs and expected outputs. Rejudge with `bin/judge "$prefix" < cases/exam/ID.txt`. Sources follow `source/phase/snapshot-mode-ID.boy`. Every successful test also runs. The compilation index in `verified/index.csv` tracks reuse of byte-identical sources. Compare with `cmp cases/exam/ID.expected verified/snapshot-mode-ID.actual`.

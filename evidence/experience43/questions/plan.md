@@ -1,7 +1,9 @@
-# 第二次封存
+# Second frozen comparison
 
-目标是与完全相同代码、没有跨题经验的自己相比。原来的 A、B 题已见，只作研究参考。两位新出题者各自封存 C、D。另一位独立作者提供 100 个训练世界。三方都使用同一平台和既定有限变换接口，拥有本对话背景，没有参与学习器编写。这里是内部隔离预试，不满足外部未知领域第三方要求。正式解题进程只收到数字输入。裁判在候选输出后独立验证，不返回提示。
+Compare the same code with and without cross-task experience. Previously seen sets A and B serve only as development references. New authors independently prepared C and D, and another author supplied 100 training worlds. All three used the same platform and established finite-transformation interface. They shared project context but did not implement the learner. This internal pilot provides limited separation. It cannot establish transfer to an unknown domain supplied by an external third party. The solver receives only numeric inputs. An independent evaluator checks each submitted output without returning hints.
 
-前 100 题让同一个 Goodboy 进程逐行读取。每题根据原经验求解，再用这题自行比较候选的优先顺序，更新经验。不知道题名、作者、生成过程和最短答案。输出的最后一项经验可在全新进程中使用。没有测试时回写。活动量、学习时间、编译开销、结果、程序大小分开报告。候选排序有人工设计的基础观察和组合规则，训练后只保留两种情形用的顺序代码。删除这两个顺序值即回到冷启动。不能将其解释为自动发明任意新的学习器。
+One Goodboy process reads the first 100 tasks in sequence. It solves each using its prior experience, then compares candidate orderings on that task and updates its experience. It has no task name, author, generator or shortest answer. The final state can be loaded by a fresh process. Evaluation never writes back. Report work, learning time, compilation cost, results and program size separately.
 
-额度 50,000 及 2,000,000，逐题硬限制转移表的格子读取数，包含顺序特征、每次假设试验和验证。整批执行时间另计，不能用读取减少替代时间收益。两边都能在当题内找反例。记录 0、10、50、100 题快照，事前主对照为 0 与 100，比较 50,000 上限的通过数和 2,000,000 上限共同解出的题的工作量。C 的第一行是第 101 题，其余从相同起点分叉。保留新解、丢解、既有任务提速与退步。开卷后不因结果修改策略或补题。
+The ranking system starts with designed observations and combination rules. After training it retains only the ordering codes for two conditions. Removing those two values restores the cold start. This does not demonstrate unrestricted synthesis of new learners.
+
+Apply hard limits of 50,000 and 2,000,000 transition-table reads per task, including ordering features, every hypothesis trial and verification. Report batch elapsed time independently of read counts. Both conditions may find counterexamples during a task. Save snapshots after 0, 10, 50 and 100 lessons. Compare 0 against 100 primarily by passes at 50,000 and by work on jointly solved tasks at 2,000,000. The first row of C is task 101. All other tests branch from the same starting state. Preserve newly solved and lost tasks as well as speedups and regressions. Keep strategies and test sets fixed after opening.

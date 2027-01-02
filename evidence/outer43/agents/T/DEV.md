@@ -1,6 +1,7 @@
-# 实验笔记
-1. 先看原始轨迹。144124 执行五个动作得到 441241、244124、164124、140124、144524。直觉是每个输出只跟随一个输入，带固定偏移。用 Random(33) 每世界 50 个随机输入，把前 8 个用来投票。在公开例 3 的动作 0，输出 5 的 8 票全部支持复制输入 0，后 42 条却错 18 条。例 2 动作 0 输出 0 只有 4 票，留出错 35 次。弃用多数票直接滚动。
-2. 重写实验。把 49 个输入排成正交表，每个坐标值下其余坐标各走遍一次。若固定一列能恢复简单规律，就对不同值分别归纳，按规则复用选择条件列。另一条路是检验全局低次插值。寻找逆向搜索的条件是能枚举完整前像，不能把碰撞抹掉。
-3. 初版 49 行用随机列置换，Random(81731)。读例 3 动作 1 的输出 5，在输入 4 为 2 时拟合成 2*x0+4，其他低值却是 x5。两种解释在这七行恰好相同。筛查只看输入设计，逐个固定列和值，把其他各列平移并缩放到首两项为 0、1，要求五个向量互异。自 0 起第一个满足的是 17。重跑，例 3 五动作都能编成小表。
-4. 公开题已经饱和，另写 check.py。例 5 的未知表加到自身，直接猜输出查表时，动作 0、1、3 没有解释，2、4 有偶然拟合。learn 24/24 却花 3500 次，empty 21/24。增加位移作为另一种待解释量，解题时用新输入淘汰假表，变为 715 次和两组全过。
-5. 例 6 的六列均学到了条件规律，但正向只过 5/24。逐个输出建立“已知输入、指定输出 → 尚缺输入所有可能值”的索引，先处理未知项最少的约束，环也能闭合。复测 24/24。关掉逆向再跑仍为 5/24。例 7 的全局三次关系仍会欺骗二元表，保留为反例。
+# Development checks
+
+1. The five actions on 144124 gave 441241, 244124, 164124, 140124 and 144524. A simple hypothesis copied one input per output with a constant offset. Using Random(33), the first 8 of 50 inputs per world voted. In public case 3, action 0, all 8 votes for output 5 copied input 0, but 18 of the next 42 failed. In case 2 action 0, output 0 had only 4 votes and 35 held-out failures. Majority-based rollout was dropped.
+2. An orthogonal array of 49 rows covers every value of every other column within each fixed level. Fit simple laws by level, choosing selectors that reuse rules. Also test global low-degree interpolation. Preserve collisions when enumerating inverse images.
+3. With column permutations from Random(81731), case 3 action 1 output 5 fit 2*x0+4 when input 4 was 2. Other low levels copied x5. The seven rows happened to agree. Screen designs by fixing each column and value, normalizing the remaining columns to start at 0 and 1 and requiring five distinct vectors. The first passing seed from 0 was 17. All five actions in case 3 then compiled to small tables.
+4. Additional `check.py` cases followed saturation on public tasks. Case 5 adds an unknown table to the current value. Direct output fitting failed on actions 0, 1 and 3 and fit 2 and 4 accidentally. Learned solved 24/24 in 3500 probes, cold 21/24. Fitting displacement and rejecting false tables on fresh inputs cut learned probes to 715 with both groups perfect.
+5. Case 6 learned conditional rules on six columns yet forward search solved only 5/24. Indexing all missing-input values by known inputs and required outputs and processing constraints with fewest unknowns first closed cycles. This scored 24/24, reverting to 5/24 without inverse search. Case 7 remains a counterexample where a global cubic deceives binary tables.

@@ -1,20 +1,20 @@
-# 第二份独立题组
+# Independent task set 2
 
-这个目录由只参与出题的子代理生成。出题人继承主对话背景，工作期间只读既有裁判接口，未查看新策略、其他题库或求解成绩。这属于项目内分工隔离，不能等同外部第三方盲测。
+The internal task design used the existing evaluator interface and shared project context. New strategies, other task sets and solver scores were excluded from generation. The separation was internal to the project.
 
-## 任务
+## Tasks
 
-第 1–18 行模拟量表校准。每个按钮代表一条跨整个量程的单调校准曲线。相邻刻度可能合并、跳过一个等级、原间隔不变，两端可饱和。操作复合后仍保序，若干起点可能不可逆地合并。给出一批起始刻度和各自所需读数，找允许同时满足它们的最短校准工序。刻度的真实顺序对解题者隐藏。
+Lines 1–18 model gauge calibration. Each button applies a monotone calibration curve across the full range. Adjacent marks may merge, skip a level or retain their original spacing. Both ends may saturate. Composition preserves ordering and may irreversibly merge starts. Given starting marks and requested readings, find the shortest calibration procedure satisfying them simultaneously. The solver cannot see the true mark order.
 
-第 19–36 行模拟同步线路转接。六条或七条线路中恰好两条或三条同时接通，不区分先后。按键代表重新布线，会整体移动一组接通的线路。每个状态是一个无序组合。所有动作均可逆，并且同时保留两组线路的交集大小。要求一套指令对多种指定输入都实现目标布线。负例将同一可行目标中的两项输出相互调换，再让完整裁判判定是否仍然可行。
+Lines 19–36 model synchronous circuit switching. Exactly two or three of six or seven circuits are connected at a time, with no order among them. Each button rewires the set of connected circuits as a whole. A state is an unordered combination. Every action is reversible and preserves the intersection size of any two sets of circuits. One command sequence must implement the target wiring on several designated inputs. Negative candidates swap two outputs in a feasible target. The complete evaluator then determines whether the result remains feasible.
 
-每个世界都重新排列按钮并随机命名状态。只有操作表与部分终点公开给程序。至少五个输入受约束，至少三个输入不限制结果。部分约束由随机选择提供，并不意味着每条约束都独立。可行目标用随机 5 至 9 步的统一工序生成，最终答案须最短，同长度按操作编号字典序挑选。
+Every world shuffles its buttons and randomly names its states. The program sees the action tables and partial endpoints. At least five inputs are constrained and at least three are unconstrained. The random subset of constraints may contain dependencies. Feasible targets use a random common sequence of 5 to 9 steps. Answers must have minimum length and then be lexicographically first in action ID order.
 
-## 抽样和复验
+## Sampling and reproduction
 
-按生成序号递增，5 的倍数预留给变更两项输出的候选，其余用于正例。只用完整映射广度遍历的工作量和答案长度筛选。保留在发现 160 至 19,000 个不同映射时首次命中或闭包穷尽的题，计数包含初始恒等和最后命中的映射。正例最短长度至少 4。校准族取前 18 个正例，该族的前 100 个序号中未找到满足规模的闭包反例。转接族取前 15 个正例和 3 个经裁判确认无解的案例，按序号混排。两族各自的保留序号固定在 make.py 中，仅用于重现。本批不代表所有有限变换任务的难度或有解比例。
+In ascending generation order, indices divisible by 5 are reserved for candidates with two outputs swapped. The remainder supply positives. Selection uses only full-mapping breadth-first effort and answer length. Keep tasks that reach the first match or exhaust the closure after discovering 160 to 19,000 distinct mappings, including the identity and any final match. Positive solutions must be at least 4 steps long. The calibration family takes the first 18 positives. No infeasible closure within the size range was found among the first 100 generation indices. The switching family takes the first 15 positives and 3 verified infeasible cases, interleaved by index. The retained indices in `make.py` serve only to reproduce each family. The set cannot estimate the general difficulty or solvable fraction of finite transformation tasks.
 
-在题组目录运行下列命令，将 JUDGE 设为项目中 tests/experience43/judge.py 的实际路径。生成器不读取已有题面、答案或任何模型，裁判单独运行。READY 中是四份文件的 SHA-256 摘要。
+Run in the task directory with `JUDGE` set to the actual path of `tests/experience43/judge.py`. The generator reads no existing tasks, answers or models. The evaluator runs separately. `READY` contains SHA-256 digests for four files.
 
 ```sh
 python3 -B make.py | cmp - cases.txt

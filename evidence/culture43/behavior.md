@@ -1,5 +1,13 @@
-# 只许看到零散行为
+# Learning from incomplete behavior
 
-在新的独立实验中，每代完成一道新仪器辨识任务，动作是翻转一个开关集合。裁判从胜者的 24 次真实测量截出 6 个不相邻的转换并乱序。每片只含之前的开关设置和读数、翻转了哪些开关、之后的读数。缺失的 12 个位置不传，既没有时标，也不传程序、内部状态、评分、身份或预先打包的消息。每代独立进程，只给片段和新的随机性。接收者从片段重建可能有效的实验，在本代独立试用，由选择压力决定留下谁的表现。固定的重建器按连贯性解释片段，优先保留能区分读数的转换，补齐缺失的设置并扰动。
+Each generation tackles a new instrument identification problem. An action flips a subset of switches. From the winner's 24 actual measurements, the evaluator takes six nonadjacent transitions and shuffles them. Each fragment contains only the prior setting and reading, the switches flipped and the resulting reading. The other 12 positions, timing, program, internal state, scores, identity and any purpose-built message are withheld.
 
-六个起点，16 代，每代 8 个候选在共同的 8 个新三开关仪器上独立各测 24 次。按全域验证通过数、错答少、再按能覆盖的四开关投影数选胜者。下代只见第一台仪器留下的 6 个零散片段。四种主对照为没有片段、看完整轨迹、只看部分、打乱动作与原始情境配对的部分。另看抹去读数、只有复制偏好。所有组都执行相同候选数与测量次数。控制组故意移除特定信息。种子和算法见冻结脚本。终局测试同一组未参与传代的 144 台设备，按全部 256 个设置验证，训练和先前留出题都去重。评估不回写。用第 0、1、4、8、16 代报告趋势。优先比较第 16 代与同代对照，不能选择历史峰值。考察打乱、屏蔽读数、缩短传递是否会导致实质差异。只有重用并组合出可稳定区分功能的行为才考虑语言证据。
+Each generation runs in a fresh process with only the fragments and fresh randomness. The recipient reconstructs possible experiments, tries them independently and passes on observations of the selected behavior. A fixed reconstruction algorithm interprets fragments for continuity, favors transitions that distinguish readings, fills in missing settings and introduces perturbations.
+
+## Protocol
+
+Use six initial conditions and 16 generations. Each generation tests eight candidates on the same eight new three-switch devices, with 24 measurements per candidate per device. Rank by full-domain successes, then fewer wrong answers, then the number of four-switch projections covered. Only six fragments from the first device reach the next generation.
+
+The four main conditions are no fragments, complete trajectory, partial trajectory and partial trajectory with action/context pairings shuffled. Additional controls remove readings or use a copying preference alone. Every condition has the same number of candidates and measurements. The frozen script specifies seeds and algorithms.
+
+Evaluate all conditions on the same 144 devices excluded from transmission. Deduplicate against training and previous holdouts and verify all 256 settings. Evaluation never updates the learner. Report generations 0, 1, 4, 8 and 16. The primary comparison is generation 16 against its contemporaneous controls, independent of earlier peaks. Measure effects of shuffling, suppressing readings and shortening transmission. Evidence for an emergent language would require reusable behavior whose combinations reliably distinguish functions.

@@ -1,3 +1,5 @@
-# 三组满分后，改变评测方法
+# Stress test after three perfect scores
 
-不改已冻结的任何测量器，也不选择胜者。主动构造难以发现的依赖。对于每个四开关集合，任选其中一个为通常决定读数的主开关。在 16 种组合的其中一格，将原读数改为第三种读数 2。枚举全部 70 × 4 × 16 种，所有任务均有恰好四个有效开关。与主考分开，是研发者看到天花板后提出的新分布。预期每个测量策略能证明单开关时必能发现异常，但未必来得及确定整个规律。对照三份冻结策略和两个研究者独立使用过的固定测量集合。补测固定集合在原考题上的表现，剥离旧的固定策略不够强的影响。使用全部题，不以结果回调。单独记录第一次发现异常的步数与完整辨识。另在原测验按观察前缀统计能提前停止的题数。
+Keep all measurement policies fixed and report every method. To create hard-to-detect dependencies, choose a set of four switches, designate one as the usual source of the reading, and change the reading to a third value, 2, at one of the 16 configurations. Enumerate all 70 × 4 × 16 cases. Each device depends on exactly four switches.
+
+This distribution was designed after the main evaluation hit its ceiling and is scored separately. A policy capable of certifying the single-switch rule should encounter the exception but may run out of measurements before identifying the full rule. Compare the three frozen policies and the two fixed measurement sets used independently in development. Also run those fixed sets on the original evaluation to control for a weak fixed baseline. Include every task without retuning. Record the first observation of the exception separately from complete identification. For the original evaluation, count how many tasks permit stopping early at each observation prefix.

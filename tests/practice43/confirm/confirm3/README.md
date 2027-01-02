@@ -1,25 +1,25 @@
-# 闭馆前收回两处设备
+# Collect equipment before closing
 
-展会结束，五个服务点中恰有两处登记了迟还的讲解器，十种组合都可能。各点箱子外观相同，巡场员只负责锁箱运回，途中无法开箱确认。目标是把有设备的箱子全部收回总台。允许顺手多收空箱，同一站只能收一次。所有路线都要在截止前完成，最小化最坏情况下的查询次数，同分按当前动作编号取先。
+Exactly two of five exhibition stations hold late audio-guide returns. All ten combinations are possible. Boxes look alike and cannot be opened. Collect both full boxes, optionally others, visiting each station at most once. Guarantee the deadline, minimize worst-case queries, then prefer the lowest action ID.
 
-从总台 (0,0) 出发。A、B、C、D、E 依次在 (1,0)、(2,1)、(0,2)、(1,3)、(3,3)。通道沿坐标轴，走一格耗一拍。去点位的动作包括从当前位置走过去及固定装箱用时，不论箱子里有没有设备。最后点 `close` 走回总台，交车后不能再行动。手里缺设备时交车就失败。任何查询都花一拍，走路和装箱不会隐式报告信息。
+Start at (0,0). A through E are at (1,0), (2,1), (0,2), (1,3) and (3,3). A pickup combines Manhattan travel at one tick per unit and fixed packing time even for empty boxes. `close` returns to base and ends the route. Missing equipment means failure. Queries cost one tick. Travel and packing reveal nothing.
 
-- 出发前可从总台各查一次 `floor` 和 `series`。前者报告 A、B 两处中有几处登记，后者报告两处登记的讲解器合计台数。若有登记，A、B、C 各为一台，D 两台，E 三台。
-- 离开总台后失去总台查阅权。每到一站可以查一次当地交接簿 `read`。现场按 A、B、C、D、E、A 的顺序交叉签收，簿上写本点和下一点合计有几处登记。这是固定记录，不随已装箱数量改变。
-- 例如每箱三拍、总计二十一拍，普通顺序的方案先查 A、B 的登记数。若得到 1 并查到总计四台，就直接去 E。此时簿上的 2 意味着还要去 A，1 意味着还要去 B。出发前的两次查询不能单独区分这两种情况。
+- Before departure query `floor` and `series` once each. The former counts registered stations among A and B. The latter totals registered units, with one each at A, B or C, two at D and three at E.
+- After departure, each stop allows one local `read`. The register counts registered stations here and next in A, B, C, D, E, A, regardless of previous pickups.
+- With three ticks per box and 21 overall, the ordinary policy first checks A and B. If the count is 1 and the total 4, go to E. Local count 2 implies A remains, 1 implies B. Base queries alone cannot distinguish those cases.
 
-## 预期与复验
+## Verification
 
-`cases.tsv` 每行依次给出每箱用时、总时限、动作顺序。`base` 顺序为 A 到 E 后接 close、floor、series、read。`reverse` 把这九个动作倒序编号，真实代价和反馈不变。每个费用和时限都配成一对，合计 40 例。测试有确定性可行、须观察才能保证、无法保证三类。各组装箱用时不同，不能假定只改了时限。
+`cases.tsv` gives packing time, deadline and action order. `base` orders A through E, close, floor, series and read. `reverse` reverses all nine IDs while preserving costs and replies. The 40 paired cases vary packing times and deadlines and cover silent guarantees, required observations and impossible guarantees.
 
-独立裁判用原始登记组合和已经收走的箱子计算，既不编译模型转移表，也不使用生成程序作答案。固定最大查询数后，遍历合法取箱的次序和能区分登记组合的查询，取各回答中最长剩余时间，求出最低时限。走访只增加已收集集合，每种查询只能用一次。对没有信息且不改变位置的查询可以直接跳过，省一拍并严格降低该节点的最坏查询数。下表末列禁用途中查询。
+The independent judge works from original registrations and collected boxes. For a fixed question limit, enumerate legal pickups and informative queries, minimizing the maximum remaining duration over replies. Collection is monotone and queries are single-use. Skip uninformative stationary queries to save one tick and strictly reduce questions at that node. The last column prohibits en-route queries.
 
-| 每箱拍数 | 零次查询 | 至多一次 | 至多两次 | 至多三次及以上 | 只用总台的最短保证时间 |
+| Packing ticks | 0 | ≤1 | ≤2 | ≥3 allowed | Base only |
 |---|---:|---:|---:|---:|---:|
 | 2 | 22 | 21 | 20 | 19 | 20 |
 | 3 | 27 | 25 | 23 | 21 | 23 |
 | 4 | 32 | 29 | 26 | 24 | 26 |
 
-用仓库根目录的 `build/goodboy`，或以环境变量 `GOODBOY` 显式指定。运行 `python3 -B 题目目录/judge.py` 即可。程序使用 Python 标准库，临时控制器在结束时清理。每一次询问后裁判都按剩余时限重新求最少次数，再按动作编号打破平局。它预先用真实登记产生应答和规范转录，实际程序只收到应答，逐行检查动作、查询和结束状态。
+Run `python3 -B tests/practice43/confirm/confirm3/judge.py` with `build/goodboy` or override `GOODBOY`. The standard-library checker cleans up temporary controllers. At each query it recomputes the minimum for the remaining time and breaks ties by ID. It constructs canonical transcripts from registrations, gives only replies to the program and checks every action, query and terminal status.
 
-原版求解器单独编译后 40 组均未耗尽容量。6 组无保证方案，退出 3。其余 34 组的全部 340 条控制器路径均与独立结果相符。每组之间含成对的倒序对照，不能当成 40 个不同领域的独立任务。
+No baseline case exhausted capacity. Six exited 3. All 340 controller paths for the 34 feasible cases matched. Reversed pairs share a domain.

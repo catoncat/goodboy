@@ -1,8 +1,8 @@
-# 用一件货区分两种要求
+# One item distinguishes two contracts
 
-原始设计让编译器拟合一个已写好的装箱函数。独立原型分别尝试了等价替换和额外的验收谓词。把向上取整错写为向下取整，两种承诺立刻分开。在 257 个输入上完全等价的程序，仍然可以在只有一件货时返回零箱。
+The first design fitted a prewritten packing function. Independent prototypes tried equivalent replacement and an additional acceptance predicate. Rounding down by mistake exposed the difference. A function matching all 257 inputs can still report zero cartons for one item.
 
-开发版保留两种入口。已有正确计算时，普通 `discover fn` 承诺域内逐点等价。如果真正需要的只是“装得下且箱数最少”，直接用 `first` 写容量限制。由语言定义选择最早可行值，省去作者提供实现、最小性判据和二者之间的同步。最小值以有界候选的自然顺序为准。
+Ordinary `discover fn` preserves an existing computation pointwise in its domain. To ask for the smallest count that fits, use `first` with a capacity constraint. The language selects the earliest feasible value in the bounded natural order. This avoids maintaining separate implementation and minimality checks.
 
 ```text
 discover fn cartons(units: u32) -> u32 over (257u) {
@@ -10,4 +10,4 @@ discover fn cartons(units: u32) -> u32 over (257u) {
 }
 ```
 
-改变条件可以反驳这份规格。每箱减到 10 件时，221 件就是第一个无解输入。把上界从 23 改到 27，语言允许选择 26 箱，域内问题重新有解。原示例还有一次 263 件的域外调用，运行时依然无解，要覆盖它需要把上界增至 28。用户仍须给出正确的条件、候选范围、数值语义和偏好的顺序。这里没有证明业务需求本身正确。
+At capacity 10, the first unsatisfiable input is 221. Increasing the upper bound from 23 to 27 admits 26 boxes and restores coverage of the declared domain. The out-of-domain call with 263 items still needs the bound raised to 28. The author remains responsible for the constraints, range, arithmetic and preference order.

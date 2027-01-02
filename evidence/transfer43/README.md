@@ -1,39 +1,40 @@
-# 舞台上的经验，能带人走出黑暗吗？
+# Transfer of counterexample ordering to navigation
 
-**同一份冻结的 Goodboy 程序，在一批外部地图上从判对 83 个洞穴提高到 99 个。** 换掉格子的编号，平均优势从 16 个缩到约 3 个。只学原课程的前 10 题，已经能在这批地图上取得和 100 题完全相同的结果。
+The frozen Goodboy program solved **83 of 125** external cave instances without experience and **99** with experience. Randomly relabeling cells reduced the mean gain from 16 to about three. The first ten practice tasks produced the same test results as all 100.
 
-[交互回放 · 对比两次出发](replay.html)　[实验事前约定](protocol.md)　[逐题原始输出](predictions.csv)　[两条搜索轨迹与失败反例](trace.txt)
+[Replay](replay.html) · [Protocol](protocol.md) · [Predictions](predictions.csv) · [Search traces and failures](trace.txt)
 
-## 连路线都没练过，学的是什么？
+## What transfers?
 
-想象一个人在黑暗中行走。他有地图，却不知道自己站在哪里。他只能往左、往右、往下走，撞墙就原地停留。这次要给出一串固定指令，让所有有机会到达指定洞穴的人都能抵达，中途看不到自己的位置。
+Given a map but no current position, choose one fixed sequence of left, right and down moves. A wall blocks movement. The sequence must take every individually reachable start to the same cave without feedback.
 
-在第 9 张小地图的 3 号洞，16 个起点都可能到达。空经验时，程序照格子编号办事，先找到一条让左上角的人抵达的最短路。9 步，只有 7 个起点能成功。加入下一处反例，再求最短路，又有新的人掉队。最后需要同时考虑 6 个起点才能成功。
+For cave 3 on small map 9, all 16 starts can reach the target. The untrained policy takes starts in cell order. Its shortest route from the upper left took nine moves and served only seven starts. Adding counterexamples forced the solver to handle six starts simultaneously.
 
-练习后，程序优先检查**最难被动作改变的位置**。它先看了一眼已经在洞口的人，判断不动也对。第一个需要解决的起点落在右上角，向右与向下都会撞墙。光把这个人送到目的地，就至少需要 14 步。程序找到一条只为他设计的路线，向左 5 步、向下 3 步、向右 4 步、再向下 2 步。独立裁判确认它把所有 16 人都送到了洞口。既然单独一人都无法少走一步，这也是全体的最短路线。
+The learned policy prioritizes positions that few moves change. After checking the target itself, the first unsatisfied start was the upper right, blocked on the right and below. It needs at least 14 moves. Its shortest path, left five, down three, right four, down two, also serves all 16 starts according to the independent judge. The single-start lower bound proves optimality for the whole group.
 
-| 这一个洞穴 | 第一条非空候选路线能带到的人数 | 每题限查表 5 万次 | 限制放宽后的查表次数 |
-|---|---:|---|---:|
-| 空经验 | 7 / 16 | 未决 | 135,289 |
-| 学过 100 题 | 16 / 16 | 通过 | 335 |
+| Experience | Served by first nonempty route | 50,000 reads | Reads with relaxed limit |
+| --- | ---: | --- | ---: |
+| None | 7 / 16 | Unresolved | 135,289 |
+| 100 tasks | 16 / 16 | Passed | 335 |
 
-335 次中包含观察地形所需的 57 次转移表读取、搜索单个起点路线的 54 次读取，以及最后逐个验证的 16 × 14 次读取。这里的 135,289 与 335 是工作量，不能当成时间倍数。[独立重建程序](../../tests/transfer43/trace.py)从原图另做搜索，逐条核对结果、尝试数、读取次数和轮数。回放让所有人走完候选路线以方便解释，实际求解遇到第一个失败起点就可以停止验证该候选。
+The 335 reads include 57 to inspect transitions, 54 for single-start search and 16 × 14 for verification. Reads quantify work rather than elapsed time. An [independent reconstruction](../../tests/transfer43/trace.py) checks outcomes, attempts, reads and rounds from the map. The replay shows every start while the solver can stop verification at the first failure.
 
-这是事后挑选的例子。**按原始文件顺序遇到的第一个洞穴只有一个起点，就在洞口。** 两者都知道无须移动，空经验连表都没查，学过的反而先花了 27 次。早先内部试验事先指定的第 101 题仍然是继电器 C1。
+This example was selected afterward. The first cave in file order has just one start, already at the goal. Both policies choose no moves. The untrained one spends zero reads and the trained one 27. The original internal task 101 remains relay C1.
 
-## 换成项目之外的人出的题
+## External data and scope
 
-题目及全部测例取自 [Google Code Jam 2012 Round 2 的原始归档](https://github.com/google/coding-competitions-archive/tree/87385db7dbd81b281225412b8ad496334536d016/codejam/2012/round_2/descending_in_the_dark)。[数据及许可](../../tests/transfer43/google/README.md)随包保留。求解器冻结后才选用这道外部题，取得正式输入之前固定了[范围与评分](protocol.md)。所有预测都已落盘，才取回官方答案。得到的 `predictions.csv` 的 SHA-256 为 `fd60d6063510e06338217b369f09153e5e14f04050a528abc8bc21105ec4d8bb`。
+Maps and cases come from [Google Code Jam 2012 Round 2](https://github.com/google/coding-competitions-archive/tree/87385db7dbd81b281225412b8ad496334536d016/codejam/2012/round_2/descending_in_the_dark). See [data and license](../../tests/transfer43/google/README.md). The external problem was selected after solver freeze. [Coverage and scoring](protocol.md) were fixed before retrieving inputs. Predictions preceded official answers. SHA-256 of `predictions.csv` is `fd60d6063510e06338217b369f09153e5e14f04050a528abc8bc21105ec4d8bb`.
 
-研发和测试工程使用 GPT-6.3 Astra Max。执行练习和答题时，同一份程序独立运行，不连接任何模型，不含神经网络或由神经网络参数转换的代码。每个练习上它实际尝试多种选取反例的顺序，记录各自的损失，再据累计成绩决定下次优先顺序。训练结束，进程退出。新进程只得到数字表格、相同的预算和一个由练习产生的顺序编号，逐题独立解答。两边都能在当题内根据反例重建假设。考卷成绩不写回。
+During practice the program tries several counterexample orders and accumulates their losses. Each test runs in a fresh process with transition tables, the same budget and one ordering code. Both versions can revise hypotheses within a task. Tests never update memory. Training and inference run offline without neural networks or converted weights.
 
-**研究者做了翻译。** [输入转换器](../../tests/transfer43/transfer.py)把地图转成三个动作的完整效果表，计算哪些起点单独能到达目标，解决了原题要求的一部分。它没有求统一路线。求解器看不到地图、地名、坐标含义或官方答案。独立编写的[地图裁判](../../tests/transfer43/cavecheck.py)从原图反向计算起点，对照官方数量和可行性，逐个起点实际回放每个正解，并用可能位置的集合另做搜索，验证长度与同长度下的顺序。负解须与官方一致。超限回答未知计作没有解决。
+The [adapter](../../tests/transfer43/transfer.py) supplies complete transition tables and computes individually reachable starts, solving part of the original task. It supplies no common route. The solver sees no map, coordinates, names or official answers. The [independent judge](../../tests/transfer43/cavecheck.py) computes reachable starts by reverse search, checks official counts and feasibility, replays positive answers from every start and searches sets of possible positions for shortest length and tie order. Negative answers must match the official result. Budget exhaustion earns no credit.
 
-这批外部测例共有 40 张地图、261 个洞穴。冻结版本要求完整地图有 2 至 64 个可通行格。小题的 126 个洞穴可表示 125 个，来自 19 张地图。大题的 135 个洞穴全部超出接口范围。合计 134 个洞穴所在的地图过大，另 2 个各只有一格。保留全部[覆盖清单](coverage.csv)，没有按答案或得分删题。125 个目标共享地图，不能视作 125 个独立领域。
+Of 261 caves on 40 maps, the frozen interface accepts maps with 2–64 passable cells. This covers 125 of 126 small cases on 19 maps and none of 135 large cases. Across both sets, 134 caves are on oversized maps and two on single-cell maps. [Coverage](coverage.csv) includes every case regardless of score. Caves share maps.
 
-## 同一程序，空经验和学过的自己
+## Paired evaluation
 
-| 每题限查表 | 学过的题数 | 正确 / 可表示 | 其中正确证明无解 | 未知 | 整批查表 | 整批中位耗时 |
+| Reads per task | Practice tasks | Correct / eligible | Correct infeasibility proofs | Unknown | Batch reads | Median batch time |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 |---:|---:|---:|---:|---:|---:|---:|
 | 50,000 | 0 | 83 / 125 | 14 | 42 | 1,834,693 | 8.63 ms |
 | 50,000 | 10 | 99 / 125 | 19 | 26 | 729,281 | 5.79 ms |
@@ -42,33 +43,30 @@
 | 2,000,000 | 0 | 98 / 125 | 14 | 27 | 15,744,835 | 60.38 ms |
 | 2,000,000 | 10 | 104 / 125 | 19 | 21 | 3,611,263 | 15.57 ms |
 | 2,000,000 | 50 | 104 / 125 | 19 | 21 | 3,611,263 | 15.30 ms |
-| 2,000,000 | 100 | 104 / 125 | 19 | 21 | 3,611,263 | 15.68 ms |
 
-原编号下没有交出错误答案。紧额度新增 11 条可行路线和 5 次正确无解判定，分布在 6 张地图，丢失 0 个。共同判对的 83 个目标中，32 个读取减少，51 个增加。加总后从 259,180 减少到 67,589，少数高成本任务贡献很大。宽额度新增 6 个，丢失 0 个。宽额度学后[仍未解决的 21 个](unresolved.csv)中有 17 个按官方判定确实无解。另 4 个最短需要 17、18、21、23 步，超过求解器 16 步的上限。
+Neither version gave a wrong answer under the original numbering. At 50,000 reads the trained policy added 11 routes and five infeasibility proofs across six maps, losing none. Among 83 common successes, reads fell for 32 and rose for 51. A few expensive tasks drove the aggregate reduction from 259,180 to 67,589. At two million reads, the gain was six with no losses. Of the [21 remaining cases](unresolved.csv), 17 are infeasible and four require 17, 18, 21 or 23 moves, exceeding the 16-move limit.
 
-在同一台 Apple Silicon Mac 上交错执行 7 轮，计入启动、读入、输出与正常求解，不计一次性编译、地图转换或独立判题。[训练](training.txt)另花 43.68 ms、19,545,318 次查表。如果为了这次 5 万额度考试才开始练习，加上练习约为 49.23 ms，空经验仅用 8.63 ms。宽额度下含练习约为 59.36 ms，和空经验 60.38 ms 接近。训练只计时一次，不能认定含训练总耗时稳定领先。[各轮实测](times.csv) · [汇总](summary.csv) · [每张地图](maps.csv)
+Seven interleaved runs on one Apple Silicon Mac include startup, I/O and solving, excluding compilation, conversion and independent judging. [Training](training.txt) took 43.68 ms and 19,545,318 reads. Including this one-time cost gives 49.23 versus 8.63 ms under the tight budget and 59.36 versus 60.38 ms under the larger budget. One training measurement cannot establish a consistent end-to-end speedup. [Timings](times.csv) · [Summary](summary.csv) · [Maps](maps.csv)
 
-## 推翻三个容易误信的说法
+## Sensitivity checks
 
-**1. 编号无关紧要。** 保持地形和动作不变，给格子随机重编号 16 次。在同样的 125 个目标上重复比较，每次均沿用原本的经验。平均通过数从 98.56 到 101.63，净增约 3.06。13 轮净增、1 轮打平、2 轮退步。2,000 次配对里新增 119 次、丢失 70 次。总读取下降约 30%。重复测量没有增加陌生题数。一次简单的全图倒序编号则得到 84 → 100。
+**Cell numbering.** Across 16 random relabelings of the same 125 targets with unchanged memory, mean correct counts rose from 98.56 to 101.63. Thirteen runs improved, one tied and two regressed. The 2,000 pairs showed 119 gains and 70 losses, with about 30% fewer reads overall. Reversed numbering yielded 84 → 100. These are repeated measurements of the same cases.
 
-第 9 次重编号在第 7 张图的 3 号洞出现反例。空经验找到了两个无法兼顾的起点，2,818 次就证明了无解。有经验的程序围着几个难移动的起点打转，用满 50,000 次依旧无法判断。反过来，演示中的第 9 张图换成这次编号后，空经验只用 278 次，有经验还是 335 次。[两条失败路径](trace.txt)
+In relabeling 9, cave 3 on map 7 took the baseline 2,818 reads to prove infeasible from two incompatible starts. The learner exhausted 50,000 reads on hard-to-move starts. On the demonstration cave the same relabeling gave 278 reads untrained versus 335 trained. [Traces](trace.txt)
 
-**2. 学满 100 题才有用。** 10 题后的经验是 2091，50 和 100 题后都是 5576。一个洞穴只有一个要求到达的目的地，因此都只会使用第一组经验。10 题时优先看难移动位置，并列时看有多少动作通往目标。后者在同一题内是常数。100 题时同样优先看难移动位置，并列时看一步有几种不同结果。三个方向的成功移动必然各到不同格，所有撞墙方向都留在原地。所以一旦撞墙次数相同，不同结果数也必然相同。第二条观察在这里仍然无法打破平局。
+**Training duration.** Ordering code 2091 after ten tasks and 5576 after 50 or 100 use only their first rule group because each cave has one target. Both prioritize hard-to-move starts. The early tie-break counts actions reaching the goal, constant within the task. The late one counts distinct one-step outcomes. Each successful direction reaches a distinct cell and every blocked direction stays put, so the number of blocks already fixes this count. Dropping the second rule reproduced answers, reads, attempts and rounds at both budgets. In a post hoc sweep of 57 allowed codes, 12 tied at 99 correct under the tight budget, averaging 91.21 over all codes. Under the larger budget 12 reached 107 against the learner's 104. [Fixed-order controls](controls.csv)
 
-直接删除第二条规则，两种额度的所有答案、查表、尝试和搜索轮数都与 10、50、100 题时完全一致。事后遍历 57 个允许的顺序编号，紧额度中 12 个都并列最高 99 个，按编号等权平均 91.21。宽额度下有 12 个可判对 107 个，学到的只判对 104 个。[固定顺序对照](controls.csv)
+**Training composition.** Across all 32 subsets of five families on the original 58 tests, 20 stage tasks alone reproduced the relay gain. Stage and production together solved 53 versus 51 for all tasks. Adding reservoirs displaced an order useful on two tasks. In 17 of 32 shuffles, 50 tasks outperformed 100. Full courses always yielded the same code. These diagnostics did not change training or policy. [Family deletions](FAMILIES.md) · [Order](ORDER.md) · [3,249 fixed pairs](NULLS.md)
 
-**3. 学得越多就越强。** 回到原 58 题，枚举五类课程的全部 32 个子集。只上 20 题舞台换位课就能复现第一道继电器的收益。舞台和生产两类一起上可得 53，全部课程却是 51。新增蓄水池课程在一种组合里覆盖了本来对另外两题有益的顺序。随机改变课程顺序 32 次，前 50 题比完整课程多解题的情况有 17 次。全练完时每次都得到同一个编号。这些都是旧题诊断，没有按结果重新挑课或修改程序。[删课](FAMILIES.md) · [重排](ORDER.md) · [所有 3,249 种不学习的顺序组合](NULLS.md)
+## Limits and reproduction
 
-## 证据边界和复验
+This Goodboy application selects a transferable counterexample order. The adapter, four primitive observations, combinations, score and verification were supplied. One public task with finite deterministic transitions cannot establish cross-domain learning in arbitrary Goodboy programs.
 
-这里证明了一个有限能力。**用 Goodboy 写成的这个学习程序能自行从练习中选出一条可迁移的反例优先规则。** 转换器、四种基础观察、候选组合、评分与验证方式都由研发者设计。数据来自第三方已经公开的一个问题，接口仍然是有限确定变换。没有让外部第三方连续送入任意领域的新需求，也不能证明普通 Goodboy 程序会自行学习。实验没有更新正式发布版。
-
-从主项目或配套研究包的根目录执行。命令重新解开并构建已冻结的工具链，核对输入文件，训练，提交预测，独立验证，再与归档逐字节比较，临时目录随后清除。新运行的计时不要求逐字节相同。完整模式还复跑旧课程对照和地图诊断、重新生成回放。
+From the project or research archive root, rebuild the frozen toolchain, check inputs, train, predict and compare independently verified results byte for byte. Timings can vary. Full mode also repeats course controls and map diagnostics and regenerates the replay. Temporary directories are removed automatically.
 
 ```sh
 sh tests/transfer43/recheck.sh
 sh tests/transfer43/recheck.sh --all
 ```
 
-[原始文件摘要](SOURCES.sha256) · [事前冻结清单](FROZEN.sha256) · [完整复验脚本](../../tests/transfer43/recheck.sh)
+[Source digests](SOURCES.sha256) · [Frozen files](FROZEN.sha256) · [Replay script](../../tests/transfer43/recheck.sh)

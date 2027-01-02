@@ -1,20 +1,20 @@
-# Goodboy 做完 100 道题之后
+# Goodboy after 100 tasks
 
-**结论有条件。** 在四组未用于挑选排序器的测验里，学过 100 题的同一份程序分别净少解 1 题、多解 2、7、2 题。最初预定的主盲测失败。把经验换成已验证的冗余操作可以减少搜索，但在原定的 16,000 次上限下单独使用没有多解题。另一组实验让机器从数字观察中合成反向查询。它带来的收益更大，使用的接收程序也更复杂。
+**Transfer depended on the test.** Across four sets withheld from ranker selection, 100 exercises changed the number of solves by −1, +2, +7 and +2. The prespecified primary test failed. Remembering provably redundant operations reduced search but added no solves by itself at the original 16,000-action limit. A separate experiment synthesized reverse queries from numerical observations. It achieved larger gains with a more elaborate receiver.
 
-[预先约定](plan.md) · [选择依据](choice.md) · [复核约定](decision.md) · [独立作者复核](independent.md) · [会话档位](sessions.tsv) · [任务说明](prompts.md) · [离线复验脚本](../../tests/learn43/replay.sh)
+[Original plan](plan.md) · [Selection](choice.md) · [Replication protocol](decision.md) · [Independent authors](independent.md) · [Study design](sessions.tsv) · [Task specifications](prompts.md) · [Offline replay](../../tests/learn43/replay.sh)
 
-## 先固定谁能看到什么
+## Information available during development and testing
 
-A 至 F 各在干净的 Codex 对话中独立研究，G、H、I、L、O 分别出题，J、K 设计消息和接收器，M、N 参加行为对照。都用 GPT-6.3 Astra Max。对话与目录独立，共享同一台机器和文件权限。隔离靠材料分发、角色约定和摘要核验，未做操作系统强隔离。首次方案冻结后才提供选择组反馈。正式分数由本地脚本和 C 程序算出，不调用模型。
+Strategies A–F shared the same interface. Five independently authored task collections (G, H, I, L and O) checked transfer. The study also compared receivers J and K and the behavioral conditions M and N. Materials were separated by directory and checked by digest on one machine with shared file permissions. The first proposals were frozen before selection-set feedback. Only local scripts and C programs scored the runs.
 
-每题给 12 行 (x, y, 读数)，只交一个程序或放弃。语言有整数 x、y、0、1、加减乘、取大、取小、绝对值。每题最多 16,000 次搜索动作。不同搜索器的一次动作成本不同，表中尝试数只能结合时间理解。独立求值器检查整个 [−28,28]² 的 3,249 点，用完整输出向量去除与课程和前面各组相同的行为，用现有开发样本排除开发题。题目按生成顺序取舍。确定性的题族不代表独立随机抽样，有限域通过也不代表域外正确。
+Each problem supplies 12 triples of (x, y, reading). Return one program or abstain. The grammar contains integers x, y, 0 and 1, addition, subtraction, multiplication, maximum, minimum and absolute value. Each task allows 16,000 search actions. Costs per action vary, so read the counts alongside timings. An independent evaluator checked all 3,249 points in [−28,28]². Full output vectors excluded duplicates of the course and previous sets. Existing development samples were also excluded. Tasks were taken in generator order. Deterministic families need not be independent random draws. Validation covers only the finite domain.
 
-### 谁决定留下什么
+## What should be retained?
 
-[旧库](../../tests/learn43/legacy.h)把已验证程序的片段抽为可调用函数。选择组从空库 66 题变成 50 题，新增 10 题、丢 26 题。只记整题得到 49 题，只缓存整题得到 66 题。错误的先验占掉了下一题的预算。六个独立方案的早期轨迹和重写都在 [field](field)、[revised](revised) 与 [逐题记录](eval)。
+The [old library](../../tests/learn43/legacy.h) extracted callable functions from verified solutions. On the selection set it fell from 66 solves with no memory to 50 after learning, gaining 10 and losing 26. Learning only complete programs scored 49. Caching only complete programs scored 66. Bad priors consumed the next task's budget. See the [first attempts](field), [revisions](revised) and [per-task results](eval).
 
-|独立方案|第一轮空库 → 学后|重写后空库 → 学后|第二组空库 → 学后|
+| Strategy | First pass, cold → learned | Revised, cold → learned | Set 2, cold → learned |
 |---|---:|---:|---:|
 |A|90 → 84|104 → 104|77 → 77|
 |B|84 → 85|103 → 104|85 → 84|
@@ -23,59 +23,59 @@ A 至 F 各在干净的 Codex 对话中独立研究，G、H、I、L、O 分别�
 |E|83 → 85|91 → 95|79 → 81|
 |F|92 → 91|102 → 105|86 → 85|
 
-[F 的第二轮](revised/f/REPORT.md)丢掉程序库，留下成功证明中短表达式的 42 类饱和计数。排序时重新分配搜索预算。42 字节只指增量经验，规则、分类和实际搜索代码都在外面。候选 F 在看到第二组前选定。检验同一个搜索器的学习收益要对照该行空库，不能拿不同搜索器的冷启动差额充作学习。原始 100 题课程有 95 个验证通过、2 个错误、3 个放弃。三段训练的进程 CPU 合计 68.37 毫秒。
+[Revised F](revised/f/REPORT.md) replaced the library with saturating counts for 42 classes of short expressions in successful proofs. Its ranker reallocates the search budget. The 42 bytes measure only incremental experience. The rules, classifier and search code cost extra. F was selected before opening set 2. To isolate learning, compare each engine to its own cold start. Of 100 course tasks, 95 passed, 2 were wrong and 3 were skipped. The three training phases took 68.37 ms of process CPU in total.
 
-|测验|题数|学 0 / 10 / 50 / 100 题后的通过数|学后新增 / 丢失|空库 → 学后误答|本组首题尝试数|
+| Test | Tasks | Passes after 0 / 10 / 50 / 100 tasks | Gained / lost | Errors, cold → learned | First task attempts |
 |---|---:|---|---|---|---|
-|[1 选择组](native/1/scores.csv)|120|102 / 102 / 104 / 105|3 / 0|1 → 1|15,020 → 6,446|
-|[2 预选主测验](native/2/scores.csv)|120|86 / 86 / 83 / 85|1 / 2|7 → 7|5,603 → 5,846，均错|
-|[3 同作者另出](native/3/scores.csv)|92|72 / 72 / 74 / 74|2 / 0|3 → 2|6,078 → 6,199|
-|[4 作者 I](native/4/scores.csv)|120|80 / 80 / 80 / 87|9 / 2|3 → 3|14,802 → 9,081|
-|[7 作者 O](replication/scores.csv)|120|80 / 79 / 76 / 82|6 / 4|5 → 5|7,940 → 7,322|
+|[1 Selection](native/1/scores.csv)|120|102 / 102 / 104 / 105|3 / 0|1 → 1|15,020 → 6,446|
+|[2 Primary](native/2/scores.csv)|120|86 / 86 / 83 / 85|1 / 2|7 → 7|5,603 → 5,846, both wrong|
+|[3 Same author, new tasks](native/3/scores.csv)|92|72 / 72 / 74 / 74|2 / 0|3 → 2|6,078 → 6,199|
+|[4 Author I](native/4/scores.csv)|120|80 / 80 / 80 / 87|9 / 2|3 → 3|14,802 → 9,081|
+|[7 Author O](replication/scores.csv)|120|80 / 79 / 76 / 82|6 / 4|5 → 5|7,940 → 7,322|
 
-第 2 组改变三次课程顺序都是 86 → 85。仅换观测种子分别是 86 → 87 和 86 → 86。第 4 组换成三套无关课程只解出 69、71、69 题。将第 36 号计数清零后，这组从 87 降到 78，首题从 9,081 次变成超预算。整份清空却仍能解首题。不同经验会相互干扰。逐项删除、随机置换与无关经验都可在 [controls.csv](audit/controls.csv) 查看。第 107 题是从未解到 5,659 次找到 [完整程序](products/program-4-107-rank-100.boy) 的实例。
+Three course permutations all gave 86 → 85 on set 2. Changing only the observation seed gave 86 → 87 and 86 → 86. Three unrelated courses scored 69, 71 and 69 on set 4. Clearing counter 36 reduced 87 to 78 and pushed the first task from 9,081 attempts past the budget. Clearing everything still solved that task. Experience can interfere with itself. See [individual removals, shuffles and unrelated memories](audit/controls.csv). Task 107 went from unsolved to a [complete program](products/program-4-107-rank-100.boy) in 5,659 attempts.
 
-第 2 组首题的错误程序与正确函数在 3,248 个点一致，只在原点将 0 算成 −1。原有观测永远不含原点。7 个错误程序都能在内方形找到至少一个反例。强制将两个观测改为原点和远端后，首题变为放弃，空库总分 86 降至 77。用课程反例自动挑选 (3,13) 与 (7,−2) 只得 82。如何主动选点仍未解决。详见[错误位置](audit/ambiguity.csv)与[逐题结果](native/2/detail.csv)。
+The incorrect first answer on set 2 agreed on 3,248 points. At the origin it returned −1 instead of 0. The original observation scheme never samples the origin. All 7 incorrect programs had at least one counterexample inside the smaller square. Forcing two observations to the origin and a distant point led to abstention on the first task and dropped the cold score from 86 to 77. Automatically choosing (3,13) and (7,−2) from course counterexamples scored 82. Active sampling remains open. See [error locations](audit/ambiguity.csv) and [task results](native/2/detail.csv).
 
-### 记住可以不做什么
+## Remembering which operations can be skipped
 
-[merge](../../compiler/lessons.h) 保留搜索次序。每题至多拿 12 对实际撞在一起的表达式，逐点检查，只有相同前缀和排序下才跳过等价步骤。课程确认 657 个冗余操作，驳回 75 个，保留反例用于建议观测。独立裁判重新检查了[全部判定](audit/verified-actions.csv)。作者 I 是这一机制预先指定的复核。上限 4,000、8,000、12,000、16,000 时空库通过 29、69、72、80 题，学后通过 30、72、72、80 题。所有预算合计的通过数从 837,332 升到 885,293。16,000 次时总动作从 1,050,039 降至 1,001,421，而整批 CPU 中位数从 49.95 增至 51.86 毫秒。[真实重跑及累计曲线](audit/budgets.csv)把两种指标分开。
+[merge](../../compiler/lessons.h) preserves search order. It checks up to 12 observed expression collisions per task point by point and skips equivalent steps only under the same prefix and ordering. Training confirmed 657 redundant actions, rejected 75 and saved counterexamples to suggest probes. An independent judge rechecked [all decisions](audit/verified-actions.csv). Author I's tasks were the prespecified replication. For budgets of 4,000, 8,000, 12,000 and 16,000, cold passes were 29, 69, 72 and 80. Learned passes were 30, 72, 72 and 80. Summing over all budgets increased the score from 837,332 to 885,293. At 16,000, actions fell from 1,050,039 to 1,001,421 while median batch CPU rose from 49.95 to 51.86 ms. See [reruns and cumulative curves](audit/budgets.csv).
 
-[reflect](../../compiler/reflect.h) 在没有考题时从已有搜索器可产生的 2,597 个表达式中找出 808 对待查的重复动作。最初按顺序查前 640 对，得到 530 个可删项。后来把失败证据重新用作观察，拆散误认为相同的组，再找别的前驱。例如 max(abs(x),1) 与 abs(x) 在部分输入相同，遇到 (0,−28) 就被推翻。两次完整核验的上限都为 640。新方法证实 627 个，推翻 13 个，提前筛掉 138 个，随机顺序证实 502 个。计划连同此前的 42 字节共 957 字节。它发明的是当前搜索能够采用的省略计划，研究者给了操作语言、碰撞假设和完整验证方式。
+Without new tasks, [reflect](../../compiler/reflect.h) found 808 potential duplicate pairs among 2,597 reachable expressions. Checking the first 640 in order confirmed 530 omissions. A revision used failures as probes to split false equivalence classes and find alternative predecessors. For example, (0,−28) separates `max(abs(x),1)` from `abs(x)`. With the same 640 full checks, it confirmed 627, rejected 13 and filtered out 138 early. Random order confirmed 502. The plan including the earlier 42 bytes totaled 957 bytes. The program discovered an omission plan within a researcher-supplied action language, collision hypothesis and verification procedure.
 
-- [预留的第 3 组](native/3/scores.csv)不做梦、随机、主动都解出 74 题。动作分别为 622,136、585,629、576,449。主动组先花 86.4 毫秒，再把一批的 CPU 从 37.0 降到 35.6 毫秒，单批收不回成本。
-- 第 4 组 87 → 88，随机练习也达到 88。主动组首题 8,454 次。第 120 题从放弃变为 15,763 次解出。按发现顺序撤掉前 237 条后恰好 16,000 次，第 238 条撤掉后超限。这个界限是事后定位的，见[撤回记录](audit/withdraw.csv)和[编译出的程序](products/program-4-120-active.boy)。删掉整张省略表后，第 2 至 4 组都逐题回到原来的表现。
-- 汇总 [训练和生成成本](native/memory/training-cost.csv)、[研究中的负结果](development)和[全部已编译程序的摘要](products/verified.csv)。第 1 至 4 组的五种主状态中，共 1,735 次正确观察对应 424 个不同程序。每个都实际编译后核对了完整方形。只归档少量样例，完整程序可用 full 选项重新生成。
+- On [reserved set 3](native/3/scores.csv), no rehearsal, random rehearsal and active rehearsal all solved 74. Actions were 622,136, 585,629 and 576,449. Active rehearsal cost 86.4 ms and lowered batch CPU from 37.0 to 35.6 ms. One batch could not cover this cost.
+- Set 4 rose from 87 to 88 with either active or random rehearsal. Active rehearsal solved the first task in 8,454 attempts. Task 120 went from skipped to solved in 15,763. Removing the first 237 entries in discovery order gave exactly 16,000 attempts. Removing entry 238 exceeded the limit. This threshold was identified after the run. See [withdrawals](audit/withdraw.csv) and the [compiled solution](products/program-4-120-active.boy). Removing the whole table restored the original behavior task by task on sets 2–4.
+- See [training and generation costs](native/memory/training-cost.csv), [negative results](development) and [compiled program digests](products/verified.csv). Five main conditions on sets 1–4 yielded 1,735 successful observations representing 424 distinct programs. All were compiled and checked over the full square. Only examples are archived. Use `full` to regenerate them all.
 
-## 最后一条消息
+## The last message
 
-### 只交判断，能省掉人类语言吗
+### Does sending choices directly help?
 
-没有能导出模型内部表征的接口。这里测试模型是否能直接交付选择，让接收器从行为生成排序程序。M、N 分别在独立对话看到完全相同的 [32 对匿名选项](signal/choices.txt)，每组各 12 行，左右随机。M 只交 [32 个选择](signal/direct.txt)。N 先保存[文字规则](signal/rule.txt)再交[选择](signal/language.txt)。两组各一次，4 位有分歧。接收器不读文字。模型核验记录显示两组都是 Astra Max。macOS 文件名未区分大小写，等待标记与已存在的 signal 目录重名，不能用该标记证明两个对话的开工先后。两份判断及接收器都在出题人 L 开工前冻结。
+The interface cannot export internal model representations. We tested whether a receiver could construct a ranking program from choices alone. Independent sessions M and N saw the same [32 anonymized pairs](signal/choices.txt), each with 12 rows and randomized sides. M sent [32 decisions](signal/direct.txt). N saved a [written rule](signal/rule.txt) before sending [decisions](signal/language.txt). They differed on 4 bits in a single trial each. The receiver never read the prose. On a case-insensitive macOS filesystem the start marker collided with the existing signal directory, so it cannot establish start order. Both messages and the receiver were frozen before author L started.
 
-[接收器](../../tests/learn43/signal.c)在 13,104 个小程序里选择一条符合投票倾向的排序方法。两条消息都是 4 字节，另需 5,103 字节开发观察、3,795 字节接收器源码、共用搜索器和 42 字节经验。直接判断诱导出的程序为 `0 3 4 0 3 1`，给每个中间量 u 加上满足 u + 目标值 ≤ 0 的行数的一半，整数截断。文字组得到 `2 0 3 1 1 0`。两者使用完全相同的评分空间和求解器。
+The [receiver](../../tests/learn43/signal.c) chose among 13,104 small ranking programs to match the votes. Each 4-byte message also required 5,103 bytes of development observations, 3,795 bytes of receiver source, the shared searcher and 42 bytes of experience. The direct program `0 3 4 0 3 1` adds to each intermediate u half the number of rows satisfying u + target ≤ 0, truncated to an integer. The written-rule group produced `2 0 3 1 1 0`. The scoring space and solver were identical.
 
-|首测与复验|空消息|随机 / 打乱|直接判断|先写语言规则|
+| Test | Empty | Random / shuffled | Direct | Rule first |
 |---|---:|---:|---:|---:|
-|L 第一套 60 题|44|44 / 44|44|44|
-|L 第二套 60 题|34|34 / 34|34|33|
-|O 新作者 120 题|82|82 / 82|82|83|
+|L first 60|44|44 / 44|44|44|
+|L second 60|34|34 / 34|34|33|
+|O new author, 120|82|82 / 82|82|83|
 
-第 132 题直接消息把 15,379 次变成 2,790 次。只翻转第 3 位，生成的新程序又需 15,334 次。局部效果见[逐位轨迹](followup/signal-132.csv)。在 L 的 120 题中，直接组总尝试 1,031,781，空消息 1,046,207，冷态拟合时间抵消了这些节约。两次胜负颠倒。没有稳定的解题优势，也无法推断模型内部有没有经过语言处理。[逐位对照](channel-eval/flip.csv) · [两套原始测量](channel-eval/scores.csv)
+On task 132, the direct message reduced 15,379 attempts to 2,790. Flipping bit 3 alone yielded 15,334. See the [bit trace](followup/signal-132.csv). Total attempts on L were 1,031,781 with direct choices and 1,046,207 with no message. Cold fitting canceled the savings. The winner reversed between tests. This shows neither a consistent advantage nor whether the model processed language internally. [Bit controls](channel-eval/flip.csv) · [Original measurements](channel-eval/scores.csv)
 
-### 如果消息只列举现象
+### Sending only observations
 
-[J](messages/j/REPORT.md)发送 1,152 字节的六组点云，接收器尝试重接运算关系。开发阶段有收益，L 的正式两套从 44、34 下降到 41、31。[K](messages/k/REPORT.md)发送 39 张实验卡片，每张有 32 个输入输出三元组，共 3,744 字节，不包含题目答案。接收器尝试两种方向，从 2,860 个基础候选中合成正向表达式和能覆盖实验数据的逆式，再查找符合多个观测的中间量。它得到 35 条计划。J、K 都自行重写了基本搜索器，不读取 F 的 42 字节。空消息消融才隔离了各自消息的贡献。
+[J](messages/j/REPORT.md) sent six point clouds totaling 1,152 bytes for a receiver to reconstruct operational relations. Development gains reversed on L's two sets, from 44 and 34 to 41 and 31. [K](messages/k/REPORT.md) sent 39 cards of 32 input/output triples each, 3,744 bytes with no task answers. The receiver tried both directions, synthesized forward and inverse expressions covering the observations from 2,860 base candidates and searched for intermediates consistent with multiple readings. It obtained 35 plans. Both replaced the underlying searcher and ignored F's 42 bytes. Compare each to its own empty-message control.
 
-|测验|原引擎 F 学后|K 空消息|K 全消息|K 缩减消息|
+| Test | Trained F | K empty | K full | K reduced |
 |---|---:|---:|---:|---:|
-|[L 首测 120 题](channel-eval/scores.csv)|78|81|89|90，事后|
-|[L 余下 72 题](followup/scores.csv)|48|49|52|52|
-|[O 独立 120 题](replication/scores.csv)|82|87|93|90|
+|[L first 120](channel-eval/scores.csv)|78|81|89|90, post hoc|
+|[L remaining 72](followup/scores.csv)|48|49|52|52|
+|[O independent 120](replication/scores.csv)|82|87|93|90|
 
-L 首测两套都是 4 道净增益。每次仅从原来的 39 张卡中撤回一张。抽走第 3 张，新增的 8 题全部丢失，退回 81 题。[逐卡撤回](followup/perturb.csv)显示多余的计划也会带来负担。第 126 题的目标是 x(x²−y²)+|y|。机器先猜要去掉 |y|，再尝试除以 x，不能除的零行单独处理。它在已建列中找到 (x−y)(x+y)，用乘法和加法还原，独立核验所有输入。卡片并未给出这个组合。[生成代码](followup/answer-5-126-full.boy) · [推导轨迹](channel-eval/L1-k-bytes.trace)
+Both initial L sets gained 4 net solves. Removing just card 3 of 39 erased all 8 gains, restoring 81. [Individual withdrawals](followup/perturb.csv) show redundant plans can hurt. Task 126 asked for x(x²−y²)+|y|. The machine tried subtracting |y| and dividing by x, handling zero rows separately. It matched (x−y)(x+y) among existing columns, reconstructed the answer by multiplying and adding, and verified all inputs independently. The cards did not supply this combination. [Generated code](followup/answer-5-126-full.boy) · [Trace](channel-eval/L1-k-bytes.trace)
 
-8 个增益中都出现了加减和乘法的逆向组合。**研究者据此选出前三张卡**。然后[删减程序](../../tests/learn43/shrink.py)依次移除观测，只要求四条推导及通配条件保持不变。五条观测加三个长度字节成为[这份 18 字节消息](shrink/small.bin)，下列为带符号字节。
+All 8 gains combined reverse addition or subtraction with multiplication. **Researchers chose the first three cards on that evidence.** The [reducer](../../tests/learn43/shrink.py) then removed observations while preserving four derivations and their wildcard conditions. Five observations and three length bytes formed this [18-byte message](shrink/small.bin), shown as signed bytes.
 
 ```text
 1    4  3  7
@@ -83,15 +83,15 @@ L 首测两套都是 4 道净增益。每次仅从原来的 39 张卡中撤回�
 3   -2 -3  6    0 -2  0    0  2  0
 ```
 
-接收器循环补齐每卡 32 行，重复行不提供新信息。强先验仍在接收器，包括运算表、枚举顺序、反推语言、通配条件和索引。短样本本身不能唯一确定运算。18 字节之外，K 源码 11,327 字节，接口 1,883 字节，共用头文件 13,674 和 6,492 字节。本机可执行文件 69,488 字节。没有证据证明这是最短编码、全新数学算法或内部激活的转移。
+The receiver cycles each card to 32 rows. Repetitions add no information. It supplies the operations, enumeration order, inverse language, wildcards and index. The short samples do not uniquely identify the operations. K's source costs 11,327 bytes, the interface 1,883 and shared headers 13,674 and 6,492. The local executable is 69,488 bytes. These results establish no minimum encoding, novel mathematical algorithm or transfer of internal activations.
 
-L 余下 72 题上，12 次等长内容随机和 12 次打乱都是 49 题。缩减消息的整批进程 CPU 为 29.04 毫秒，完整消息 52.22，空消息 25.60。把空接收器上限提高到 48,000 次仍为 49。L 首测合批的 50 毫秒截点，完整消息只来得及通过 54 题，缩减消息通过 90 题。截点是完成各题时读进程时钟，计入初始化。三次重复只测时间噪声。[原始时间记录](followup/timing.csv)
+On L's remaining 72 tasks, 12 equal-length random messages and 12 shuffles all scored 49. Batch CPU was 29.04 ms reduced, 52.22 full and 25.60 empty. Raising the empty budget to 48,000 still solved 49. At the 50 ms cutoff on the initial combined L sets, the full message solved 54 and the reduced one 90. Process time was read after each task and included initialization. Three repeats measured timing noise only. [Timing records](followup/timing.csv)
 
-新作者 O 的 120 题上，空消息 87 对、5 错，缩减消息 90 对、4 错，新增 5 题、丢 2 题，完整消息 93 对、4 错，新增 6 题、未丢题。对应整批 CPU 中位数 42.65、47.66 和 68.06 毫秒。等长随机 12 次都为 87 题，打乱为 85 至 87。两次使用的有效对照数有限。最短消息未能保住全部能力。这些结果与 100 题学习实验分开，不能把两种增益相加，也没有与 DreamCoder 的神经网络在这些新题上直接比较。
+On O's 120 new tasks, empty scored 87 correct and 5 wrong. Reduced scored 90 and 4, gaining 5 and losing 2. Full scored 93 and 4, gaining 6 and losing none. Median batch CPU was 42.65, 47.66 and 68.06 ms respectively. All 12 equal-length random controls scored 87. Shuffles scored 85–87. Both tests have limited effective controls. The shortest message lost some capability. These gains are separate from the 100-task study and cannot be added together. No direct neural DreamCoder comparison ran on these tasks.
 
-## 在本机重放
+## Local replay
 
-在研究仓库根目录执行。安装源码包里有原生学习命令，实验用的可选搜索器、冻结材料和验证器在研究包中。搜索器的编译、执行、生成和验证不需要 Python。批量实验脚本使用 Python 3 标准库和 C11 编译器。
+Run from the research checkout root. The source kit includes native learning commands. The research bundle adds optional searchers, frozen materials and validators. Compilation, execution, generation and verification of the searcher work offline without Python. Batch experiments use the Python 3 standard library and a C11 compiler.
 
 ```sh
 make -s -j1 cards
@@ -101,6 +101,6 @@ printf '4\n3\n' | build/goodboy run "$work/energy.boy"
 nice -n 15 sh tests/learn43/replay.sh "$(mktemp -d)"
 ```
 
-能量例子源自已打开的 L 第 126 题，用于检验集成。预期输出 31。这里由 `derive` 自己选取初始观测，13,357 次完成搜索。随后独立核对 3,249 点，生成的程序明确拒绝域外输入。[两个已有应用的 12 个观察](integration/status.csv)中验证通过 8 个，4 个未能生成程序。配送的第 4 项在 (−1,0) 遇到反例，重试仍失败。保留原来的默认编译和搜索行为。
+The energy example reuses opened L task 126 for integration. Expected output is 31. Here `derive` selects its own observations and completes search in 13,357 attempts. The independent check covers 3,249 points, and the generated program rejects inputs outside that domain. Of [12 observations across two existing applications](integration/status.csv), 8 passed and 4 yielded no program. Delivery observation 4 failed on (−1,0) and failed again on retry. Default compilation and search remain unchanged.
 
-使用第二个参数 `full` 可重跑全部 37 组策略和逐个重新编译 424 个不同答案，耗时会增加。脚本保留调用方指定的目录供复查。时钟和可执行文件大小只用于描述本机。全部核验使用原始已归档输入，不能再算新盲测。命令格式见[语言说明](../../LANGUAGE.md)。外层假设实验另见[陌生世界](../outer43/README.md)。
+Supply `full` as the second script argument to rerun all 37 conditions and recompile the 424 distinct answers. The caller's directory is retained for review. Timings and executable sizes describe this machine. Replaying the archived inputs is a regression check. See the [language reference](../../LANGUAGE.md) and [unfamiliar worlds](../outer43/README.md).

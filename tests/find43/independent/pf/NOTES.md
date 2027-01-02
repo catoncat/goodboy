@@ -1,12 +1,10 @@
 # gp_f
 
-每轮从全部观测重建，交替取最早和最新的行。以偏置、各轴和至多两个非线性项为列，在模 2^32 下逐行求解。维护一个特解与所有自由方向，选含最少因子 2 的主元，除去该因子后求奇数逆元，保留未确定的高位。也尝试按比较或掩码划分后独立拟合两条仿射式。共享相同节点，按节点数和常数大小择优。无匹配就拒答，全域证明交给宿主。
+Rebuild from all observations in alternating oldest and newest order. Fit an intercept, axes and at most two nonlinear terms row by row modulo 2^32. Maintain a particular solution and free directions. Choose the pivot with the fewest factors of two, remove that power, invert the odd part and keep undetermined high bits. Also try two affine fits split by comparisons or masks. Share identical nodes and prefer fewer nodes and smaller constants. An unmatched case yields no proposal. The host proves domain equivalence.
 
-首版单附加项通过 5/7，分段斜率和双周期失败。加入独立分支与最多 44 项的两两组合后通过 7/7。再增加和、积的周期及位掩码测试，最终 10/10。每例从 5 点开始，逐次补入首个反例，最终验证 256 点。另测 600 批 1–4 轴数据，返回的图均符合已知观测。96 行压力测试每组 50 次，最慢组均值约 0.35 ms（含样本检查）。耗时非硬保证。无堆分配，局部空间远低于 4 MB。
+One extra term passed 5/7, missing piecewise slopes and double periods. Independent branches and pairs from up to 44 terms reached 7/7. Sum and product periods and masks reached 10/10. Each case started at five points, added first counterexamples and verified 256 points. All proposed graphs matched observations across 600 batches of 1–4 axes. The slowest 96-row group averaged about 0.35 ms over 50 runs including sample checks. Timing is indicative. Local storage stays well below 4 MB without heap allocation.
 
-单轴除数至 64，和与积的除数至 16，不搜索任意嵌套控制流。稀疏观测可能产生多个相容公式。
-
-在此目录中运行自测。
+Single-axis divisors reach 64 and sum and product divisors reach 16. Arbitrary nested control flow is excluded. Sparse observations may admit multiple formulas.
 
 ```sh
 bin=$(mktemp)

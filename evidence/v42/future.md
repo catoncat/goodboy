@@ -1,12 +1,12 @@
-# 什么样的过去可以忘掉？
+# Which parts of history can be forgotten?
 
-**已实现可执行的研究前端。** [goodboy-future](../../tools/goodboy-future) 从允许的操作、可见结果和业务规则推导状态，输出独立的 Goodboy 程序。它还能寻找区分两段历史的最短后续操作，或给出在本语言范围内对任意未来成立的等价证明。这里把最短的区分操作序列称为 Spark。
+[goodboy-future](../../tools/goodboy-future) is an executable research frontend. Given legal operations, observations and business rules, it derives state and generates a standalone Goodboy program. It finds a shortest continuation distinguishing two histories, called a Spark here, or proves equivalence for all future operations in this language.
 
-[实验源码](../../tools/intent42/future.py)与[研究包](../../dist/goodboy-0.4.2-research.tar.gz)保留在本地。Goodboy 0.4.2 的公共编译器及参赛程序没有引入这个实验。
+The [source](../../tools/intent42/future.py) and research archive (local archive, `../../dist/goodboy-0.4.2-research.tar.gz`) are separate from the Goodboy 0.4.2 public compiler and competition entry.
 
-## 规则变更后，丢掉的信息还够用吗？
+## Can old state support a new rule?
 
-两个地区分别记为红、蓝，版本分别记为旧、新。用 0 表示红或旧，用 1 表示蓝或新。以下是[旧费率源码](../../tests/billing.future)。每个新成员和此前每个已登记成员产生一次费用。所有人都是一级会员。
+Two regions, red and blue, and two versions, old and new, use 0 for red or old and 1 for blue or new. Under the [original rates](../../tests/billing.future) each new registration incurs one charge for each earlier registration. All memberships are tier one.
 
 ```text
 stream members(region: 0..1, revision: 0..1)
@@ -18,63 +18,63 @@ let border = 72 if a.region != b.region else 0
 total = sum 49 + upgrade + legacy + border for a,b in members where a before b
 ```
 
-A 依次登记红旧、蓝新。B 依次登记蓝旧、红新。命令行及独立编译结果见[重放日志](future-cli.log)。
+A registers red-old then blue-new. B registers blue-old then red-new. See the [CLI and compiled replay](future-cli.log).
 
-| 可用操作和费用 | 现在 A / B | 最短区分序列 | 后续结果 A / B |
+| Operations and charges | Current A / B | Shortest witness | Later A / B |
 |---|---:|---|---:|
-| 旧费率，只能追加 | 151 / 151 | 任意后续都无法区分 | 追加红新后均为 351 |
-| [同地区升级多收 10 分](../../tests/billing-changed.future) | 151 / 151 | 追加红新 | 361 / 351 |
-| [旧费率，允许撤销](../../tests/billing-undo.future) | 151 / 151 | 撤销一次，再追加红旧 | 49 / 121 |
+| Original, append only | 151 / 151 | No distinguishing continuation | Both 351 after appending red-new |
+| [Add 10 cents for an upgrade in the same region](../../tests/billing-changed.future) | 151 / 151 | Append red-new | 361 / 351 |
+| [Original, undo allowed](../../tests/billing-undo.future) | 151 / 151 | Undo once, append red-old | 49 / 121 |
 
-费用变化后，缺失的事实是**地区和版本如何配对**。旧状态知道红区有几人、旧版有几人，却无法恢复红区的旧版人数。工具从空历史开始枚举，到第 12 条就自行发现上表的碰撞，并在[迁移报告](migration.json)中给出了两边的历史和区分操作。只保存旧状态的系统无法为所有历史正确迁移。需要重放原始事件，或另有足以恢复关联的记录。
+The new rate needs **the association between region and version**. Old state knows how many registrations are red and how many are old but cannot recover how many are both. Enumerating from the empty history, the tool found the collision by the 12th history. The [migration report](migration.json) shows both histories and the witness. A universally correct migration needs event replay or other records that recover the association.
 
-`observe total, length` 还要求回答当前长度。空历史与只登记一次的历史都收费 0，此时不用追加任何记录就能区分。撤销空历史定义为空操作。操作合法性和观察合同都属于语义的一部分。
+`observe total, length` also exposes length. Empty and singleton histories both cost 0, yet differ immediately in length. Undo on an empty history does nothing. Both operation legality and the observation contract are semantic.
 
-## 为何一次追加就能证明所有未来
+## Why checking one append can prove equivalence
 
-令 M[a,b] 表示一条早期记录 a 与一条较晚记录 b 的贡献。当前可见总额为 T。对每个合法新事件 x，定义 Z[x] 为现在追加 x 时新增的费用。
+Let M[a,b] denote the contribution of earlier event a and later event b. T is the visible total. For each legal event x, Z[x] is the extra cost of appending x now.
 
 ```text
-Z[x] = Σ M[a,x]，a 遍历历史中的每一次发生
-追加 x 使 T 变为 T + Z[x]
-每个 Z[y] 变为 Z[y] + M[x,y]
+Z[x] = Σ M[a,x] over every occurrence a in the history
+Appending x changes T to T + Z[x]
+Each Z[y] becomes Z[y] + M[x,y]
 ```
 
-三式都按 2³² 取余。历史次序在 T 中保留了可见影响。每个字段的有限范围确定所有可追加的 x，规则无副作用。任何两段历史的 T 不同，空序列已经能区分。若 T 相同而某个 Z[x] 不同，追加 x 后就能区分。若 T 和整个 Z 都相同，两边追加同一事件后仍逐项相同。按后续长度归纳便覆盖任意有限次追加。长度可见时还需比较长度。
+Arithmetic wraps modulo 2³². T retains the observable effect of order. Field bounds enumerate all possible x and the rules are pure. Unequal totals differ on the empty continuation. If T agrees but Z[x] differs, append x. If T and all Z agree, appending the same event preserves equality component by component. Induction covers every finite continuation. Compare length too when visible.
 
-允许撤销后，单个向量不再充分。工具沿两边历史同时向前退，逐层比较当前观察和全部单次追加。任意最短区分序列都可以写成若干次撤销，后面至多一次追加。因为相邻的追加与撤销可以直接抵消，如果中间已经出现不同观察，更短的前缀就足够。去掉抵消对后只剩先撤销再追加，纯追加部分已有上面的判据。退至两边都空即可停止。当前解释器为了检查各个撤销深度，会从头重算前缀，长历史最坏需要二次时间。生成的程序在实际撤销时直接更新累积量。此证明依赖这里的栈式撤销和观察合同，不能直接推广到数据库事务、任意修改、时间或外部副作用。
+With undo, one vector is insufficient. Step backward through both histories together, comparing observations and every single append at each depth. A shortest witness needs only undos followed by at most one append. Adjacent append and undo cancel unless a shorter prefix already distinguishes the histories. Cancellation leaves undos followed by appends, for which the previous criterion applies. Stop once both histories are empty. The interpreter recomputes prefixes and can take quadratic time. Generated programs update accumulators directly on undo. The proof depends on stack undo and this observation contract. Arbitrary edits, transactions, time and external effects need separate reasoning.
 
-## 从反例到状态
+## Deriving state from witnesses
 
-1. 先只保留当前可见结果。枚举长度至多为二的历史。找到两段过去在已选问题上答案相同、某次后续追加却给出不同费用，就将这条后续加入候选。重复直到这些短样本不再出现反例。保留每次区分的记录。
-2. 再尝试按反例、自然顺序、逆序、列和及扰动顺序选择要记住的问题。模型写下了这些搜索动作。离线工具根据具体规则产生并筛选状态和更新式。优先减少状态数，再减少读取的非零项和系数绝对值。
-3. 每列是一个未来问题。工具用精确分数计算列关系，只有能用整数系数恢复时才消除列。不能确认时就保留。最后对每一个合法事件对，逐个检查原矩阵与生成的读出和更新矩阵相乘完全一致。整数恒等式可在任意次累加后按 2³² 约化，运行时不需要除法。
-4. 保留的问题本身都能被一次合法追加观察到。因此只允许追加时，两个压缩状态相同当且仅当所有未来可见结果都相同。这个结论不代表已经找到最少的存储位或最快的机器代码。允许撤销时保留一份事件代表码栈，弹出时先恢复此前的向量，再撤回费用。该栈是充分表示，没有证明它是最小表示。
+1. Keep current observations only. Enumerate histories up to length two. If two histories agree on retained questions but differ after an append, add that question. Repeat until no short counterexample remains, recording each witness.
+2. Try question orders based on witnesses, natural order, reverse order, column sums and perturbations. The offline tool uses these researcher-designed moves to generate state and updates. Rank candidates by state count, then nonzero reads and coefficient magnitudes.
+3. Each column is a possible future question. Solve column relations with exact fractions. Eliminate a column only when integer coefficients reconstruct it. Verify every legal event pair against the product of the readout and update matrices. Integer identities reduce modulo 2³² after arbitrary accumulation, so runtime needs no division.
+4. Each retained question is observable by one legal append. With append only, two compressed states agree exactly when all future observations agree. This does not establish minimum bits or fastest code. With undo, a stack of representative event codes restores the preceding vector before reversing the charge. Its sufficiency is established, its minimality remains open.
 
-旧费率的四个问题依次为红旧、蓝旧、红新、蓝新。工具给出的[程序](future-billing.boy)只保存前三个，用 `Z[3] = Z[1] + Z[2] - Z[0]` 恢复第四个。A、B 的完整答案向量都是 [179, 179, 200, 200]。加收同地区升级费后分别为 [179, 179, 210, 200] 和 [179, 179, 200, 210]，生成器改为保存四个。
+The original questions are red-old, blue-old, red-new and blue-new. The [program](future-billing.boy) stores the first three and reconstructs `Z[3] = Z[1] + Z[2] - Z[0]`. Both histories yield [179, 179, 200, 200]. The upgrade surcharge gives [179, 179, 210, 200] and [179, 179, 200, 210]. The generator then keeps all four.
 
-特别区分两种结论。对给定的两段历史，`spark` 使用上述等价判据。对两套不同规则，`migrate` 只做有界的碰撞搜索，按历史长度从短到长，默认深度三、最多三万条。找到一例即可否定旧状态充分性。没找到就报告 `unknown`，包括将一份规则与它自己对照的实验。
+For two histories, `spark` uses the exact criterion above. For two rule sets, `migrate` performs bounded collision search in order of increasing history length, by default depth three and up to 30,000 histories. One collision disproves sufficiency. If no witness appears it returns `unknown`, even when comparing a rule with itself.
 
-## 独立应用和开销
+## Independent application and cost
 
-[语言、生成器和测试脚本](future-freeze.json)冻结后，载入由另一条任务线准备的[短片发行规则](../../tests/independent.future)。每次登记一位导演，领取此前所有短片。原版、字幕、音频描述的费率不同，还要看是否同语言。四种语言、三种片长、三种版本共 36 种记录。生成器通过三个短反例引导排序，再检查整个矩阵。它保留了编号 0、12、13、14 四个未来问题。其余问题由这些答案恢复。[输出源码](future-program.boy)在普通 Goodboy 编译器上运行，无需模型。
+After freezing the [language, generator and tests](future-freeze.json), the tool read independently prepared [short-film distribution rules](../../tests/independent.future). Each registered director receives all earlier films. Rates depend on original, subtitle or audio-description versions and language matches. Four languages, three durations and three versions yield 36 records. Three short witnesses guided ordering, followed by verification of the entire matrix. The generator retained questions 0, 12, 13 and 14, reconstructing the rest. The [resulting source](future-program.boy) runs on ordinary Goodboy offline.
 
-[基线](future-freeze.log)和[新任务](future-test.log)均在 Mac ARM64 使用同一个 Goodboy release 驱动。基线每种记录保存一个计数，按已编译的同一业务函数计算费用。每个进程读入五批共 253,275 项操作，含中途查询和最后输出。先预热，再进行 10 轮交错配对。耗时列为每进程 CPU 中位数，速度比为逐轮比值的中位数，两者不可互相代替。
+[Baseline](future-freeze.log) and [new application](future-test.log) used the same Mac ARM64 release driver. The baseline stores one count per record and compiles the same rate function. Each process read five batches totaling 253,275 operations including intermediate queries and final output. After warm-up, ten interleaved pairs measured median process CPU and the median of within-round speed ratios separately.
 
-| 合同 | 计数基线 → 未来问题 | 搜索 CPU ms | 构建 CPU ms，基线 / 新 | 运行 CPU μs，基线 / 新 | 速度比 | 新方案胜轮 |
+| Contract | Counts → questions | Search CPU ms | Build CPU ms, baseline / new | Run CPU μs, baseline / new | Speedup | Wins |
 |---|---:|---:|---:|---:|---:|---:|
-| 旧费率 | 4 → 3 | 0.52 | 121.9 / 93.3 | 5,149 / 5,294 | 0.971× | 3/10 |
-| 新费率 | 4 → 4 | 0.59 | 104.1 / 102.9 | 6,071 / 5,972 | 0.987× | 5/10 |
-| 旧费率加撤销 | 4 → 3 | 0.55 | 114.9 / 115.4 | 5,639 / 5,674 | 0.995× | 4/10 |
-| 旧费率加长度 | 4 → 3 | 0.56 | 104.8 / 107.5 | 6,918 / 6,808 | 1.006× | 5/10 |
-| 短片发行 | 36 → 4 | 24.41 | 134.1 / 109.8 | 5,230 / 5,182 | 1.023× | 7/10 |
-| 短片发行加撤销 | 36 → 4 | 20.51 | 121.6 / 111.4 | 6,092 / 5,933 | 1.008× | 5/10 |
+| Original | 4 → 3 | 0.52 | 121.9 / 93.3 | 5,149 / 5,294 | 0.971× | 3/10 |
+| New rate | 4 → 4 | 0.59 | 104.1 / 102.9 | 6,071 / 5,972 | 0.987× | 5/10 |
+| Original with undo | 4 → 3 | 0.55 | 114.9 / 115.4 | 5,639 / 5,674 | 0.995× | 4/10 |
+| Original with length | 4 → 3 | 0.56 | 104.8 / 107.5 | 6,918 / 6,808 | 1.006× | 5/10 |
+| Film distribution | 36 → 4 | 24.41 | 134.1 / 109.8 | 5,230 / 5,182 | 1.023× | 7/10 |
+| Films with undo | 36 → 4 | 20.51 | 121.6 / 111.4 | 6,092 / 5,933 | 1.008× | 5/10 |
 
-状态数列仅统计随历史变化的 32 位费用辅助量，另有共同的总额，按需还有长度和撤销栈。短片发行的辅助量从 144 字节降至 16 字节。读出表、更新表、对象开销、每行输入和撤销栈另计。两个短片程序无撤销时 RSS 都是 2,112 KiB，有撤销时都是 2,688 KiB。生成的程序逐行读取整个输入，尚未实现逐条接入的常驻流服务。减少逻辑状态没能稳定改善端到端时间或进程内存。查询向量的更新也有成本，保留较小的计数基线很有必要。
+State counts include only history-dependent 32-bit charge auxiliaries. Both methods also store the total and optionally length and undo stack. Film auxiliaries shrank from 144 bytes to 16. Readout and update tables, object overhead, input lines and undo stacks cost extra. Both film variants had 2,112 KiB RSS without undo and 2,688 KiB with it. Programs read complete input lines. A persistent per-event service remains untested. Less logical state gave no reliable end-to-end or process memory gain. Updating vectors costs time, making simple counts an important baseline.
 
-[独立验证](../../tools/intent42/future_study.py)对四个小合同各检查 210 对短历史，独立遍历后续验证最短长度。四个合同分别通过 1,370、1,370、3,911、1,370 条执行检查，短片两种合同通过 1,338 和 1,412 条。含重复、空撤销、中途观察和超过十万次的累积。有限枚举是实现检查。任意未来等价的依据是状态转移和矩阵恒等式。
+[Independent verification](../../tools/intent42/future_study.py) compared 210 short history pairs per small contract and enumerated continuations to verify shortest lengths. The four contracts passed 1,370, 1,370, 3,911 and 1,370 execution checks. Film variants passed 1,338 and 1,412. Cases include duplicates, empty undo, intermediate observations and over 100,000 accumulations. Enumeration checks the implementation. The proof for all futures rests on transition and matrix identities.
 
-## 复验
+## Reproduction
 
 ```sh
 make -s kit
@@ -87,7 +87,7 @@ python3 -B tools/intent42/future_study.py report evidence/v42/future-freeze.json
 python3 -B tools/intent42/future_study.py report evidence/v42/future-test.json
 ```
 
-每行 JSON 是一段独立历史。`"?"` 请求当前观察，`"undo"` 表示撤销，行尾自动观察一次。`spark` 接受两段只含登记记录的历史，后续可以使用合同允许的所有操作。构建目录须为新目录。加 `--hist` 可生成同语义逐类计数基线。要重新计时，在研究包根目录用新的输出路径运行以下命令。
+Each JSON line is an independent history. `"?"` observes, `"undo"` reverses and each line ends with an implicit observation. `spark` accepts two registration-only histories, then permits every contracted operation. Use a new build directory. Add `--hist` for equivalent per-type counting. For new timings run at the research root with fresh output paths.
 
 ```sh
 lab=$(mktemp -d)

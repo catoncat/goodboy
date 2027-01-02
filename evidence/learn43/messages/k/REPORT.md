@@ -1,21 +1,21 @@
-# 留下一组实验
+# Learning from experimental cards
 
-仅前 12 行进搜索器，check.py 在 128 行复验。两组均用于开发，尚未正式考试或全域验证。
+Only 12 input rows reach the searcher. `check.py` rechecks 128 rows. Both sets informed development. These scores exclude formal exams and full-domain validation.
 
-|输入|dev 通过/错/弃|new 通过/错/弃|合计尝试|
+| Input | dev pass/wrong/skip | new pass/wrong/skip | Total attempts |
 |---|---|---|---:|
-|真实|81/7/4|108/1/11|1181572|
-|空|76/6/10|105/1/14|1195716|
-|随机|76/6/10|105/1/14|1195716|
-|打乱|76/6/10|105/1/14|1195716|
-|strong + start.db|75/6/11|105/1/14|1182864|
+| Original |81/7/4|108/1/11|1181572|
+| Empty |76/6/10|105/1/14|1195716|
+| Random |76/6/10|105/1/14|1195716|
+| Shuffled |76/6/10|105/1/14|1195716|
+| strong + start.db |75/6/11|105/1/14|1182864|
 
-make.py 不读题。对两项整数进行一、两层算术实验，剔除退化和重复关系，丢弃源程序。每张卡 32 个有符号字节三元组，共 39 张、3744 字节。随机卡同格式，打乱独立置换各卡结果。receive.c 11327 字节，借用 core.h 和 strong.h 基础搜索函数，不读桶。
+`make.py` reads no tasks. It tests one- and two-layer arithmetic on two integers, discards degenerate and duplicate relations and drops the generators. Each of 39 cards has 32 signed-byte triples, totaling 3744 bytes. Random cards match the format. Shuffles independently permute each card's results. The 11327-byte `receive.c` uses basic search functions from core.h and strong.h without reading buckets.
 
-冷启动从 2860 个语法候选中双向找正向解释与原像覆盖，可用两条逆式及通配坐标。真实消息产生 35 条计划，其他均为零，继续普通搜索。逐题串接逆式，选最稀疏行反查搭档，以正向程序复核。人写了语法、索引、调度与合成器，机器决定具体逆程序与路径。有限样本上的逆式可能不完备，未证明通用发明能力或优于直接内置逆规则。
+Cold startup searches 2860 syntax candidates in both directions for forward explanations and preimage coverage. It allows two inverse expressions and wildcard coordinates. The original message yielded 35 plans. All controls yielded zero and continued ordinary search. Each task chains inverses, uses the sparsest row for partner lookup and verifies via the forward program. The grammar, index, scheduling and synthesizer were predefined. Specific inverse programs and paths were discovered. Inverses inferred from finite samples may be incomplete. No advantage over built-in inverse rules or general invention ability has been established.
 
-执行 `nice -n 15 sh replay.sh` 重新生成、编译、比较并冷启动重放 new 第 43 题。work/example.log 记录从 z 加回 max(x,y)，再除以 y，零除位置放宽，查到 1-x+abs(y)，由两条规则合成 `-*+-1xayymyx`，14755 次。dev 第 50 题的计划 34 自行发现两支逆式，回填 `a-*-xy+yxx`。反例 dev 36 的 `m--ax*yyxay` 仅拟合观测，new 7 用尽预算放弃。
+Run `nice -n 15 sh replay.sh` to regenerate, compile, compare and replay new task 43 from cold. In `work/example.log`, adding max(x,y) back to z, dividing by y with zero rows relaxed and matching 1−x+abs(y) yielded `-*+-1xayymyx` from two rules in 14755 attempts. For dev task 50, plan 34 discovered a two-branch inverse and reconstructed `a-*-xy+yxx`. On dev 36, `m--ax*yyxay` fit only the observations. New 7 exhausted its budget.
 
-work/round1 至 round8 保留迭代。初版 new 103 低于空 104。缩小前沿又丢题。随后减少重复符号查询和高代价派生，保留普通扩展，再收窄首轮反推。相对空最终增加 8 个通过、1 个错误。course 另验 97/100。选择过程有开发集偏差。
+`work/round1` through round8 preserve iterations. Initial new scored 103 against 104 empty. Narrowing the frontier lost more tasks. Later revisions cut duplicate sign lookups and expensive derivations, retained ordinary expansion and narrowed first-round inversion. The final version gained 8 passes and 1 wrong answer over empty. A separate course check scored 97/100. Selection is biased toward the development sets.
 
-冷启动学习统计 92001 次候选向量比较，另有覆盖配对。整批 new 含启动约 0.06 CPU 秒，峰值 RSS 3260416 字节，见 work/time.log。每题沿用原计数，每次构造、评分、反求原像集合、索引查询及命中后整式验证各计一次。索引维护、桶内匹配、算术不另计。无额外观测，上限 16000，逐题记录见 work。
+Cold learning took 92001 candidate vector comparisons plus coverage pairing. The full new batch including startup used about 0.06 CPU seconds and peak RSS 3260416 bytes. See `work/time.log`. Construction, scoring, preimage retrieval, index lookup and whole-program verification on each hit count individually. Index maintenance, within-bucket matching and arithmetic are not charged separately. No extra observations. The cap is 16000 and work contains per-task results.

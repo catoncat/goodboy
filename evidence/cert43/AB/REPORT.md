@@ -1,28 +1,28 @@
-# 24 次探测下的唯一辨识
+# Unique identification with 24 probes
 
-冻结版在自建留出集上通过 **2,477 / 2,521（98.25%）**，固定阵列初版通过 **981 / 2,521（38.91%）**。这些数字只描述本文题集。没有外部评测结果。
+On the internal holdout, the frozen version certified **2,477 / 2,521 (98.25%)** compared with **981 / 2,521 (38.91%)** for the initial fixed array. External results are excluded.
 
-## 判定依据
+## Test
 
-把不足四个开关的函数扩展到任意包含它的四元组，允许函数忽略多余开关。独立裁判遍历 70 个四元组。如果投影相同的两次读数不同，就淘汰该组。任何幸存组有未测格时，单改该格就有第二个解释。如果每个幸存组的 16 格都已填满，再逐一比较它们在 256 个输入上的输出。全部一致才唯一。裁判只使用探测记录。
+A function with fewer than four relevant bits can ignore the extra bits in a four-bit superset. The independent judge tests all 70 sets. Conflicting readings at a shared projection eliminate a set. Any unobserved cell in a surviving table admits an alternative. Once all surviving tables have 16 entries, uniqueness requires agreement over all 256 inputs. Only the query history is used.
 
-## 从初版到冻结版
+## Revisions
 
-1. 用模 11 的平方剩余构造 12 行，再取逐位反码补成 24 行。实测前 12 行覆盖每个三元组的 8 格及每个四元组的 11 格，全阵列覆盖所有四元组的 16 格。初版直接用完 24 行。留出集四开关单点题 0/180，说明不同投影仍能给出不同的完整解释。
-2. 保留前 12 行。读数恒定时继续原阵列。出现差异后，用一个 70 位整数维护尚且相容的四元组。每个备选探测按已知预测分组，未知格的读数分布暂用本题经验频率。计算预期淘汰量，另奖励新格。只剩一组时直接补测缺格。
-3. 低维函数允许多个正确四元组。疑似单开关时保留覆盖阵列。疑似双开关时按其投影分四块，每块构造六行，其余列各有三个 1，任意两列互不相同也互不互补，因而每对列都覆盖四种取值。用组合数检查每个列前缀还能产生几种不同的补全。疑似三开关时，在每个投影内尽量一次补齐其余列缺失的位值。
-4. 多个三元组并存时，给能同时补齐多个组的输入加分。第 16 次后给余量耗尽的四元组额外覆盖奖励。所有选择按固定顺序打破平局。跨题只复用与读数无关的组合表。
+1. Twelve rows from quadratic residues modulo 11 and their complements give 24 rows. The first 12 covered all 8 cells of every triple and 11 of every quadruple. The full array covered all 16 cells of each quadruple. Using every row still scored 0/180 on held-out four-switch singleton cases because different projections could yield different complete functions.
+2. Keep the first 12 rows and continue the array for constant readings. Otherwise maintain a 70-bit mask of compatible supports. Group known candidate predictions and use empirical reading frequencies for unknowns. Reward expected elimination and fresh cells. Fill the sole surviving table directly.
+3. Lower dimensions can have multiple correct supports. Continue covering arrays for singletons. For two switches form four projection groups of six rows each, with three ones per remaining column. Forbid equal or complementary columns so every pair covers all combinations. Binomial coefficients count available completions for each column prefix. For three switches, fill missing values on other columns together within each projected setting.
+4. When several triples survive, reward probes filling multiple groups. After probe 16 give extra weight to quadruples with no spare probes. Deterministic order resolves ties. Only observation-independent combinatorial tables persist.
 
-## 低成本实验
+## Experiments
 
-- `baseline.log` 保存起步测试。`ablation.log` 每行开头为固定前缀长度、早期和后期新格权重，后面是总失败数与分类失败数。相同 841 题，前缀 8、10、11、12 行分别失败 61、25、22、16 题。
-- `tuning.log` 使用另一批 1,261 题。原 12 行策略失败 38 题，加入第 4 步后相同权重失败 26 题，权重调为 0.20 和 0.30 后失败 22 题。分类顺序同上。定版整理了等价的相容性检查。
-- `validation.log` 使用新种子 731999。常量 1 题，另 14 类各 180 题，包括随机表、布尔表、单点及多点稀疏表、奇偶、阈值、多路选择和偏斜读数。随机表可能实际依赖更少变量。分类为人为等权，题目可重复。裁判同时断言输入范围、无重复和次数上限。
-- 穷举二、三、四开关的单点函数分别通过 112/112、448/448、918/1120，奇偶函数分别通过 28/28、56/56、70/70。四开关单点题的 202 次失败全部在第 16 次或更晚才首次看到特殊值。若第 24 次才看到，已有 23 个四元组都能解释这个孤立观测。策略没有全胜保证。
+- `baseline.log` records early tests. Rows in `ablation.log` start with fixed prefix length and early/late fresh-cell weights, then total and per-category failures. On the same 841 tasks, prefixes 8, 10, 11 and 12 gave 61, 25, 22 and 16 failures.
+- On a separate 1,261 tasks in `tuning.log`, the original 12-row policy failed 38 times. Step 4 with unchanged weights cut that to 26. Weights 0.20 and 0.30 gave 22. Category order was unchanged. The final compatibility check was simplified equivalently.
+- `validation.log` uses new seed 731999. One constant case and 14 categories of 180 each include random, Boolean, sparse single- and multi-point, parity, threshold, multiplexer and skewed tables. Effective support can shrink. Artificial equal weights and duplicates are allowed. The judge enforces range, uniqueness and budget.
+- Exhaustive single-point tests for two, three and four switches scored 112/112, 448/448 and 918/1120. Parity scored 28/28, 56/56 and 70/70. In all 202 four-switch failures the first exceptional reading appeared at probe 16 or later. At probe 24, 23 quadruples can still explain that single observation. There is no universal guarantee.
 
-本机导入 CPU 3.66 ms，导入后进程峰值约 16.3 MB。留出集平均每题约 0.80 ms CPU，包含本地 ask，排除裁判。开发使用 nice 单进程，按各轮计时估算累计 CPU 约 20 秒。评测只需 policy.py。
+Local import CPU was 3.66 ms with about 16.3 MB peak memory after import. Average holdout CPU was 0.80 ms per problem including local ask and excluding the judge. Single-process low-priority development used an estimated 20 CPU seconds. Only `policy.py` is needed for evaluation.
 
-在 outputs 目录复现，计时因机器而异。
+Run in the output directory. Timings depend on the machine.
 
 ```sh
 shasum -a 256 -c freeze.sha256

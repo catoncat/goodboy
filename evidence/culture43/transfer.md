@@ -1,5 +1,9 @@
-# 从传递成功动作到传递区分能力
+# Selecting for discrimination across generations
 
-第一组的第四代优于第十六代。程序对近期 12 个环境的正确数会波动，促使下一代丢掉旧实验。换一个不同的选择依据。如果两种仪器只在某几位开关的一种配置上不同，没有看过这一配置的程序无法区分它们。于是用 1 到 4 位开关各子集的完整覆盖数来衡量一套问题，先覆盖较小子集，同分再选较短的操作。只改一条指令会同时改变后面所有位置，因此再试相邻两步翻转同一批开关，第二步抵消偏移。搜索器从不完整的投影提出值得插入的缺失组合。这个压力和相消操作是研发者设计的。
+Generation 4 beat generation 16 in the first group. Success counts on the latest 12 environments fluctuate and can displace useful earlier experiments. An alternative criterion follows from distinguishability. If two devices differ only at one assignment to a subset of switches, a schedule missing that assignment cannot tell them apart. Count completely covered projections for subsets of one to four switches. Prioritize smaller subsets, breaking ties in favor of shorter action sequences.
 
-在未给新仪器之前冻结四组。按原来的六个祖先各跑 16 代，每代 8 案，纯几何评价不接触任何仪器。同一 128 案预算下对照单代随机筛选、逐代传承、允许修改相邻指令的传承。另复核第一组祖先与第 16 代旧消息。新仪器种子 7965221，抽取 48 个三开关表、24 个双开关、24 个条件、24 个计数、24 个五开关，排除前面的所有课程与测试仪器。全体消息只评估一次，不以新分数选择。真实时间另列。
+Editing one instruction changes all subsequent settings. A paired edit flips the same switches in two adjacent steps so the second change cancels the offset. The searcher proposes missing combinations from incomplete projections. The selection pressure and canceling mutation are supplied by design.
+
+Freeze four groups before introducing new devices. Use the original six ancestors and 16 generations of eight candidates each. Geometric evaluation consults no instruments. Match the 128-proposal budget across single-generation random selection, inheritance and inheritance with adjacent edits. Also recheck the original ancestors and first experiment's generation-16 messages.
+
+Seed 7965221 generates 48 three-switch tables, 24 two-switch devices, 24 selectors, 24 counters and 24 five-switch devices. Exclude all preceding training and test instruments. Evaluate every message once without selecting by the new scores. Report elapsed time separately.

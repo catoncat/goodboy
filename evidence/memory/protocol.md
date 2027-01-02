@@ -1,16 +1,18 @@
-# 新状态实验的预先约定
+# Protocol for discovering new representations of state
 
-## 开发集
+## Development data
 
-包裹例、首轮发票费率和十种单项扰动、印刷厂、已用过的全部有序对求和问题均为开发数据。它们不能作为跨任务泛化证据。包裹比较手写一个累加量、各重量计数、原来的未来响应列和自动生成的内部坐标。要求核对全部有序对、任意长度的代数恒等式、撤销顺序和短序列。印刷厂须比较无需调参的行最大公约数分组。发票须和首代 144 次提案及独立的已知构造对照。
+The parcel example, the first invoice rates and ten single-rate perturbations, the print shop and every previously used sum over ordered pairs are development data. They cannot establish cross-task generalization.
 
-## 预先封存的挑战
+For parcels compare a handwritten single accumulator, counts by weight, the earlier future-response columns and automatically generated internal coordinates. Check all ordered pairs, the algebraic identity for arbitrary lengths, undo order and short sequences. For the print shop include deterministic grouping by row greatest common divisor without tuning. Compare invoice results with the original 144 proposals and an independently known construction.
 
-三名并行协作者分别制作字符串、图、最优化类问题。每个问题提供以下相同接口和一份自写的 Goodboy 常规对照程序。主实验者在工具与预算冻结前不读取这三份问题源码、答案、状态或运行结果。另设一个公开的、无固定记忆上界的括号任务，检验失败行为。
+## Sealed challenges
 
-* 发给发现器的是字母数、查询一个有限输入串所得的最终 u32 值，以及提交候选后返回通过或最短区分输入的接口。空输入的值为零。禁止使用问题名、验证器的状态、转移、生成数据的办法、常规算法源码或应用计时结果。
-* 在验证端，每题的直接定义和手写的有限状态裁判独立实现。裁判用可达乘积图检查每一步增量，限制会员查询的统一接口不提供内部转移。通过能证明对该裁判的全串等价。另对短串和新数据用直接定义与成品程序核对。两种裁判不一致立即失败。
-* 每题手写的常规算法仅作为对照。机器必须合成状态、更新和读出，不能选择这些手写实现。生成代码可用普通转移表。不得把手写有限状态验证器当作发现。
-* 先对照直接记住当前分数的表示和按未来增量区分的表示。后者固定后，用确定的短后缀枚举、普通随机后缀与最短反例引导的后缀合成对照。关闭反例反馈时，验证器仅返回失败。每臂上限为 40,000 次不同串查询、800,000 个实际查询字符、96 次完整候选校验、256 个候选状态，单次校验最多 100,000 个状态对。各方法在通过或达到任一上限时停止，额外记录实际耗时和访问量。每个随机方法预先取种子 0、1、2，原始第 0 次为主结果。若无法通过，记录失败，不把裁判直接编译交卷。
-* 确认后机器程序的主比较固定采用反例引导的未来增量表示。每题三个不同输入分布，各一批新串，至少六轮正反交错、核对完整标准输出。除正确性外记录学习、编译和执行成本、进程 RSS、可执行体积与状态数。单轮基准使用一个进程，不把重复计时当作独立样本。直接报告常规基线胜出的情形。
-* 手写测试领域、接口和合法性证明都属于人为的限制。测试成功只支持在这些数学问题上共享表示与学习算法的结论。没有有限表示时不得将短串拟合视为一般解。若冻结后必须修正工具或适配契约，保留原始失败，分别披露。
+Three independent authors supplied string, graph and optimization tasks. Each provides the same interface and a conventional Goodboy reference program. Task sources, answers, state and results remain hidden until tools and budgets are frozen. An additional public bracket task has no fixed memory bound and tests failure behavior.
+
+- The learner receives the alphabet size, the final `u32` value of a queried finite string and an interface that returns success or a shortest distinguishing input after candidate submission. The empty string has value zero. It has no access to task names, verifier states or transitions, generators, conventional source code or application timings.
+- A direct definition and handwritten finite-state evaluator are implemented independently for each task. The evaluator checks each step's increment on the reachable product graph. The membership-query interface exposes no internal transition. A pass proves equivalence on all strings relative to that evaluator. Also check short strings and fresh data using the direct definition and final program. Any disagreement between the two references fails the test.
+- Handwritten conventional algorithms are controls only. The learner must synthesize state, updates and readout. Generated code may use ordinary transition tables. Supplying a handwritten verifier directly as the answer would invalidate the discovery claim.
+- Compare retaining the current score directly against distinguishing histories by future increments. Fix the latter representation and compare deterministic short-suffix enumeration, ordinary random suffixes and synthesis guided by shortest counterexamples. With counterexample feedback disabled, a rejected candidate receives only a failure result. Each condition allows 40,000 distinct string queries, 800,000 actual queried characters, 96 complete candidate checks, 256 candidate states and 100,000 state pairs per check. Stop at success or the first limit reached. Also record actual time and accesses. Random runs use preselected seeds 0, 1 and 2, with seed 0 primary. Retain failures without compiling the evaluator as a fallback solution.
+- The preselected program comparison uses the counterexample-guided future-increment representation. Generate one fresh batch per distribution for three distributions per task. Run at least six rounds alternating execution order and checking complete standard output. Report correctness, learning, compilation and execution costs, process RSS, executable size and state count. One timing run uses one process. Repeated timings are repeated measurements of the same sample. Report cases where the conventional implementation wins.
+- The task domains, interface and validity proofs impose human-designed restrictions. A successful result supports shared representations and learning algorithms only for these mathematical tasks. If a finite representation does not exist, agreement on short strings cannot establish a general solution. Preserve original failures and disclose any post-freeze tool corrections or contract adaptations separately.

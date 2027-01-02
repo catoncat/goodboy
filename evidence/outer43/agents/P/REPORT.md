@@ -1,11 +1,11 @@
-# 从探测到路线
+# From probes to routes
 
-每动作有 117649 个输入。让同一批实验同时检验六个输出。程序预设候选函数族，每个世界自行选择依赖、条件和反推方式。七个增广独立样本拟合模 7 仿射式，挑战至 14 点，失败扩至 51 点。49 点以 u+i·v 逐列随机重标号，任意两列都遍历全部值对。另加对角和独立挑战。每一对坐标都能插值 49 点，故先检验二次、分组及分段规律，剩余多张表在题内进一步淘汰。
+Each action has 117649 inputs. One design tests all six outputs simultaneously. Candidate families are fixed. Dependencies, conditions and reverse operations are chosen per world. Seven independent augmented samples fit an affine expression modulo 7. Challenge it through 14 samples, expanding to 51 on failure. Random column relabelings of u+i·v produce 49 rows covering every pair of values in every column pair. Add a diagonal and an independent challenge. Every coordinate pair can interpolate all 49 rows, so test quadratic, grouped and piecewise rules first. Resolve remaining ambiguous tables during tasks.
 
-公开 2 动作 0 在六项都为 5 时首项预测 3，实测 4。改用 x0 × x5，第三项仍用 x0 + x2。公开 3 同一挑战预测 0，实测 5，按 x3 分组发现小于 3 时首项加 2，否则复制末项。可用 explain 复查。
+For public world 2, action 0, all inputs at 5 gave 4 against a predicted first value of 3. The replacement used x0 × x5 while the third output retained x0 + x2. In world 3 the same challenge gave 5 against 0. Grouping by x3 revealed a first-coordinate increment of 2 when x3 < 3 and a copy of the final input otherwise. Use `explain` to inspect.
 
-对可逆仿射式交换输入输出回归，对局部变化枚举依赖并保存所有原像，对全局单变量置换逐行求逆。从目标逆搜五层与正向五层相接。缺逆时补前向束搜索，未知动作直接查询。返回前真实重放。稀有条件和高阶作用会导致漏解，重放失败没有全面重拟合。
+Fit invertible affine operations with arguments reversed. For local changes, enumerate dependencies and preserve every preimage. Invert global unary permutations row by row. Backward search from the target meets five forward layers after up to five reverse layers. Missing inverses trigger forward beam search and unknown operations use real queries. Replay before submission. Rare conditions or high-order effects can defeat the approximation. A failed replay does not trigger a full refit.
 
-## 实验
+## Experiment
 
-nice -n 10 python3 -B experiment.py。results.txt 各列为世界、模式、通过数、含发现的总查询、快照字节、整组 CPU 秒。四个公开世界队列分别通过 1、0、1、12 题。有记忆和空记忆均通过全部 96 题，查询分别为 1244 和 16194。空记忆每题重学，复用收益是成本。五个自造世界两组也全部通过。单独撤逆关系，世界 1、2、6 仍各通过 24 题，世界 5 从 24 降到 12，CPU 从 0.0191 增至 0.3188 秒。最大快照 44469 字节，最慢空组 0.6458 秒。自造世界参与开发，不能推断盲测成绩。
+Run `nice -n 10 python3 -B experiment.py`. Columns in `results.txt` give world, mode, solves, total queries including discovery, snapshot bytes and group CPU seconds. Breadth first solved 1, 0, 1 and 12 across four public worlds. Matched and cold memory each solved all 96 with 1244 and 16194 queries. Cold starts relearn per task. Both also passed all five in-house worlds. Removing inverse relations alone left worlds 1, 2 and 6 at 24 each. World 5 dropped from 24 to 12 and CPU rose from 0.0191 to 0.3188 seconds. Maximum snapshot was 44469 bytes. Slowest cold group took 0.6458 seconds. These are development cases.

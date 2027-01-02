@@ -1,55 +1,55 @@
-# 0.3 五体模拟实验
+# Five-body simulation in 0.3
 
-2027-01-01，Apple M4，单线程。macOS 上的 Apple Clang 21 和 Linux ARM64 虚拟机内的 GCC 给出了相反的结论。[完整程序初测](v3/first.log)中，原版、第一版融合、第二版融合分别为 710.3、652.5、653.3 µs。0.3 选择了较简单的[第一版融合](../fighters/goodboy/jobs/nbody.boy)。[三轮对照](v3/four.json)中，0.2 原版为 711.35 µs，0.3 为 652.02 µs。下文保留寻找候选的过程。
+2027-01-01, Apple M4, single-threaded. Apple Clang 21 on macOS and GCC in an ARM64 Linux VM favored different variants. [Initial full-program timings](v3/first.log) were 710.3, 652.5 and 653.3 µs for original and the first and second fusions. Version 0.3 selected the simpler [first fusion](../fighters/goodboy/jobs/nbody.boy). In [three rounds](v3/four.json), 0.2 measured 711.35 µs and 0.3 measured 652.02 µs.
 
-## 从反例出发
+## Counterexample
 
-每个时间步访问十对天体。按较小下标 i 排序，处理完 i 的最后一对后，余下的相互作用不再使用它的位置。因此可以立即更新它的位置，理论上可以省去一次遍历。这次融合反而使时间从 447.4 µs 上升到 674.4 µs。检查 Clang 汇编发现旧版在步内已完全展开，融合后编译器保留了两级配对循环。
+Each time step visits ten pairs ordered by lower index i. After i's last pair no later interaction needs its position. Updating it immediately saves a pass in principle. Yet the time rose from 447.4 to 674.4 µs. Clang had fully unrolled the original but retained two nested loops after fusion.
 
-新的问题是怎样用尽量少的源码表达同一个可展开的计算。用两个 5×3 数组存位置和速度，通过同一段循环更新各轴，原有的五次外循环只有四次会进入内层。只把外循环终点从 5 改为 4，时间从 656.1 µs 降至 449.4 µs。这与旧版近似持平，单文件由 568 降至 486 tokens。仍逐步按原顺序执行十次相互作用和五次三维位置更新。备选的按列遍历也保留每个天体接收各项增量的顺序。
+A compact version stored position and velocity in two 5×3 arrays and shared an axis loop. Only four of five outer iterations enter the inner loop. Changing the upper bound from 5 to 4 reduced time from 656.1 to 449.4 µs, near the original, while cutting source from 568 to 486 tokens. Each step still runs ten interactions and five three-dimensional position updates in order. The columnwise alternative also preserves the order of increments received by each body.
 
-| 候选 | 源码 tokens | 单进程每题 µs | 通过命令行每题 µs |
+| Candidate | Tokens | In-process µs/task | CLI µs/task |
 |---|---:|---:|---:|
-| orig 原版 | 568 | 447.4 | 491.6 |
-| direct 直接写速度数组 | 536 | 446.7 | 485.4 |
-| fused 每个天体提前更新位置 | 559 | 674.4 | — |
-| soa00 三轴数组，保留空行 | 486 | 656.1 | — |
-| soa004 三轴数组，跳过空行 | 486 | 449.4 | 492.7 |
-| dot1 逐项累加平方 | 478 | 462.5 | 514.7 |
-| aos004 每个天体一个结构体 | 513 | 444.4 | 483.4 |
-| aos00j 结构体，按列遍历 | 510 | 451.6 | 494.6 |
+| orig, original | 568 | 447.4 | 491.6 |
+| direct, write velocity array directly | 536 | 446.7 | 485.4 |
+| fused, early position update | 559 | 674.4 | — |
+| soa00, axis arrays including empty row | 486 | 656.1 | — |
+| soa004, skip empty row | 486 | 449.4 | 492.7 |
+| dot1, sum squares incrementally | 478 | 462.5 | 514.7 |
+| aos004, one record per body | 513 | 444.4 | 483.4 |
+| aos00j, columnwise records | 510 | 451.6 | 494.6 |
 
-单文件 tokens 使用官方 o200k_base 词表和 ASCII 源码分词，词表 SHA-256 与[官方计量程序](https://github.com/CompilerBench/leaderboards/blob/main/engine/code.py)一致。整项分数还受项目整体压缩率、二进制大小等影响。
+Single-file token counts use official o200k_base and ASCII source tokenization. The vocabulary SHA-256 matches the [official tool](https://github.com/CompilerBench/leaderboards/blob/main/engine/code.py). Project compression ratio and binary size also affect overall scores.
 
-## 同一组代码在 GCC 上的反例
+## GCC reversal
 
-[Linux GCC 的首轮 15 项对照](orbit3-linux.txt)使用与[macOS 首轮](orbit3-search.log)相同的生成文件和随机次序。表中是 9 轮中位数，单位为每题微秒。
+The [15-way Linux GCC run](orbit3-linux.txt) used the same generated files and randomized order as the [macOS run](orbit3-search.log). Values are nine-round medians in µs per task.
 
-| 动作 | macOS Clang | Linux GCC |
+| Action | macOS Clang | Linux GCC |
 |---|---:|---:|
-| orig 原版 | 449.6 | 681.5 |
-| direct 去掉局部速度 | 446.0 | 746.5 |
-| fused 提前更新位置 | 681.6 | 628.8 |
-| soa00 三轴数组，保留空行 | 646.8 | 724.3 |
-| soa004 三轴数组，跳过空行 | 449.8 | 724.2 |
-| aos004 天体结构体 | 440.7 | 1064.8 |
+| orig, original | 449.6 | 681.5 |
+| direct, remove local velocity | 446.0 | 746.5 |
+| fused, early position update | 681.6 | 628.8 |
+| soa00, axis arrays including empty row | 646.8 | 724.3 |
+| soa004, skip empty row | 449.8 | 724.2 |
+| aos004, body records | 440.7 | 1064.8 |
 
-在目标 GCC 上，提前更新位置每一轮都快于原版，中位耗时减少 7.7%，并少写 9 个 tokens。去掉空行对 GCC 的影响很小。结构体版在 Clang 略快，却在 GCC 上多花 56% 的时间。只在开发机选择最快内核，会错过 GCC 上的赢家。
+On target GCC early updates won every round, reducing median time by 7.7% and saving 9 tokens. Skipping the empty row barely affected GCC. Records improved Clang slightly yet took 56% longer on GCC. Host-only selection would miss the target winner.
 
-交给完整程序复查的第一版只做循环融合。[第二版](../tests/orbit3-fused-norm.boy)再把三维平方和抽成内联函数，直接使用速度赋值的结果更新位置。[第二版观察测试](orbit3-alt2-mac.log)的 fighter 行对应此版本，它和第一版都通过了逐位比较。两版的 SHA-256 分别是 `3d9df3ae9d3a3fb041a7bb903cf0787e9a710d8e11ff2064c0d718501e1aa8df` 和 `7bf564bf6b426bf01a5ae412dc912d2404d43ad3bae9c8036e1e5bd69cbe6ba8`。
+The first full-program variant only fused loops. The [second](../tests/orbit3-fused-norm.boy) also extracted an inline three-axis squared sum and updated positions directly from velocity assignments. The fighter row of its [observation test](orbit3-alt2-mac.log) identifies this variant. Both passed bitwise checks. Their respective SHA-256 digests were `3d9df3ae9d3a3fb041a7bb903cf0787e9a710d8e11ff2064c0d718501e1aa8df` and `7bf564bf6b426bf01a5ae412dc912d2404d43ad3bae9c8036e1e5bd69cbe6ba8`.
 
-## 两种复查
+## Two checks
 
-- [第一轮 15 个候选](orbit3-search.log)和[精简复测](orbit3-mac.log)都用 1 轮预热和 9 轮随机次序，各轮每个候选跑相同的 24 个种子，每题 20,000 步，按轮均值取中位数。用 `-O3 -ffp-contract=off -fno-math-errno`。每次核对最终答案。单独的观察程序还核对五个天体的位置、速度、质量和总能量，共 36 个 double。24 个官方输入与另 224 组边界和随机输入均逐字节相同。步数含 0、1、20,001 和 65,537。
-- [命令行复测](orbit3-cli.log)每轮每个版本单独启动一个进程，计入输入输出。开发版和发布版各核对 171 条请求，包含 24 条官方输入。发布版每轮 56 个新种子，随机顺序跑 9 轮，先预热 1 轮。
+- [Fifteen candidates](orbit3-search.log) and a [smaller rerun](orbit3-mac.log) used one warm-up and nine randomized rounds, each with the same 24 seeds at 20,000 steps. Report median round means. Compile with `-O3 -ffp-contract=off -fno-math-errno`. Check every final answer. A separate observer compared positions, velocities, masses and total energy, 36 doubles. All 24 official inputs and 224 boundary or random cases matched bytewise, including 0, 1, 20,001 and 65,537 steps.
+- [CLI checks](orbit3-cli.log) launched each version separately per round including I/O. Development and release each checked 171 requests including 24 official inputs. Release ran 56 fresh seeds per round in nine randomized rounds after one warm-up.
 
-另一个[未采用的试验](orbit3-plane.log)利用初始 z=x/16、vz=vx/16 的平面关系，仍计算每对三维距离。沿 x 轴缩放能在正常二进制范围内重建 z，但次正规数会破坏等价性，且在这台机器上没有观察到稳定提速。没有将这一假设带进候选。
+A [rejected variant](orbit3-plane.log) exploited initial planarity z=x/16 and vz=vx/16 while still computing all three-dimensional pair distances. Scaling x reconstructs z in the normal binary range, but subnormals break equivalence and no reliable speedup appeared. This assumption stayed out of the candidate.
 
-## 复现
+## Reproduction
 
-在根目录构建好工具链后，执行 `python3 -B tools/orbit3.py`。脚本使用[冻结原版](../tests/orbit3-original.boy)、[张量版本](../tests/orbit3-tensor.boy)和当前参赛文件，先单独比较状态，再测无观察代码的版本。加上 `--candidate FILE.boy` 可替换 fighter 行的输入，在保留参赛文件的同时检查新版本。
+Build the kit at repository root and run `python3 -B tools/orbit3.py`. The script compares states before timing uninstrumented versions of the [frozen original](../tests/orbit3-original.boy), [tensor variant](../tests/orbit3-tensor.boy) and current entry. Use `--candidate FILE.boy` to replace the fighter row without editing entry sources.
 
-在另一台机器只需复制 `python3 -B tools/orbit3.py --emit 新目录` 生成的两个 C 文件，进入该目录后运行下列指令。两种测试共享 Goodboy 前端的实际输出。只在 ARM64 GCC 使用下列目标参数。
+For another machine, copy both C files from `python3 -B tools/orbit3.py --emit NEW_DIRECTORY` and run the commands inside it. Both tests use actual Goodboy frontend output. Apply the following target flags only on ARM64 GCC.
 
 ```sh
 for name in states orbit3; do

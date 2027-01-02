@@ -1,43 +1,43 @@
-# 暗盒里的六格环片
+# A six-frame film loop in a sealed cartridge
 
-修复师要让旧放映机把环片的 1 号接缝停在校正窗。暗盒不能打开，接缝和格号都看不见。环片有 0 到 5 六格，任意一格都可能在窗口，环片可能正装或反装，共 12 种初态。即使起初就对准，机器也不会提示。
+A restorer needs to stop an old projector with seam 1 in the calibration window. The cartridge hides the seam and frame numbers. Any of frames 0 through 5 may be visible, and either mounting direction is possible, for 12 starting states. The machine gives no signal when it starts aligned.
 
-- 正装时右点动使格号加一，左点动使格号减一。反装时相反。按六格循环。
-- 格号增加花 1 拍，减少花 2 拍。驱动器在暗盒内计时，不报告单步耗时或余量。
-- 闪光花 1 拍，不移动。只有这时能得到一行反馈，有反光点为 `glint`，否则为 `matte`。
-- 停下时须对准 1 号。允许经过接缝再离开。每条路径均须在预算内，最小化最坏情况下的闪光次数。
+- With forward mounting, jogging right increments the frame number and jogging left decrements it. Reverse mounting swaps those effects. Frame numbers wrap modulo 6.
+- Increasing the number costs one tick, decreasing it costs two. The drive measures time internally and reports neither step duration nor remaining time.
+- A flash takes one tick without moving. This is the only feedback. A reflective mark gives `glint` and an unmarked frame gives `matte`.
+- The final frame must be 1. The film may pass the seam and move away. Every path must meet the budget. Minimize the worst-case number of flashes.
 
-## 运行前预期
+## Predictions recorded before execution
 
-| 读头和预算 | 0 到 5 号格的反光点 | 预期 |
-| --- | --- | --- |
-| `clear 15` | `001011` | 生成成功。全部 12 种初态停准，最坏 4 次闪光、15 拍 |
-| `masked 15` | `001010` | 只遮住 5 号的反光点。退出 3，不生成文件 |
-| `clear 14` | `001011` | 只少一拍。退出 3，不生成文件 |
+| Reader and budget | Reflective marks on frames 0–5 | Prediction |
+|---|---|---|
+| `clear 15` | `001011` | Generate a plan. All 12 starts align within 4 flashes and 15 ticks in the worst case. |
+| `masked 15` | `001010` | Cover only the mark on frame 5. Exit 3 with no file. |
+| `clear 14` | `001011` | Remove one tick. Exit 3 with no file. |
 
-遮点后，正装 1 号与反装 5 号是一个反例。每次点动后两格号仍互为模 6 的相反数，闪光结果永远相同。两者耗时不同，开局也只有前者达标，但这些事实都没有公开。它们不可能同时停在 1 号。若单独知道各自初态，沿格号增加方向至多走五拍就能停准。
+With the mask, forward frame 1 and reverse frame 5 form a counterexample. After every jog the frame numbers are still negatives of one another modulo 6. Every flash returns the same reading. The durations differ and only the first start is initially aligned, but neither fact is public. Both cannot end at frame 1. Given either initial state individually, at most five ticks moving toward increasing frame numbers suffice.
 
-读头清晰时，第一次闪光前无论点动多少次，十二种格号和方向的组合仍齐全。第一次读到任一结果后，仍有五种不同的所需净位移（按右点动计，模 6）。再闪两次只有四种结果串，无法覆盖这五种位移，所以最坏至少闪四次。作者先独立枚举了有限的动作与反馈前缀，得到 15 拍可达、14 拍不可达的预期。题目文件只给物理规则和目标。
+With the clear reader, any number of jogs before the first flash leaves all 12 combinations possible. Either first reply still requires five distinct net displacements measured in right jogs modulo 6. Two more flashes distinguish at most four reply strings, so the worst case needs at least four flashes in total. Independent enumeration of finite action and reply prefixes predicted feasibility at 15 ticks and failure at 14. The problem source contains only physics and the goal.
 
-## 复验
+## Reproduce
 
-在工具链根目录执行 `sh 路径/check.sh`。默认用 `build/goodboy`，也可把 `GOODBOY` 设为可执行文件路径。裁判使用 Python 3 标准库和 POSIX 闹钟。脚本在当前目录建立临时目录，退出时清理。
+From the toolchain root, run `sh tests/action43/independent/1/check.sh`. The default executable is `build/goodboy`. Set `GOODBOY` to override it. The checker uses the Python 3 standard library and POSIX alarms. The script creates a temporary directory under the working directory and removes it on exit.
 
-`plan` 只收到 `loop.boy` 和表内两个参数。`release` 的唯一源码是刚生成的独立程序。裁判按左右键累计次数重算格号和时间，独立枚举各组公开历史可否达标。它再为每个初态单独启动编译产物，只有看到 `ask flash` 才送一行回答。相同公开历史必须得到同一个动作。
+`plan` receives only `loop.boy` and the two arguments in the table. The sole source for `release` is the freshly generated standalone program. The checker reconstructs frame and time from accumulated left and right jogs and independently enumerates feasible public histories. It launches the executable separately for each start and sends a reply only after `ask flash`. Equal public histories must produce the same action.
 
-## 实测
+## Results
 
-默认路径和显式指定 `GOODBOY` 两种调用均通过。清晰版 12/12 停准，最坏闪光 4 次，有 4 个初态用满 15 拍。首次询问以及首次回答两种合法值之后，分别测试断流和未知输入，6 次都退出 2。两道负例均退出 3，均未创建目标文件。
+Both the default and explicit `GOODBOY` invocations passed. All 12 clear-reader starts aligned within 4 flashes. Four used all 15 ticks. The checker tried EOF and unknown input at the first question and after each possible first reply. All six attempts exited 2. Both negative cases exited 3 without creating an output file.
 
-下表记录本次构建的各条路径，每格为闪光次数 / 用时。测试只固定正确性和最坏上限，允许其他同样好的路径。
+Cells show flashes / ticks for this build. The checks allow any equally good path satisfying the same bounds.
 
-| 装法 ＼ 起始格 | 0 | 1 | 2 | 3 | 4 | 5 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 正装 | 3 / 13 | 4 / 13 | 3 / 14 | 4 / 14 | 4 / 10 | 4 / 12 |
-| 反装 | 4 / 14 | 3 / 15 | 4 / 15 | 4 / 14 | 3 / 15 | 4 / 15 |
+| Mounting and starting frame | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Forward | 3 / 13 | 4 / 13 | 3 / 14 | 4 / 14 | 4 / 10 | 4 / 12 |
+| Reverse | 4 / 14 | 3 / 15 | 4 / 15 | 4 / 14 | 3 / 15 | 4 / 15 |
 
-另做一次故意错配的对照。让清晰版程序面对遮点环片，裁判的 `play` 改传 `strip=MASKED`。正装 1 号与反装 5 号都依次回答 `matte glint matte glint`。前者 13 拍停准，后者在已用 15 拍时又收到一次右点动，裁判算出将用到 17 拍并拒绝。这也说明为何运行时不应把驱动器内部计时当成公开读数。
+A deliberate mismatch ran the clear-reader program on the masked film by passing `strip=MASKED` to the checker's `play`. Forward frame 1 and reverse frame 5 both answered `matte glint matte glint`. The first aligned in 13 ticks. At 15 ticks the second received another right jog, which the checker rejected because it would take the total to 17. This also illustrates why internal drive timing must remain private.
 
-## 范围与不足
+## Scope
 
-只覆盖六格、固定装法、确定点动和无噪声读头。未知字符串可以拒绝，合法但错误的读数没有保障。独立枚举仅用于这个小题，未测容量上限。首次手工跑负例时，外层 zsh 临时变量 `path` 覆盖了命令搜索路径，导致找不到 `mktemp`，退出 127。更名后重跑才取得上面的结果。验收目录未见说明中提到的 `FROZEN` 标记，按提供者的冻结声明使用现成工具，未检查内部版本。
+This covers six frames, fixed mounting, deterministic jogging, and noiseless readings. The program rejects unknown strings but cannot detect a plausible, incorrect reading. The independent enumeration covers only this small problem and does not measure capacity. The evaluation copy lacked a freeze manifest, so its exact internal version was not independently confirmed.

@@ -1,59 +1,42 @@
-# 暗盒里的六张幻灯片
+# Six slides in a sealed cartridge
 
-## 运行前写下的题目与预期
+## Problem and predictions recorded before execution
 
-档案室要把一盒六张方框幻灯片全部按正确方向数字化。横幅 H、竖幅 V
-各三张，暗盒顺序未知，二十种排列都可能。两头各有一个出口，中间
-不能抽取。普通扫描仪的夹具起初横放。另有带自动纠偏的慢速扫描仪。
-共用一套机械手，所有操作串行，时间以拍计。
+An archive must digitize six square-mounted slides in the correct orientation. Three are horizontal (H) and three vertical (V). All 20 orders are possible. The cartridge has an opening at either end. A slide in the middle cannot be removed directly. The standard scanner starts with a horizontal holder. A slower scanner adjusts orientation automatically. All operations share one arm, run in sequence, and take an integer number of ticks.
 
-| 动作 | 耗时 | 效果 |
-| --- | ---: | --- |
-| 读左端或右端的边码 | 1 | 回答 H 或 V，片还在原处 |
-| 转夹具 | 2 | 普通扫描仪横竖互换 |
-| 从左端或右端送普通扫描仪 | 1 | 取走这一张，方向不匹配则禁止 |
-| 从左端或右端送自动扫描仪 | 4 | 取走这一张，不报方向，普通夹具不动 |
+| Action | Ticks | Effect |
+|---|---:|---|
+| Read the code on either end | 1 | Report H or V, leaving the slide in place. |
+| Turn the holder | 2 | Switch the standard scanner between horizontal and vertical. |
+| Feed either end to the standard scanner | 1 | Remove that slide. A mismatch is illegal. |
+| Feed either end to the automatic scanner | 4 | Remove the slide silently. The standard holder stays as it was. |
 
-不能把尝试送片当作探测。完成的标准是盒空，夹具不用复位。
-唯一可调规则是全盒的交付时限。先保证每种排列都按时完成，再尽量
-压低最坏情况下的读码次数。程序只得到它实际要求的边码。
+An attempted feed cannot serve as a probe. The job ends with an empty cartridge. The holder may stay in either position. Only the deadline changes. First guarantee completion on every order, then minimize the worst-case number of reads. The program sees only the codes it requests.
 
-运行工具前的预测如下。裁判将单独核算，不把预测当成行动脚本。
+The checker recomputes these predictions independently.
 
-- 17 拍可保证完成，预计最坏要读 5 次。交替排列会反复遇到方向变化。
-- 只减到 16 拍就不能保证完成。若事先知道排列，从左往右依次处理，
-  即使每张都要转一次也有 18 拍的上界。更紧的逐排列上界待独立验证。
-- 22 拍预计最坏读 2 次。24 拍全走慢通道即可零读码。
-- 未知的回答和中途断开的输入应使程序以 2 退出，不能输出 done。
+- At 17 ticks, expect a guaranteed solution with at most 5 reads. Alternating orders require repeated changes of orientation.
+- At 16 ticks, expect no guarantee. With a known order, processing left to right costs at most 18 ticks even with a turn for every slide. An independent check will establish a tighter bound for each order.
+- At 22 ticks, expect 2 reads in the worst case. At 24 ticks the automatic scanner alone needs no reads.
+- Unexpected replies and premature EOF should produce exit 2 without `done`.
 
-## 如何复验
+## Reproduce
 
-从已有工具链的根目录执行 `sh case/check.sh`，路径可换成这份脚本的
-实际位置。默认用 `build/goodboy`，也可设置 `GOODBOY` 指向可执行文件。
-裁判需要 Python 3 和 POSIX 环境。它在当前目录创建临时目录，逐个时限
-运行 `plan`，只把新生成的单个文件交给 `release`，每轮结束即清理。
+Run `sh tests/action43/independent/2/check.sh` from the toolchain root. Set `GOODBOY` to override the default `build/goodboy`. The checker needs Python 3 and a POSIX environment. It creates a temporary directory under the working directory, runs `plan` for each deadline, passes only the new file to `release`, and cleans up after each run.
 
-## 独立判定
+## Independent check
 
-`slides.boy` 用竖片的三个位置生成排列，只保存剩余片串和普通夹具方向。
-`judge.py` 另从全部六位 H/V 串中筛选等量的排列，以原始编号集合和
-剩余区间计时。对每个读码上限，求能保证完成的最小时间。
+`slides.boy` generates orders from the three vertical positions and tracks only the remaining sequence and holder orientation. `judge.py` independently filters all six-letter H/V strings for equal counts. It uses a set of original order IDs and a remaining interval to compute the minimum guaranteed time under each read limit.
 
-- 自动扫描缩短区间，保留全部候选编号。只有剩余候选对端片方向
-  一致时才能用普通扫描仪。转夹具可推迟到普通扫描之前，因为它
-  不影响读码和自动扫描，连续转两次只会浪费时间。
-- 读码将编号按实际方向分成两组，取两组剩余时间中较大的再加一拍。
-  单一回答没有信息收益。五个不同位置的读数足以推出最后一个位置。
-- 时间计算在所有合法选择中取最小值。读码上限从 0 到 5 得到的
-  时间依次是 **24、24、22、22、20、17**。把初始候选改成单个编号，
-  二十种排列分别求最短时间，最大值仅 12 拍。因此 16 拍的困难来自
-  信息有限，任一单独排列都有足够的处理时间。
+- An automatic scan shortens the interval and keeps all IDs. The standard scanner requires unanimous agreement on the orientation of the end slide. Turning the holder can wait until a standard scan because it affects neither reading nor automatic scanning. Two successive turns waste time.
+- A read partitions the IDs by orientation. Add one tick to the larger remaining time. A read with a single possible answer provides no information. Five distinct positions determine the last one.
+- Minimize over legal choices. Read limits 0 through 5 give **24, 24, 22, 22, 20, 17** ticks. Starting from a single known order, the maximum of the 20 individual minima is only 12 ticks. The 16-tick failure comes from missing information.
 
-## 冻结工具链实测
+## Frozen toolchain results
 
-| 时限 | 最坏读码次数 | 最长实际耗时 | 不同回答序列数 |
-| ---: | ---: | ---: | ---: |
-| 16 | 无保证，退出 3，未生成文件 | — | — |
+| Deadline | Worst-case reads | Longest elapsed time | Distinct reply sequences |
+|---:|---:|---:|---:|
+| 16 | No guarantee, exit 3, no output file | — | — |
 | 17 | 5 | 17 | 20 |
 | 18 | 5 | 18 | 17 |
 | 19 | 5 | 19 | 19 |
@@ -63,21 +46,10 @@
 | 23 | 2 | 22 | 3 |
 | 24 | 0 | 24 | 1 |
 
-八个程序各用新进程跑完二十种排列，共 160 次。裁判按实际命令从
-双端队列取片，仅在收到读码请求时送回一个方向。所有路径都按时清空
-且方向正确，最坏读码数与独立计算吻合。每个有读码的程序另取一条
-最长问答路径，在最后一问分别断开输入、回送未知值，均退出 2 且
-没有宣布完成。
+Each of eight programs ran on all 20 orders in fresh processes, for 160 runs. The checker removed slides from a deque according to the actual commands and returned an orientation only on request. Every path emptied the cartridge on time with correct orientation. Worst-case read counts matched the independent calculation. For each program using reads, the checker selected a longest interaction and tested EOF and an unknown value at the last question. All exited 2 without announcing completion.
 
-例如 20 拍时，`HHHVVV` 和 `HVHVHV` 最初两端都读到 H、V。程序
-从左侧普通扫描第一张，再读刚露出的左端。前者读到 H，先扫左端
-再转夹具。后者读到 V，先转夹具再扫左端。两条路径都能将最后
-三张交给自动扫描仪。此时 `HHHVVV`、`HHVHVV` 和 `HHVVHV`
-全程回答相同，程序无需查清中间三张的顺序。
+At 20 ticks, `HHHVVV` and `HVHVHV` both start with H and V at the two ends. The program scans the first slide from the left with the standard scanner and reads the newly exposed left end. On H it scans left again before turning the holder. On V it turns first. Both paths can send the last three slides to the automatic scanner. The complete response sequences for `HHHVVV`, `HHVHVV`, and `HHVVHV` coincide. The middle three positions need never be distinguished.
 
-## 不足
+## Limits
 
-假设数量准确、边码可靠、用时固定，且执行中没有新片加入。这里只
-覆盖六张的有限模型，不检验设备故障、不可见的可变耗时或搜索容量。
-裁判检查合法性、时限和最坏读码数，不锁定同分方案的具体动作序列。
-表中回答序列数和最长耗时是这次运行的记录，同分方案可能不同。
+The model assumes accurate counts, reliable codes, fixed durations, and no new slides. It covers six slides only. It does not test equipment failure, variable hidden durations, or search capacity. The checker enforces legality, the deadline, and worst-case reads while allowing ties. The number of reply sequences and longest elapsed time describe this run and may vary across equally good plans.

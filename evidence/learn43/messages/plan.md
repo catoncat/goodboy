@@ -1,3 +1,5 @@
-# 最后一条消息 · 冻结
+# Fixed message evaluation
 
-J 与 K 分别冻结自己的消息、接收器和对照后，请新的出题人 L 独立编写两套陌生题。每套最多前 60 道，经完整方形去重，排除最初 100 道、两批开发题和前四组评测。使用两套独立种子 5886064 和 8036121。按次序评测。给定 12 个观测和同一份早先的强引擎与 42 字节经验。每个进程独立，比较原引擎、空消息、等长有效随机、等长打乱、真消息。输出一个表达式，在整个 3249 点方形核验。每题 16000 次上限，另检查实际运行时间和预算定义。重跑正逆序排除跨题依存。两组都报告，不合并挑选答案。生成器和接收器是研究阶段的产物，冻结后程序自己执行。
+After J and K separately freeze their messages, receivers and controls, independent author L prepares two unfamiliar task sets. Take up to the first 60 tasks from each, deduplicated on the full square and excluding the first 100 tasks, two development batches and four preceding evaluation sets. Use independent seeds 5886064 and 8036121. Evaluate in order.
+
+Each condition sees 12 observations, the same earlier strong engine and the same 42 bytes of experience. Use separate processes for the original engine, empty message, valid same-length random message, same-length shuffled message and actual message. Submit one expression and verify it on all 3249 points. Cap attempts at 16000 per task. Also inspect elapsed time and the definition of the budget. Repeat in forward and reverse order to test for dependence between tasks. Report both approaches independently without combining their answers. Development supplied the generators and receivers. Once frozen, the programs execute without further assistance.

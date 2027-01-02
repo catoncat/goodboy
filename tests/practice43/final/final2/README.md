@@ -1,44 +1,38 @@
-# 开馆前校正四块电子展签
+# Calibrating four exhibit displays
 
-场馆恢复备份后，四路展品介绍与四个屏幕的对应关系丢失。每一路仍恰好接到一块屏，24 种排列都可能。远程值班员必须让四块屏依次显示 A、B、C、D，才可宣布完成。现场无人，不能通过肉眼看屏幕，也不能直接写入指定端口。可以更改接线，再利用改变后的匹配结果推断原来的错接方式。
+After a restore, any of 24 permutations may connect four feeds to four screens. Restore ABCD remotely without inspecting the screens directly or writing to specific ports. Rewiring can make a later reading more informative.
 
-- `swap12`、`swap23`、`swap34` 交换相邻两路，各用一拍，无回执。
-- `total` 用一拍读匹配总数。只知道有几块正确。
-- `lamps` 返回四位状态。第 i 位为 Y 表示第 i 块正确，N 表示错误。面板刷新用时是第一个参数。
-- `preview` 返回前两块屏当前显示的内容编号，例如 CD。缩略图链路用时是第二个参数。
+- `swap12`, `swap23` and `swap34` exchange adjacent feeds silently in one tick.
+- `total` reports the number of correct screens in one tick.
+- `lamps` reports Y or N for each position at the cost of argument one.
+- `preview` reports the first two contents, such as CD, at the cost of argument two.
 
-配置中每次读数算一次观察。以全部初始接线都能按时校正为前提，最小化最坏观察次数，同分按编号优先。第三个参数是总时限。最后一个参数 `local` 按上述顺序编号，`mirror` 把六个编号完全倒置。时限、费用和动作名都保持不变。`cases.tsv` 每行一组制表符分隔的公开参数，共十二组条件及其编号对照。
+Each reading counts once. Guarantee success by deadline (argument three), minimize worst-case readings, then prefer lower IDs. Argument four, `local` or `mirror`, lists the six actions as above or in reverse. Names and costs stay fixed. `cases.tsv` pairs twelve conditions with their reversals.
 
-## 独立判定
+## Independent oracle
 
-相邻交换是一一映射，无法让两种不同的接线变成同一结果。24 种初始接线需要至少两次观察才能保证校正，单次观察最多只有十二种回答。反过来，若一次读数后仍有可能的多种接线，接下来交换什么会影响下一次能读到什么。
+Swaps are bijective and one reading can give at most twelve replies, so at least two observations are needed. Maintain candidate original wirings and the current permutation of original ports. Swaps affect only the latter and readings only the former. Across any number of silent steps there are 24 permutations and inversion count gives the minimum swaps between two.
 
-裁判保存原始接线的候选集合以及当前屏幕至原始端口的排列。交换只改变排列，观察只缩小集合。在两次观察之间，不论操作了几步，最终排列都只有 24 种可能。任意两个排列之间的最少交换数可数逆序对求得。
+For each candidate set compute the minimum guaranteed time for all 24 permutations at a given query limit. A singleton needs only the distance to the target. Otherwise enumerate reading location and type, adding travel and reading costs to the slowest reply branch. Skip uninformative reads. All useful ones strictly shrink the set, also allowing an independent unlimited check.
 
-对每个候选集合，裁判同时求出从全部 24 种排列出发，在给定查询次数内保证完成的最短时间。若集合只剩一个元素，直接计算到正确排列的距离。否则枚举下次在哪里读哪种数据，加上读数费用和所有回答中的最长后续用时。无信息的读数不改变任何状态，只会浪费时间。其他读数都严格缩小候选集，所以能在不限查询次数的情形下独立判断最短可行时间。
-
-| 灯板、缩略图用时 | 至多两问 | 至多三问 | 至多四问 | 不限次数 |
+| Lamps, preview | ≤2 | ≤3 | ≤4 | Unlimited |
 |---|---:|---:|---:|---:|
-| 2、8 | 15 | 11 | 11 | 11 |
-| 4、7 | 14 | 13 | 12 | 12 |
-| 3、5 | 12 | 12 | 11 | 11 |
+| 2, 8 | 15 | 11 | 11 | 11 |
+| 4, 7 | 14 | 13 | 12 | 12 |
+| 3, 5 | 12 | 12 | 11 | 11 |
 
-以灯板四拍、缩略图七拍为例。给十二拍时最坏四次读数。接线为 CDAB 与 DCBA 时，普通顺序的前两次总数都得到 0、1，随后交换第三、第四路，灯板就能给出 NNNN 和 NYNY 两个不同回答。放宽至十四拍以后，可以直接用缩略图开局，最坏两次观察就能完成。
+At costs 4 and 7, twelve ticks require four readings in the worst case. Under ordinary order CDAB and DCBA return totals 0 and 1 before swapping feeds 3 and 4 produces lamp results NNNN and NYNY. Fourteen ticks allow a preview first and at most two observations.
 
-位于时限内的方案可以包含多余交换。同分并不优先选择最短行动串。裁判从最短时间表反推每一步，找出当前时限内的最少查询数，按动作编号枚举所有合格的下一步，再用各自真实回答继续。这样也检查了候选之间是否意外共享不可见信息。
+Extra swaps are legal within the deadline. Recover actions from the minimum-time table by recomputing the lowest feasible query count at each step, then taking the first qualifying ID and continuing on actual replies. This also tests whether hidden facts affect identical visible histories.
 
-## 复验
+## Reproduce
 
-从仓库根目录运行 `python3 -B 题目目录/judge.py`。第一个可选参数为 Goodboy 执行文件，第二个可选参数为经验文件。无第二个参数时使用原有普通接口。脚本只依赖 Python 标准库，串行编译，每组产物验收后立即删除。
+Run `python3 -B tests/practice43/final/final2/judge.py` with optional executable and memory file. The standard-library script compiles serially and removes each output. It checks `plan` and `controller`, independently compiles successful sources, replays all starts and tests EOF and impossible replies at each distinct query prefix. Failure requires exit 3 without a file or success message.
 
-脚本同时审查 `plan` 及 `controller`。成功时单独编译产出的源码，逐个起点核对完整公开对话。每个不同的询问前缀都测试输入中断和不可能的回答。无保证方案时两个入口都应退出 3，且不生成文件、不宣布成功。
-
-原版实跑 24 组，18 组产生可执行成品，6 组无法保证。两个入口各通过 432 条完整路径和 388 次中断或非法回答检查。成对编号和不同时间预算属于同一机制，不应视为不同的应用领域。
-
-从仓库根目录复验最终冻结的经验文件可以用以下命令。
+Of 24 baseline cases, 18 yielded executables and 6 had no guarantee. Each entry point passed 432 complete paths and 388 interruption or invalid-reply checks. Orders and budgets share one mechanism.
 
 ```sh
 nice -n 16 python3 -B tests/practice43/final/final2/judge.py build/goodboy evidence/practice43/final/course.mem
 ```
 
-附加经验后，两个入口都通过了与原版相同的全部检查，包括每一步同分选择。详见 [validation.log](../../../../evidence/practice43/final/final2.log)。
+Both paths with frozen memory passed the same checks including every tie. See [validation.log](../../../../evidence/practice43/final/final2.log).

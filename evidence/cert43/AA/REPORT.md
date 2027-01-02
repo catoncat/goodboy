@@ -1,30 +1,30 @@
-# 24 次探测的自适应发现程序
+# Adaptive discovery in 24 probes
 
-自建题共 3,641 个，初版唯一确定 817 个，冻结版 3,288 个（90.30%）。单点异常题占比很高，此比例只描述本次题集。没有使用外部题目或裁判结果。
+On 3,641 internal tasks the initial method uniquely identified 817 and the frozen method 3,288 (90.30%). Single-point exceptions are overrepresented. These results cover only this set. No external tasks or judge feedback informed development.
 
-| 自建题组 | 题数 | 初版唯一 | 冻结版唯一 |
+| Internal tasks | Count | Initial unique | Frozen unique |
 |---|---:|---:|---:|
-| 0 至 2 个有效开关，读数重命名去重 | 345 | 161 | 345 |
-| 三开关单点异常，穷举 | 448 | 0 | 446 |
-| 四开关单点异常，穷举 | 1,120 | 0 | 803 |
-| 其余三开关生成题 | 864 | 302 | 863 |
-| 其余四开关生成题 | 864 | 354 | 831 |
+| 0–2 relevant switches, deduplicated under relabeling | 345 | 161 | 345 |
+| Three-bit singleton exceptions, exhaustive | 448 | 0 | 446 |
+| Four-bit singleton exceptions, exhaustive | 1,120 | 0 | 803 |
+| Other generated three-bit cases | 864 | 302 | 863 |
+| Other generated four-bit cases | 864 | 354 | 831 |
 
-## 如何检验唯一性
+## Uniqueness
 
-任意至多四开关的函数都能扩充到某个四位集合。独立检查器遍历全部 70 个集合，按投影把观测填入 16 格。冲突就排除该集合。无冲突但有空格时，至少有两种填法。所有无冲突的表都填满之后，检查它们在 256 个输入上是否完全相同。这样能正确处理多个开关集合表示同一函数的情形。每次调用同时检查输入类型、范围、次数和重复。
+Any function of at most four bits can be extended to a four-bit support. An independent checker projects observations onto 16 cells for each of 70 supports. Conflict eliminates a support. A surviving empty cell admits at least two completions. Once every surviving table is complete, all must agree on every one of 256 inputs. This allows multiple supports to represent the same function. The checker also verifies input type, range, count and uniqueness of probes.
 
-## 推翻初版与重构
+## Revisions
 
-1. 初版由模 11 的非零平方剩余生成 12 行，补上逐位取反的 12 行。实测所有四位投影都覆盖全部 16 格。然而不同投影可能给出互相矛盾的外推。四位单点异常全数失败，因此只把这组行用作起始设计和读数不变时的保底路径。
-2. 前八行使每对开关的四种组合都出现。只要两开关解释仍成立，就沿用设计到第 17 行。若只剩一对，换用为它离线求出的七行结尾。求解时在各二位取值组内，交换前缀上相同或互补的其余列并校正极性，以保留覆盖。再检验其他四位集合能否模拟有效开关对。28 对各存一份结尾。
-3. 一般分支用整数位集维护四位候选。比较未测点时，综合预计能排除的解释、能补的格子及剩余次数。只剩一张表就直接填空。单点和奇偶规律只用于选择测量，淘汰候选始终需要真实读数冲突。
-4. 早期仅按四位表打分时，三位奇偶题只通过 1/32。三位模型的每个取值都需要另外五位分别出现过 0 和 1。空组至少还要两行，未补全的非空组至少一行。加入此约束，并在只剩一个已填满的三位解释时优先同时补格和排除外部候选。最终独立种子的三位奇偶题通过 144/144。
+1. The 12 rows from nonzero quadratic residues modulo 11 plus their 12 complements covered all 16 cells on every four-bit projection. Distinct projections can still extrapolate differently. This failed every four-bit single-point exception. The design survives only as an opening and fallback for constant readings.
+2. The first eight rows cover all four combinations of every pair. Follow the design through row 17 while a two-switch explanation survives. With one remaining pair, use one of 28 precomputed seven-row endings. Within each pair assignment, swap remaining columns that are identical or complementary on the prefix and correct polarity to preserve coverage. Check whether other four-bit sets can mimic the pair.
+3. The general case maintains four-bit candidates as integer bitsets. Probe scores combine expected eliminations, cells filled and budget remaining. Fill gaps directly in a sole surviving table. Singleton and parity hypotheses guide sampling only. Elimination always requires conflicting readings.
+4. Scoring only four-bit tables solved 1/32 initial three-bit parity cases. For every assignment of a three-bit model, each of the other five switches needs both 0 and 1. An empty group needs at least two rows and an incomplete nonempty group at least one. Enforcing this constraint and favoring probes that both fill gaps and eliminate alternatives when a single complete three-bit explanation remains gave 144/144 on independently seeded parity cases.
 
-## 复验与限制
+## Replay and limits
 
-在此目录运行 `nice -n 15 python3 -B verify.py` 可重新生成 trials.tsv 并输出统计。使用带 int.bit_count 的 Python 3.10+。随机种子 829131，每种维度各抽取 144 个双点、奇偶、二值随机、四值随机、计数模四和选择器函数。随机题允许重复和降维。逐题记录包含十进制掩码、按子掩码升序的真值表、两个唯一性判定、冻结版 CPU 微秒、每两位十六进制一个探测和对应读数。时间会因机器负载而变化。
+Run `nice -n 15 python3 -B verify.py` here with Python 3.10+ for `int.bit_count`. This regenerates `trials.tsv` and aggregate statistics. Seed 829131 samples 144 cases per dimension for each of six classes covering two-point functions, parity, binary and four-valued random tables, count modulo four and selectors. Random cases can repeat or have lower actual dimension. Each row records a decimal mask, table in ascending submask order, two uniqueness verdicts, frozen CPU microseconds, two hex digits per probe and corresponding readings.
 
-本机测得导入 CPU 4.46 ms，单题平均 1.70 ms，含本地 ask 校验，未计独立裁判。整次复验进程峰值约 17.7 MiB。策略仅共享由固定设计和投影生成的只读数据，每题重新初始化全部观测状态。
+Local import CPU was 4.46 ms. Per-task CPU averaged 1.70 ms including local ask checks and excluding the judge. Peak process memory was about 17.7 MiB. Only read-only design and projection data are shared. Observations reset per task.
 
-主要局限是四位单点异常。首次异常出现过晚时，剩余次数可能不足以辨别开关集合。比如固定查询路径上第 24 次才出现异常的 23 个四位投影都能解释同一段观测。该策略没有最优性或全题成功保证。
+Late four-bit exceptions remain difficult. An exception first seen at probe 24 on the fixed path can leave 23 compatible four-bit projections. Neither optimality nor universal success follows.

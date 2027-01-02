@@ -1,33 +1,33 @@
-# 删掉哪些动作，原计划仍然成立
+# Which actions can be removed without changing a plan?
 
-给 Goodboy 一棵已经解出的条件行动树和一张保留表。能否预言删掉一些可选动作后，重新求出的**整棵规范行动树**是否一样？同分时每个分支都选原编号最小的行动。两次都证明无解也算相同。
+Given a solved conditional action tree and a retention mask, predict whether resolving the reduced task yields the **same canonical tree**. Every branch breaks ties by lowest original action ID. Two proofs of infeasibility count as equal.
 
-这次学到的程序为 `287`。用日常语言说，逐个检查原计划里做的事和提出的询问，沿每一步及每种回答继续检查。只要没有一个被删除的行动出现，就预言结果相同。
+Learned program `287` traverses every silent successor and every reply branch, checking both commands and questions. It predicts equality exactly when no removed action appears in the tree.
 
-## 谁给了什么
+## Search space and inputs
 
-- 研究代理预先设计了 512 个程序组成的小语言。一个程序从根出发，可分别选择是否检查静默动作、检查询问、沿静默后继、沿第一个回答、沿其他回答。还从八种判断中选一种，包括行动被删、保留、恰为首个或末个被删编号、在首个被删编号之前或之后、偶号、奇号。聚合方式可选至少一次命中或从未命中。没有强制启用的检查或路径。
-- 出题器在原问题上求解，再按保留表禁用动作，独立重求。比较最坏询问数、规范动作及所有回答后的完整后续，给出相同或不同的标签。程序的输入只有原树和保留表。预测入口会拒绝夹带标签的行。
-- [law.boy](law.boy) 优先试启用指令少的程序，同长度按编码。它找出当前程序判断错的一个最小样本，排除所有同样犯错的候选，重新选择。最小按原树的动作节点数、动作总数、删除个数排序，最后取输入顺序。遇到互相矛盾的教材会报告没有一致程序，退出 3。
-- 训练和预测都在 Goodboy 中完成。[native.py](native.py) 把原生教师原封不动的行交给学习器。Python 枚举旧表、核对教师输出和预测。原生教师对每个节点的回答重新局部编号，因此此项独立核对检查带重数的完整匿名子树、静默或询问、行动编号、标签，同题各行的原树须连局部编号都一致。单凭匿名子树不能排除回答名称对调。[check.py](check.py) 是另一路复验，由独立的 Python 参考求解器出题，保留实际数字回答。
+- The supplied language has 512 programs. Independently enable checks on silent actions and questions and traversal of silent successors, first replies and other replies. Choose one of eight predicates on an action ID (removed, retained, first or last removed, before or after the first removed, even or odd). Aggregate by any hit or no hit. No traversal or check is mandatory.
+- The generator solves the original task, disables actions by mask and solves independently. Labels compare worst-case questions, canonical actions and complete continuations under all replies. Prediction sees only tree and mask and rejects rows with labels.
+- [law.boy](law.boy) prefers fewer enabled instructions, then lower encoding. On a wrong prediction, find the smallest failing sample by action nodes, total actions, deletion count and input order. Eliminate all candidates making that error and choose again. Contradictory courses with no consistent program return exit 3.
+- Goodboy handles training and prediction. [native.py](native.py) passes native teacher rows through unchanged. Python enumerates old tables and checks outputs. Local reply IDs are regenerated per node. Compare complete anonymous subtrees with multiplicity, silent/query type, action IDs and labels. Rows for one problem must agree even on local IDs. Anonymous checks alone can miss swapped reply names. [check.py](check.py) separately uses a Python reference planner retaining numeric replies.
 
-## 反例怎样改写条件
+## Counterexamples
 
-按[旧题生成器](../judge.py)顺序，前 80 张表生成 1,571 个样本。原生学习器经过 8 次反例修正，512 个候选中只有程序 287 与全部样本相容。[原生记录](../../../evidence/refine43/law.log)和[独立记录](../../../evidence/refine43/independent-law.txt)逐步列出了被推翻的程序、样本序号和剩余候选。
+The first 80 tables from the [generator](../judge.py) yielded 1,571 samples. After eight revisions only 287 of the 512 programs fit all samples. [Native](../../../evidence/refine43/law.log) and [independent](../../../evidence/refine43/independent-law.txt) records show rejected programs, sample indices and candidate counts.
 
-- 在训练样本里，保持最坏提问数和第一步不变而后续不同的最小反例为 `silent-tie` 的 `1101`。原计划执行 0、2。禁用 2 后改为执行 0、3。两次均无需询问。只看首动作和分数都会漏掉变化。
-- 程序 271 已经检查静默动作与询问，但遇到分叉只跟着第一个回答走。在 `random-70` 上，先问 3，回答 1 后做 1，回答 2 后做 2。保留表 `1101` 删掉 2，第二条路断了，原来一次询问即可保证完成，现在无法保证。随后只跟着其他回答的 279 又被 `1011` 推翻。统计中的 65 代表无保证。
-- 规则冻结后，在剩下 240 张旧表的 5,511 次对照上全部吻合。排除原来无解和实际没有删动作的情况，有 2,777 次实质改动。其中 722 次不变、2,055 次改变。改变的案例中有 142 次连最坏询问数和首动作都没变。这是同一生成器的开发复验。
+- The smallest training case preserving the first action and worst query count while changing later actions was `silent-tie` with mask `1101`. Removing 2 changes actions 0,2 to 0,3. Neither plan asks anything.
+- Program 271 checks commands and questions but follows only the first reply. On `random-70`, question 3 leads to action 1 on reply 1 and action 2 on reply 2. Mask `1101` removes the latter, changing a one-question guarantee to infeasibility. Following only other replies (279) then failed on `1011`. Score 65 means no guarantee.
+- After freezing, all 5,511 comparisons on 240 remaining old tables agreed. Excluding originally infeasible tasks and no deletions left 2,777 real edits, with 722 unchanged and 2,055 changed. Among changes, 142 retained both the first action and worst query count. This reuses one development generator.
 
-## 为什么这一次可以证明
+## Proof and limits
 
-以下证明由研究代理另行给出。学习器只枚举和检验条件。限定为全局禁用若干动作，保留原编号、原任务、初始情境、回答规则和时限。原问题若已证明无解，缩小选择范围不会产生解。原问题有解时，只要原树的全部动作仍可用，原树在每个可达节点都可行。缩小选择范围不可能产生更低的最坏费用，也不可能新增一个原本不存在的较小编号同分动作。逐层应用即可保留原树。反过来，只要删掉树里任一动作，就不能再输出完全相同的可执行树。
+The following argument is separate from the learner's finite enumeration. Assume global deletion only. Preserve IDs, tasks, starts, replies and deadlines. Fewer actions cannot make an infeasible task feasible. If every action of a feasible tree remains available, every reachable node remains feasible. Restricting choices cannot lower optimal worst-case cost or add a smaller tied ID. Apply recursively to preserve the tree. Conversely, removing any used action makes the identical executable tree impossible.
 
-这个推论用到每条树枝都确实可达，且行动规则没有因删除而改变。它不保证重新搜索更快，不覆盖新增动作、重新编号、改变代价或回答、只有局部样例的轨迹、以及资源超限返回的未知。它需要原树，不能直接求出新题的第一棵树。有限样本中的唯一性只相对于预设的这套语法。
+This relies on reachable branches and unchanged action semantics. It covers neither added actions, renumbering, changed costs or replies, partial traces nor unknowns caused by exhaustion. It makes no speed claim and requires an original tree. Uniqueness on the finite samples is relative to the supplied grammar.
 
-## 复验与使用
+## Reproduce
 
-从仓库根目录运行。第一条只需要原生工具链和 Python 标准库。第二条额外接收已编译的原生出题器路径，可用 `--judge PATH` 和 `--goodboy PATH` 改文件位置。`--save NEWFILE` 可另存学到的程序号，拒绝覆盖。两条命令均先拟合，再用冻结的程序做余下复验。
+Run from the root. The independent check needs Goodboy and the Python standard library. The native check additionally takes a compiled teacher. Use `--judge PATH` or `--goodboy PATH` for alternate paths. `--save NEWFILE` refuses to overwrite existing files. Both fit before freezing the program for remaining cases.
 
 ```sh
 (
@@ -41,9 +41,9 @@
 )
 ```
 
-不需要 Python 即可执行学习和预测。每行只含十进制整数。先给动作总数和按原编号排列的保留位，1 表示保留。随后以前序写原树，0 表示结束，1 表示根已证明无解，其他节点为动作编号加 2、子树个数、依次写回答编号和子树。静默的唯一后继编号为 0，询问的回答用严格递增的正整数。教学行末尾多写一个标签，1 为同，0 为变。`law learn` 从标准输入读取教学行，输出反例和 `fit 程序号 一致程序数 样本数`。上限为 8,192 行、64 个动作、深度 64。
+Learning and prediction also run without Python. Each line contains decimal integers. Give action count and retention bits by original ID, with 1 meaning kept. Then encode the original tree in preorder. Zero ends a branch, 1 marks proven root infeasibility, and other nodes give action ID plus 2, child count and ordered reply/subtree pairs. A silent successor has ID 0. Query replies are strictly increasing positive integers. Append label 1 for unchanged or 0 for changed only to training rows. `law learn` reads stdin and prints counterexamples and `fit program_id consistent_count sample_count`. Limits are 8,192 rows, 64 actions and depth 64.
 
-下面两行都表示同一棵静默树 0、2。第一行禁用 2，第二行禁用 1。输出分别为 0 和 1。
+Both rows below encode silent actions 0,2. Removing 2 and removing 1 produce 0 and 1 respectively.
 
 ```sh
 (

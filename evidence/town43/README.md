@@ -1,71 +1,52 @@
-# 一秒钟，能改对多少条小镇规则？
+# Changing a rule on a running ledger
 
-**这次从派发陌生需求起算，一秒内生效的正确修改是 0 / 4。** 四份改动都一次写对，最早在 12.42 秒观察到变化。给定已经写好的修改，从调用编译器到重新启动、恢复历史并得到新账单，四组复测中位数为 308 至 355 毫秒。短写法减少了交付的字节，尚无证据表明能让模型更早改对世界。
+Four edits passed their correctness checks on the first attempt. None changed the observable behavior within one second of receiving the requirement. The first new bill appeared at 12.42 seconds. Once a patch existed, the median compile, restart and replay times ranged from 308 to 355 ms.
 
-## 到码头小镇试一次
+## Reproduce the change
 
 ```sh
 make -s -j1 kit
-sh tools/town.sh
-```
-
-开局时三户各赊购一条面包，本金各 10。第一行可以输入 `old`、`grace`、`scale`，或者自己信任的一个 `.boy` 规则文件路径。结账后，输入 `+` 向洪灾避难所捐一条面包，或输入 `-` 保留库存。也可以一次运行完。
-
-```sh
 printf 'grace\n+\n' | sh tools/town.sh
 ```
 
-[小镇源码](../../examples/town.boy)管理时间、三户居民、赊购、欠款、收款、生产和救援。[交互工具](../../tools/town.sh)在结账边界把选中的规则与世界一起重新编译，以同一串原始事件恢复世界。变更前观察结果不符时停止。它保留了事件日志，运行方式是进程重启加回放。没有实现任意内存里的热替换，也没有在用户电脑上常驻模型。
+Each of three households initially owes ten credits. The first line selects `old`, `grace`, `scale` or a trusted local policy file. The second line chooses whether to donate a loaf to a shelter. The [driver](../../tools/town.sh) compiles the selected policy with the [simulation](../../examples/town.boy), restarts at settlement and replays the event journal. It stops if the ledger before the change differs. This procedure requires the original events.
 
-## 谁写了什么
+## Two policies, two representations
 
-我先写了模拟环境、原有的免收费政策、两条新需求、输入边界、独立参考计算和接收工具。四个独立 GPT-6.3 Astra Max 对话并行收到两项陌生变更。每项分普通函数体和最小满足值表达式两种形式，作者只能看到[请求](requests.json)，没有接收对照实现或验收数据。第五个对话只接收已经运行出的求助情境。路径在请求记录中已缩写。没有测从零创造整个小镇的速度。
+The [task specifications](requests.json) describe the changes. Each policy was implemented independently as a function body and as a bounded minimum. Both used the same runtime, world and signature. The variants had no access to reference code or acceptance tests. Each cell below represents one attempt to modify an existing program.
 
-甲法给普通户 5 天、困难户 12 天宽限。之后每开始一个 5 天区间收费 1，志愿户减半并向上取整，最多收本金。模型写出的 [46 字节谓词](variants/a_min.boy)如下。
+Policy A allows five days of grace, or twelve in hardship cases. Each started five-day period thereafter costs one credit. Volunteers pay half, rounded up. The principal caps the fee. The [46-byte predicate](variants/a_min.boy) uses principal `b`, age `d`, hardship flag `p`, volunteer flag `r` and candidate fee `n`.
 
 ```text
 n == b || d <= 5u + 7u * p + 5u * n * (1u + r)
 ```
 
-`b` 为本金，`d` 为账龄，`p` 和 `r` 分别表示困难户和志愿户。Goodboy 从 0 到 10 选择第一个满足条件的 n。达到本金就停止。其余情况下，每增加一单位收费，允许的账龄上限会增加 5 天，志愿户则增加 10 天。这个写法用一个不等式同时表达了两次向上取整的效果。[普通函数体](variants/a_body.boy)显式计算两次取整。乙法换成了[递增门槛](variants/b_min.boy)，[普通版本](variants/b_body.boy)用循环直接查找。两个约束版本均通过全部输入的有解检查。编译器无法为这两条规则证明合适的新搜索路线，最终保留顺序求值。
+The first acceptable fee in 0..10 either reaches the principal or covers the elapsed days. This single inequality implements both roundings in the [direct function](variants/a_body.boy). Policy B uses a [quadratic threshold](variants/b_min.boy) or a [loop](variants/b_body.boy). Both predicates passed the existence check for every input. Both retained sequential search.
 
-| 需求和写法 | 请求字节 | 模型写入字节 | 含函数框架 | 写入时间 | 编译和链接 | 首次新账单 | 独立核对完成 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 甲，普通 | 1191 | 134 | 180 | 11.00 s | 124 ms | 12.42 s | 12.49 s |
-| 甲，约束 | 1121 | 46 | 142 | 12.53 s | 160 ms | 13.41 s | 13.48 s |
-| 乙，普通 | 1165 | 156 | 202 | 12.49 s | 118 ms | 12.91 s | 12.98 s |
-| 乙，约束 | 1095 | 76 | 172 | 11.08 s | 133 ms | 13.90 s | 13.98 s |
+| Variant | Original request bytes | Edit bytes | With wrapper | Written | Compile and link | New bill | Checked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A, function | 1,191 | 134 | 180 | 11.00 s | 124 ms | 12.42 s | 12.49 s |
+| A, predicate | 1,121 | 46 | 142 | 12.53 s | 160 ms | 13.41 s | 13.48 s |
+| B, function | 1,165 | 156 | 202 | 12.49 s | 118 ms | 12.91 s | 12.98 s |
+| B, predicate | 1,095 | 76 | 172 | 11.08 s | 133 ms | 13.90 s | 13.98 s |
 
-起点是发起创建对话前的主机时间，含平台启动与工具开销。写入时间取文件最后修改时间，原子移动会稍后完成。接收器按 15 ms 轮询，四份交付共用串行编译与验收队列。乙法约束稿在约 11.08 s 写出，到 13.48 s 才被处理。甲法普通稿第一次启动和回放约 1.28 s。不能把整个差值归于模型生成。记录了请求和实际代码文件的 UTF-8 字节数，未获得全部系统提示、内部推理和服务端解码计时。每种组合只有一次独立模型尝试。[原始计时](times.json)及[四份记录](variants/)保留时间戳、源码和解释输出。
+[Timings](times.json) include request startup and tools. The file timestamp precedes the atomic rename. A receiver polled every 15 ms and queued all four [variants](variants/) for serial compilation and verification. The B predicate arrived at 11.08 s but only entered the queue's processing stage at 13.48 s. The first A run spent about 1.28 s starting and replaying. Input byte counts are historical UTF-8 measurements before editing the published descriptions. They exclude service overhead.
 
-共同世界源码 2413 字节，旧法 91 字节，交互脚本 1452 字节。另有编译器、运行库和系统 C 工具链。用于自动接收与外部验算的 Python 文件合计 7293 字节。普通和约束版本共用相同的世界、函数签名和运行库。每个版本验证完整 11 × 32 × 2 × 2 域，以及六段历史分别接四种操作，共 24 种场景。甲法改变 900 个输入的收费，乙法改变 1000 个。它们来自两项规则，不能逐点算作独立发明。复跑预热一次，随后每个版本重新编译并启动五次。[复测明细](reload.json)包括每轮的编译、启动回放和总时长。
+The shared world used 2,413 bytes, the original policy 91, the driver 1,452 and the independent Python harness 7,293, plus the compiler, libraries and system C toolchain. Each variant was checked on all 11 × 32 × 2 × 2 inputs and 24 scenarios covering six histories and four operations. A changed 900 fees and B changed 1,000. Both counts refer to just two rule changes. [Reload samples](reload.json) include five fresh builds after a warm-up for each variant.
 
-## 相同余额为什么不够
-
-下面两段历史都推进到第 30 天。第一份是 a 和 c 先借，第二份是 a 和 b 先借，剩下那户在第 29 天借。旧规则只看还款本金，结算前后两段历史的账本完全一样。
+## Why the balance is insufficient
 
 ```sh
 printf 'grace\n-\n' | sh tools/town.sh 'ac.............................b.'
 printf 'grace\n-\n' | sh tools/town.sh 'ab.............................c.'
 ```
 
-| 结果 | 历史一 | 历史二 |
-|---|---|---|
-| 旧账本 | 第 30 天，库存 0，现金 0，欠款 10 / 10 / 10 | 相同 |
-| 甲法三户费用 | 5 / 0 / 4 | 5 / 3 / 0 |
-| 新烤面包 | 6 条 | 6 条 |
-| 烘焙后现金 | 5 | 4 |
+Both runs reach day 30 with no stock or cash and balances of 10, 10 and 10. The latest borrower differs. Under A the fees become 5, 0, 4 or 5, 3, 0. Both runs produce six loaves but leave five or four credits respectively.
 
-任何仅接收同一张旧账本的确定性转换都必须给出相同结果，因而至少错一个。这里使用 33 字节的日序和赊购事件，额外的问号只读账本。账龄可以从日志恢复。只有余额的输入会被工具拒绝。程序不能知道用户是否遗失或篡改了日志中的某笔交易。
+No deterministic function of the old balances alone can recover both answers. A 33-byte journal of purchases and day changes preserves the missing age information. The driver rejects balance-only input. It cannot detect an event that was never logged.
 
-这件事要求给“只记住未来能分辨的差别”补上范围。相对于固定的允许操作与观察，信息可以证明是冗余的。未来若允许重新定义观察或追溯改法，就必须保留支持这些修改的信息，或限定新法从今天起生效。
+## One external decision
 
-## 让模型只参加一次临时决策
+The [pending ledger](pending.txt) was sufficient to request a single [donation decision](vote.txt) with no permission to change the program. The one-byte answer took about 10.37 seconds. Replaying it [reduced stock](acted.txt) from six to five and preserved cash and debt.
 
-甲法已经运行后，第五个 Astra Max 对话看到[实际账单和求助](pending.txt)，没有得到修改程序的权限。它为游戏写入了[一个字节](vote.txt)同意捐赠，派发到写入约 10.37 秒。宿主核对符号并重放日志，库存从 6 降至 5，现金和债务不变。[执行结果](acted.txt)可核对。反向选择和其他法律也有回归测试。实际实验的模型接入由本次 Codex 对话完成，包内交互入口可以接收人或外部控制器给出的同样选择。尚未学习出可以替代未来协商的政策。
-
-```sh
-nice -n 15 python3 -B tests/town43/replay.py
-```
-
-这条命令离线复验补丁、输出、日志和两种投票，重新测量给定源码的加载时间。原始模型调用时间只能查记录。
+Run `python3 -B tests/town43/replay.py` to check the patches, journal, outputs and both donation choices offline. The script can remeasure reload latency. The original request latencies are historical observations.

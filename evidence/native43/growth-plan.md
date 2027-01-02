@@ -1,9 +1,27 @@
-# 跨题学习、梦境与引导的冻结约定
+# Frozen protocol for cross-task learning, self-generated practice and guidance
 
-以下三项在课程第 1 题前冻结。所有发现只接收 12 组输入和输出。程序先输出一个候选或放弃，然后独立裁判用全部 128 点检验。课程的家族和公式是开发材料，考题由另一位出题人独立编写。此前只核对考题文件哈希和接口。考题在训练结束后才生成，不把测试反馈写回。冻结时五个独立 Codex 实验都只拿到同一批开发题。
+Freeze all three experiments before lesson 1. The learner receives 12 input/output examples and submits a candidate or abstains. The independent evaluator checks all 128 points. Course families and formulas are development material. An independent author supplies the test generator. Before training, only its file digest and interface are visible. Generate the test tasks after training and return no test feedback. Five independent development experiments received the same practice set.
 
-1. 课程 1 至 100，第一次使用空经验。从第 0、10、50、100 题结束时的只读经验考 101 至 116。对照空白、整题重放、整题可组合、共享片段无淘汰、有容量的片段库、去除反向查找。三份经验都从同一批通过验证的解提取，只改变保留与调用方式。每题上限 16000 次，生成、查找、评分都计一次，这三者耗时不同。记实际进程 CPU。第一轮目标是检验重组。因果删除轮仅作事后分析。
-2. 各从 100 题后出发，重放 64 个旧题或从库中自造 64 个新问题。自造题单独进程只交出样本。重放和自造都须重新解决并独立验证。另从自造题的成功轨迹组合新排名程序。测试 101–116 及 201–212，另给原库每道题 48000 次的额外搜索对照。它增加 896000 次上限，梦境增加 1024000 次上限再加策略演化。比较时同时考虑实际消耗，不能称为计算量完全等价。
-3. 引导比赛锁定第 100 题后的 grow 库及同一份搜索器。主分层为 16 道重组、12 道跨题材。额外 64 道用 imagine 从第 100 题的库生成，种子 924815 加从 1 开始的序号。这组与开发集同一个生成器，分开报告。除无额外排序外，所有组在至少 4200 次尝试后的同一轮，从相同候选中为每个操作选前 14 个操作数。对照按序、相等计数、余弦平方、冻结短代码、官方 DreamCoder 识别网络在此语法上自训后的整式对数概率与逐符号均值。相同 16000 次预算。网络评分读取相同 12 点，概率只用于对照组。记录仅搜索 CPU 和网络推断成本。所有盲测先冻结再揭示，如遇工具问题保留修正原因。独立会话可以重写整个算法，另报批处理 CPU 和裁判结果，不把这种对比算作只换引导器。
+## 1. Composition across tasks
 
-开发初始启发式及失败记录存放在 guide/。开发题为独立的 10 题试验库生成的 64 题，种子 12061 加序号，使用同一生成器的后续考题只能检验同一家族内的迁移。各轮评价保持题序，成功按 128 点全对计。不得将有限样本一致表述为任意输入等价。不得用开发成绩当盲测。
+Start lessons 1–100 with empty memory. Evaluate tasks 101–116 using read-only snapshots at 0, 10, 50 and 100 lessons. Compare blank memory, whole-task replay, composable whole tasks, shared fragments without eviction, a capacity-limited fragment library and removal of reverse lookup. Three memory representations use the same verified solutions, differing only in retention and use.
+
+Allow 16000 attempts per task. Generation, lookup and scoring each count once despite different costs, so measure process CPU independently. Recombination is the first target. Causal deletion experiments are retrospective diagnostics only.
+
+## 2. Self-generated practice
+
+From the state after task 100, replay 64 old tasks or generate 64 new problems from the library. Generation runs separately and supplies only examples. Both conditions must solve the tasks again and pass independent verification. Also combine successful trajectories on generated tasks into new ranking programs.
+
+Evaluate tasks 101–116 and 201–212. A control gives the original library 48000 attempts per task. This adds a maximum of 896000 attempts. Self-generated practice adds up to 1024000 attempts plus policy evolution. Report actual resource use because the computational budgets differ.
+
+## 3. Search guidance
+
+Fix the `grow` library after task 100 and the search engine. The primary strata are 16 recombination tasks and 12 tasks from other domains. Use `imagine` to generate 64 additional tasks from the library after task 100 with seed 924815 plus the one-based index. This group shares a generator with development data and is reported separately.
+
+Except for the condition without additional ranking, each method selects the top 14 operands per operation from identical candidates in the same round after at least 4200 attempts. Compare original order, equality counts, squared cosine, frozen short code, and whole-expression log probability and mean per-symbol score from the official DreamCoder recognition network trained on this grammar. Every method has the same 16000-attempt limit. The network receives the same 12 points. Probabilities are confined to the comparison conditions. Record search-only CPU and network inference cost separately.
+
+Freeze before opening every held-out set. Document reasons for tool corrections. Independent approaches can rewrite the whole algorithm. Report their batch CPU and evaluator outcomes separately from comparisons that change only the ranker.
+
+## Evidence boundaries
+
+The initial development heuristics and failures are in `guide/`. Development used 64 tasks generated from an independent ten-task pilot library with seed 12061 plus the index. Later tasks from that generator test only within-family transfer. Preserve task order for each round. A pass requires agreement at all 128 points. Agreement on this finite sample cannot establish equivalence for arbitrary inputs. Development scores remain separate from held-out scores.

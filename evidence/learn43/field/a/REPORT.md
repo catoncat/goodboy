@@ -1,24 +1,24 @@
-# 短子树与反向检索
+# Short subtrees and inverse lookup
 
-仅使用课程及开发集，盲测留给主会话。课程 95 对、1 错、4 放弃。以下为 92 道开发题，按相同每题 16000 次上限运行。
+The course yielded 95 correct, 1 wrong and 4 abstentions. The following 92 development tasks used the same 16000-attempt cap per task. No held-out test was accessed.
 
-|版本|空库正确|学后正确|学后误答|学后总尝试|
+| Version | Cold correct | Learned correct | Learned errors | Learned attempts |
 |---|---:|---:|---:|---:|
-|base 原版|65|65|7|528101|
-|seed 直接插入|65|56|7|780544|
-|meet 分层反查|77|77|4|536006|
-|early 提前反查|77|78|4|357989|
-|prod 整除和折叠乘积|82|83|1|315516|
-|order 全表先查折叠和差|83|83|1|327439|
-|noshift 去掉坐标平移|85|85|1|206881|
-|final 冻结|85|86|1|204194|
+| base, original |65|65|7|528101|
+| seed, direct insertion |65|56|7|780544|
+| meet, layered inverse lookup |77|77|4|536006|
+| early, earlier inverse lookup |77|78|4|357989|
+| prod, divisibility and folded products |82|83|1|315516|
+| order, folded sums and differences first |83|83|1|327439|
+| noshift, no coordinate shift |85|85|1|206881|
+| final, frozen |85|86|1|204194|
 
-冻结版空库误答 1，放弃 6，总尝试 252311。学后放弃 5，省 19.1% 尝试。查询 CPU 合计 24425 → 20044 微秒，单轮计时有噪声。重启后两组表达式及尝试次数逐题复现。开发集参与策略选择，净增一题不足以推断盲测收益。
+Frozen cold had 1 error, 6 abstentions and 252311 attempts. Learning reduced abstentions to 5 and saved 19.1% of attempts. Query CPU totaled 24425 → 20044 microseconds in a noisy single run. After restart both conditions reproduced each expression and attempt count. Selection on this development set prevents a held-out inference from the single gain.
 
-直接插入旧式挤掉了基础组合。最终仅从通过的解中逐节点提取长度 4 至 7 的完整子树，去重，满 512 项拒收。更短者由基础层生成，更长者扩展代价高。状态 4100 字节，最终 66 项。交换变量重算，先反查小集合，再扩到通用层。把经验列加一个坐标，继续作为绝对值内的上下界。
+Direct insertion displaced basic combinations. The final method extracts complete subtrees of length 4–7 only from validated answers, deduplicates and stops adding at 512 entries. Basic layers produce shorter fragments. Longer fragments cost more to expand. The 4100-byte state ended with 66 entries. Re-evaluate with variables swapped, search a small set in reverse and then expand to the general layer. Adding a coordinate to a learned column yields another bound inside absolute value.
 
-开发 36 从放弃变通过，未损失其他正确题。课程 9 解出 y+x²，交换后得 x+y²，再加 x，与 y 取小再取绝对值，得到 an++x*yyxy。去掉平移仍节省尝试，但失去此题。开发 49 学后输出 x+y²+1，在 (-20,0) 预测 -19，实际 0，前 12 行不足以排除这种外推。24 至 28 仍放弃。
+Development task 36 changed from abstention to pass without regressions elsewhere. Course task 9 gave y+x². Swapping yielded x+y². Adding x, taking the minimum with y and applying absolute value produced `an++x*yyxy`. Removing the shift still saved work but lost this answer. On task 49 the learned x+y²+1 gave −19 at (−20,0) against 0. The first 12 observations could not exclude this extrapolation. Tasks 24–28 remained unsolved.
 
-初始列各一次，k_try 每构造评价一式计一，k_demand 每逆查计一并另计命中构造。整除筛选与界限分类各一，乘积对逐式计数。上下界按相等行子集建立覆盖索引，补集查询一次。非负目标按最大值所在行反推绝对值和差的四种搭档，每次探桶计一，桶内逐式另计。索引写入与去重属于内存操作。更新只解析通过的树。
+Charge one for each initial column, expression constructed and evaluated by `k_try`, inverse lookup by `k_demand`, divisibility filter and bound classification. Charge hit construction separately and count product pairs individually. Bounds use a coverage index over equal-row subsets with one complement lookup. For nonnegative targets, the maximum row gives four signed partners for absolute sums and differences. Charge each bucket probe and expression within it. Index writes and deduplication are memory operations. Updates parse only passed trees.
 
-复验执行 shasum -a 256 -c freeze.sha256 和 nice -n 15 python3 -B practice.py > repeat.csv。logs 下各版 .h、.csv、.txt 是代码、原始记录和汇总。CSV 列为组别、序号、表达式、判定、尝试和查询微秒。
+Replay with `shasum -a 256 -c freeze.sha256` and `nice -n 15 python3 -B practice.py > repeat.csv`. The versioned .h, .csv and .txt files under logs contain code, raw data and summaries. CSV fields are group, index, expression, verdict, attempts and query microseconds.

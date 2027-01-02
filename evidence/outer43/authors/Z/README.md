@@ -1,19 +1,19 @@
-# 干预推断评测 · 出题包
+# Intervention protocols Z
 
-供裁判端使用。六个世界各自独立，两个协议的编号均为 0、1、2。仅依赖 Python 3 标准库。导入模块和调用接口均不读写文件、不使用随机数，也不保留跨调用状态。评测时请仅向学习器暴露协议允许的观测。
+The six worlds are independent. Each protocol uses IDs 0, 1 and 2. The Python 3 standard-library module needs no file I/O, randomness or state across calls. The evaluator discloses only permitted observations.
 
-## 协议一
+## Navigation
 
-`step(world, state, a) -> tuple` 接受六元整数元组，每项在 0 到 6 之间。动作编号为 0 到 4。返回值可直接作为下一次调用的状态。
+`step(world, state, a) -> tuple` accepts a six-tuple of integers from 0 to 6 and action 0 to 4. The returned state can feed the next call directly.
 
-裁判为每个世界分配最多 256 次预探测，再给 24 题，每题最多 384 次探测。裁判从随机起点执行 5 到 10 个随机动作生成目标，接受至多 16 步的有效路线。计数、抽题、路线回放均由裁判负责。
+The evaluator allows 256 initial probes per world followed by 24 tasks with at most 384 probes each. A random start and 5–10 random actions determine the goal. The evaluator counts queries, samples tasks and replays legal solutions of at most 16 steps.
 
-## 协议二
+## Transition prediction
 
-`world(i) -> list[list[int]]` 每次返回独立的新表。`table[b][r]` 表示对读数 `r` 按按钮 `b` 的结果。按钮数为 `len(table)`，读数数为 `len(table[0])`，均从 0 编号。
+`world(i) -> list[list[int]]` returns a fresh table. `table[b][r]` is the result of pressing button b at reading r. There are `len(table)` buttons and `len(table[0])` readings, both numbered from zero.
 
-裁判对读数和按钮各自独立重命名，输入与输出读数共用同一份映射。学习器可探测约 20% 到 30% 的表项，评测其对未探测项的预测。
+The evaluator independently relabels buttons and readings, using the same mapping for input and output readings. The learner can probe roughly 20% to 30% of the table. Predictions are assessed only on unseen entries.
 
-## 验收与冻结
+## Validation
 
-在本目录运行 `shasum -a 256 -c freeze.sha256` 核对源码。`validation.txt` 记录了全部单步输入检查、固定序列重放、完整表检查和从读数 0 开始的可达性检查。未编写求解器，未测量学习器成绩或最短路线分布。
+Run `shasum -a 256 -c freeze.sha256` here. `validation.txt` covers all single-step inputs, fixed-sequence replay, complete tables and reachability from reading 0. No solver, learning score or shortest-route distribution was part of validation.

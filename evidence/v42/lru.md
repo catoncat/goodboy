@@ -1,42 +1,42 @@
-# LRU 的两条访问路径
+# Two access paths through LRU
 
-0.4.1 在缓存满时先决定要摘下哪个节点，再读这个节点的前后链接。即使有空闲的执行资源，下一次读取也得等当前键是否存在的结果。新的 [read_or_fill](../../stdlib/objects.c) 同时读取两个候选，分别是请求的键和最久未访问的键。只要容量大于一且请求的键不在队尾，原队尾就一定保留，可以直接在它后面追加本次访问。
+With a full cache, 0.4.1 chose a node before reading its neighbors. The next read depended on whether the key existed. [read_or_fill](../../stdlib/objects.c) loads the requested and least recently used candidates concurrently. If capacity exceeds one and the request differs from the tail, the old tail survives and can receive the new access directly.
 
-## 能否只改最后一处写入
+## Changing the last write
 
-[fast3](lru-fast3.patch) 已经并行读取两个候选，随后根据命中情况选出新队首，再将其前驱写为哨兵。fast4 进一步利用一个事实。如果键在链表中，普通摘链就已经接好了它的两个邻居。即使它原来是队首，新队首的前驱也已经正确。只有键不在链表里，才需要把旧队首的后继接到哨兵。把多余的写入导向空槽后，写地址不再依赖新队首的选择。以下数据说明这处改动值得保留，硬件层面的具体原因仍需性能计数器验证。
+[fast3](lru-fast3.patch) reads both candidates, picks a new head on hit or miss and sets its predecessor to the sentinel. In fast4, unlinking a present key already connects its neighbors, even when it was the head. Only an absent key requires linking the old head's successor to the sentinel. Redirecting redundant writes to a dummy slot removes the dependency on new head selection. Hardware counters would be needed to confirm the mechanism.
 
-[Linux ARM64、GCC 14 的第一轮数据](lru1.json)使用容量 1,000、长度 100,000 的 24 个输入，12 轮交替次序，各次调用均核对答案。表中速度比取同轮对照耗时除以 fast4 耗时的中位数。短测使用上游时钟，最低测量窗口为 35 ms，正式成绩应以榜单为准。
+[First Linux ARM64 GCC 14 results](lru1.json) used 24 inputs of capacity 1,000 and length 100,000 in 12 alternating rounds with every answer checked. Ratios are median paired control/fast4 times. The upstream timer used at least 35 ms per window. These are screening results.
 
-| 对照 | 中位耗时 μs | fast4 配对速度比 | fast4 胜出 |
+| Control | Median μs | Paired fast4 speedup | fast4 wins |
 |---|---:|---:|---:|
-| fail，原缓存目标文件 | 1842.44 | 1.611× | 12/12 |
+| fail, original cache object | 1842.44 | 1.611× | 12/12 |
 | tas7 | 1802.92 | 1.666× | 12/12 |
-| cold，旧缓存中把越界处理标为不会返回 | 1664.04 | 1.439× | 12/12 |
-| fast3，依赖选出的队首写回 | 1752.31 | 1.501× | 12/12 |
-| fast4，仅缺键时修补旧队首的后继 | 1150.04 | 1.000× | — |
+| cold, old cache with nonreturning bounds failure | 1664.04 | 1.439× | 12/12 |
+| fast3, dependent write to selected head | 1752.31 | 1.501× | 12/12 |
+| fast4, repair old head's successor only on miss | 1150.04 | 1.000× | — |
 
-旧缓存目标文件编译时还看不到全局的 `_Noreturn` 声明，重编译的候选能看到。fast3 和 fast4 的差异更适合隔离链表写回策略的影响。
+Only recompiled candidates saw the global `_Noreturn` declaration. Comparing fast3 against fast4 better isolates the write policy.
 
-## 正确性
+## Correctness
 
-`get` 因为过期摘下节点，或 `put` 淘汰节点时，必须将两个链接同时清零。这样，缺键时摘链只会写入空槽。写入结束后还要恢复空槽的两个零链接。若键在表中但已经过期，仍要移动该键并更新值和写入时间，不淘汰第二个键。请求队尾时无需移动它，但仍判断过期。容量为一或尚未填满时继续使用普通摘链和追加操作。
+An expired `get` removal or `put` eviction clears both links. Unlinking an absent key then writes only to the dummy slot. Restore its two zero links afterward. Expired but present keys still move and refresh value and write time without evicting another key. Tail hits check expiry without moving. Capacity one and partially filled caches use ordinary unlink and append.
 
-[逐操作差分](../../tests/lru42.c)用按年龄排序的数组作参照，每一步都检查返回值、大小、活跃节点顺序、值、写入时刻、缺键链接、空槽和哨兵。1,517 条轨迹覆盖 846,795 次操作，包含容量一和二、键数少于容量、重复键、混合接口、到期时间边界与 32 位时钟回绕。另有[原接口测试](../../tests/cache3.c)的 768,000 次操作。两套测试在优化构建和 ASan、UBSan 构建中都[通过](lru-tests.log)。日志中的越界报错来自预期返回 2 的负例。
+[Differential checks](../../tests/lru42.c) against an age-ordered array compared every return, size, live ordering, value, write time, absent links, dummy and sentinel. The 1,517 traces covered 846,795 operations, capacities one and two, fewer keys than capacity, repeats, mixed APIs, expiry boundaries and 32-bit clock wrap. [Original tests](../../tests/cache3.c) added 768,000 operations. Both [passed](lru-tests.log) optimized and ASan/UBSan builds. Deliberate bounds errors exit 2.
 
-## 更换输入
+## Input changes
 
-[沿用旧输入流](lru-oldstream.json)时，和 0.4.1 比较，普通任务在六组中胜五组，几何平均速度比为 1.270×，TTL 任务同样胜五组，几何平均 1.311×。两个回退都出现在容量 2、长度 1,687 的最小组，分别为 0.872× 和 0.891×。原脚本在核对参照实现时意外覆盖了随机种子，默认值现设为原来实际使用的 4294967295，显式指定种子可以生成独立的请求。
+On [the original stream](lru-oldstream.json) versus 0.4.1, ordinary and TTL modes each won five of six groups at geometric mean speedups 1.270× and 1.311×. Capacity 2 and length 1,687 regressed to 0.872× and 0.891×. Reference validation had inadvertently overwritten the original seed. The default now records the actual 4294967295. Pass an explicit seed for independent requests.
 
-[独立输入流](lru-retest.json)使用种子 810294756。每个任务有六组容量和长度，每组五个请求，轮换运行六次，每次至少 70 ms。普通任务和 TTL 任务分别为 1.243× 和 1.301×，各胜五组。容量 2 的两条短请求仍然回退，分别为 0.946× 和 0.832×。普通任务还与 TAS 比较，六组都更快，几何平均速度比为 1.322×。TTL 只比较两个 Goodboy 构建。对照使用 0.4.1 工具链，候选仅重编缓存模块，两者均编译完整程序。较长的 TTL 请求用独立的有序字典核对答案，并先用 28 组小输入与上游实现交叉核对。
+An [independent stream](lru-retest.json) used seed 810294756, six capacity/length groups per task, five requests per group and six rotating runs of at least 70 ms each. Ordinary and TTL won five groups each at 1.243× and 1.301×. Both short capacity-2 groups regressed, to 0.946× and 0.832×. Ordinary also beat TAS in all six groups at 1.322× geometrically. TTL compared only Goodboy builds. Both compiled the complete program using the 0.4.1 toolchain with only the cache module recompiled for the candidate. An ordered dictionary cross-checked against upstream on 28 small cases verified longer TTL inputs.
 
-## 去掉空槽清理能继续加速吗
+## Removing dummy cleanup
 
-[第二轮](lru2.json)把 fast4 作为同轮基准。[minimal](lru-minimal.patch)给前驱的写入值也加上掩码，省去清理空槽的工作，结果为 0.967×，胜 4/12 轮。[packed](lru-packed.patch)继续调整写回顺序，将同一节点的两次写入放在一起，为 1.026×，胜 9/12 轮。[warm](lru-warm.patch)保留 fast4 主路径，预热期间沿用旧版对空槽执行摘链的方式，为 1.050×，胜 8/12 轮。两个批次的 fast4 耗时中位数从 1,150.04 μs 变为 1,756.93 μs，跨批次的绝对时间不宜直接比较。后两项的小幅优势尚未在独立分布得到验证，保留 fast4。
+[Round two](lru2.json) compared against contemporaneous fast4. [Minimal](lru-minimal.patch) masked the predecessor write to skip cleanup, yielding 0.967× and 4/12 wins. [Packed](lru-packed.patch) grouped two writes to each node, yielding 1.026× and 9/12. [Warm](lru-warm.patch) kept fast4 steady state and restored old dummy unlinking during warm-up, yielding 1.050× and 8/12. Fast4 medians moved from 1,150.04 to 1,756.93 μs between batches. Absolute times cannot be compared. Fast4 stayed until the small gains receive independent validation.
 
-## 复验
+## Reproduction
 
-在仓库根目录可直接复算归档数据，或以 0.4.1 的 Linux 工具链、新的缓存源码、上游引擎目录及其时钟程序重新运行。每个实验补丁分别应用于一份干净的 fast4 源码。
+Recalculate saved results at repository root or rerun with a Linux 0.4.1 toolchain, new cache sources, upstream engine and timer. Apply each patch separately to clean fast4 sources.
 
 ```sh
 python3 -B tools/v4_pairs.py --read evidence/v42/lru1.json evidence/v42/lru2.json

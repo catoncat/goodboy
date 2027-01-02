@@ -1,12 +1,12 @@
-# Goodboy 能自己发现该记住什么吗？
+# Learning sufficient state
 
-**能，但要说清允许它怎样计算。** 包裹程序从三个计数器缩到一个。五个不同任务中，工具找到了可证明最少的控制状态。单机预约换了表示，得到一条需要六个位置的递推式。换到新输入，带状方程组的优势最稳定，预约仍然输给手写程序。
+The parcel example reduces three counters to one. Five other tasks yield provably minimal control states under a specific model of computation. Single-machine scheduling instead admits a six-slot recurrence. On new inputs only the banded-system speedup was consistent, while scheduling remained slower than handwritten code.
 
-研究阶段由 Astra Max 设计表示、选择反例、改写发现器。独立运行阶段只执行本地代码。研究包保留了问题定义、发现程序、判错方法、生成的 Goodboy 源码和失败记录。没有神经网络权重、云端调用或每题预写的候选解。不能由此推断这些数学方法在世界上首次出现。
+Representations and search procedures were developed using counterexamples. Frozen runs use only local code, without neural weights, cloud services or task-specific candidate solutions. The archive includes definitions, learners, judges, generated Goodboy source and failures. The experiments make no claim of mathematical novelty.
 
-## 先跑一个完整程序
+## Run an example
 
-在研究包根目录，用 Python 3.11 及以上版本和本地 C 工具链。输出目录要用新路径。
+Use Python 3.11+ and a local C toolchain in the research archive root. Choose new output directories.
 
 ```sh
 make -s -j2 kit
@@ -18,117 +18,120 @@ tools/goodboy-solve tools/remember/holdouts/last.py "$work/matrix"
 printf '0\n2\n\n' | "$work/matrix/program"
 ```
 
-第一例输出 `[{"total": 16}]`。第二例分别输出 0、1、0。每个输出目录都有 `program.boy`、可独立运行的 `program` 和记录推导的 `state.json`。也可以直接看[包裹](learned-parcels.boy)与[方程组](fresh-last.boy)的生成源码。
+Expected outputs are `[{"total": 16}]` and, separately, 0, 1 and 0. Each directory contains `program.boy`, a standalone executable `program` and the derivation in `state.json`. See generated [parcel](learned-parcels.boy) and [matrix](fresh-last.boy) sources.
 
-[自动入口](../../tools/goodboy-solve)对有序对合同使用自然顺序整数消元。对可信的本地 Python 规格，先试分支发现和多步合并，超出学习预算后，再试一次性推导递推式。两者都失败就报告失败。程序编译错误和短串验证失败会中止。**Python 规格会以本机权限直接执行，回退时会执行第二次。** 控制单种表示、定义新问题和数据格式见[使用说明](cli.md)。
+The [driver](../../tools/goodboy-solve) uses natural-order integer elimination for ordered-pair contracts. For trusted local Python specifications it tries branching with block fusion, then a one-shot recurrence after budget exhaustion. Both can fail. Compilation or short-string validation errors stop execution. **Python specifications run with local privileges and may run twice on fallback.** The [CLI guide](cli.md) explains explicit methods and input formats.
 
-## 先说要保留什么
+## Which histories can be merged?
 
-假设输入历史为 `h`，最终能观察到的值是 `F(h)`。当现在的结果相同，且未来每一种允许的续写都无法把两段历史分开时，程序才可以永久忘掉它们的差异。
-
-对始终另存总分的流式程序，控制部分只负责预测增量。定义
+A history h with observable result F(h) may be merged with another only if present results agree and no legal future distinguishes them. For a stream that keeps an accumulated score separately, the controller only predicts increments.
 
 ```text
 D(h, s) = F(h + s) − F(h)  mod 2³²
 ```
 
-若两段历史对所有后缀的 `D` 相同，那么追加同一个符号时，产生的增量相同，追加后的两段历史也仍然等价。后一个结论可以直接把后缀拆成首符号和剩余部分得到。反过来，只要有一个后缀使两边增量不同，这种控制器就必须分开记住它们。比较完整历史时要另外核对当前分数，因为空后缀本身就能区分它。允许撤销时还必须把撤销纳入可用操作。
+Equal D for all suffixes implies equal increments on the next symbol and equivalent successor histories, by splitting each suffix into its first symbol and remainder. A distinguishing suffix forces separate control states. Comparing complete histories also requires current scores because the empty suffix can distinguish them. Undo must enter the operation set whenever allowed.
 
-**包裹给出了真正的变量。** [业务规则](../../tests/parcels.future)只说较早的重量 `a` 与较晚的重量 `b` 产生费用 `a × (b+1)`。原机制只允许记住对某个真实未来事件的收费。新机制能把两个未来收费相减。它得到“再来重量 2 的费用减去再来重量 1 的费用”，化简后恰好是到目前的总重量。运行时只做两步。
+The [parcel rule](../../tests/parcels.future) charges a × (b+1) for each earlier weight a and later weight b. The old representation retained only charges for actual future events. Subtracting the charge for a future 1 from the charge for a future 2 yields total weight. The runtime performs two updates.
 
 ```text
-总费用 += 已记住的量 × (新重量 + 1)
-已记住的量 += 新重量
+total += prior_weight * (weight + 1)
+prior_weight += weight
 ```
 
-只有总费用不够。空历史和单个重量 1 的历史都收费 0，追加重量 1 后分别为 0 和 2。反过来，`[1,3,2]` 与 `[2,1,3]` 总费用均为 16，总重均为 6，任意追加无法区分。允许撤销，最短区分操作是撤销再追加重量 1，得到 12 和 10。此时还要有撤销栈。
+The empty history and a single 1 cost zero but appending 1 gives 0 and 2. Histories `[1,3,2]` and `[2,1,3]` both cost 16 and weigh 6, making them indistinguishable under append. With undo, the shortest distinguishing sequence undoes once and appends 1, yielding 12 and 10. An undo stack is then needed.
 
-[双向整数证书与成本](coordinates.md)解释了如何证明没有丢信息，也没有额外区分原本等价的历史。5,461 段短历史和 4,005,540 次后续比较另做差分复核。包裹旧选列版与自动版的配对 CPU 比为 1.051×，允许撤销时为 1.020×。自然消元、按行最大公约数分组和试五种顺序都产出完全相同的源码。相同源码的独立对照也有约 2% 的波动。
+[Bidirectional integer certificates](coordinates.md) check both information preservation and absence of unnecessary distinctions. Differential testing covered 5,461 histories and 4,005,540 continuation comparisons. Paired CPU ratios for column selection versus automatic parcels were 1.051× with append and 1.020× with undo. Natural elimination, row-GCD grouping and five candidate orders generated identical source. Even identical-source controls varied by about 2%.
 
-**可以删掉哪部分搜索？** [初代发票实验](stability.md)在十个单费率扰动中仅两次找到 14 项。实际使用固定顺序做整数消元，原题加十个变体都得到 14 项，旧版直接选列也能做到。这个结论不需要随机搜索。印刷厂同样能靠简单分组得到 12 项，但在回绕后，它能额外区分已无未来差别的历史。能计算正确与恰好只记必要区别要分别检查。
+In the [original invoice study](stability.md), only two of ten one-rate perturbations found 14 terms. Fixed-order integer elimination and the original column selection both obtained 14 on the original and all ten variants. Random search was unnecessary. Simple grouping also gives 12 terms for printing but can distinguish histories with identical futures after wraparound. Correct computation alone does not imply minimal state.
 
-## 放下收费矩阵之后
+## Beyond charge matrices
 
-四轮各自先固定代码和预算，再打开新问题。协作者写直接定义、独立参考机和常规 Goodboy 基线。发现器只接收字母表大小、整串查询与通过或反例的反馈，不接收题名、参考机状态、转移代码、算法名称或计时。参考机本身需要人或模型编写。下面的证明都以参考机正确为前提。
+Each round fixed code and budgets before independent tasks were opened. Authors provided direct definitions, reference machines and conventional Goodboy baselines. The learner saw only alphabet size, whole-string queries and acceptance or counterexamples. It had no task identity, reference state, transitions, algorithm names or timing. Proofs assume the supplied reference machine is correct.
 
-| 轮次 | 此前没读过的问题 | 冻结后发生的事 |
-|---|---|---|
-| [第一轮](cross.md) | 重叠字符串、抗断边连通性、单机预约 | 先减掉已得分后，前两题通过。预约超过 256 个状态。另有括号负例，固定数量的加法控制状态不够。 |
-| [第二轮](revision-results.md) | 巡检机器人最小能耗 | 同一套有限方法找到 24 个状态。已有预约题促成的新递推式在巡检题上被两个符号推翻。 |
-| [第三轮](laws.md) | 二元带状方程组的解空间维数 | 全部方法失败。提高上限后证实最少要 372 个控制状态。方程题从此属于开发数据。 |
-| [第四轮](branches.md) | 三态记录仪的字典压缩位数 | 新方法用 10,978 次查询、94 次校验找到 359 个状态。原表格法也成功，需 29,394 次查询、40 次校验。 |
+| Round | New task | Outcome |
+| --- | --- | --- |
+| [1](cross.md) | Overlapping strings, connectivity under edge failure, scheduling | Removing accumulated scores solved the first two. Scheduling exceeded 256 states. A parenthesis counterexample exceeds fixed-size additive control. |
+| [2](revision-results.md) | Minimum-energy inspection robot | The finite method found 24 states. Two symbols refuted the new scheduling recurrence. |
+| [3](laws.md) | Nullity of a binary banded system | All methods failed. Relaxing limits established a minimum of 372 control states. The task then became development data. |
+| [4](branches.md) | Dictionary code length for a three-symbol recorder | The new method found 359 states in 10,978 queries and 94 checks. The original table method needed 29,394 queries and 40 checks. |
 
-### 让反例改变搜索本身
+### Learning where to split
 
-[第一版](../../tools/remember/learn.py)对每段历史都问同一整套后缀问题。[分支版](../../tools/remember/tree.py)把问题写在区分历史的树上。判错后，先在真实前缀和当前预测之间二分，定位错误合并的两段历史。命中的叶子一定拆。在别的叶子上，只试最近加入的至多一个字母表大小的转移，看到分歧才全面拆分。靠近上限的失败也保留在[原始日志](branches.log)里。
+The [table learner](../../tools/remember/learn.py) tests every history against the same suffixes. The [tree learner](../../tools/remember/tree.py) attaches distinguishing questions to branches. After a failed check, binary search between actual prefixes and model predictions localizes an incorrect merge. The affected leaf always splits. Other leaves first test at most one alphabet's worth of recent transitions and split fully only on disagreement. [Logs](branches.log) include near-budget failures.
 
-| 方法 | 方程组不同查询 / 校验次数 | 压缩不同查询 / 校验次数 |
-|---|---:|---:|
-| 所有历史问同一整套问题 | 40,000 / 26，超出查询上限 | 29,394 / 40 |
-| 只拆反例命中处 | 3,653 / 96，未通过 | 1,475 / 96，未通过 |
-| 向所有叶子广播 | 40,000 / 61，未通过 | 26,158 / 84 |
-| 先看最近的转移 | 31,483 / 84 | 10,978 / 94 |
+| Method | System queries / checks | Compression queries / checks |
+| --- | ---: | ---: |
+| Full common suffix set | 40,000 / 26, exhausted | 29,394 / 40 |
+| Split affected leaf only | 3,653 / 96, failed | 1,475 / 96, failed |
+| Broadcast to all leaves | 40,000 / 61, failed | 26,158 / 84 |
+| Test recent transitions first | 31,483 / 84 | 10,978 / 94 |
 
-这里每种方法允许 512 个控制状态，单次最多遍历 100,000 个状态对，合计最多 40,000 个不同查询、800,000 个输入符号和 96 次等价校验。单独把表格法的查询上限提高到 80,000，方程组用 49,846 次查询、32 次校验也通过。分支版在方程组上用 489 ms CPU，放宽预算的表格法用 372 ms。压缩盲测查询减少约 63%，分支版学习时间仍为 220 ms，原法为 199 ms。少问问题对查询昂贵的业务更有意义。
+Each run allows 512 states, 100,000 state pairs per check, 40,000 distinct queries, 800,000 input symbols and 96 equivalence checks. Raising only the table query cap to 80,000 solved the system with 49,846 queries and 32 checks. The tree took 489 ms CPU versus 372 ms for that relaxed table. Compression used about 63% fewer queries but took 220 versus 199 ms. Query reduction matters most when individual queries are expensive.
 
-### 六格递推的证据
+### Six slots for scheduling
 
-对预约这种开发反例，先让状态成为若干候选值的最大值，得到 26 个寄存器。再让一个位置代表“未来前几个事件若被跳过，剩下多少收益”。[推导器](../../tools/remember/delay.py)尝试
+A maximum over candidate values first required 26 registers. A second representation tracks remaining rewards after skipping a prefix of future events. The [learner](../../tools/remember/delay.py) tests
 
 ```text
 F(x + s) = max_j (B[x,j] + F(s[j:]))
 ```
 
-每次观察都给每个常量一个上界。即使把所有项都放到各自上界，依然达不到目标，就能排除整类公式。达到目标也只说明通过了已看过的样本，还需要独立校验。
+Each observation bounds every constant above. If the upper envelope falls short, the entire formula family fails. Matching samples still requires independent validation.
 
-预约题在这个数学整数公式族里至少需要六格。符号 5 单独出现值为 7，连续出现一至六次都为 7。对于每个 `j=0..4`，令后缀为 `j+1` 个 5，则 `B[5,j]≤0`。若只有五格，后缀为空时右边至多为 0，与实际 7 冲突。六格程序通过了全部可达状态对校验。这个证明不限制其他算法的位数或寄存器数。
+Within this integer recurrence family scheduling needs at least six slots. One to six copies of symbol 5 all score 7. For each j from 0 to 4, a suffix of j+1 copies implies B[5,j] ≤ 0. With five slots the empty suffix then gives at most zero instead of seven. A six-slot program passed all reachable state pairs. Other algorithms may have different bit or register requirements.
 
-[第三轮](laws.log)删去反例驱动，只问每种符号重复 1 到 15 次的后缀、空后缀及其必要的扩展。547 个不同串、一次校验得到的源码和此前 187 个不同串、26 次校验的结果逐字相同。发现 CPU 从约 648 ms 降到 223 ms。巡检则给出更强的失败例。`F(3)=2`，`F(1)=0`，但 `F(3,1)=3`，任意多格也不能同时解释三者。把一般寄存器的取大改为取小，巡检可由 21 个寄存器降到 7 个，仍慢于手写对照。
+In [round 3](laws.log), querying runs of 1–15 copies per symbol, the empty suffix and necessary extensions produced identical source in 547 strings and one check versus 187 strings and 26 counterexample-driven checks. Discovery CPU fell from about 648 to 223 ms. For inspection, F(3)=2, F(1)=0 and F(3,1)=3 contradict every width. Replacing maximum by minimum in the general register model reduced 21 registers to seven but still lost to handwritten code.
 
-## 重新生成输入后的整程序速度
+## End-to-end performance on fresh inputs
 
-以下结果来自[最后一轮复测](fresh.json)。这是看过开发结果后固定的统一流程，测试数据全新，题目已见。用分支法和多步合并，遇到状态上限再试常值后缀递推。学习器不会按速度挑选获胜版本。手写对照包含 Shift-And、图的位集传播、反向动态规划、两端点最短路、滚动高斯消元和直接字典查询。[极长输入复核](wide.md)发现两份原对照在取优前回绕，这里统一改用 64 位取优后再转 32 位。
+The [final run](fresh.json) used new data for known tasks. The fixed pipeline applies tree learning and block fusion, then constant-run recurrence synthesis at the state cap. It does not choose by timing. Baselines use Shift-And, bitset propagation, backward dynamic programming, two-endpoint shortest paths, rolling Gaussian elimination and direct dictionary lookup. [Long inputs](wide.md) revealed premature wrap in two baselines. Both now optimize in 64 bits before converting to 32.
 
-macOS ARM64，每题三种分布，每种八批，每批五条新输入，计入进程启动和全部输入输出。144 个输入摘要各不相同，共 41,957,960 个符号。每批正反交错启动两个进程，均对照直接定义与参考机核对完整输出。表中速度比为手写耗时除以生成程序耗时，每种分布先取配对中位数，再对三种分布取几何平均。大于 1 表示生成程序更快。原始时间为各自 24 批的中位数。
+On macOS ARM64 each task used three distributions, eight batches per distribution and five new inputs per batch. The 144 distinct input digests cover 41,957,960 symbols. Alternating paired processes included startup and all I/O. Outputs matched the definition and reference machine. Speedup is handwritten time divided by generated time, taking the geometric mean of three distribution-specific paired medians. Raw times are medians over 24 batches.
 
-| 任务与生成源码 | 需要的控制状态或位置 | 手写 / 生成 CPU 微秒 | CPU 速度比 | 墙钟速度比 | CPU 胜出 | 生成程序字节 |
-|---|---:|---:|---:|---:|---:|---:|
-| [带状方程组](fresh-last.boy) | 372 | 7,074 / 5,703 | 1.239× | 1.179× | 24/24 | 91,008 |
-| [巡检最小能耗](fresh-transfer.boy) | 24 | 5,477 / 5,294 | 1.044× | 1.044× | 17/24 | 107,568 |
-| [重叠字符串](fresh-strings.boy) | 15 | 5,374 / 5,183 | 1.017× | 1.043× | 13/24 | 91,008 |
-| [抗断边连通性](fresh-graph.boy) | 212 | 5,779 / 5,763 | 1.009× | 1.026× | 13/24 | 91,008 |
-| [记录仪压缩位数](fresh-application.boy) | 359 | 5,523 / 5,459 | 1.001× | 0.980× | 14/24 | 107,584 |
-| [单机预约](fresh-optimum.boy) | 6 格 | 5,532 / 6,203 | 0.915× | 0.914× | 5/24 | 74,480 |
+| Generated program | States or slots | Hand / generated CPU µs | CPU ratio | Wall ratio | CPU wins | Binary bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Banded system](fresh-last.boy) | 372 | 7,074 / 5,703 | 1.239× | 1.179× | 24/24 | 91,008 |
+| [Minimum energy](fresh-transfer.boy) | 24 | 5,477 / 5,294 | 1.044× | 1.044× | 17/24 | 107,568 |
+| [Overlapping strings](fresh-strings.boy) | 15 | 5,374 / 5,183 | 1.017× | 1.043× | 13/24 | 91,008 |
+| [Connectivity](fresh-graph.boy) | 212 | 5,779 / 5,763 | 1.009× | 1.026× | 13/24 | 91,008 |
+| [Recorder](fresh-application.boy) | 359 | 5,523 / 5,459 | 1.001× | 0.980× | 14/24 | 107,584 |
+| [Scheduling](fresh-optimum.boy) | 6 slots | 5,532 / 6,203 | 0.915× | 0.914× | 5/24 | 74,480 |
 
-方程组在三种分布分别为 1.290×、1.244× 和 1.185×。压缩在第四轮固定输入上曾有 1.028×，换输入后优势消失。字符串和图只有 13 批胜出，接近测量波动，不作稳定胜出的结论。**六题共享的是发现和证明流程，无法宣称普遍提速或消除了过拟合。** 本机程序测试也不能换算为 CompilerBench 官方成绩。
+System ratios were 1.290×, 1.244× and 1.185× across distributions. The recorder's earlier 1.028× disappeared with fresh inputs. Strings and connectivity each won only 13 pairs, close to noise. Six tasks share the discovery and proof process. They do not establish universal speedups, rule out overfitting or predict CompilerBench scores.
 
-实测中每次成功的命令从启动 Python 到完成推导、构建和短串核对，用时 0.68 至 1.28 秒，预约第一次失败尝试的耗时未计入这项记录。手写程序均为 74,480 字节。运行时生成程序的峰值 RSS 中位数约 2.1 至 2.2 MiB，命令构建阶段的报告峰值约 60 至 103 MiB。上表没有将构建时间摊入单次运行。占用更多空间、生成更慢是实际代价。
+Successful commands took 0.68–1.28 s from Python startup through discovery, build and short-string checks, excluding scheduling's first failed attempt. Handwritten binaries used 74,480 bytes. Generated programs had median peak RSS of about 2.1–2.2 MiB. Build peaks were about 60–103 MiB. The table excludes build cost.
 
-### 计算还能如何合并
+### Combining updates
 
-[多步生成器](../../tools/remember/laws.py)将多个输入符号直接合成一次更新。若两个块从每个控制状态出发都抵达相同的终点，且两者的分数差与起点无关，就能共用更新表，只需在块入口补一个常数。逐一起点、逐一输入块核验恒等式，再为行尾保留单步路径。
+The [block generator](../../tools/remember/laws.py) combines several symbols into one update. Two blocks can share a table when every starting state reaches the same destination for both and their score difference is constant over starts. A constant correction at block entry suffices. Verification covers every start and block. A single-step tail handles remainders.
 
-字符串五个符号一组，243 种块合成 90 类，含单步尾表共 1,638 个表项。巡检三步把 216 种块合成 117 类。压缩两步的 9 种块仍是 9 类，共用表没有省下空间。[同轮消融](laws.log)显示，字符串由逐步的 0.948× 提升至直接多步的 1.045×，共用表为 1.053×。巡检依次为 0.937×、1.032×、1.037×。证据主要支持减少串行转移次数，共用表的独立速度贡献很小。
+For strings, 243 five-symbol blocks yield 90 classes and 1,638 table entries including tails. Inspection reduces 216 three-step blocks to 117 classes. Recorder pairs remain nine classes. The [ablation](laws.log) compares single steps, direct blocks and shared blocks. String ratios were 0.948×, 1.045×, 1.053×. Inspection ratios were 0.937×, 1.032×, 1.037×. Most gain comes from fewer serial transitions.
 
-## 能证明什么
+## Proof boundaries
 
-[独立复核器](../../tools/remember/replay.py)不需要重跑搜索。它重新遍历与参考机的联合状态，检查每一步的分数增量，再从所有状态等价开始，按输出和下一状态不断细分，直到稳定。五个有限程序的每个控制状态均可达，任意两状态都有能区分它们的后缀。方程题共 69,006 对，最多六个符号即可分开。压缩题 64,261 对，最多四个符号即可分开。[复核输出](replay.log)另含预约递推的独立稀疏实现校验。
+The [independent verifier](../../tools/remember/replay.py) traverses joint states against the reference, checks each score increment and refines one initial equivalence class by output and successor until stable. All control states of the five finite programs are reachable and every pair has a distinguishing suffix. The 69,006 system pairs need at most six symbols and 64,261 recorder pairs at most four. The [log](replay.log) also checks the scheduling recurrence against an independent sparse implementation.
 
-最少控制状态的结论只适用于依次读一个符号、另存累计分数且不读回该分数的确定性加法状态机。它不能证明程序最快、所用字节最少，或其他表示也无法更小。预约的六个位置不能与 372 个控制状态直接比较。学到的控制机相对于手写参考机有全串证明，直接数学定义、手写参考机与编译器三者之间仍靠独立实现和有限测试核对。结果没有覆盖任意 Python 程序、无限记忆任务或新的硬件。
+Minimality applies only to deterministic additive machines that read one symbol at a time and cannot read back the separate cumulative score. It implies no optimality in speed, bytes or other representations. Six recurrence slots and 372 control states measure different quantities. All-string proofs compare learned and reference machines. Direct definitions, references and compiler outputs rely on independent implementations and finite tests. Arbitrary Python, unbounded memory and other hardware are outside scope.
 
-## 复验和继续研究
+## Reproduction
 
 ```sh
 make -s -j2 kit
-python3 -B tools/remember/replay.py
-python3 -B tools/remember/fresh.py report
+sh tools/remember/archive.sh
 python3 -B tools/remember/cli_smoke.py
 python3 -B tools/remember/solve_smoke.py
 ```
 
-前三项构建工具、重放证书和重算报告。后两项在临时目录中编译，检查八种单独方法、失败清理和自动入口产生的源码。最后一个测试会核对六份程序和包裹程序的源码摘要。要重新计时，请在独立解压副本中运行，下列命令会覆盖副本内相应记录。第三轮的 26 寄存器方案生成较慢，建议串行。
+Four protocol files contribute to the random seeds through the original manifest hashes. The [archive check](../../tools/remember/archive.sh) copies the current tools and results into a temporary directory, restores those four files from Git, verifies the certificates and recalculates the report. From an extracted research archive, pass the path to a full Goodboy clone as the argument to the script. The two smoke tests exercise eight methods, failure cleanup, automatic generation and source digests in temporary directories.
+
+For new timings, extract the complete original snapshot into a disposable directory. The following commands overwrite results in that copy. Run serially, especially the slower 26-register construction.
 
 ```sh
+work=$(mktemp -d)
+git archive 379a6ac1a14ce31a1151812affc41975b1de5af6 | tar -x -C "$work"
+cd "$work"
+make -s -j1 kit
 nice -n 12 python3 -B tools/remember/study.py test
 nice -n 12 python3 -B tools/remember/second.py test
 nice -n 12 python3 -B tools/remember/third.py test
@@ -136,4 +139,4 @@ nice -n 12 python3 -B tools/remember/fourth.py test
 nice -n 12 python3 -B tools/remember/fresh.py test
 ```
 
-各轮摘要和冻结清单分别保存在[第一轮](cross-freeze.json)、[第二轮](revision-freeze.json)、[第三轮](laws-freeze.json)、[第四轮](branches-freeze.json)。摘要用于发现代码变化，无法单凭哈希证明实验时间或排除所有人为影响。四轮协作者与开发者共享项目，封存是按分工执行的读写约定。后续研究者可更换问题定义和独立参考机，再用相同入口尝试新的计算规律。
+Frozen manifests cover [round 1](cross-freeze.json), [round 2](revision-freeze.json), [round 3](laws-freeze.json) and [round 4](branches-freeze.json). Digests detect content changes. They do not prove chronology or isolation. Independent assessments shared a project under procedural separation. New definitions and reference machines can use the same entry points.
