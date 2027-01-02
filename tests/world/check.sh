@@ -35,3 +35,7 @@ sh "$d/eras/check.sh"
 "$py" -B "$d/barriers/scale/check.py" "$g"
 sh "$d/group/check.sh" "$g"
 "$py" -B "$d/group/pulses.py" "$g"
+"$py" -B "$d/barriers/transfer/check.py" "$g"
+"$py" -B "$d/barriers/transfer/witness.py" "$g" > "$tmp/witness"
+"$py" -B "$d/barriers/refine/check.py" "$g"
+"$py" -B "$d/barriers/challenge/oracle.py" "$g" --refine

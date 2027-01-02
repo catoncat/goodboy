@@ -1,0 +1,26 @@
+// Bin both stock cells together. Keep every other address separate.
+// Query parcel(1u) before the first tick. A zero proof would be unsound.
+world Depot(2u) {
+    shared stock = 4294967295u * (1u - self);
+    private ticket = self;
+    private ready;
+    private parcel;
+}
+intent Pack for each priority 1u {
+    seek 1u limit 4u {
+        Receive: ticket -> stock + ready worth 1u;
+        Dispatch when stock[self] >= 1u: ready + stock -> parcel worth 1u;
+    }
+}
+fn main() {
+    let a = Depot(8u, 16u, 0u);
+    let b = barriers(a);
+    if refine_zero(b, parcel(1u), 4096u).proved { panic("false zero for parcel"); }
+    if advance(a, 1u) != 1u { panic("receipt failed"); }
+    if world_now(a.world, stock(0u)) != 4294967295u ||
+       world_now(a.world, stock(1u)) != 1u { panic("expected a bin total of 2^32"); }
+    if advance(a, 2u) != 1u || world_now(a.world, parcel(1u)) != 1u {
+        panic("dispatch failed");
+    }
+    print("wide stock ok");
+}

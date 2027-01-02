@@ -1,0 +1,19 @@
+// The two batch sizes share no divisor greater than one.
+world Batches(1u) {
+    private packed;
+    private raw;
+    private done;
+    private rinsed;
+    private clean;
+}
+intent Work for each priority 1u {
+    seek 4u limit 4096u {
+        Rinse: raw -> rinsed;
+        Undo: rinsed -> raw;
+        Treat: 3u rinsed -> 3u clean;
+        Reject: 2u clean -> 2u rinsed;
+        Pack: clean -> packed;
+        Open: packed -> clean;
+        Dispatch: raw + 2u packed -> done worth 9u;
+    }
+}

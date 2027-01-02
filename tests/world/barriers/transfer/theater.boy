@@ -1,0 +1,19 @@
+world Theater(1u) {
+    private wings;
+    private lift;
+    private deck;
+    private front;
+    private picture;
+}
+intent Play for each priority 1u {
+    seek 5u limit 16384u {
+        Approach: wings -> lift;
+        Return: lift -> wings;
+        Rise: 2u lift -> 2u deck;
+        Lower: 2u deck -> 2u lift;
+        Step: deck -> front;
+        Back: front -> deck;
+        // SOLO
+        Pose: wings + front -> picture worth 9u;
+    }
+}

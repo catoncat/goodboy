@@ -1,0 +1,77 @@
+// Inspect a single row, before the first production of the requested result.
+// Project every other field into one of two piles. Test the cheaper abstraction
+// first. Forgetting field identity and guards can only add possible moves.
+struct Flow { take:u32, other:u32, give:u32, finish:bool }
+
+fn excludes(b:Barriers, goal:u32, mask:u32, total:u32) -> bool {
+    let m = b.map;
+    let moves = new Flow[len(m.rules)];
+    each k in len(m.rules) {
+        let r = m.rules[k];
+        var take = 0u;
+        var other = 0u;
+        var give = 0u;
+        var rest = 0u;
+        var finish = false;
+        each j in r.end - r.start {
+            let t = m.terms[r.start + j];
+            if t.effect == 0u { continue; }
+            let inside = (mask & (1u << t.column)) != 0u;
+            if t.low > 64u || j > 128u { return false; }
+            if t.effect == 1u {
+                if inside { take = take + t.low; } else { other = other + t.low; }
+            } else {
+                if t.column == goal { finish = true; }
+                if inside { give = give + t.low; } else { rest = rest + t.low; }
+            }
+        }
+        if !finish && take + other != give + rest { return false; }
+        moves[k] = Flow(take,other,give,finish);
+    }
+    var first = 0u;
+    each c in m.cells {
+        if (mask & (1u << c)) != 0u { first = first + b.opening[c]; }
+    }
+    let seen = new bool[total + 1u];
+    seen[first] = true;
+    var changed = true;
+    while changed {
+        changed = false;
+        each n in total + 1u {
+            if !seen[n] { continue; }
+            each k in len(moves) {
+                let f = moves[k];
+                if n < f.take || total - n < f.other { continue; }
+                if f.finish { return false; }
+                let next = n - f.take + f.give;
+                if !seen[next] {
+                    seen[next] = true;
+                    changed = true;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+// A nonzero mask is a sufficient observable. Zero means unknown.
+fn partition(b:Barriers, goal:u32) -> u32 {
+    let m = b.map;
+    if m.rows != 1u || m.cells > 9u || m.cells != len(m.fields) ||
+       goal >= m.cells || b.opening[goal] != 0u { return 0u; }
+    var total = 0u;
+    each c in m.cells {
+        if m.fields[c].loose || m.fields[c].base != c ||
+           b.opening[c] > 64u - total { return 0u; }
+        total = total + b.opening[c];
+    }
+    each size in m.cells {
+        each mask in 1u << m.cells {
+            if mask == 0u || (mask & (1u << goal)) != 0u { continue; }
+            var count = 0u;
+            each c in m.cells { count = count + ((mask >> c) & 1u); }
+            if count == size + 1u && excludes(b,goal,mask,total) { return mask; }
+        }
+    }
+    return 0u;
+}

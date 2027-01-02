@@ -322,3 +322,172 @@ fn barrier_cuts(b:Barriers, cell:u32) -> [BarrierCut] {
     if n != 0u { let written = barrier_collect(b, cell, out); }
     return out;
 }
+
+// Start with only total stock. Replay a projected path that could produce
+// the requested cell. Its first impossible read chooses the next split.
+struct BarrierSplit { cell:u32, cause:u32, actor:u32, target:u32 }
+struct BarrierRefinement {
+    proved:bool, reason:str, group:[u32], groups:u32,
+    splits:[BarrierSplit], count:u32, trials:u32, states:u32
+}
+struct BarrierArc { rule:u32, actor:u32, target:u32, prev:u32 }
+struct BarrierScratch {
+    width:u32, size:[u32], identity:[u32], ones:[u32],
+    stock:[int], next:[int], arcs:[BarrierArc], path:[BarrierArc],
+    spent:[u32], limit:u32
+}
+
+// Guards are read before any takes. For a nonsingleton, a lower bound
+// still holds on the sum. An upper bound on a member need not hold there.
+// Return the first conflicting address, or a sentinel for success or finish.
+fn barrier_apply(m:BarrierMap, a:BarrierArc, goal:u32, group:[u32], size:[u32], x:[int]) -> u32 {
+    let r = m.rules[a.rule];
+    var hit = false;
+    each k in r.end - r.start {
+        let t = m.terms[r.start+k];
+        let c = barrier_cell(m.rows,t,a.actor,a.target);
+        let g = group[c];
+        if t.effect == 0u {
+            if x[g] < ::int(t.low) || (size[g] == 1u && x[g] > ::int(t.high)) { return c; }
+        } else if t.effect == 1u {
+            if x[g] < ::int(t.low) { return c; }
+            x[g] = x[g] - ::int(t.low);
+        } else {
+            x[g] = x[g] + ::int(t.low);
+            if x[g] > ::int(size[g]) * 4294967295 { return c; }
+            if c == goal { hit = true; }
+        }
+    }
+    return m.cells + ::u32(hit);
+}
+
+fn barrier_replay(b:Barriers, goal:u32, s:BarrierScratch, last:BarrierArc) -> BarrierSplit {
+    let n = b.map.cells;
+    s.path[0u] = last;
+    var k = last.prev;
+    var d = 1u;
+    while k != 0u {
+        s.path[d] = s.arcs[k];
+        k = s.arcs[k].prev;
+        d = d + 1u;
+    }
+    each i in n { s.next[i] = ::int(b.opening[i]); }
+    while d > 0u {
+        d = d - 1u;
+        let a = s.path[d];
+        let c = barrier_apply(b.map,a,goal,s.identity,s.ones,s.next);
+        if c < n { return BarrierSplit(c,b.map.rules[a.rule].cause,a.actor,a.target); }
+    }
+    // A surviving path in this relaxation need not be a real schedule.
+    return BarrierSplit(n+1u,0u,0u,0u);
+}
+
+// The queue doubles as a finite inductive set. Only exhaustion proves zero.
+// All attempts, including optional mergers, draw from the same trial budget.
+fn barrier_close(b:Barriers, goal:u32, group:[u32], bins:u32, s:BarrierScratch) -> BarrierSplit {
+    let m = b.map;
+    let n = m.cells;
+    let unknown = BarrierSplit(n+2u,0u,0u,0u);
+    each i in bins { s.size[i] = 0u; s.stock[i] = 0; }
+    each i in n {
+        let g = group[i];
+        s.size[g] = s.size[g] + 1u;
+        s.stock[g] = s.stock[g] + ::int(b.opening[i]);
+    }
+    var count = 1u;
+    var head = 0u;
+    while head < count {
+        each k in ::len(m.rules) {
+            let r = m.rules[k];
+            let peers = barrier_trials(r,m.rows,0u);
+            each i in m.rows {
+                each p in peers {
+                    if s.spent[0u] == s.limit { return unknown; }
+                    s.spent[0u] = s.spent[0u] + 1u;
+                    var j = i;
+                    if r.radius > 0u { j = clock_neighbor(i,0u,p,peers,m.rows); }
+                    let a = BarrierArc(k,i,j,head);
+                    each z in bins { s.next[z] = s.stock[head*n+z]; }
+                    let outcome = barrier_apply(m,a,goal,group,s.size,s.next);
+                    if outcome < n { continue; }
+                    if outcome > n { return barrier_replay(b,goal,s,a); }
+                    var fresh = true;
+                    each u in count {
+                        var same = true;
+                        each z in bins {
+                            if s.next[z] != s.stock[u*n+z] { same = false; break; }
+                        }
+                        if same { fresh = false; break; }
+                    }
+                    if !fresh { continue; }
+                    if count == s.width { return unknown; }
+                    each z in bins { s.stock[count*n+z] = s.next[z]; }
+                    s.arcs[count] = a;
+                    count = count + 1u;
+                }
+            }
+        }
+        head = head + 1u;
+    }
+    return BarrierSplit(n,count,0u,0u);
+}
+
+fn refine_zero(b:Barriers, goal:u32, limit:u32) -> BarrierRefinement {
+    let m = b.map;
+    let n = m.cells;
+    var out = BarrierRefinement(false,"unknown",new u32[0u],0u,new BarrierSplit[0u],0u,0u,0u);
+    if goal >= n { ::panic("invalid refinement cell"); }
+    if stays_zero(b,goal) { out.proved = true; out.reason = "prior"; return out; }
+    if b.opening[goal] > 0u || n > 64u { return out; }
+    each i in ::len(m.fields) { if m.fields[i].loose { return out; } }
+    let cap = 256u;
+    let s = BarrierScratch(cap,new u32[n],new u32[n],new u32[n],
+           new int[n*cap],new int[n],new BarrierArc[cap],new BarrierArc[cap],new u32[1u],limit);
+    each i in n { s.identity[i] = i; s.ones[i] = 1u; }
+    out.group = new u32[n];
+    out.splits = new BarrierSplit[n];
+    out.groups = 1u;
+    while true {
+        let bad = barrier_close(b,goal,out.group,out.groups,s);
+        out.trials = s.spent[0u];
+        if bad.cell == n {
+            out.states = bad.cause;
+            out.proved = true;
+            out.reason = "closed";
+            break;
+        }
+        if bad.cell > n {
+            if bad.cell == n+2u { out.reason = "limit"; }
+            return out;
+        }
+        if s.size[out.group[bad.cell]] < 2u { return out; }
+        out.splits[out.count] = bad;
+        out.count = out.count + 1u;
+        out.group[bad.cell] = out.groups;
+        out.groups = out.groups + 1u;
+    }
+    // A split that helped reject one path may no longer be necessary.
+    // Keep a coarser representation only after verifying it from scratch.
+    let proposal = new u32[n];
+    var last = out.groups;
+    while last > 1u && s.spent[0u] < limit {
+        last = last - 1u;
+        each g in last {
+            each c in n {
+                var v = out.group[c];
+                if v == last { v = g; } else if v > last { v = v - 1u; }
+                proposal[c] = v;
+            }
+            let trial = barrier_close(b,goal,proposal,out.groups-1u,s);
+            if trial.cell == n {
+                each c in n { out.group[c] = proposal[c]; }
+                out.groups = out.groups - 1u;
+                out.states = trial.cause;
+                break;
+            }
+            if s.spent[0u] == limit { break; }
+        }
+    }
+    out.trials = s.spent[0u];
+    return out;
+}

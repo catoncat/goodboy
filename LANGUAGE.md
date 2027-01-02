@@ -664,6 +664,35 @@ pools and cannot account for every correlation. Use
 The host pays for dense arrays over the logical cells, including edge squares,
 and repeated passes over the candidate interactions only when it asks.
 
+### Refining an open question
+
+`refine_zero(b, cell, limit)` asks about the original neighborhood. Use the
+result of `barriers(a)` or `widening(a, k)` as `b`. The returned
+`BarrierRefinement` has a Boolean `proved`. A proof covers all future
+commits under the same assumptions as `stays_zero`. A false answer leaves
+the question open. The query never changes the world.
+
+The query first accepts an existing proof (`reason == "prior"`). Otherwise
+it starts by recording only the sum of all cell values. A step must be
+able to pay for its inputs from these totals. A lower guard bound applies
+to a group sum and an upper bound applies only to a singleton. If this
+coarse model could produce the requested cell, replay that path with each
+address separate. The first failed requirement selects an address to
+split out. Repeat until a finite closed set rules out all such paths
+(`"closed"`), a path survives the relaxation (`"unknown"`) or capacity
+runs out (`"limit"`). A surviving path may ignore scheduling or guards.
+After a proof, try merging groups again, keeping only verified mergers.
+
+Read `splits[0..count)` for the sequence of conflicting cells, causes,
+actors and targets. For a closed proof, `group[c]` gives each address's
+final group, `groups` the number of groups and `states` the number of
+reachable group vectors. The query tries at most `limit` projected step
+instances, including merger attempts, and reports this count in `trials`.
+Replay and duplicate detection cost extra. Each pass stores at most
+256 states. Refinement declines worlds with more than 64 logical cells
+or ordinary assignments to fields. The original proof still applies in
+these cases. See [the checked examples](tests/world/barriers/transfer/README.md).
+
 ### Evidence and revision
 
 A belief projects one through 32 public expressions onto a categorical predictor. It keeps a bounded window of 1–4,096 verified labels. Referencing its name yields 0 for abstention, 1 for a negative prediction or 2 for a positive prediction. It evaluates the features lazily on the entry state, even if a previous assignment staged new values. The rule author decides when to seek evidence. A probe occupies the entire action, writes the reply to a private field and resumes after an explicit delay. A zero reply teaches nothing. A positive prediction alone never certifies a fact.

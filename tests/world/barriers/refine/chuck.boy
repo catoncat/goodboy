@@ -1,0 +1,51 @@
+// One token per jaw until a fixture locks the chuck.
+world Chuck(1u) {
+    shared a_down = 1u;
+    shared a_up;
+    shared b_down = 1u;
+    shared b_up;
+    shared c_down = 1u;
+    shared c_up;
+    shared d_down = 1u;
+    shared d_up;
+    shared e_down = 1u;
+    shared e_up;
+    shared solo;
+    shared bridge;
+}
+
+intent Fit for each priority 1u {
+    seek 4u limit 4096u {
+        RaiseAB: a_down + b_down -> a_up + b_up;
+        LowerAB: a_up + b_up -> a_down + b_down;
+        RaiseBC: b_down + c_down -> b_up + c_up;
+        LowerBC: b_up + c_up -> b_down + c_down;
+        RaiseCD: c_down + d_down -> c_up + d_up;
+        LowerCD: c_up + d_up -> c_down + d_down;
+        RaiseDE: d_down + e_down -> d_up + e_up;
+        LowerDE: d_up + e_up -> d_down + e_down;
+        RaiseEA: e_down + a_down -> e_up + a_up;
+        LowerEA: e_up + a_up -> e_down + a_down;
+        LockSolo: a_up + b_down + c_down + d_down + e_down -> solo worth 1u;
+        LockBridge: a_up + b_down + c_down + d_up + e_down -> bridge worth 1u;
+    }
+}
+
+fn main() {
+    let a = Chuck(16u, 64u, 0u);
+    let b = barriers(a);
+    if stays_zero(b,solo(0u)) || stays_zero(b,bridge(0u)) { panic("baseline changed"); }
+    let short = refine_zero(b,solo(0u),1u);
+    if short.proved || short.reason != "limit" { panic("incomplete search"); }
+    let query = refine_zero(b,solo(0u),4096u);
+    let other = refine_zero(b,bridge(0u),4096u);
+    if !query.proved || other.proved || query.reason != "closed" { panic("wrong fixture"); }
+    if b.revision != world_head(a.world) { panic("query changed world"); }
+    each i in query.count {
+        let r = query.splits[i];
+        print(step_name(r.cause) + " needs " + b.map.fields[r.cell].name);
+    }
+    print("trials " + show(query.trials) + " states " + show(query.states));
+    each i in len(query.group) { write(show(query.group[i]) + " "); }
+    print("");
+}

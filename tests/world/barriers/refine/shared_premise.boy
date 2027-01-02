@@ -1,0 +1,20 @@
+// Bin the two spare cells together. Keep repaired(0u) and repaired(1u) separate.
+// Query repaired(0u) at opening. Both tests and the take use the same spare.
+world Garage(2u) {
+    shared spare = self;
+    private repaired;
+}
+intent Fix for each near 1u priority 1u {
+    seek 1u limit 4u {
+        Repair when spare[1u] >= 1u && spare[target] == 1u:
+            target.spare -> repaired worth 1u;
+    }
+}
+fn main() {
+    let a = Garage(4u, 8u, 0u);
+    let b = barriers(a);
+    if refine_zero(b, repaired(0u), 4096u).proved { panic("false zero for repair"); }
+    if advance(a, 1u) != 1u || world_now(a.world, repaired(0u)) != 1u ||
+       world_now(a.world, spare(1u)) != 0u { panic("repair failed"); }
+    print("shared premise ok");
+}

@@ -1,0 +1,15 @@
+world Workshop(1u) {
+    private sheet;
+    private piece;
+    private buckle;
+    private kit;
+}
+intent Make for each priority 1u {
+    seek 4u limit 4096u {
+        Cut: sheet -> 3u piece;
+        Join: 3u piece -> sheet;
+        Cast: 2u piece -> buckle;
+        Melt: buckle -> 2u piece;
+        Finish: sheet + buckle -> kit worth 9u;
+    }
+}

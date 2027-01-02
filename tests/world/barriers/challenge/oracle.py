@@ -41,6 +41,9 @@ def native(driver, rules, base):
     for rule in rules - {"stock"}:
         assert src.count("// " + rule) == 1
         src = src.replace("// " + rule, rule)
+    if "--refine" in sys.argv:
+        src = src.replace("stays_zero(b, ", "prove(b, ")
+        src += "\nfn prove(b:Barriers, c:u32) -> bool { return refine_zero(b,c,16384u).proved; }\n"
     if "--unit" in sys.argv:
         src = src.replace("barriers(a)", "barrier_analyze(a, 0u, true)")
     if base:
@@ -87,7 +90,8 @@ def main(driver, base):
     if errors:
         raise SystemExit("\n".join(errors))
     if not base:
-        assert possible == 81 and proved >= (68 if "--unit" in sys.argv else 72)
+        minimum = 75 if "--refine" in sys.argv else 68 if "--unit" in sys.argv else 72
+        assert possible == 81 and proved >= minimum
     print("Base checks passed" if base else f"Sound claims: {proved}/{possible} permanent zeros")
 
 

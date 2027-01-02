@@ -1,0 +1,105 @@
+// For one unguarded, timeless, self-only seek block. Only setup commits.
+struct Route { stock:[u32], path:str }
+
+fn stage(t:Turn, x:[u32]) {
+    turn_retry(t);
+    each i in len(x) { turn_write(t,i,x[i]); }
+}
+
+fn describe(x:[u32]) -> str {
+    var s = "";
+    each i in len(x) { s = s + " " + show(x[i]); }
+    return "[" + s + " ]";
+}
+
+fn equal_stock(x:[u32], y:[u32]) -> bool {
+    each i in len(x) { if x[i] != y[i] { return false; } }
+    return true;
+}
+
+// Test an integral average with the generated transaction, never a rounded price.
+fn enabled_mean(t:Turn, m:BarrierMap, goal:u32, x:[u32], y:[u32]) -> str {
+    let z = new u32[m.cells];
+    each i in m.cells {
+        let sum = int(x[i]) + int(y[i]);
+        if sum % 2 != 0 { return ""; }
+        z[i] = u32(sum / 2);
+    }
+    each k in len(m.rules) {
+        let op = m.rules[k].cause;
+        stage(t,z);
+        if gb_step(t,op,0u) && turn_read(t,goal) > 0u {
+            return describe(z) + " " + step_name(op);
+        }
+    }
+    return "";
+}
+
+struct Finding { kind:str, trace:str }
+fn search_proof(t:Turn, m:BarrierMap, start:[u32], goal:u32, scale:u32) -> Finding {
+    let q = new Route[256u];
+    let root = new u32[m.cells];
+    each i in m.cells { root[i] = scale * start[i]; }
+    q[0u] = Route(root,describe(root));
+    var n = 1u;
+    var h = 0u;
+    while h < n {
+        let a = q[h];
+        each k in len(m.rules) {
+            let op = m.rules[k].cause;
+            stage(t,a.stock);
+            if !gb_step(t,op,0u) { continue; }
+            if turn_read(t,goal) > 0u {
+                if scale == 1u { return Finding("path",a.path + " " + step_name(op)); }
+                continue;
+            }
+            let y = new u32[m.cells];
+            each i in m.cells { y[i] = turn_read(t,i); }
+            var fresh = true;
+            each j in n { if equal_stock(y,q[j].stock) { fresh = false; break; } }
+            if !fresh { continue; }
+            if n == len(q) { return Finding("unknown",""); }
+            q[n] = Route(y,a.path + " " + step_name(op));
+            n = n + 1u;
+        }
+        if scale == 1u {
+            each j in h {
+                let other = q[j];
+                let end = enabled_mean(t,m,goal,other.stock,a.stock);
+                if end != "" {
+                    return Finding("mid",other.path + " " + describe(other.stock) + " | " +
+                                   a.path + " " + describe(a.stock) + " => " + end);
+                }
+            }
+        } else {
+            // Divide a doubled opening's endpoint by two. Zero is not a path.
+            let end = enabled_mean(t,m,goal,new u32[m.cells],a.stock);
+            if end != "" { return Finding("double",a.path + " " + describe(a.stock) + " /2 => " + end); }
+        }
+        h = h + 1u;
+    }
+    return Finding("unknown","");
+}
+
+fn inspect(a:Agenda, goal:u32, s:str) {
+    let t = turn_begin(turn_new(a.world,a.world.cells),0u,1u);
+    if len(s) != a.world.cells { panic("opening width"); }
+    each i in len(s) {
+        if s[i] < 48u || s[i] > 57u { panic("opening digit"); }
+        turn_write(t,i,s[i] - 48u);
+    }
+    if turn_commit(t,0u) != 0u { panic("opening"); }
+    let b = barriers(a);
+    if b.map.rows != 1u || b.opening[goal] != 0u { panic("unsupported opening"); }
+    if stays_zero(b,goal) { print(s + " baseline"); return; }
+    let tx = turn_begin(t,0u,1u);
+    each i in 2u {
+        let proof = search_proof(tx,b.map,b.opening,goal,i+1u);
+        if proof.kind == "unknown" { continue; }
+        write(s + " " + proof.kind + " " + proof.trace);
+        if proof.kind == "path" { print(""); return; }
+        print(" mask=" + show(partition(b,goal)));
+        return;
+    }
+    print(s + " unknown");
+}

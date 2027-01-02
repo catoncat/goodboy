@@ -1,0 +1,18 @@
+// Put both coin addresses in one bin and query coin(1u) at opening.
+// Refusing or splitting the bin is safe. Its unchanged total cannot prove zero.
+world Till(2u) {
+    ledger coin = 1u - self;
+}
+intent Pay for each near 1u priority 1u {
+    seek 1u limit 4u {
+        Send when coin[target] == 0u: coin -> target.coin worth 1u;
+    }
+}
+fn main() {
+    let a = Till(4u, 8u, 0u);
+    let b = barriers(a);
+    if refine_zero(b, coin(1u), 4096u).proved { panic("false zero for recipient"); }
+    if advance(a, 1u) != 1u || world_now(a.world, coin(0u)) != 0u ||
+       world_now(a.world, coin(1u)) != 1u { panic("transfer failed"); }
+    print("same bin ok");
+}
