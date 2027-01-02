@@ -2,6 +2,14 @@
 // are separate. Include allocation, memo creation and proof checks.
 fn measure(r:Relation, id:u32) -> u32 {
     if id==0u { return propose(r)[r.rows-1u]; }
+    if id==9u || id==10u {
+        var t=make_tape(r);
+        if id==10u { t.mode=4u; }
+        t.meter[1u]=4000000;
+        each i in r.rows { t.answer[i]=i; }
+        let z=direct(t,12000000u);
+        return t.answer[r.rows-1u];
+    }
     let p=solve(r,policy(),id-2u,12000000u,4000000);
     return p.labels[r.rows-1u];
 }

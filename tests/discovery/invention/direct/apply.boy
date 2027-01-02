@@ -1,0 +1,10 @@
+// The emitted controller executes directly. Even on timeout it leaves
+// a valid witness, with distinct labels as the initial fallback.
+fn propose(r:Relation) -> [u32] {
+    let t=make_tape(r);
+    each i in r.rows { t.answer[i]=i; }
+    var fuel=200000u;
+    if r.rows<=12u { fuel=12000000u; }
+    let result=direct(t,fuel);
+    return t.answer;
+}

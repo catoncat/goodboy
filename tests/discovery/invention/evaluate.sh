@@ -6,7 +6,7 @@ old=tests/discovery/inquiry
 lib=stdlib/methods
 gb=build/goodboy
 "$gb" release "$d/score" "$lib/relation.boy" "$lib/branch.boy" "$d/search.boy" "$src/score.boy" "$old/oracle.boy"
-"$gb" release "$d/clock" "$lib/relation.boy" "$lib/branch.boy" "$d/search.boy" "$src/bench.boy"
+"$gb" release "$d/clock" "$lib/relation.boy" "$lib/branch.boy" "$d/search.boy" "$d/direct.boy" "$src/bench.boy"
 shift
 echo 'family,arm,optimal,ticks,proof_iterations,cuts,at32,at64,at128' > "$d/summary.csv"
 for path in "$@"; do

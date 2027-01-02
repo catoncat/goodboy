@@ -1,0 +1,6 @@
+fn main() {
+    if argc()==0u { specialize(policy()); return; }
+    let code=new str[argc()];
+    each i in argc() { code[i]=arg(i); }
+    specialize(code);
+}

@@ -6,3 +6,4 @@ trap 'rm -r "$d"' EXIT
 sh "$src/replay.sh" "$d"
 sh "$src/sensor/check.sh" "$d"
 sh "$src/boxes/check.sh"
+sh "$src/direct/check.sh" "$d"

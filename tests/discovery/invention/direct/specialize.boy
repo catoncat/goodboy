@@ -1,0 +1,81 @@
+// Only fixed source and numeric literals are emitted. A bad byte faults
+// when reached, and a missing word suspends without spending a tick.
+fn emit_word(code:[str], sym:u32) {
+    let w=code[sym];
+    let fault="return Run(6u,best,tick+1u,saves,lefts);";
+    if len(w)==0u {
+        print("            return Run("+show(sym)+"u,best,tick,saves,lefts);");
+        return;
+    }
+    var j=0u;
+    while j<len(w) {
+        let op=w[j];
+        if op==43u || op==48u { // Fold writes since the last reset.
+            var base="t.cell[h]+";
+            var adds=0u;
+            while j<len(w) && (w[j]==43u || w[j]==48u) {
+                if w[j]==48u { base=""; adds=0u; } else { adds=adds+1u; }
+                j=j+1u;
+            }
+            print("            t.cell[h]="+base+show(adds)+"u;");
+            continue;
+        }
+        j=j+1u;
+        if op==76u { // L
+            print("            if h==0u { "+fault+" }");
+            print("            h=h-1u; lefts=lefts+1u;");
+        } else if op==82u { // R
+            // width[h] excludes h. Only crossing right can extend the prefix.
+            print("            if h==n { "+fault+" }");
+            print("            if h!=0u {");
+            print("                var next=width[h];");
+            print("                if t.cell[h]>=next { next=t.cell[h]+1u; }");
+            print("                width[h+1u]=next;");
+            print("            }");
+            print("            h=h+1u;");
+        } else if op==83u { // S
+            print("            if h!=n { "+fault+" } else {");
+            print("                let cost=checked_width(t,best);");
+            print("                if cost==0u || cost>=best { "+fault+" }");
+            print("                best=cost; saves=saves+1u;");
+            print("                each i in n { t.answer[i]=t.cell[i+1u]; }");
+            print("            }");
+        } else {
+            if op==72u { print("            return Run(5u,best,tick+1u,saves,lefts);"); }
+            else { print("            "+fault); }
+            return;
+        }
+    }
+    print("            continue;");
+}
+
+// Inline the five leaves of sense in observation order, including proof effects.
+fn specialize(code:[str]) {
+    if len(code)!=5u { panic("expected five words"); }
+    print("fn direct(t:Tape,fuel:u32) -> Run {");
+    print("    let n=len(t.answer);");
+    print("    if n==0u || len(t.cell)!=n+1u { panic(\"invalid tape\"); }");
+    print("    each i in n+1u { t.cell[i]=0u; }");
+    print("    var h=1u; var best=n+1u; var saves=0u; var lefts=0u;");
+    print("    let width=new u32[n+1u];");
+    print("    each tick in fuel {");
+    print("        if h==0u {");
+    emit_word(code,0u);
+    print("        }");
+    print("        let k=width[h]; let g=t.cell[h];");
+    print("        if g>k || g+1u>=best || k>=best ||");
+    print("            (t.mode!=0u && g>0u && covered(t.input,t,h,g-1u)) {");
+    emit_word(code,3u);
+    print("        }");
+    print("        if !tape_fits(t.input,t,h) {");
+    emit_word(code,2u);
+    print("        }");
+    print("        if h==t.input.rows {");
+    emit_word(code,4u);
+    print("        } else {");
+    emit_word(code,1u);
+    print("        }");
+    print("    }");
+    print("    return Run(7u,best,fuel,saves,lefts);");
+    print("}");
+}

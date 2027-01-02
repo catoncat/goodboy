@@ -1,0 +1,59 @@
+fn same(a:[u32],b:[u32]) -> bool {
+    each i in len(a) { if a[i]!=b[i] { return false; } }
+    return true;
+}
+
+fn compare(r:Relation,p:[str],fuel:u32,mode:u32,budget:int,exact:bool) {
+    var t=make_tape(r);
+    t.mode=mode;
+    t.meter[1u]=budget;
+    each i in r.rows { t.answer[i]=i; t.cell[i+1u]=1u; }
+    let u=snapshot(t);
+    let a=execute(t,p,fuel);
+    let b=direct(u,fuel);
+    if a.status!=b.status || a.best!=b.best || a.ticks!=b.ticks ||
+        a.saves!=b.saves || a.lefts!=b.lefts || !same(t.cell,u.cell) ||
+        !same(t.answer,u.answer) || !same(t.memo,u.memo) {
+        panic("direct mismatch at fuel "+show(fuel)+", mode "+show(mode));
+    }
+    each i in 4u { if t.meter[i]!=u.meter[i] { panic("proof meter mismatch"); } }
+    if exact && (b.status!=5u || b.best!=minimum(r)) { panic("wrong minimum"); }
+}
+
+fn main() {
+    let p=policy();
+    if argc()==1u && arg(0u)=="replay" {
+        var count=0u;
+        while true {
+            let r=read_relation();
+            if r.rows==0u { break; }
+            compare(r,p,12000000u,0u,4000000,true);
+            compare(r,p,12000000u,4u,4000000,true);
+            count=count+1u;
+        }
+        if count!=100u { panic("wrong family size"); }
+        return;
+    }
+    each i in argc() { p[i]=arg(i); }
+    // All three-row, two-column relations on two answers.
+    each i in 729u {
+        let r=Relation(3u,2u,2u,new int[6u]);
+        var x=i;
+        each j in 6u { r.mask[j]=1+int(x%3u); x=x/3u; }
+        compare(r,p,i%19u,i%7u,int(i%5u),false);
+        if argc()==0u { compare(r,p,64u,0u,0,true); }
+    }
+    // Pairwise overlap without a common bit, with and without memoization.
+    each k in 3u {
+        var n=1u;
+        if k==1u { n=3u; }
+        if k==2u { n=17u; }
+        let r=Relation(n,1u,64u,new int[n]);
+        let top=-9223372036854775807-1;
+        each j in n {
+            r.mask[j]=top | (1+int(j%3u));
+            if j%3u==2u { r.mask[j]=3; }
+        }
+        each f in 24u { compare(r,p,f,4u,5,false); }
+    }
+}

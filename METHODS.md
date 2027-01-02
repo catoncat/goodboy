@@ -196,6 +196,17 @@ sh tests/discovery/invention/time.sh build/invention
 
 The [18-row regression](tests/discovery/invention/proof.boy) makes a limit visible. Four mutually disjoint final masks force four groups and a checked labeling attains four. The learned controller still holds five after 12 million dispatches. The first two rows together use an answer that blocks all four final rows. Too many assignments to the intervening rows precede the split that would fix this.
 
+### Compiling an induced controller
+
+The [specializer](tests/discovery/invention/direct/specialize.boy) translates a five-word policy into a Goodboy procedure. It emits the instructions at observation sites and updates the prefix width only when crossing a cell to the right. The generated controller supplies its own moves. The specializer and the incremental width calculation are supplied by the library author. The interpreted version remains the reference for differential tests.
+
+```sh
+sh tests/discovery/invention/build.sh build/invention
+build/goodboy build build/direct --method=build/invention/native.boy --limit=2 examples/rotations.boy
+```
+
+The [second CPU sample](tests/discovery/invention/direct/cpu.csv) adds two arms and rotates the eight arms over 16 rounds. Arm 9 executes the compiled controller and arm 10 also enables the packed cut. On the four already measured families, median CPU time per solve was 11.24 µs for the existing method, 12.66 µs for the interpreter, 9.52 µs for direct execution and 16.19 µs with the cut. The specializer was developed after the original evaluation. A run of `time.sh` now includes these two arms. The kernel measurement excludes the one-time cost to generate and compile a method.
+
 ### Can the program also learn its sensor?
 
 `make invent-extended` repeats the trials using a [learned sensor](tests/discovery/invention/sensor/invent.boy). Its teacher enumerates answer tuples and computes the fewest tuples covering every row. The learner receives only this price for each of 96 small tables. Every price lies strictly between one and the row count. The sensor experiment supplies its own exhaustive partition search. The controller generator subsequently uses only the inferred gates.
