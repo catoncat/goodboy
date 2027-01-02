@@ -1,0 +1,43 @@
+use std.mail;
+
+// A theatre crew uses call boards to arrange equipment between rehearsals.
+// No town types, grids, inventory conventions or simulation clock.
+fn main() {
+    let m=mail_new(4u);
+    let lamp=Letter(81u,0u,2u,900u,501u,8u,10u,14u,73u,3u);
+    if !mail_send(m,lamp) || mail_send(m,lamp) { panic("overwrite"); }
+    if mail_read(m,0u,2u,501u,9u,0u).source!=0u ||
+       mail_read(m,0u,1u,501u,10u,0u).source!=0u ||
+       mail_read(m,0u,2u,900u,10u,0u).source!=0u ||
+       mail_read(m,0u,2u,501u,10u,81u).source!=0u ||
+       mail_take(m,lamp,2u,501u,10u) { panic("private dispatch"); }
+    let missed=snapshot(m);
+    let got=mail_read(m,0u,2u,501u,10u,0u);
+    if got.source!=81u || got.origin!=900u || got.topic!=73u || got.qty!=3u ||
+       mail_read(m,0u,2u,501u,11u,0u).source!=0u ||
+       mail_read(missed,0u,2u,501u,14u,0u).source!=0u ||
+       missed.drops[0u].opened!=0u { panic("window and separate copies"); }
+
+    // Another stagehand can act when the first declines. Only the
+    // volunteer removes the notice. The first reader retains the text.
+    let cable=Letter(82u,0u,4u,307u,501u,14u,15u,19u,12u,5u);
+    if !mail_send(m,cable) || mail_read(m,0u,0u,501u,15u,0u).source!=0u {
+        panic("renewal or self read");
+    }
+    let one=mail_read(m,0u,1u,501u,15u,0u);
+    let two=mail_read(m,0u,2u,501u,17u,0u);
+    if one.source!=82u || two.source!=82u || mail_take(m,got,2u,501u,17u) ||
+       mail_take(m,two,2u,300u,17u) || !mail_take(m,two,2u,501u,17u) ||
+       mail_take(m,one,1u,501u,17u) || mail_read(m,0u,3u,501u,18u,0u).source!=0u ||
+       one.qty!=5u || got.topic!=73u || m.drops[0u].opened!=2u { panic("claim"); }
+    if mail_send(mail_new(0u),lamp) || mail_read(m,4u,2u,501u,18u,0u).source!=0u ||
+       mail_send(m,Letter(0u,1u,2u,1u,2u,3u,4u,5u,0u,0u)) ||
+       mail_send(m,Letter(88u,1u,1u,1u,2u,3u,4u,5u,0u,0u)) ||
+       mail_send(m,Letter(89u,1u,5u,1u,2u,3u,4u,5u,0u,0u)) ||
+       mail_send(m,Letter(90u,1u,2u,1u,2u,3u,3u,5u,0u,0u)) ||
+       mail_send(m,Letter(91u,1u,2u,1u,2u,3u,4u,4u,0u,0u)) ||
+       mail_send(m,Letter(92u,1u,2u,1u,2u,4294967294u,4294967295u,0u,0u,0u)) {
+        panic("invalid dispatch");
+    }
+    print("Independent stage crew passed private and public delivery checks.");
+}

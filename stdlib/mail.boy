@@ -1,0 +1,51 @@
+// A drop holds one time-limited message per author. The audience is a
+// reader index, or the number of readers for a public notice. The caller
+// supplies locations, time, a unique nonzero source and the payload.
+struct Letter {
+    source:u32, author:u32, audience:u32, origin:u32, board:u32,
+    sent:u32, ready:u32, expires:u32, topic:u32, qty:u32
+}
+struct Drop {
+    text:Letter, readers:[bool], opened:u32, taken:bool
+}
+struct Mail { drops:[Drop] }
+
+fn mail_new(people:u32) -> Mail {
+    let m=Mail(new Drop[people]);
+    each i in people { m.drops[i].readers=new bool[people]; }
+    return m;
+}
+fn no_letter() -> Letter { return Letter(0u,0u,0u,0u,0u,0u,0u,0u,0u,0u); }
+fn mail_send(m:Mail,x:Letter) -> bool {
+    let n=::len(m.drops);
+    if x.source==0u || x.author>=n || x.audience>n || x.audience==x.author ||
+       x.sent>=x.ready || x.ready>=x.expires { return false; }
+    let d=m.drops[x.author];
+    if x.sent<d.text.expires { return false; }
+    each i in n { d.readers[i]=false; }
+    m.drops[x.author]=Drop(x,d.readers,0u,false);
+    return true;
+}
+// An ignored source cannot cause a read or prevent another reader opening it.
+fn mail_read(m:Mail,author:u32,reader:u32,here:u32,now:u32,ignore:u32) -> Letter {
+    let n=::len(m.drops);
+    if author>=n || reader>=n || reader==author { return no_letter(); }
+    let d=m.drops[author];
+    let x=d.text;
+    if x.source==0u || x.source==ignore || d.taken || d.readers[reader] ||
+       (x.audience!=n && x.audience!=reader) || x.board!=here ||
+       now<x.ready || now>=x.expires { return no_letter(); }
+    d.readers[reader]=true;
+    m.drops[author].opened=d.opened+1u;
+    return x;
+}
+// A volunteer may take down a notice while reading it. Other readers
+// keep their own copies. An old copy cannot remove a different notice.
+fn mail_take(m:Mail,x:Letter,reader:u32,here:u32,now:u32) -> bool {
+    if x.author>=::len(m.drops) || reader>=::len(m.drops) { return false; }
+    let d=m.drops[x.author];
+    if d.text.source!=x.source || d.text.sent!=x.sent || !d.readers[reader] || d.taken ||
+       here!=d.text.board || now<d.text.ready || now>=d.text.expires { return false; }
+    m.drops[x.author].taken=true;
+    return true;
+}

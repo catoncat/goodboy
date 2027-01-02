@@ -87,6 +87,15 @@ day three a correction had arrived, changing the answer to 82.
 choosing the best remaining record. Hiding source 7 restores 90. See
 [dated observations](tests/world/notes/README.md) for ordering and cost.
 
+`use std.mail;` supplies [time-limited messages](stdlib/mail.boy).
+`mail_new(n)` reserves one slot per author. A letter waits at a specific
+place, addressed to one reader or to everyone (audience `n`). Eligible
+readers see a copy once, starting at `ready` and ending just before
+`expires`. A reader can take down a message without affecting previous
+copies. Unavailable messages return source zero. The caller supplies
+unique positive sources, locations, identities and a monotone clock.
+See [the theatre dispatch example](tests/world/notes/dispatch.boy).
+
 `use std.promise;` brings in [two-party commitments](stdlib/promise.boy).
 Keep the return value of each operation. One party proposes a quantity
 and two deadlines. The other can counter, agree, refuse or let the offer

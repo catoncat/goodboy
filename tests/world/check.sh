@@ -9,6 +9,7 @@ d=tests/world
 py=${PYTHON:-python3}
 sh "$d/native.sh"
 "$g" run "$d/rotation.boy"
+"$g" run "$d/notes/dispatch.boy"
 sh "$d/consent/check.sh"
 sh "$d/estuary/check.sh"
 sh "$d/promise/check.sh"
