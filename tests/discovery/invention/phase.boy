@@ -1,0 +1,152 @@
+// Phase banks
+//
+// A pulse takes one route (row), then a diagnostic wavelength (column)
+// arrives. A controller remembers just a bank number from the route. For
+// each bank and wavelength it can set a different word of binary phase
+// plates. Bit x of a mask admits plate setting x. A lit probe measures
+// the XOR of the plates on its path, relative to a calibration word.
+//
+// At each wavelength the routes share a balanced deck of signed probes.
+// A probe always has the same sign on repeats. Any two distinct nonzero
+// paths are independent over F2, so every pair can share a bank. Trouble
+// starts when paths XOR to zero but their required phases XOR to one.
+// A plain loop uses d single plates and one reversed return through all d.
+// Every proper subset of that loop is consistent. Extra paths intertwine
+// loops, and the deck is dealt afresh at each wavelength.
+//
+// Reproduce from this directory with the independent mask checks below.
+// ./kit/goodboy check relation.boy sample.boy validate.boy
+// TMPDIR="$PWD" ./kit/goodboy run relation.boy sample.boy validate.boy
+// Append -- detail to the run command for subset counts by case.
+//
+// All 100 cases repeat exactly, meet the shape and bit limits, admit all
+// pairs and have distinct sorted counts of minimal conflicts per route.
+// Minimal conflicts of sizes 3, 4 and 5 occur in 70, 60 and 24 cases,
+// respectively. These counts overlap. The checks never partition rows.
+
+fn vyNext(state:[u32]) -> u32 {
+    var x = state[0u];
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    x = x ^ (x << 5u);
+    state[0u] = x;
+    return x;
+}
+
+fn vyShuffle(a:[u32], n:u32, state:[u32]) {
+    while n > 1u {
+        let k = vyNext(state) % n;
+        n = n - 1u;
+        let tmp = a[k];
+        a[k] = a[n];
+        a[n] = tmp;
+    }
+}
+
+fn vyWeight(x:u32) -> u32 {
+    var w = 0u;
+    while x != 0u {
+        x = x & (x - 1u);
+        w = w + 1u;
+    }
+    return w;
+}
+
+// Each entry packs a path above a single bit for its required phase.
+// The single-plate probes fix a basis. All additional probes are distinct.
+fn vyDeck(kind:u32, words:u32, deck:[u32], state:[u32]) -> u32 {
+    var n = 0u;
+    each path in words {
+        if path == 0u { continue; }
+        let w = vyWeight(path);
+        var take = w == 1u;
+        var phase = 0u;
+        if w > 1u {
+            if kind == 0u {
+                take = path == words - 1u;
+                phase = 1u;
+            } else if kind == 1u {
+                // After flipping all plates, every probe asks for odd phase.
+                take = true;
+                phase = 1u ^ (w & 1u);
+            } else if kind == 2u {
+                // Only odd paths. No three paths can XOR to zero.
+                take = w == 3u;
+                phase = 1u;
+            } else if kind == 3u {
+                // Every two-plate bridge has reversed phase.
+                take = w == 2u;
+                phase = 1u;
+            } else if kind == 4u {
+                // A reversed return with bypasses sharing the first plate.
+                take = path == words - 1u || (w == 2u && (path & 1u) != 0u);
+                phase = 1u;
+            } else {
+                // A loop with independently signed cross-connections.
+                take = path == words - 1u || vyNext(state) % 3u == 0u;
+                phase = vyNext(state) & 1u;
+                if path == words - 1u { phase = 1u; }
+            }
+        }
+        if take {
+            deck[n] = (path << 1u) | phase;
+            n = n + 1u;
+        }
+    }
+    vyShuffle(deck, n, state);
+    return n;
+}
+
+fn vyMask(probe:u32, reference:u32, words:u32) -> int {
+    var mask = 0u;
+    each x in words {
+        let used = (x ^ reference) & (probe >> 1u);
+        if (vyWeight(used) & 1u) == (probe & 1u) {
+            mask = mask | (1u << x);
+        }
+    }
+    return ::int(mask);
+}
+
+// Interleave plain loops, uniform wiring and banks mixing several kinds
+// of wiring. In mixed banks a wavelength can change the shortest conflict.
+fn vyKind(profile:u32, col:u32, state:[u32]) -> u32 {
+    if profile == 0u || profile == 1u || profile == 5u { return 0u; }
+    if profile == 2u { return 1u; }
+    if profile == 3u { return 4u; }
+    if profile == 6u { return 2u; }
+    if profile == 7u { return 3u; }
+    if profile == 8u { return 5u; }
+    if col % 3u == 0u { return 0u; }
+    return 1u + vyNext(state) % 5u;
+}
+
+fn generate(i:u32) -> Relation {
+    let state = new u32[1u];
+    state[0u] = (i + 1u) * 2654435769u;
+    let profile = i % 10u;
+    var words = 16u;
+    if profile == 0u { words = 4u; }
+    else if profile < 5u { words = 8u; }
+    // Put most trials at the largest size, with smaller repeats of every
+    // profile to vary how evenly a loop's paths divide among the routes.
+    let rows = 12u - i / 60u - i / 90u;
+    var cols = 10u + vyNext(state) % 5u;
+    if profile == 0u { cols = 5u + vyNext(state) % 5u; }
+    if profile == 5u { cols = 7u + vyNext(state) % 7u; }
+
+    let masks = new int[rows * cols];
+    let deck = new u32[words];
+    let route = new u32[rows];
+    each c in cols {
+        let kind = vyKind(profile, c, state);
+        let n = vyDeck(kind, words, deck, state);
+        let reference = vyNext(state) % words;
+        each r in rows { route[r] = deck[r % n]; }
+        vyShuffle(route, rows, state);
+        each r in rows {
+            masks[r * cols + c] = vyMask(route[r], reference, words);
+        }
+    }
+    return Relation(rows, cols, words, masks);
+}

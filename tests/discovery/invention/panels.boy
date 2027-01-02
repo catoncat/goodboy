@@ -1,0 +1,147 @@
+// Blind validation of a binary classifier. A row records a possible split of
+// an archive into two classes. After the split has been filed, a lab requests
+// a contrast from one of several overlapping panels of archived specimens.
+// The reply must name two specimens with different classifications. Either
+// orientation works. Some orders divide the panel between two labs and
+// require one specimen from each. A lab can be given just one reference.
+//
+// A filing code stands for a single choice of pair per panel, valid for every
+// split filed under it. Pair numbers are local to a panel, in lexicographic
+// order of the two increasing specimen IDs. The first pair is bit zero.
+//
+// Styles 0, 1 and 2 use unrestricted panels of 4, 5 and 6 specimens.
+// Any two nonconstant binary splits have a common contrasting pair there.
+// If no pair crossed both splits, the second split would be constant
+// across every edge of the first cut, hence constant on the whole panel.
+// Three splits can already disagree jointly (isolate three different
+// specimens). Styles 3 and 4 add balanced lab assignments and, in style
+// 4, single-reference orders. These can also rule out pairs of rows.
+
+fn wxDraw(state:[u32], n:u32) -> u32 {
+    var x = state[0u];
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    x = x ^ (x << 5u);
+    state[0u] = x;
+    return x % n;
+}
+
+// Sample without replacement from a set of specimen IDs.
+fn wxPick(state:[u32], pool:u32, count:u32) -> u32 {
+    var chosen = 0u;
+    while count > 0u {
+        let bit = 1u << wxDraw(state, 12u);
+        if (bit & pool) != 0u {
+            chosen = chosen | bit;
+            pool = pool ^ bit;
+            count = count - 1u;
+        }
+    }
+    return chosen;
+}
+
+fn wxSeen(xs:[u32], n:u32, x:u32) -> bool {
+    each j in n {
+        if xs[j] == x { return true; }
+    }
+    return false;
+}
+
+fn wxPairs(panel:u32, lot:u32, split:u32) -> int {
+    var answer = 0u;
+    var bit = 1u;
+    while panel != 0u {
+        let a = panel & (0u - panel);
+        panel = panel ^ a;
+        var rest = panel;
+        while rest != 0u {
+            let b = rest & (0u - rest);
+            rest = rest ^ b;
+            let pair = a | b;
+            let hits = split & pair;
+            let batch = lot & pair;
+            if hits != 0u && hits != pair && (lot == 0u || (batch != 0u && batch != pair)) {
+                answer = answer | bit;
+            }
+            bit = bit << 1u;
+        }
+    }
+    return ::int(answer);
+}
+
+fn generate(i:u32) -> Relation {
+    let state = new u32[1u];
+    state[0u] = 3266489917u * (i + 1u);
+    let style = i % 5u;
+    let rows = 10u + wxDraw(state, 3u);
+    var k = 5u + wxDraw(state, 2u);
+    if style < 3u { k = 4u + style; }
+    let size = k + 4u + wxDraw(state, 9u - k);
+    let archive = (1u << size) - 1u;
+    let cols = 5u + 2u * (k - 4u) + wxDraw(state, k);
+    let panels = new u32[cols];
+    let lots = new u32[cols];
+    var restricted = 0u;
+    if style == 3u { restricted = 1u + wxDraw(state, 3u); }
+    if style == 4u { restricted = 2u + wxDraw(state, 3u); }
+    // Joining every new panel to the archive already in use makes the
+    // union of all admissible comparison graphs connected.
+    var used = 0u;
+    each c in cols {
+        var p = wxPick(state, archive, k);
+        while wxSeen(panels, c, p) || (c > 0u && (p & used) == 0u) {
+            p = wxPick(state, archive, k);
+        }
+        used = used | p;
+        panels[c] = p;
+        if c < restricted {
+            var left = k / 2u;
+            if style == 4u && (c % 2u) == 0u { left = 1u; }
+            lots[c] = wxPick(state, p, left);
+        }
+    }
+
+    // Pin the first used specimen. Edge disagreements on a connected
+    // graph then determine every other used label, excluding duplicate rows.
+    // A nonconstant split on a panel cuts an edge even with lot restrictions,
+    // since the complete bipartite comparison graph is connected.
+    let free = used & (used - 1u);
+    let splits = new u32[rows];
+    let masks = new int[rows * cols];
+    var r = 0u;
+    while r < rows {
+        let s = wxDraw(state, archive + 1u) & free;
+        if wxSeen(splits, r, s) { continue; }
+        var valid = true;
+        each c in cols {
+            let part = panels[c] & s;
+            if part == 0u || part == panels[c] { valid = false; break; }
+        }
+        if !valid { continue; }
+        splits[r] = s;
+        each c in cols { masks[r * cols + c] = wxPairs(panels[c], lots[c], s); }
+        r = r + 1u;
+    }
+    return Relation(rows, cols, k * (k - 1u) / 2u, masks);
+}
+
+// Reproduce with this body in the main function of a separate driver.boy.
+// each i in 100u {
+//     let r = generate(i);
+//     ::print(::show(::int(r.rows)) + " " + ::show(::int(r.cols)) + " " +
+//             ::show(::int(r.answers)) + " " + ::show(::int(::len(r.mask))));
+//     each j in ::len(r.mask) { ::print(::show(r.mask[j])); }
+// }
+// ./kit/goodboy build probe relation.boy sample.boy driver.boy
+// ./kit/goodboy release fast relation.boy sample.boy driver.boy
+// ./probe > a && ./fast > b && cmp a b
+//
+// Independent check of the stream: verify dimensions, length, distinct rows
+// and 0 < mask < 2^answers. All 971 panels also passed a separate check
+// enumerating binary labels and a shared lab assignment per column.
+// For every nonempty subset of rows, AND their masks down
+// each column. A failure is minimal if deleting any one row restores success.
+// All 100 cases have both feasible triples and minimal failing triples.
+// 61 admit every pair. 65 have a minimal failure of size at least four.
+// The 100 sorted lists of per-row counts of feasible subsets by size are
+// distinct, ruling out duplicates even under relabeling. No partition search.

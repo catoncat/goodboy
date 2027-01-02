@@ -174,6 +174,28 @@ On the two development families the early controller reached the optimum on 127 
 
 [Digit search](tests/discovery/invention/digits.boy) uses the same generated words and the same interpreter with a new sensor and scoring function. Find a positive multiple with as few nonzero digits as possible, within a fixed width. Direct enumeration of multiples confirms 6,193 optimal results and 18 infeasible cases. The controller improves on the first feasible result 631 times. It traverses the full digit tree. The application interface and the learner's instruction set both come from the experiment designer.
 
+### Fresh problems and costs
+
+The [frozen generators and scoring code](https://github.com/catoncat/goodboy/commit/9c04d3f058376dd436d7332c48c88d0d55055021) faced four more families of 100 problems. Separate authoring sessions received the table contract, size limits and guidance on problem variety. They had no solver access. The first three files stayed outside solver development. The fourth author started after the freeze. These are independent synthetic generators within the same project. They share the grouping objective. The exact judge and all policy decisions were fixed before evaluation.
+
+| Family | Early | Backtracking | First cut | Final cut | Plain / final dispatches |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Archive panels](tests/discovery/invention/panels.boy) | 48 | 100 | 100 | 100 | 31,078 / 29,498 |
+| [Phase banks](tests/discovery/invention/phase.boy) | 44 | 100 | 98 | 100 | 64,344 / 64,288 |
+| [Factory tags](tests/discovery/invention/tags.boy) | 31 | 100 | 99 | 100 | 88,893 / 88,166 |
+| [Island paging](tests/discovery/invention/paging.boy) | 10 | 100 | 97 | 100 | 63,586 / 63,586 |
+
+The existing branch method also scores 400. On the last family the final predicate does 65,817 inner iterations without pruning anything. On all four families combined the packed version saves 0.95% of dispatches. At 64 dispatches it reaches 185 optima against 184 without the predicate. At 32 and 128 there is no gain.
+
+[CPU measurements](tests/discovery/invention/cpu.csv) on arm64 macOS use 12 rotating rounds of 3,200 solves each. Median time per solve was 11.04 µs for the existing method, 12.64 µs for the induced controller alone, 20.10 µs with the final predicate and 18.61 µs with the packed version. Packing helps compared with the literal loop tree. The controller alone beats both. Measurements include allocations, observations and proof checks. They exclude compilation, training, input and the independent judge.
+
+```sh
+sh tests/discovery/invention/replay.sh build/invention
+sh tests/discovery/invention/time.sh build/invention
+```
+
+The [18-row regression](tests/discovery/invention/proof.boy) makes a limit visible. Four mutually disjoint final masks force four groups and a checked labeling attains four. The learned controller still holds five after 12 million dispatches. The first two rows together use an answer that blocks all four final rows. Too many assignments to the intervening rows precede the split that would fix this.
+
 ## Carry a conjecture into another program
 
 ```sh

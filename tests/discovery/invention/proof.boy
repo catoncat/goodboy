@@ -58,6 +58,7 @@ fn wide() {
     print("64-bit boundary and 63 necessary rows passed");
 }
 fn main() {
+    beyond_domain();
     emergence(); counterexample(1); counterexample(-9223372036854775807 - 1);
     wide();
     let m = new int[4u];
@@ -98,4 +99,34 @@ fn main() {
         }
     }
     print(show(count)+" four-bit, two-tail comparisons passed");
+}
+
+// A boundary test outside the score domain.
+// The four disjoint tail rows force four labels. A witness attains four.
+fn beyond_domain() {
+    let a=new int[18u*13u];
+    each i in 18u {
+        a[i*13u]=7;
+        each j in 12u {
+            var v=3;
+            if i==j+2u { v=1; }
+            if i==14u { v=2; }
+            a[i*13u+j+1u]=v;
+        }
+    }
+    a[0u]=6; a[13u]=5;
+    a[14u*13u]=8; a[15u*13u]=16; a[16u*13u]=2; a[17u*13u]=1;
+    let r=Relation(18u,13u,5u,a);
+    let labels=new u32[18u];
+    labels[1u]=1u; labels[14u]=2u; labels[15u]=3u; labels[17u]=1u;
+    let joint=new int[4u*13u];
+    each i in len(joint) { joint[i]=-1; }
+    each i in r.rows { each j in r.cols {
+        let k=labels[i]*r.cols+j;
+        joint[k]=joint[k] & r.mask[i*r.cols+j];
+        if joint[k]==0 { panic("invalid witness"); }
+    } }
+    let p=solve(r,policy(),4u,12000000u,4000000);
+    if p.ended || p.groups!=5u { panic("boundary fixture"); }
+    print("Outside domain: "+show(p.ticks)+" dispatches, "+show(p.groups)+" groups");
 }

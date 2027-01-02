@@ -1,0 +1,155 @@
+// Island paging after a repeater failure
+//
+// A buoy alarm identifies one of n coves. Only a short dispatch tag survives
+// the handover. Later the operator learns which single repeater is down
+// (column) and selects one preset (bit) using just that tag and the outage.
+// Every cove that could have sent the alarm must hear the page.
+//
+// The normal coastal network misses just the failed cove. A backup preset
+// sends a frame through a portable relay, including the failed cove and
+// selected others. Each cove costs several slots for its address and repeats.
+// Preset numbers are local to the outage plan. All columns use the same
+// airtime ceiling. A frame can be reused in several outage plans.
+//
+// A subtle constraint follows by considering the outage of any cove in a
+// tag. The tag must fit in one frame. The original duty frames use every
+// slot, so even one slot of slack in a finished tag can force an extra tag.
+// Nearly full cross-district frames create many attractive dead ends.
+
+fn avDraw(state:[u32], bound:u32) -> u32 {
+    var x = state[0u];
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    x = x ^ (x << 5u);
+    state[0u] = x;
+    return x % bound;
+}
+
+fn avShuffle(a:[u32], n:u32, state:[u32]) {
+    while n > 1u {
+        let j = avDraw(state, n);
+        n = n - 1u;
+        let t = a[n];
+        a[n] = a[j];
+        a[j] = t;
+    }
+}
+
+// A local preset table stores footprints as cove sets, before transposition.
+// Leave one position per uncovered peer for emergency two-cove pages.
+struct AvTable { count:[u32], seen:[u32], page:[u32] }
+
+fn avInstall(t:AvTable, site:u32, page:u32, limit:u32) {
+    let base = site * 15u;
+    let used = t.count[site];
+    each j in used {
+        if t.page[base + j] == page { return; }
+    }
+    var need = 0u;
+    each p in ::len(t.count) {
+        if ((t.seen[site] | page) & (1u << p)) == 0u { need = need + 1u; }
+    }
+    if used + need >= limit { return; }
+    t.page[base + used] = page;
+    t.count[site] = used + 1u;
+    t.seen[site] = t.seen[site] | page;
+}
+
+fn avShare(t:AvTable, page:u32, limit:u32) {
+    each s in ::len(t.count) {
+        if (page & (1u << s)) != 0u { avInstall(t, s, page, limit); }
+    }
+}
+
+fn generate(i:u32) -> Relation {
+    let state = new u32[1u];
+    state[0u] = (i + 37u) * 2654435769u;
+    let mode = i % 10u;
+    var districts = 3u;
+    var size = 4u;
+    if mode < 3u { districts = 4u; size = 3u; }
+    if mode == 3u { size = 3u; }
+    if mode == 4u { districts = 2u; size = 5u; }
+    if mode == 5u { districts = 2u; size = 6u; }
+    // One district on some islands has a combined landing and lighthouse.
+    let merged = mode == 6u;
+    var n = districts * size;
+    if merged { n = n - 1u; }
+    let limit = n + 1u + avDraw(state, 15u - n);
+    let table = AvTable(new u32[n], new u32[n], new u32[n * 15u]);
+    let order = new u32[n];
+    let tower = new u32[n];
+    let cost = new u32[n];
+    each r in n { order[r] = r; tower[r] = r; }
+    avShuffle(order, n, state);
+    avShuffle(tower, n, state);
+
+    // Each district has the same total demand. The two lightest calls
+    // differ by one slot, even where the radio terrain is more demanding.
+    let low = 3u + avDraw(state, 3u);
+    let budget = low * size + size * (size - 1u) / 2u;
+    each d in districts {
+        var frame = 0u;
+        each j in size {
+            let index = d * size + j;
+            if index == n {
+                let last = order[n - 1u];
+                cost[last] = cost[last] + low + j;
+            } else {
+                let s = order[index];
+                cost[s] = low + j;
+                frame = frame | (1u << s);
+            }
+        }
+        avShare(table, frame, limit);
+        // A relief rota swaps in the next district's shortest call. It
+        // costs exactly one slot less, too little to add another cove.
+        let relief = (frame ^ (1u << order[d * size + 1u]))
+                     | (1u << order[((d + 1u) % districts) * size]);
+        avShare(table, relief, limit);
+    }
+
+    // Exercise rosters split and recombine districts. Some preserve total
+    // load, others waste a slot or two. Load these in common across towers
+    // before adding local fallbacks, which vary independently by tower.
+    each run in 28u + avDraw(state, 29u) {
+        avShuffle(order, n, state);
+        var frame = 0u;
+        var left = budget;
+        each j in n {
+            let s = order[j];
+            if cost[s] <= left {
+                left = left - cost[s];
+                frame = frame | (1u << s);
+            }
+        }
+        if left <= 2u { avShare(table, frame, limit); }
+    }
+    let all = (1u << n) - 1u;
+    let masks = new int[n * n];
+    let dial = new u32[limit + 1u];
+    var answers = 0u;
+    each c in n {
+        let s = tower[c];
+        avShuffle(order, n, state);
+        each j in n {
+            let p = order[j];
+            if (table.seen[s] & (1u << p)) == 0u {
+                avInstall(table, s, (1u << s) | (1u << p), limit);
+            }
+        }
+        let used = table.count[s];
+        if used + 1u > answers { answers = used + 1u; }
+        dial[0u] = all ^ (1u << s);
+        each j in used { dial[j + 1u] = table.page[s * 15u + j]; }
+        avShuffle(dial, used + 1u, state);
+        each j in used + 1u {
+            each r in n {
+                if (dial[j] & (1u << r)) != 0u {
+                    masks[r * n + c] = masks[r * n + c] | ::int(1u << j);
+                }
+            }
+        }
+    }
+    return Relation(n, n, answers, masks);
+}

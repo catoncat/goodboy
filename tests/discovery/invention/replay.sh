@@ -8,5 +8,6 @@ else
     d=$1
 fi
 sh "$src/test.sh" "$d"
-sh "$src/evaluate.sh" "$d" tests/discovery/inquiry/ash.boy tests/discovery/inquiry/fern.boy
+sh "$src/evaluate.sh" "$d" tests/discovery/inquiry/ash.boy tests/discovery/inquiry/fern.boy \
+    "$src/panels.boy" "$src/phase.boy" "$src/tags.boy" "$src/paging.boy"
 cmp "$d/summary.csv" "$src/expected.csv"

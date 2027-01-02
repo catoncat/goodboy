@@ -1,0 +1,15 @@
+#!/bin/sh
+# Pass the directory produced by replay.sh. Clock values are process CPU
+# microseconds for eight full solves per case. Rotate the arm order.
+set -eu
+d=$1
+cat "$d/panels.in" "$d/phase.in" "$d/tags.in" "$d/paging.in" > "$d/fresh.in"
+set -- 0 2 5 6 7 8
+echo 'arm,solves,cpu_us,checksum' > "$d/cpu.csv"
+for round in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    for arm in "$@"; do "$d/clock" "$arm" < "$d/fresh.in" >> "$d/cpu.csv"; done
+    first=$1
+    shift
+    set -- "$@" "$first"
+done
+cat "$d/cpu.csv"

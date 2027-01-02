@@ -1,0 +1,110 @@
+// Factory grades for one-time programmable identification tags.
+// Each tag has several banks of fuse links. A factory test finds one
+// unwritable link per bank. Only a grade is kept after testing. The buyer
+// later requests a symbol, and the programmer uses (grade, symbol) to pick
+// a write recipe. The same recipe has to work on every tag of that grade.
+//
+// Each symbol has two pages of recipes. A recipe burns one link per bank.
+// Within a page each bank uses each link once to balance wear on the write
+// fixture. No two recipes in the codebook produce the same physical word.
+// Thus the reader can recover the symbol without knowing the factory grade.
+//
+// Each case is a new codebook and a lot of 12 tags. Rows are test records,
+// columns are requested symbols, and bit a selects recipe a for that symbol.
+// Even cases use six links per bank, odd cases seven. Four failed links can
+// veto at most four recipes on either page, leaving at least 4 or 6 choices
+// per cell. Faults shared by two tags cost the group only once. Different
+// faults can also veto the same recipe, but those overlaps change by symbol.
+// A tempting merger can consume the last recipe a third tag would need.
+//
+// Reproduce with TMPDIR="$PWD" ./kit/goodboy run relation.boy sample.boy validate.boy
+// For i = 0..99 the harness confirmed repeatability, distinct cases and rows,
+// valid shapes and 11,844 in-range masks with 4..11 set bits each. Of 6,600
+// pairs, 6,041 were viable. Of 22,000 triples, 5,415 were viable and another
+// 11,840 failed despite all three pairs being viable. Every case had such a
+// triple. These counts measure ambiguity without computing any partitions.
+
+fn nzNext(x:u32) -> u32 {
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    return x ^ (x << 5u);
+}
+
+fn nzShuffle(deck:[u32], state:u32) -> u32 {
+    each k in ::len(deck) {
+        state = nzNext(state);
+        let j = (state >> 8u) % (k + 1u);
+        deck[k] = deck[j];
+        deck[j] = k;
+    }
+    return state;
+}
+
+// Bit b*width+j is physical link j of bank b. Keep the first bank in
+// recipe order and shuffle the rest. Retry a page if a word is in use.
+fn nzBook(width:u32, banks:u32, cols:u32, seed:u32) -> [u32] {
+    let book = new u32[cols * 2u * width];
+    let deck = new u32[width];
+    each page in (2u * cols) {
+        let base = page * width;
+        var fresh = false;
+        while !fresh {
+            each j in width { book[base + j] = 1u << j; }
+            each b in (banks - 1u) {
+                seed = nzShuffle(deck, seed);
+                each j in width {
+                    let link = (b + 1u) * width + deck[j];
+                    book[base + j] = book[base + j] | (1u << link);
+                }
+            }
+            fresh = true;
+            each p in page {
+                each j in width {
+                    if book[p * width + j] == book[base + j] { fresh = false; }
+                }
+            }
+        }
+    }
+    return book;
+}
+
+// Stratify the test lot so each link fails on one or two tags. Shuffle
+// the tag order separately per bank to vary which tags share faults.
+fn nzFaults(width:u32, banks:u32, rows:u32, seed:u32) -> [u32] {
+    let bad = new u32[rows];
+    let order = new u32[rows];
+    let deck = new u32[width];
+    each b in banks {
+        seed = nzShuffle(order, seed);
+        each r in rows {
+            if r % width == 0u { seed = nzShuffle(deck, seed); }
+            bad[order[r]] = bad[order[r]] | (1u << (b * width + deck[r % width]));
+        }
+    }
+    return bad;
+}
+
+fn generate(i:u32) -> Relation {
+    let rows = 12u;
+    var cols = 5u + (i / 2u) % 9u;
+    let width = 6u + i % 2u;
+    if width == 7u { cols = 8u + (i / 2u) % 7u; }
+    let banks = 4u;
+    let answers = 2u * width;
+    let seed = nzNext((i + 1u) * 2654435769u);
+    let book = nzBook(width, banks, cols, seed);
+    let bad = nzFaults(width, banks, rows, seed ^ 3266489917u);
+    let masks = new int[rows * cols];
+    each r in rows {
+        each c in cols {
+            var mask = 0u;
+            each a in answers {
+                if (book[c * answers + a] & bad[r]) == 0u {
+                    mask = mask | (1u << a);
+                }
+            }
+            masks[r * cols + c] = ::int(mask);
+        }
+    }
+    return Relation(rows, cols, answers, masks);
+}
