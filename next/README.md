@@ -2,7 +2,7 @@
 
 What must a program remember to answer a question it has yet to hear? Write the requirements once. Try different hypotheses about useful information, get counterexamples and compile the verified result. A hypothesis can fail without changing which answers are acceptable.
 
-This is an independent compiler with a new source language. Build from the repository root with a POSIX shell, Make and Clang or GCC. The tests use Python 3.11 or later.
+This is an independent compiler with a new source language. Build from the repository root with a POSIX shell, Make and Clang or GCC. The symbolic front end and tests use Python 3.11 or later.
 
 ```sh
 make next
@@ -62,3 +62,65 @@ The compiler generates `guess learned(k in 2..12) = (@0 / k)`. The positional in
 The [first four](tests/authored/transfer.csv) and [next eight](tests/fresh/transfer.csv) programs came from separate authoring sessions given the language contract. These are internal tests. Their judges check the executables on all 703 legal pairs. The first judge also computes the optimum by covering inputs with receiver functions. The partition tests compare 10,000 small random relations with subset enumeration.
 
 The trial compares empty memory with the two declarations derived from rotations and fare. Each imported setting costs one proposal. At 64 proposals both versions find a compact expression for 3 of 12 tasks. At 14,000 both find 6. On the loading dock, proposals fall from 34 to 12 but full checks rise from 4 to 12. On charging, proposals rise from 14 to 36. The extra hypotheses do not increase coverage. All twelve table implementations still work. Run `make next-test` to rebuild, check the binaries, reparse successful guesses and reproduce both CSV files in memory.
+
+## Program the experiment
+
+The second question is how to discover a state update when the specification describes exponentially many possibilities. Here is the complete problem in [compass](tests/compass/compass.boy).
+
+```text
+start x=1, y=0
+H: x, y | 0-x, 0-y
+Q: 0-y, x | y, 0-x
+S: x+1, y | x-1, y | x, y+1 | x, y-1
+read (x*x+y*y)*(x*x+y*y)
+```
+
+Start in one world. Each letter replaces every world by all of its alternatives, counting duplicates. Comma-separated updates are simultaneous, in declaration order. Sum the final readout over all worlds. Inputs are words. A rule uses a single ASCII letter. Expressions are integer polynomials in the starting variables using addition, subtraction and multiplication.
+
+The compiler can discover a fixed set of registers, their initial values, a simultaneous linear update per letter and a readout. Each register sums a polynomial over the worlds. A second Goodboy source file controls how to invent these polynomials. For example, [reconsider](methods/reconsider.boy) tests which old questions deserve a second life.
+
+```text
+vary memory = prior
+prefer = registers divisions terms borrowed
+seed = memory + answer
+holes = bank | pull | residual
+offers = holes | origin + holes
+grow = offers | cheap | first
+```
+
+* A binding names a list of questions. `+` concatenates lists. `|` applies transformations from left to right. A `probe name = polynomial` supplies a specific question.
+* `answer` is the readout, `unit` counts worlds, `empty` proposes nothing and `prior` contains the seed questions from an earlier method. The compiler starts with `seed` and reevaluates `grow` as the independent questions in `bank` change.
+* `pull` asks what a question will read after each possible next letter, expressed in today's variables. `residual` subtracts everything already explained by the bank using exact rational arithmetic. A failed equation thus supplies a candidate for the next register.
+* `origin` extracts the constant term. `atoms` splits a polynomial into monomials. `cheap` orders by term count, then variable occurrences. `first` keeps one item. Transformations drop zero questions.
+* `vary` compares no questions, all questions, each single deletion and each question alone, with duplicates of the same index set removed. Supply up to 16 prior questions or explicit probes. `prefer` minimizes the listed costs in order. They measure register count, rows with an exact division, nonzero matrix entries including readout, and imported questions. The first trial wins ties. Omitting both lines runs one experiment.
+
+### Changing the rules
+
+```sh
+gb=build/next/goodboy
+dir=next/tests/compass
+$gb derive "$dir/compass.boy" > build/next/old.boy
+$gb check --ideas=build/next/old.boy "$dir/longsouth.boy"  # expect exit 3
+$gb run --explain --prior=build/next/old.boy --ideas=next/methods/reconsider.boy "$dir/longsouth.boy" -- HS QS
+```
+
+The [changed rule](tests/compass/longsouth.boy) doubles the length of the south step. Previously, H and Q agreed on all three registers. After S, they now score **90 and 114**. Reusing the old registers as a complete solution fails. Using them as a starting point lets the method keep just `x*x + y*y` from the old list. The new solution needs six registers. Deleting that one suggestion raises the number of divided rows from zero to four. The new method uses 31 nonzero coefficients in place of 30. Reversing the change, keeping every suggestion wastes three registers. The same method drops them all.
+
+The compiler checks that the readout and every one-step update are identities in the proposed registers. Initialization plus induction then covers every input word. If closure fails, a concrete reachable collision is a refutation (exit 3). Failure to prove an identity alone is inconclusive (exit 4). For example, a variable initialized to zero and only doubled stays zero, even if the general polynomial calculation treats it as unknown.
+
+The symbolic front end uses only the Python standard library at compile time. Both front ends emit standalone C11. The native word evaluator accepts words of up to 4,096 letters as separate arguments, including the empty word. It uses signed multiple-precision integers. Compilation has expansion limits, at most 64 registers, 63-bit initial magnitudes and 31-bit row divisors and scaled coefficient magnitudes. The finite front end is written in C and has no Python dependency.
+
+### Checking the result
+
+[Tests](tests/series_cases.py) use independent computations on 511 words each for drift and garland, 3,280 each for the compass variants and 5,554 each for the jig variants. For each problem the tests also find an invertible matrix of answers on prefix and suffix pairs. A linear machine with fewer registers could not produce that matrix. The bounds below apply only to rational linear updates and readout, counting a constant coordinate if one is needed.
+
+| Problem | Separate monomials | Default method | Linear lower bound |
+| --- | ---: | ---: | ---: |
+| [Drift](examples/drift.boy) | 11 | 4 | 4 |
+| [Garland](examples/garland.boy) | 3 | 3 | 3 |
+| [Compass](tests/compass/compass.boy) | 6 | 3 | 3 |
+| [Long south step](tests/compass/longsouth.boy) | 9 | 6 | 6 |
+| [Positioning jig](tests/jig/jig.boy) | 3 | 3 | 3 |
+| [Retrofitted jig](tests/jig/retrofit.boy) | 5 | 5 | 5 |
+
+These are development examples. The method for comparing subsets was designed after seeing the reverse transfer failure. Search, compilation and execution have distinct costs. Run `python3 -B next/tests/cost.py build/next/goodboy` to measure both directions locally. It includes process startup, uses one build per variant and reports six-run medians for checking and executing four 1,536-letter words. The structural preference is a heuristic for cost, with no runtime guarantee.

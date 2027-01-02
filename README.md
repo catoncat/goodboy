@@ -4,7 +4,7 @@
 
 Goodboy is an experimental programming language for describing results and discovering algorithms that produce them. It compiles to native programs through C11.
 
-The [new language design](next/) makes hypotheses part of the program. Write down what an answer must satisfy, specify who can see which inputs, and let the compiler find out how little information needs to pass between them. Try it with `make next`.
+The [new language design](next/) lets you program the discovery process itself. Specify the result, write a separate method for proposing and testing hypotheses, and have the compiler check the resulting program. Try it with `make next`.
 
 The guide and commands below cover the **0.4 series**, which includes typed functions, records, collections and explicit control flow.
 

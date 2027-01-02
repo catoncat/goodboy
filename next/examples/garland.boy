@@ -1,0 +1,8 @@
+# Cut a two-color garland into one or more blocks. Mark one A-before-B pair per
+# block. Count all such decorations. Branch on cutting before this bead.
+# p = product for finished blocks, a and b = As and pairs in open block.
+# A cut before the first bead gets weight zero.
+start p=1, a=0, b=0
+A: p,a+1,b   | p*b,1,0
+B: p,a,b+a   | p*b,0,0
+read p*b

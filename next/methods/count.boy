@@ -1,0 +1,6 @@
+# Separate an affine offset only when a leak exposes one. Its sum
+# counts live branches. Taking it first can avoid exact divisions.
+seed = prior + answer
+holes = bank | pull | residual
+offers = holes | origin + holes
+grow = offers | cheap | first

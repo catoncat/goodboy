@@ -1,0 +1,3 @@
+# Deliberately destroy correlations by tracking each term separately.
+seed = answer | atoms
+grow = bank | pull | atoms

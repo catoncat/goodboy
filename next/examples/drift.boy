@@ -1,0 +1,7 @@
+# Every instruction may be dropped. Sum the squared endpoint distances
+# of every resulting walk. F adds an eastward step. L rotates the whole
+# walk a quarter turn left. Registers count steps by current bearing.
+start e=0, n=0, w=0, s=0
+F: e,n,w,s | e+1,n,w,s
+L: e,n,w,s | s,e,n,w
+read (e-w)*(e-w) + (n-s)*(n-s)

@@ -1,0 +1,7 @@
+# Test inherited questions together, individually, by deletion and from scratch.
+vary memory = prior
+prefer = registers divisions terms borrowed
+seed = memory + answer
+holes = bank | pull | residual
+offers = holes | origin + holes
+grow = offers | cheap | first

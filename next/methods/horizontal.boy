@@ -1,0 +1,5 @@
+# A plausible stronger conjecture for drift. Forward motion only needs
+# horizontal displacement, so can we forget the vertical component?
+probe horizontal = e-w
+seed = answer + unit + horizontal
+grow = empty

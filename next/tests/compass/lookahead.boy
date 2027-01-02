@@ -1,0 +1,5 @@
+seed = answer
+gaps = bank | pull | residual
+echoes = gaps | pull | residual
+pool = gaps + echoes
+grow = pool | cheap | first

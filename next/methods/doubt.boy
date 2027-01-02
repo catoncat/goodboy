@@ -1,0 +1,3 @@
+# Demand an algorithm with no extra memory.
+seed = answer
+grow = empty

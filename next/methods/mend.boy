@@ -1,0 +1,5 @@
+# Pull tomorrow's questions back to today. Keep just the cheapest
+# unexplained part, then reconsider everything in the new coordinates.
+seed = answer
+holes = bank | pull | residual
+grow = holes | cheap | first
