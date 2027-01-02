@@ -8,6 +8,7 @@ g=build/goodboy
 d=tests/world
 py=${PYTHON:-python3}
 sh "$d/native.sh"
+"$g" run "$d/rotation.boy"
 sh "$d/consent/check.sh"
 "$py" -B "$d/consent/matrix.py"
 "$g" release "$tmp/night" "$d/night_shift.boy"

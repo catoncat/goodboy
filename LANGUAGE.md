@@ -553,11 +553,15 @@ Rules may use scalar arithmetic, comparisons, Boolean operations, fields and the
 
 `Observe(a, actor, target, priority, deadline)` returns a nonzero handle on success and zero on invalid IDs or exhausted slots. Deadlines are inclusive. Zero disables the deadline. The first phase is zero. A rule ends with `finish;`, `cancel;`, `resume 2u after 3u;` or `again;` (phase zero one tick later). A cancellation can commit cleanup writes. Phases and delays are literals. Delays must be positive.
 
-`advance(a, tick)` visits pending intents by descending priority, oldest first on ties. A sleeping intent or one without a matching guard yields to another intent of the same actor. At most one proposal per actor proceeds. All proposals use the same entry revision and predictions. Validation then runs in that order on a single thread. A change to any cell read or written by an earlier proposal invalidates a later proposal that relied on its old stamp. Even a value restored to its old value has a new stamp. Disjoint writes can both commit. This is a check of the current proposals. Future proposals can have different dependencies.
+`advance(a, tick)` visits pending intents by descending priority, oldest first on ties by default. A sleeping intent or one without a matching guard yields to another intent of the same actor. At most one proposal per actor proceeds. All proposals use the same entry revision and predictions. Validation then runs in that order on a single thread. A change to any cell read or written by an earlier proposal invalidates a later proposal that relied on its old stamp. Even a value restored to its old value has a new stamp. Disjoint writes can both commit. This is a check of the current proposals. Future proposals can have different dependencies.
 
 Only a successful commit advances a phase or teaches a lesson. A rejected proposal remains pending for a later tick. The return value counts commits. Inspect `agenda_stats(a)` for conflicts, full storage, expiration, lessons and errors. Duplicate or decreasing ticks set error 1. The scheduler visits only the tick supplied. It does not fill gaps. A full store can reject part of a batch. Each accepted proposal is atomic. No fairness guarantee prevents starvation by a higher priority.
 
 `intent_status(a, id)` returns 0 pending, 1 finished, 2 cancelled, 3 expired or 4 invalid. Query `intent_phase`, `intent_conflicts` and `intent_cell` with the same arguments. `forget(a, id)` releases a terminal slot and invalidates its handle.
+
+`rotate_turns(a, offset)` immediately rotates each equal-priority group to the left by `offset % size` positions in its current order. The offset is a `u32`. Sleeping intents and pending expirations still count. Only queue links change. A new tie still goes last in its group. Rotation takes linear time in pending intents and constant extra space.
+
+With fixed membership, calling `rotate_turns(a, 1u)` between ticks puts each tied intent first once per cycle. Multiple intents from one actor can change relative order. Higher priorities, conflicts and differing numbers of intents can still affect who acts. [Three radios](tests/world/rotation.boy) demonstrate both changed winners and a change in total throughput.
 
 ### Repeated interactions
 

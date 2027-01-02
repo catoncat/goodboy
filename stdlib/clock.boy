@@ -103,6 +103,41 @@ fn pursue(a: Agenda, kind: u32, actor: u32, target: u32,
     return id;
 }
 
+// Move the first offset % size intents of each priority band to its end.
+// Sleeping intents count toward the size and move with their band.
+// A cut between two intents of one actor can change which is tried first.
+fn rotate_turns(a: Agenda, offset: u32) {
+    if offset == 0u { return; }
+    let q = a.queue;
+    let g = a.goals;
+    let n = ::len(g);
+    var first = q[0u].first;
+    while first != n {
+        var last = first;
+        var size = 1u;
+        while g[last].next != n && g[g[last].next].priority == g[first].priority {
+            last = g[last].next;
+            size = size + 1u;
+        }
+        let right = g[last].next;
+        let shift = offset % size;
+        if shift != 0u {
+            let left = g[first].prev;
+            var head = first;
+            each k in shift { head = g[head].next; }
+            let tail = g[head].prev;
+            // [first..tail][head..last] becomes [head..last][first..tail].
+            if left == n { q[0u].first = head; } else { g[left].next = head; }
+            g[head].prev = left;
+            g[last].next = first;
+            g[first].prev = last;
+            g[tail].next = right;
+            if right == n { q[0u].last = tail; } else { g[right].prev = tail; }
+        }
+        first = right;
+    }
+}
+
 fn clock_finish(a: Agenda, i: u32, status: u32) {
     let g = a.goals;
     let n = ::len(g);

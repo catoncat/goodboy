@@ -1,0 +1,114 @@
+// Three radios can tune independently. Only one can transmit per tick.
+world Radio(3u) {
+    shared channel;
+    shared peer;
+    private sent;
+}
+
+intent Relay for each near 1u priority 4u {
+    when tick == 0u { peer[self] = target + 1u; finish; }
+    when true {
+        channel[0u] = self + 1u;
+        sent[self] = sent[self] + 1u;
+        again;
+    }
+}
+
+intent Tune {
+    when peer[target] == 0u { peer[self] = target + 1u; resume 1u after 3u; }
+}
+
+// Digits name one-based slots. Check both directions, including both ends.
+fn order_is(a: Agenda, slots: str) {
+    let n = len(a.goals);
+    var prev = n;
+    var i = a.queue[0u].first;
+    each k in len(slots) {
+        if i == n || i + 1u != slots[k] - 48u || a.goals[i].prev != prev {
+            panic("expected slot order " + slots);
+        }
+        prev = i;
+        i = a.goals[i].next;
+    }
+    if i != n || a.queue[0u].last != prev { panic("queue end"); }
+}
+
+fn bands() {
+    let a = Radio(8u, 16u, 5u);
+    let x = Tune(a, 0u, 1u, 9u, 1u);
+    let y = Tune(a, 0u, 1u, 2u, 1u);
+    let z = Tune(a, 0u, 2u, 9u, 3u);
+    let u = Tune(a, 0u, 1u, 0u, 1u);
+    let v = Tune(a, 0u, 2u, 0u, 1u);
+    order_is(a, "46123578");
+    let initial = world_receipt(a);
+    rotate_turns(a, 0u);
+    rotate_turns(a, 6u);
+    if world_receipt(a) != initial { panic("no-op"); }
+    rotate_turns(a, 4294967295u);
+    order_is(a, "64123587");
+    rotate_turns(a, 1u);
+    order_is(a, "46231578");
+    rotate_turns(a, 2u);
+    if world_receipt(a) != initial { panic("round trip"); }
+
+    // The cut puts z ahead of x for actor 0. Only z can run for it.
+    rotate_turns(a, 5u);
+    order_is(a, "64312587");
+    if advance(a, 1u) != 2u || intent_phase(a, z) != 1u || intent_phase(a, x) != 0u ||
+       world_now(a.world, peer(0u)) != 3u || world_now(a.world, channel(0u)) != 3u {
+        panic("same actor or priority");
+    }
+    rotate_turns(a, 1u);
+    order_is(a, "46123578");
+    if settle(a, 2u) != 1u || agenda_stats(a).expired != 4u ||
+       world_now(a.world, channel(0u)) != 1u { panic("sleep or deadline"); }
+    order_is(a, "6123");
+    if forget(a, x) != 1u || Tune(a, 0u, 2u, 4u, 0u) != x + 8u ||
+       intent_status(a, x) != 4u { panic("slot reuse"); }
+    order_is(a, "61234");
+}
+
+fn tuning() {
+    let a = Radio(3u, 3u, 0u);
+    let b = Radio(3u, 3u, 0u);
+    rotate_turns(b, 1u);
+    if advance(a, 0u) != 3u || advance(b, 0u) != 3u { panic("tuning"); }
+    each i in 3u {
+        if world_now(a.world, peer(i)) != world_now(b.world, peer(i)) { panic("peer"); }
+    }
+    rotate_turns(b, 1u);
+    order_is(b, "");
+
+    // All three read peer[0]. Only radio 0 writes it, invalidating later reads.
+    let early = Radio(3u, 3u, 3u);
+    each i in 3u { let id = Tune(early, i, 0u, 9u, 0u); }
+    let late = snapshot(early);
+    rotate_turns(late, 1u);
+    if advance(early, 1u) != 1u || advance(late, 1u) != 3u { panic("writer order"); }
+}
+
+fn transmit(a: Agenda, tick: u32, winner: u32) {
+    if advance(a, tick) != 1u || agenda_stats(a).conflicts != 2u ||
+       world_now(a.world, channel(0u)) != winner + 1u { panic("channel winner"); }
+}
+
+fn main() {
+    bands();
+    tuning();
+    let fixed = Radio(6u, 12u, 0u);
+    let rotating = Radio(6u, 12u, 0u);
+    each t in 6u {
+        rotate_turns(rotating, 1u);
+        transmit(fixed, t + 1u, 0u);
+        transmit(rotating, t + 1u, (t + 1u) % 3u);
+        each i in 3u {
+            if fixed.plans[i].partner != rotating.plans[i].partner { panic("neighbor"); }
+        }
+    }
+    each i in 3u {
+        if world_now(fixed.world, sent(i)) != 6u * u32(i == 0u) ||
+           world_now(rotating.world, sent(i)) != 2u { panic("send counts"); }
+    }
+    print("Six ticks gave 6/0/0 sends fixed and 2/2/2 rotated. Tuning gave 1 vs 3 commits.");
+}

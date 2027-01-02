@@ -89,3 +89,21 @@ baseline. Adding the shift rule raised the gain to 368. Removing the
 order preference raised it to 458. An alternative using the farm's grain
 instead of its payroll gained 493 but brought debt back up to baseline
 and clipped 14,172 searches against 10,486 for the selected rule.
+
+## Does the first address matter?
+
+In a follow-up, rotate the pending intents by one place after each
+day. IDs, neighborhoods, initial endowments and the first day's order
+stay fixed. The ledger checks the actual order on every later day.
+At 180 extensions, the paired costs lowered the backlog on every
+regular layout (210,048 → 125,815) and every independent layout
+(260,528 → 136,658). Individual losses persisted. Of the 960 people
+across the independent layouts, 591 ate more meals and 89 ate fewer.
+At 4,096 the sign of the effect on regular case 19 changed. The
+[rotating runs](rotated.tsv) are a sensitivity check on the same data.
+
+```sh
+cd tests/world/market
+python3 -B study.py ../../../build/goodboy --rotate 1 | diff -u rotated.tsv -
+python3 -B study.py --summary < rotated.tsv
+```

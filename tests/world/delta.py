@@ -30,7 +30,7 @@ def build(compiler, directory, tag="base"):
 
 
 def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None, *,
-           radius=4, limit=180, union=False, panel=None):
+           radius=4, limit=180, union=False, panel=None, rotation=0):
     assert not union or radius == 4 and 1 <= union <= 96
     args = [seed, credit, closed, bakery, refresh]
     request = ""
@@ -91,8 +91,9 @@ def replay(exe, seed=1, credit=1, closed=40, bakery=2, refresh=1, resume=None, *
             row = next(records).split()
             assert row[:2] == ["A", str(day)]
             i, step, j, goal, depth = int(row[2]), row[3], int(row[4]), row[5], int(row[6])
-            assert last < i < 40 and j in PEOPLE and min(abs(i-j), 40-abs(i-j)) <= radius
-            last = i
+            place = (i - (day - 1) * rotation) % 40
+            assert last < place and i in PEOPLE and j in PEOPLE and min(abs(i-j), 40-abs(i-j)) <= radius
+            last = place
             assert (i == j) == (step in ("Home", "Learn", "Bake"))
             assert goal in ("Repay", "Home", "Buy", "Tab", "Learn", "Bake")
             assert 1 <= depth <= 3 and (depth == 1) == (step == goal)

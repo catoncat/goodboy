@@ -62,21 +62,29 @@ def openings(section):
     return [(a, None) for a in (DEV if section == 'dev' else REGULAR)]
 
 
-def run(gb, sections, plans, limits, smoke):
+def run(gb, sections, plans, limits, smoke, rotation):
     with tempfile.TemporaryDirectory() as work:
+        host = HOST
+        if rotation:
+            host = Path(work, 'rotating.boy')
+            marker = '        var n = 0u;'
+            code = HOST.read_text()
+            assert code.count(marker) == 1
+            step = '        if d > 0u { rotate_turns(a, ' + str(rotation) + 'u); }'
+            host.write_text(code.replace(marker, step + '\n' + marker))
         target = io.StringIO() if smoke else sys.stdout
         out = csv.DictWriter(target, delimiter='\t', lineterminator='\n',
                              fieldnames=['set', 'limit', 'case', 'plan', *KEYS])
         out.writeheader()
         for limit in limits:
-            progs = {n: build(gb, work, n, c, limit) for n, c in plans.items()}
+            progs = {n: build(gb, work, n, c, limit, host) for n, c in plans.items()}
             for section in sections:
                 rows = openings(section)
                 if smoke:
                     rows = [rows[-1]]
                 for number, (args, panel) in enumerate(rows, 1):
                     for name, prog in progs.items():
-                        ds = replay(prog, *args, panel=panel, limit=limit, union=1)
+                        ds = replay(prog, *args, panel=panel, limit=limit, union=1, rotation=rotation)
                         if name == 'base':
                             before = ds
                         row = measure(ds, before)
@@ -127,7 +135,10 @@ if __name__ == '__main__':
     mode.add_argument('--probes', action='store_true')
     ap.add_argument('--sections', nargs='+', choices=SECTIONS, default=SECTIONS)
     ap.add_argument('--limits', nargs='+', type=int, default=[180, 4096])
+    ap.add_argument('--rotate', type=int, default=0, help='shift the first actor after each day')
     opts = ap.parse_args()
+    if opts.rotate and (opts.smoke or opts.summary or opts.probes or not 0 < opts.rotate < 40):
+        ap.error('use a rotation of 1..39 with a paired run')
     if opts.summary:
         summary(sys.stdin)
     elif opts.probes:
@@ -135,6 +146,6 @@ if __name__ == '__main__':
         probes = {'base': {}}
         for n, costs in enumerate(ROUNDS, 1):
             probes.update({f'r{n}-{k}': v for k, v in costs.items()})
-        run(opts.gb, ['dev'], probes, [180], False)
+        run(opts.gb, ['dev'], probes, [180], False, 0)
     else:
-        run(opts.gb, opts.sections, PLANS, [180] if opts.smoke else opts.limits, opts.smoke)
+        run(opts.gb, opts.sections, PLANS, [180] if opts.smoke else opts.limits, opts.smoke, opts.rotate)
