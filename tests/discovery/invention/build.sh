@@ -8,7 +8,7 @@ gb=build/goodboy
 mkdir -p "$d"
 "$gb" release "$d/invent" "$src/invent.boy"
 "$d/invent" > "$d/guards.boy"
-cat stdlib/methods/tape.boy "$src/groups.boy" "$d/guards.boy" "$src/cut.boy" > "$d/runtime.boy"
+cat stdlib/methods/tape.boy "$src/groups.boy" "${2:-$src/joint.boy}" "$d/guards.boy" "$src/cut.boy" > "$d/runtime.boy"
 "$gb" release "$d/induce" "$rel" "$d/runtime.boy" stdlib/methods/induce.boy "$src/induce.boy"
 "$d/induce" > "$d/policy.boy"
 cat "$d/runtime.boy" "$d/policy.boy" "$src/solver.boy" > "$d/search.boy"

@@ -1,0 +1,154 @@
+// A box at depth d bounds every group and column for the suffix starting at d.
+// Shared counters record attempts, DFS work, box work and skipped siblings.
+struct Engine {
+    r:Relation, k:u32, level:u32, cap:[int], saved:[int],
+    box:[int], covered:[bool], path:[u32], count:[int]
+}
+struct Result { labels:[u32], groups:u32, count:[int] }
+
+// Does restored group a fit child bound b, possibly after taking row d?
+fn fits(s:Engine, d:u32, a:u32, b:u32, take:bool) -> bool {
+    let c = s.r.cols;
+    let src = ((d+1u)*s.k + b)*c;
+    each j in c {
+        s.count[2u] = s.count[2u] + 1;
+        var p = s.box[src+j];
+        if take { p = lift(s.r.mask[d*c+j], p); }
+        if (s.cap[a*c+j] & ~p) != 0 { return false; }
+    }
+    return true;
+}
+
+// Intersect the parent proof with the child proof under i <-> h.
+// Equal indices give the identity. Only group h can consume the row.
+fn merge(s:Engine, d:u32, i:u32, h:u32, take:bool) {
+    let c = s.r.cols;
+    s.count[2u] = s.count[2u] + int(s.k*c);
+    each g in s.k {
+        var b = g;
+        if g == i { b = h; }
+        else if g == h { b = i; }
+        let src = ((d+1u)*s.k + b)*c;
+        let dst = (d*s.k + g)*c;
+        each j in c {
+            var p = s.box[src+j];
+            if take && g == h { p = lift(s.r.mask[d*c+j], p); }
+            s.box[dst+j] = s.box[dst+j] & p;
+        }
+    }
+}
+
+fn infer(s:Engine, d:u32, i:u32, width:u32) -> bool {
+    // If the parent itself fits, even omitting row d cannot save the suffix.
+    if s.level >= 2u && fits(s,d,i,i,false) {
+        merge(s,d,i,i,false);
+        return true;
+    }
+    if s.level == 3u {
+        each h in width {
+            if h != i && fits(s,d,i,h,false) && fits(s,d,h,i,false) {
+                merge(s,d,i,h,false);
+                return true;
+            }
+        }
+    }
+    merge(s,d,i,i,true);
+    if s.level == 3u {
+        each h in width {
+            if h <= i || s.covered[d*s.k+h] { continue; }
+            if fits(s,d,i,h,false) && fits(s,d,h,i,true) {
+                merge(s,d,i,h,true);
+                s.covered[d*s.k+h] = true;
+                s.count[3u] = s.count[3u] + 1;
+            }
+        }
+    }
+    return false;
+}
+
+fn visit(s:Engine, d:u32, used:u32) -> bool {
+    if d == s.r.rows { return true; }
+    let c = s.r.cols;
+    let span = s.k*c;
+    // All unused groups are universal. Try just the first one.
+    var width = used;
+    if used < s.k { width = used + 1u; }
+    if s.level == 3u {
+        each i in width { s.covered[d*s.k+i] = false; }
+    }
+    if s.level > 0u {
+        s.count[2u] = s.count[2u] + int(span);
+        each j in span { s.box[d*span+j] = -1; }
+    }
+    each i in width {
+        if s.covered[d*s.k+i] { continue; }
+        s.count[0u] = s.count[0u] + 1;
+        var bad = c;
+        each j in c {
+            s.count[1u] = s.count[1u] + 1;
+            if (s.cap[i*c+j] & s.r.mask[d*c+j]) == 0 { bad = j; break; }
+        }
+        if bad != c {
+            // One empty coordinate already proves this placement impossible.
+            if s.level > 0u {
+                let pos = d*span + i*c + bad;
+                s.box[pos] = s.box[pos] & lift(s.r.mask[d*c+bad], 0);
+            }
+            continue;
+        }
+        s.path[d] = i;
+        each j in c {
+            s.saved[d*c+j] = s.cap[i*c+j];
+            s.cap[i*c+j] = s.cap[i*c+j] & s.r.mask[d*c+j];
+        }
+        s.count[1u] = s.count[1u] + 2*int(c);
+        var next = used;
+        if i == used { next = width; }
+        let found = visit(s,d+1u,next);
+        each j in c { s.cap[i*c+j] = s.saved[d*c+j]; }
+        if found { return true; }
+        if s.level > 0u && infer(s,d,i,width) { return false; }
+    }
+    return false;
+}
+
+fn solve(r:Relation, level:u32) -> Result {
+    let n = r.rows;
+    let c = r.cols;
+    let cap = new int[n*c];
+    let best = new u32[n];
+    let count = new int[4u];
+    each j in n*c { cap[j] = -1; }
+    var upper = 0u;
+    each d in n {
+        each i in upper + 1u {
+            var ok = true;
+            each j in c {
+                if (cap[i*c+j] & r.mask[d*c+j]) == 0 { ok = false; break; }
+            }
+            if !ok { continue; }
+            each j in c { cap[i*c+j] = cap[i*c+j] & r.mask[d*c+j]; }
+            best[d] = i;
+            if i == upper { upper = upper + 1u; }
+            break;
+        }
+    }
+    // If first fit opened a second group, one group is impossible.
+    if upper <= 2u { return Result(best,upper,count); }
+    let saved = new int[n*c];
+    let box = new int[n*(upper-1u)*c];
+    let covered = new bool[n*(upper-1u)];
+    let trial = new u32[n];
+    while upper > 2u {
+        let k = upper - 1u;
+        each j in k*c { cap[j] = -1; }
+        let s = Engine(r,k,level,cap,saved,box,covered,trial,count);
+        if !visit(s,0u,0u) { break; }
+        upper = 0u;
+        each j in n {
+            best[j] = trial[j];
+            if best[j] >= upper { upper = best[j] + 1u; }
+        }
+    }
+    return Result(best,upper,count);
+}

@@ -1,0 +1,32 @@
+// A gate is an arbitrary two-input truth table, indexed by 2*left+right.
+// A fifth bit chooses the initial value of each fold.
+fn gate(code:u32, a:u32, b:u32) -> u32 {
+    return (code >> (2u*a+b)) & 1u;
+}
+fn lane(i:u32) -> int {
+    let low = int(1u << (i % 32u));
+    if i < 32u { return low; }
+    return low * 4294967296;
+}
+// Evaluate the four entries of a gate on all 64 lanes in parallel.
+fn update(code:u32, a:int, b:int) -> int {
+    var v = 0;
+    if (code & 1u) != 0u { v = v | (~a & ~b); }
+    if (code & 2u) != 0u { v = v | (~a & b); }
+    if (code & 4u) != 0u { v = v | (a & ~b); }
+    if (code & 8u) != 0u { v = v | (a & b); }
+    return v;
+}
+struct Machine { row:u32, bit:u32, col:u32 }
+fn decode(id:u32) -> Machine {
+    return Machine(id%32u, (id/32u)%32u, id/1024u);
+}
+fn readout(code:u32, x:int, bits:u32) -> u32 {
+    var acc = code/16u;
+    each i in bits {
+        var b = 0u;
+        if (x & lane(i)) != 0 { b = 1u; }
+        acc = gate(code,acc,b);
+    }
+    return acc;
+}

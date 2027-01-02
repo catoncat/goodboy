@@ -1,0 +1,75 @@
+// Count distinct labels and recompute full intersections independently.
+fn valid(r:Relation, z:Result, gold:u32) -> bool {
+    if len(z.labels) != r.rows || z.groups != gold { return false; }
+    let used = new bool[r.rows];
+    let joint = new int[r.rows*r.cols];
+    each j in len(joint) { joint[j] = -1; }
+    var groups = 0u;
+    each i in r.rows {
+        let g = z.labels[i];
+        if g >= r.rows { return false; }
+        if !used[g] { used[g] = true; groups = groups+1u; }
+        each j in r.cols {
+            let pos = g*r.cols+j;
+            joint[pos] = joint[pos] & r.mask[i*r.cols+j];
+            if joint[pos] == 0 { return false; }
+        }
+    }
+    return groups == gold;
+}
+
+fn fixture(r:Relation, expected:u32) {
+    if minimum(r) != expected { panic("wrong fixture optimum"); }
+    each level in 4u {
+        if !valid(r,solve(r,level),expected) { panic("fixture failed at level " + show(level)); }
+    }
+}
+
+fn regressions() {
+    // Rows 0 and 1 must separate. Putting 2 with 0 blocks 3 in both groups.
+    // Only putting 2 with 1 works. A one-way swap test loses that branch.
+    let m = new int[8u];
+    m[0u] = 3; m[1u] = 1;
+    m[2u] = 2; m[3u] = 2;
+    m[4u] = 2; m[5u] = 3;
+    m[6u] = 1; m[7u] = 3;
+    fixture(Relation(4u,2u,2u,m),2u);
+
+    // Pairwise overlap is insufficient. Then only bit 63 is common.
+    let sign = -9223372036854775807 - 1;
+    let a = new int[3u];
+    a[0u] = sign | 1; a[1u] = sign | 2; a[2u] = 3;
+    fixture(Relation(3u,1u,64u,a),2u);
+    a[2u] = sign;
+    fixture(Relation(3u,1u,64u,a),1u);
+}
+
+fn report(name:str, level:u32, t:[int]) {
+    print(name + " " + show(level) + " " + show(t[0u]) + " " + show(t[1u])
+        + " " + show(t[2u]) + " " + show(t[1u]+t[2u]) + " " + show(t[3u]));
+}
+
+fn batch(name:str, base:u32, total:u32) {
+    let sums = new [int][4u];
+    each level in 4u { sums[level] = new int[4u]; }
+    each id in total {
+        let r = sample(base + id*7919u, id%5u, 8u + id/5u%5u);
+        let gold = minimum(r);
+        each level in 4u {
+            let z = solve(r,level);
+            if !valid(r,z,gold) {
+                panic(name + " case " + show(id) + " failed at level " + show(level));
+            }
+            each j in 4u { sums[level][j] = sums[level][j] + z.count[j]; }
+            if name == "fresh" && id == 10u { report("fresh[10]",level,z.count); }
+        }
+    }
+    each level in 4u { report(name,level,sums[level]); }
+}
+
+fn main() {
+    regressions();
+    print("set level attempts dfs boxes work transfers");
+    batch("dev",317u,1200u);
+    batch("fresh",81289393u,1250u);
+}

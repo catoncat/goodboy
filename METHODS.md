@@ -196,6 +196,22 @@ sh tests/discovery/invention/time.sh build/invention
 
 The [18-row regression](tests/discovery/invention/proof.boy) makes a limit visible. Four mutually disjoint final masks force four groups and a checked labeling attains four. The learned controller still holds five after 12 million dispatches. The first two rows together use an answer that blocks all four final rows. Too many assignments to the intervening rows precede the split that would fix this.
 
+### Can the program also learn its sensor?
+
+`make invent-extended` repeats the trials using a [learned sensor](tests/discovery/invention/sensor/invent.boy). Its teacher enumerates answer tuples and computes the fewest tuples covering every row. The learner receives only this price for each of 96 small tables. Every price lies strictly between one and the row count. The sensor experiment supplies its own exhaustive partition search. The controller generator subsequently uses only the inferred gates.
+
+The sensor folds rows, then bits, then columns. Each fold learns an initial bit and an arbitrary two-input Boolean operation. Four of 32,768 candidates survive. All four retain either the still-available answers or their complement. A `shrink` pass reduces the 96 lessons to three that retain exactly these survivors. This does not identify what to measure outside the given family of folds.
+
+The first solution starts every lane at one and takes AND with each input. It then folds lanes from one with `old & !input`, which flags an empty column. The same operation over columns accepts when none are empty. By induction this is exactly the original sensor at any legal width. In one column with at least two answer bits, every nonempty mask can arise after one row. Appending a singleton from the difference of two masks distinguishes them. A standalone exact streaming test therefore needs at least one bit per possible answer.
+
+The [paired example](tests/discovery/invention/sensor/test.boy) has identical row sizes and pairwise overlap counts. In the first instance the last row can join only group zero in a two-group solution. In the other it can join only group one. The inferred sensor distinguishes them. Rebuilding the controller with these gates reproduces the same policy and all 600 per-case records. This is a replay on known cases.
+
+### What did the failed branches cost?
+
+Another [experiment](tests/discovery/invention/boxes/check.sh) learns how a failed placement constrains the choices at its parent. The inverse of a one-bit intersection is synthesized by truth tables and checked on all eight bit worlds. The supplied search tests whether a failure covers a different branch after exchanging group names.
+
+On 1,250 new draws from five development families, attempts fell from 96,534 to 39,097. Work rose from 877,427 to 1,255,699 operations. This counts column probes, updates, restores and the cost of constructing and comparing failure bounds. It excludes first fit, bookkeeping and judgment. Run `sh tests/discovery/invention/boxes/check.sh` for the separate effects of propagation, early termination and group exchanges.
+
 ## Carry a conjecture into another program
 
 ```sh

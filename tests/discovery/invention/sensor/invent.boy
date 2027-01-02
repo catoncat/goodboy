@@ -1,0 +1,104 @@
+// Teacher: each concrete answer tuple buys a set of rows. Find the least
+// number of purchases covering every row. No group, prefix or sensor query.
+fn price(r:Relation) -> u32 {
+    let size = 1u << r.rows;
+    let d = new u32[size];
+    each s in size-1u { d[s+1u] = r.rows+1u; }
+    var count = 1u;
+    each c in r.cols { count = count*r.answers; }
+    each card in count {
+        var buyers = 0u;
+        each i in r.rows {
+            var q = card;
+            var ok = true;
+            each c in r.cols {
+                if (r.mask[i*r.cols+c] & lane(q%r.answers)) == 0 { ok = false; break; }
+                q = q/r.answers;
+            }
+            if ok { buyers = buyers | (1u << i); }
+        }
+        if buyers == 0u { continue; }
+        each s in size {
+            let next = s | buyers;
+            if d[s]+1u < d[next] { d[next] = d[s]+1u; }
+        }
+    }
+    return d[size-1u];
+}
+struct Task { r:Relation, cost:u32 }
+fn draw(seed:[u32], n:u32, cols:u32, bits:u32) -> Relation {
+    let a = new int[n*cols];
+    each i in len(a) {
+        seed[0u] = seed[0u]*1664525u + 1013904223u;
+        a[i] = 1+int((seed[0u] >> 8u)%((1u << bits)-1u));
+    }
+    return Relation(n,cols,bits,a);
+}
+fn lessons() -> [Task] {
+    let train = new Task[96u];
+    let seed = new u32[1u];
+    seed[0u] = 17u;
+    each i in len(train) {
+        while true {
+            let r = draw(seed,3u+2u*(i%2u),2u+(i/2u)%2u,2u+(i/4u)%2u);
+            let w = price(r);
+            if w > 1u && w < r.rows { train[i] = Task(r,w); break; }
+        }
+    }
+    return train;
+}
+fn agrees(m:Machine,t:Task) -> bool {
+    return solve(t.r,m,new u32[t.r.rows]) == t.cost;
+}
+fn learn(train:[Task]) -> Machine {
+    var calls = 0u;
+    sift id, found, failures by p in 32768u, i in len(train) {
+        calls = calls+1u;
+        yield agrees(decode(p),train[i]);
+    }
+    if !found { panic("no machine"); }
+    if argc()>0u { return decode(id); }
+    print("winner "+show(id)+", trials "+show(calls)+", replay "+show(len(failures)));
+    var survivors = 0u;
+    var stateless = 0u;
+    each p in 32768u {
+        let m = decode(p);
+        var ok = true;
+        each i in len(train) {
+            if !agrees(m,train[i]) { ok = false; break; }
+        }
+        if ok {
+            survivors = survivors+1u;
+            if m.row%4u == (m.row/4u)%4u { stateless = stateless+1u; }
+            print("row bit col = "+show(m.row)+" "+show(m.bit)+" "+show(m.col));
+        }
+    }
+    print("survivors "+show(survivors)+", stateless "+show(stateless));
+    shrink core, complete by sample in len(train) {
+        yield same_set(train,sample,survivors);
+    }
+    if !complete { panic("inconsistent census"); }
+    write("irreducible lessons");
+    each j in len(core) { write(" "+show(core[j])); }
+    print("");
+    each j in len(core) {
+        let t = train[core[j]];
+        write(show(t.r.answers)+" bits, "+show(t.r.cols)+" columns:");
+        each h in len(t.r.mask) { write(" "+show(t.r.mask[h])); }
+        print(" -> "+show(t.cost));
+    }
+    return decode(id);
+}
+
+// Removing lessons can only add machines, so equal counts imply equal sets.
+fn same_set(train:[Task],sample:[u32],limit:u32) -> bool {
+    var n = 0u;
+    each p in 32768u {
+        var ok = true;
+        each j in len(sample) {
+            if !agrees(decode(p),train[sample[j]]) { ok = false; break; }
+        }
+        if ok { n = n+1u; if n > limit { return false; } }
+    }
+    return n == limit;
+}

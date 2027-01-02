@@ -1,0 +1,12 @@
+// Reference sensor used with the original freeze.
+fn compatible(r:Relation,t:Tape,h:u32,g:u32) -> bool {
+    var ok = true;
+    each c in r.cols {
+        var joint = r.mask[(h - 1u) * r.cols + c];
+        each i in h - 1u {
+            if t.cell[i + 1u] == g { joint = joint & r.mask[i * r.cols + c]; }
+        }
+        if joint == 0 { ok = false; break; }
+    }
+    return ok;
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+src=tests/discovery/invention
+d=$(mktemp -d "${TMPDIR:-/tmp}/gb-extended.XXXXXXXX")
+trap 'rm -r "$d"' EXIT
+sh "$src/replay.sh" "$d"
+sh "$src/sensor/check.sh" "$d"
+sh "$src/boxes/check.sh"

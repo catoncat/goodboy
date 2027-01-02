@@ -1,0 +1,35 @@
+// Each depth writes a fresh vector. Backtracking restores one index.
+struct Trial { r:Relation, m:Machine, mem:[int], top:[u32], path:[u32], labels:[u32] }
+fn extend(t:Trial, i:u32, g:u32) -> bool {
+    let r = t.r;
+    var verdict = t.m.col/16u;
+    each c in r.cols {
+        let v = update(t.m.row,t.mem[t.top[g]*r.cols+c],r.mask[i*r.cols+c]);
+        t.mem[(i+1u)*r.cols+c] = v;
+        verdict = gate(t.m.col,verdict,readout(t.m.bit,v,r.answers));
+    }
+    return verdict == 1u;
+}
+fn walk(t:Trial, i:u32, k:u32, best:u32) -> u32 {
+    if i == t.r.rows {
+        each j in i { t.labels[j] = t.path[j]; }
+        return k;
+    }
+    each g in k+1u {
+        if k >= best || g+1u >= best { break; }
+        if !extend(t,i,g) { continue; }
+        let old = t.top[g];
+        t.top[g] = i+1u;
+        t.path[i] = g;
+        var width = k;
+        if g == k { width = k+1u; }
+        best = walk(t,i+1u,width,best);
+        t.top[g] = old;
+    }
+    return best;
+}
+fn solve(r:Relation,m:Machine,labels:[u32]) -> u32 {
+    let mem = new int[(r.rows+1u)*r.cols];
+    each c in r.cols { mem[c] = -int(m.row/16u); }
+    return walk(Trial(r,m,mem,new u32[r.rows],new u32[r.rows],labels),0u,0u,r.rows+1u);
+}

@@ -1,0 +1,41 @@
+// Bit 2*x+p of a truth table is the value of its expression on (x,p).
+struct Term { table:u32, text:str }
+
+fn add(terms:[Term], n:u32, table:u32, text:str) -> u32 {
+    each i in n { if terms[i].table == table { return n; } }
+    terms[n] = Term(table, text);
+    return n + 1u;
+}
+
+fn main() {
+    let terms = new Term[16u];
+    terms[0u] = Term(12u, "x");
+    terms[1u] = Term(10u, "p");
+    var n = 2u;
+    var before = 0u;
+    while n > before {
+        // For each old bit a, test exact membership in the preimage.
+        sift winner, found, failures by i in n, world in 8u {
+            let a = world >> 2u;
+            let x = (world >> 1u) & 1u;
+            let p = world & 1u;
+            let bound = (terms[i].table >> (world & 3u)) & 1u;
+            yield (a <= bound) == ((a & x) <= p);
+        }
+        if found {
+            print("fn lift(x:int, p:int) -> int { return " + terms[winner].text + "; }");
+            return;
+        }
+        before = n;
+        each i in before {
+            let a = terms[i];
+            n = add(terms, n, 15u ^ a.table, "~" + a.text);
+            each j in i {
+                let b = terms[j];
+                n = add(terms, n, a.table & b.table, "(" + a.text + " & " + b.text + ")");
+                n = add(terms, n, a.table | b.table, "(" + a.text + " | " + b.text + ")");
+            }
+        }
+    }
+    panic("no inverse in the expression language");
+}

@@ -1,0 +1,13 @@
+// Read the same prefix with the learned gates, without the training search.
+fn compatible(r:Relation,t:Tape,h:u32,g:u32) -> bool {
+    let m=inferred();
+    var verdict=m.col/16u;
+    each c in r.cols {
+        var state=-int(m.row/16u);
+        each i in h {
+            if t.cell[i+1u]==g { state=update(m.row,state,r.mask[i*r.cols+c]); }
+        }
+        verdict=gate(m.col,verdict,readout(m.bit,state,r.answers));
+    }
+    return verdict==1u;
+}

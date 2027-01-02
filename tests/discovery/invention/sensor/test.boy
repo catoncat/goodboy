@@ -1,0 +1,88 @@
+// The independent check asks for a concrete answer for each output cell.
+fn certificate(r:Relation, a:[u32], w:u32) {
+    var used = 0u;
+    each i in r.rows {
+        if a[i] > used { panic("noncanonical label"); }
+        if a[i] == used { used = used+1u; }
+    }
+    if used != w { panic("wrong label count"); }
+    each g in w {
+        each c in r.cols {
+            var found = false;
+            each b in r.answers {
+                var ok = true;
+                each i in r.rows {
+                    if a[i] == g && (r.mask[i*r.cols+c] & lane(b)) == 0 {
+                        ok = false; break;
+                    }
+                }
+                if ok { found = true; break; }
+            }
+            if !found { panic("no witness for output cell"); }
+        }
+    }
+}
+fn verify(m:Machine,r:Relation,target:u32) -> [u32] {
+    let a = new u32[r.rows];
+    let w = solve(r,m,a);
+    if w != target { panic("wrong width"); }
+    certificate(r,a,w);
+    return a;
+}
+fn grid(m:Machine,cols:u32,bits:u32) -> u32 {
+    let radix = (1u << bits)-1u;
+    var n = 1u;
+    each j in 4u*cols { n = n*radix; }
+    let r = Relation(4u,cols,bits,new int[4u*cols]);
+    each i in n {
+        var q = i;
+        each j in len(r.mask) {
+            r.mask[j] = int(1u+q%radix);
+            q = q/radix;
+        }
+        let checked = verify(m,r,price(r));
+    }
+    return n;
+}
+fn twin(m:Machine,y:bool) {
+    let a = new int[5u];
+    let high = lane(63u);
+    a[0u] = high | 66; a[1u] = high | 4; a[2u] = 24; a[3u] = 40;
+    a[4u] = high | 48;
+    var name = "X";
+    var expected = "00110";
+    if y { a[4u] = 14; name = "Y"; expected = "00111"; }
+    let r = Relation(5u,1u,64u,a);
+    let labels = verify(m,r,price(r));
+    var result = "";
+    each i in len(labels) { result = result+show(labels[i]); }
+    if result != expected { panic("unexpected twin assignment"); }
+    print(name+" "+result);
+}
+fn main() {
+    let m = learn(lessons());
+    if argc()>0u {
+        print("fn inferred() -> Machine { return Machine("+show(m.row)+"u,"+show(m.bit)+"u,"+show(m.col)+"u); }");
+        return;
+    }
+    // Record a regression only after learning from scratch.
+    let f = decode(21144u);
+    if m.row != f.row || m.bit != f.bit || m.col != f.col { panic("frozen machine differs"); }
+    twin(m,false);
+    twin(m,true);
+    let n = grid(m,1u,3u)+grid(m,2u,2u);
+    print("all "+show(n)+" four-row relations passed");
+    let seed = new u32[1u];
+    seed[0u] = 9817u;
+    each i in 64u {
+        let r = draw(seed,6u+i%3u,1u+i%4u,4u+(i/4u)%2u);
+        let checked = verify(m,r,price(r));
+    }
+    print("64 larger relations passed");
+    // Every proper subset can use an omitted row's index. All 64 cannot.
+    let a = new int[64u];
+    each i in 64u { a[i] = ~lane(i); }
+    let labels = verify(m,Relation(64u,1u,64u,a),2u);
+    each i in 63u { if labels[i] != 0u { panic("early split"); } }
+    print("64-way obstruction passed");
+}

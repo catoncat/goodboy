@@ -20,14 +20,7 @@ fn tape_fits(r:Relation, t:Tape, h:u32) -> bool {
         }
         if t.memo[members] != 0u { return t.memo[members] == 1u; }
     }
-    var ok = true;
-    each c in r.cols {
-        var joint = r.mask[(h - 1u) * r.cols + c];
-        each i in h - 1u {
-            if t.cell[i + 1u] == g { joint = joint & r.mask[i * r.cols + c]; }
-        }
-        if joint == 0 { ok = false; break; }
-    }
+    let ok=compatible(r,t,h,g);
     if members != 0u {
         if ok { t.memo[members] = 1u; } else { t.memo[members] = 2u; }
     }

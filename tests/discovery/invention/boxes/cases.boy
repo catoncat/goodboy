@@ -1,0 +1,45 @@
+// Families 0 and 1 use independent masks, 2 uses arbitrary graph edges,
+// 3 encodes forbidden triples, 4 hides a planted cover in the sign bit.
+fn draw(seed:[u32],bound:u32) -> u32 {
+    var a = seed[0u];
+    a = a ^ (a << 13u);
+    a = a ^ (a >> 17u);
+    a = a ^ (a << 5u);
+    seed[0u] = a;
+    return a % bound;
+}
+fn sample(seed:u32,f:u32,n:u32) -> Relation {
+    let rng = new u32[1u];
+    rng[0u] = seed;
+    var c = 1u + draw(rng,4u);
+    if f == 2u || f == 3u { c = n + draw(rng,n); }
+    let m = new int[n*c];
+    var answers = 3u;
+    if f == 0u { answers = 4u; }
+    if f == 4u { answers = 64u; }
+    each j in c {
+        each i in n {
+            var x = 7;
+            if f == 0u { x = 1 + int(draw(rng,15u)); }
+            if f == 1u { x = 7 ^ int(1u << draw(rng,3u)); }
+            if f == 4u {
+                x = 1 + int(draw(rng,7u));
+                if i % 3u == 0u { x = x | (-9223372036854775807 - 1); }
+                else { x = x | int(1u << (i%3u)); }
+            }
+            m[i*c+j] = x;
+        }
+        if f == 2u || f == 3u {
+            let a = draw(rng,n);
+            var b = draw(rng,n);
+            while b == a { b = draw(rng,n); }
+            if f == 2u { m[a*c+j] = 1; m[b*c+j] = 2; }
+            else {
+                var h = draw(rng,n);
+                while h == a || h == b { h = draw(rng,n); }
+                m[a*c+j] = 3; m[b*c+j] = 5; m[h*c+j] = 6;
+            }
+        }
+    }
+    return Relation(n,c,answers,m);
+}
