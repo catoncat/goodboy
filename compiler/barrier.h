@@ -29,7 +29,8 @@ static int br_requested(WorldSyntax *s) {
 #define BR_SELF UINT32_MAX
 #define BR_PEER (UINT32_MAX-1)
 #define BR_NONE (UINT32_MAX-2)
-static unsigned br_index(Word w) {
+static unsigned br_index(WorldSyntax *s,Word w) {
+    w=town_view(s,w);
     if (equal(w.s,"self")) return BR_SELF;
     if (equal(w.s,"target")) return BR_PEER;
     return town_literal(w,UINT32_MAX);
@@ -88,7 +89,7 @@ static void br_guard(WorldSyntax *s,Word *p,Word *end) {
     else if (equal(op,"<") && n) high=n-1;
     else if (equal(op,"!=") && !n) low=1;
     else return;
-    br_term(s,k,br_index(p[2]),end-p==8?br_index(p[4]):BR_NONE,low,high,0);
+    br_term(s,k,br_index(s,p[2]),end-p==8?br_index(s,p[4]):BR_NONE,low,high,0);
 }
 static void br_generate(WorldSyntax *s) {
     Word w=s->name;

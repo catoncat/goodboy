@@ -35,16 +35,32 @@ static void seek_side(WorldSyntax *s, int produce, int64_t *net) {
         town_u(s,name,qty); town_text(s,name,") { return false ; }");
     } while (eat("+"));
 }
-static void seek_body(WorldSyntax *s, SeekRule *r, int radius) {
+// Grants form a bounded preamble local to this seek, even across eras.
+// Keep "grant" usable as an ordinary step name.
+static int seek_grant_decl(void) {
+    return on("grant") && word_id(at[1].s) && equal(at[2].s,":");
+}
+static void seek_guard(WorldSyntax *s, Word pos) {
+    Word *begin=at;
+    town_text(s,pos,"if ! ("); town_expr(s,0,0);
+    if (s->analyze) br_guard(s,begin,at);
+    town_text(s,pos,") { return false ; }");
+}
+static void seek_body(WorldSyntax *s, SeekRule *r, int radius, Word *grant) {
     Word name=r->name=identifier();
     s->touches=s->partner=0; s->mentions=0;
     r->cause=++s->rules;
     town_text(s,name,"if op =="); town_u(s,name,r->cause); town_text(s,name,"{");
-    if (eat("when")) {
-        Word *begin=at;
-        town_text(s,name,"if ! ("); town_expr(s,0,0);
-        if (s->analyze) br_guard(s,begin,at);
-        town_text(s,name,") { return false ; }");
+    if (eat("when")) seek_guard(s,name);
+    if (grant) {
+        // Keep reads in the step's footprint and dependency set. Only the
+        // perspective changes. The same code runs during first-step replay.
+        Word *resume=at;
+        int peer=s->partner;
+        at=grant+2; s->granting=1;
+        seek_guard(s,*at); expect(";");
+        s->granting=0; at=resume;
+        s->partner=peer; // A grant cannot turn a local step into a pair.
     }
     town_text(s,name,"if ! seek_spend ( gb_tx ,");
     if (eat("cost")) town_expr(s,0,0);
@@ -64,6 +80,7 @@ static void seek_body(WorldSyntax *s, SeekRule *r, int radius) {
     expect(";");
     r->peer=s->partner;
     if (r->peer && !radius) problem(name,"a partner step requires a neighborhood");
+    if (grant && !r->peer) problem(*grant,"grant requires a partner step");
     for (int k=0;k<s->nf;++k)
         if (s->fields[k].access==WS_LEDGER && net[k])
             problem(name,"step does not balance ledger '%s'",s->fields[k].name.s);
@@ -77,6 +94,22 @@ static void town_seek(WorldSyntax *s,Word name,int radius) {
     int limit=town_literal(get(),1000000);
     if (!depth || !limit) problem(name,"seek needs positive depth and limit");
     expect("{");
+    // Index names first. Lower each predicate once, with its own step.
+    Word *grants[SEEK_MAX], *missing=NULL;
+    int ng=0;
+    while (seek_grant_decl()) {
+        ++at;
+        if (ng==SEEK_MAX) problem(*at,"too many grants in seek");
+        Word *step=at;
+        identifier(); expect(":");
+        for (int j=0;j<ng;++j)
+            if (equal(grants[j]->s,step->s)) problem(*step,"duplicate grant");
+        grants[ng++]=step;
+        while (!eat(";")) {
+            if (on("}")) problem(*at,"expected ';' after grant");
+            get();
+        }
+    }
     SeekRule r[SEEK_MAX]={0};
     int count=0, peak=0;
     unsigned top=0;
@@ -85,7 +118,13 @@ static void town_seek(WorldSyntax *s,Word name,int radius) {
     while (!eat("}")) {
         if (count==SEEK_MAX) problem(*at,"too many steps in seek");
         int start=s->nterms;
-        seek_body(s,&r[count],radius);
+        if (seek_grant_decl()) problem(*at,"declare grants before steps");
+        Word *grant=NULL;
+        for (int j=0;j<ng;++j) if (grants[j] && equal(grants[j]->s,at->s)) {
+            grant=grants[j]; grants[j]=NULL; break;
+        }
+        seek_body(s,&r[count],radius,grant);
+        if (ng && r[count].peer && !grant && !missing) missing=&r[count].name;
         if (s->analyze) br_emit(s,r[count].name,fmtstr(
             "rules [ %uu ] = BarrierRule ( %uu , %uu , %uu , %uu ) ;",
             s->moves+count,r[count].cause,r[count].peer?radius:0,start,s->nterms));
@@ -96,6 +135,9 @@ static void town_seek(WorldSyntax *s,Word name,int radius) {
         ++count;
     }
     expect("}");
+    for (int j=0;j<ng;++j) if (grants[j])
+        problem(*grants[j],"unknown step '%s' in grant",grants[j]->s);
+    if (missing) problem(*missing,"partner step needs a grant in this seek");
     if (!top) problem(name,"seek has no terminal step");
     s->seeking=0; s->play=s->code; s->code=s->options;
     // Lower bound on steps to a reward. Ignore direction, row identity and

@@ -594,7 +594,31 @@ fn main() {
 
 Each step has a name, an optional `when` condition, an optional `cost` expression, inputs, outputs and an optional terminal `worth`. Write `Press when ready[self] > 0u cost rate[target]: 2u ore -> target.part worth 7u;` to charge a variable search cost. An empty side is allowed. At least one term must appear. The transaction takes the inputs in order, then adds the outputs in order. Missing stock or an overflowing addition rejects the entire attempt. Coefficients and rewards are positive `u32` literals. A term defaults to one unit.
 
-A bare name refers to the actor and `target.field` to a neighbor. For a directed edge the two forms refer to opposite directions. A step involving a partner requires `near`. Every such step may choose a different neighbor. These exchanges are standing permissions written by the author. A partner has no separate veto. Guards and costs see the projected state just before the step. They can use the current tick and visible fields. Probes and predictions are excluded. The tick stays fixed and phase is zero throughout the projection.
+A bare name refers to the actor and `target.field` to a neighbor. For a directed edge the two forms refer to opposite directions. A step involving a partner requires `near`. Every such step may choose a different neighbor. By default the author gives standing permission for these exchanges. Guards and costs see the projected state just before the step. They can use the current tick and visible fields. Probes and predictions are excluded. The tick stays fixed and phase is zero throughout the projection.
+
+For a partner veto, put named grants before the steps of a single `seek` block.
+
+```goodboy
+seek 1u limit 2u {
+    grant Copy: exportable[self] == 1u && credit[target] > 0u;
+    Copy: credit + target.quota -> target.credit + copies worth 8u;
+}
+```
+
+In a grant, `self` is the prospective partner and `target` is the proposer.
+The partner may test its own private fields. Both indices of a directed
+edge use this perspective. Literal indices stay fixed. The Boolean expression
+runs after the proposer's guard and before cost or transfers, on the same
+projected state. A refusal spends the candidate trial and discards the attempt.
+Replaying the chosen first step validates its actual reads and writes,
+including the cells read by its grant. A retry asks again.
+
+Once a block declares any grant, each partner step in that block needs exactly
+one. Use `grant Name: true;` for unconditional permission. Local steps take
+no grant. A grant uses no step slot or cause number. Each era has its own
+declarations. Other blocks, ordinary intents and host edits retain their
+existing permissions. The [archive example](tests/world/consent/archive.boy)
+checks revocation and an atomic exchange.
 
 A plan ends at the first step with a reward. The [planner](stdlib/seek.boy) tries increasing lengths and maximizes reward divided by total cost. Ties favor shorter plans, then depth-first source and neighborhood order. Each step costs one unless specified. A zero cost or total above 2,147,483,647 makes the path ineligible. Costs rank alternatives. They neither transfer goods nor advance time. The compiler traces field dependencies back from terminal steps to skip intermediates too far from any outcome.
 
@@ -668,7 +692,8 @@ if stays_zero(b, score(2u)) {
   by `b.map.fields`. The fields expose their name, base cell and size.
 
 The compiler extracts inputs, outputs, directed addresses and simple field
-comparisons with unsigned literals in conjunctions. The [analysis](stdlib/barrier.boy)
+comparisons with unsigned literals in conjunctions, including grants from the
+partner's perspective. The [analysis](stdlib/barrier.boy)
 starts each cell at its exact value. A possible consumption opens its lower
 bound to zero. A possible production opens its upper bound to the maximum.
 Each step requires all its inputs, so it takes the largest radius bound among

@@ -1,0 +1,53 @@
+// The same step name has a different policy after tick one. Ask writes
+// only a directed request. Its sole path to a reward is through the grant.
+world Links(3u) {
+    private enabled = self % 2u;
+    shared client = 1u / (self + 1u);
+    shared slot = 1u;
+    edge request;
+    edge delivered;
+    private cached;
+}
+intent Mirror for each near 1u priority 1u {
+    before 2u {
+        seek 1u limit 1u {
+            grant Get: enabled[self] == 1u;
+            Get when client[self] == 1u: target.slot -> delivered worth 4u;
+        }
+    }
+    seek 2u limit 4u {
+        grant Get: enabled[self] == 1u && request[target,self] > 0u &&
+                   request[self,target] == 0u && (client[self] > 0u || client[0u] == 1u) &&
+                   target == 0u && self == 1u && tick >= 2u;
+        grant Ask: enabled[self] == 1u;
+        Ask when client[self] == 1u: -> request;
+        Get when client[self] == 1u: target.slot -> delivered + cached worth 4u;
+    }
+}
+fn main() {
+    let a = Links(8u,16u,0u);
+    let w = a.world;
+    let b = barriers(a);
+    if !stays_zero(b,delivered(0u,2u)) || stays_zero(b,cached(0u)) {
+        panic("wrong grant direction or missing era in analysis");
+    }
+    let cuts = barrier_cuts(b,request(0u,2u));
+    if len(cuts) != 1u || cuts[0u].cell != enabled(2u) { panic("missing peer premise"); }
+    if advance(a,1u) != 0u || world_head(w) != 0u ||
+       !a.turns[0u].work[0u].search.clipped || a.turns[0u].work[0u].search.tried != 1u {
+        panic("refusal did not spend exactly one trial");
+    }
+    if advance(a,2u) != 1u { panic("missing projected consent"); }
+    let s = a.turns[0u].work[0u].search;
+    // Only Ask's client, peer permission and request belong to this commit.
+    if s.steps != 2u || s.tried != 4u || s.first != 2u || s.goal != 3u ||
+       a.turns[0u].work[0u].used != 3u ||
+       world_now(w,request(0u,1u)) != 1u || world_now(w,request(1u,0u)) != 0u ||
+       world_now(w,cached(0u)) != 0u || world_now(w,slot(1u)) != 1u {
+        panic("wrong cause or projected writes committed");
+    }
+    if advance(a,3u) != 1u || world_now(w,delivered(0u,1u)) != 1u ||
+       world_now(w,cached(0u)) != 1u || world_now(w,slot(1u)) != 0u ||
+       world_now(w,slot(2u)) != 1u { panic("wrong delivery"); }
+    print("Clipped refusal, era switch, directed grant and projected dependency passed");
+}

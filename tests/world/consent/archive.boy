@@ -1,0 +1,89 @@
+// Only the requesting archive holds a credit. Its first neighbor at tick
+// one is row 2, whose private export policy denies the request.
+world Archive(3u) {
+    ledger credit = 1u / (self + 1u);
+    shared quota = 1u;
+    private exportable = self % 2u;
+    private copies;
+    edge receipts;
+}
+intent Fetch for each near 1u priority 1u {
+    seek 1u limit 2u {
+        grant Copy: exportable[self] == 1u && credit[target] == 1u &&
+                    receipts[self,target] == 0u && self != target;
+        Copy when credit[self] > 0u: credit + target.quota -> target.credit + copies + receipts worth 8u;
+    }
+}
+// A higher priority intent can change only its own private permission.
+// Use target as the new bit, so a same-value write tests stamp validation.
+intent Policy {
+    when true { exportable[self] = target; finish; }
+}
+
+fn competing(initial:u32, next:u32) -> Agenda {
+    let a = Archive(8u,16u,1u);
+    let t = turn_begin(turn_new(a.world,1u),2u,0u);
+    turn_write(t,exportable(2u),initial);
+    if turn_commit(t,0u) != 0u || Policy(a,2u,next,9u,0u) == 0u { panic("setup"); }
+    return a;
+}
+
+fn main() {
+    let a = Archive(8u, 12u, 0u);
+    let b = barriers(a);
+    // Policy can change either permission later, so neither route is closed.
+    if stays_zero(b,receipts(0u,2u)) || stays_zero(b,receipts(0u,1u)) {
+        panic("analysis ignored a possible permission change");
+    }
+    if advance(a,1u) != 1u { panic("copy did not commit"); }
+    let s = a.turns[0u].work[0u].search;
+    let w = a.world;
+    let r = world_head(w);
+    if s.tried != 2u || s.clipped || s.partner != 1u || s.first != 1u ||
+       step_name(s.first) != "Copy" || world_write_count(w,r) != 5u ||
+       a.turns[0u].work[0u].used != 7u ||
+       world_actor(w,r) != 0u || world_cause(w,r) != s.first {
+        panic("wrong partner, trial budget or cause");
+    }
+    if world_now(w,quota(2u)) != 1u || world_now(w,credit(2u)) != 0u ||
+       world_now(w,receipts(0u,2u)) != 0u || world_now(w,quota(1u)) != 0u ||
+       world_now(w,credit(1u)) != 1u || world_now(w,credit(0u)) != 0u ||
+       world_now(w,receipts(0u,1u)) != 1u || world_now(w,copies(0u)) != 1u {
+        panic("partial transfer or raid");
+    }
+    print("Copy 0 -> 1, refused 2, two trials, one revision");
+
+    each bit in 2u {
+        let c = competing(1u,bit);
+        if advance(c,1u) != 1u || agenda_stats(c).conflicts != 1u ||
+           intent_cell(c,1u) != exportable(2u) || world_now(c.world,copies(0u)) != 0u ||
+           world_now(c.world,credit(0u)) != 1u || world_now(c.world,quota(2u)) != 1u {
+            panic("stale permission committed");
+        }
+    }
+    let retry = competing(1u,0u);
+    if settle(retry,1u) != 2u || agenda_stats(retry).retries != 1u ||
+       retry.turns[0u].work[0u].search.tried != 3u ||
+       world_now(retry.world,receipts(0u,1u)) != 1u || world_now(retry.world,quota(2u)) != 1u {
+        panic("retry failed to recheck permission");
+    }
+    let none = competing(1u,0u);
+    let t = turn_begin(turn_new(none.world,1u),1u,0u);
+    turn_write(t,exportable(1u),0u);
+    if turn_commit(t,0u) != 0u || settle(none,1u) != 1u ||
+       agenda_stats(none).conflicts != 1u || agenda_stats(none).retries != 1u ||
+       none.turns[0u].work[0u].search.steps != 0u || world_now(none.world,credit(0u)) != 1u ||
+       world_now(none.world,quota(1u)) != 1u || world_now(none.world,quota(2u)) != 1u {
+        panic("refused retry took stock");
+    }
+    let skipped = competing(0u,1u);
+    if advance(skipped,1u) != 2u || world_now(skipped.world,receipts(0u,1u)) != 1u {
+        panic("rejected peer leaked into committed reads");
+    }
+    // Nine seed slots minus five nonzero initial cells leave room for four writes.
+    let full = Archive(8u,0u,0u);
+    if advance(full,1u) != 0u || agenda_stats(full).full != 1u ||
+       world_head(full.world) != 0u || world_now(full.world,quota(1u)) != 1u ||
+       world_now(full.world,credit(0u)) != 1u { panic("partial write on full log"); }
+    print("Revocation, same-value conflict, retry, read isolation and full log passed");
+}

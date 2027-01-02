@@ -8,7 +8,7 @@ typedef struct {
     WField fields[GB_ARGS];
     int standing[GB_DECLS], priority[GB_DECLS], agents, seeds;
     int nf, ni, rows, cells, features, keep, signal, touches, features_read, high, rules;
-    int seeking, moves;
+    int seeking, granting, moves;
     Module code, play, options, bounds;
     int analyze, nterms;
     uint64_t loose;
@@ -60,6 +60,15 @@ static int town_field(WorldSyntax *s,Word w) {
 }
 static int town_binding(Word w) {
     return equal(w.s,"target") || equal(w.s,"self") || equal(w.s,"phase") || equal(w.s,"tick");
+}
+// A grant is written by the peer. Check access in that vocabulary before
+// translating bindings to the proposer's turn, including both ends of edges.
+static Word town_view(WorldSyntax *s,Word w) {
+    if (s->granting) {
+        if (equal(w.s,"self")) w.s="target";
+        else if (equal(w.s,"target")) w.s="self";
+    }
+    return w;
 }
 static int br_requested(WorldSyntax *s);
 static void town_fields(WorldSyntax *s) {
@@ -125,7 +134,7 @@ static void town_cell(WorldSyntax *s,Word field,int features,int owner_only) {
         if (equal(sub.s,"target")) s->partner=1;
         if (access==WS_PRIVATE && !equal(sub.s,"self")) problem(sub,"private field requires self");
         if (!equal(sub.s,"self") && !equal(sub.s,"target")) town_literal(sub,s->rows-1);
-        town_word(s,sub);
+        town_word(s,town_view(s,sub));
     }
     expect("]"); town_text(s,field,")");
     ++s->touches;
@@ -156,7 +165,7 @@ static void town_expr(WorldSyntax *s,int features,int depth) {
             if (equal(w.s,"target")) s->partner=1;
             if (features==2 && !equal(w.s,"self")) problem(w,"initial values may use only self");
             if (features && equal(w.s,"phase")) problem(w,"phase is local to an intent");
-            town_word(s,w);
+            town_word(s,town_view(s,w));
         } else if (!features && s->model && equal(w.s,s->belief.s)) {
             if (s->seeking) problem(w,"a projected step cannot use a belief");
             town_text(s,w,"gb_forecast ( gb_tx , target , gb_mind , gb_x )");
