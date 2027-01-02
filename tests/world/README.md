@@ -25,3 +25,9 @@ Both policies have blind spots. In the eight-tick schedule, a signal that return
 - [Witness](witness.boy) obtains 12 simultaneous replies. All actors originally abstained. Comparing those replies to a predictor already updated by earlier commits used to create three fictitious mistakes.
 - [Endurance](endurance.py) checks 1,000 indexed actors and 2,000 pending intents through 1,800 ticks with explicit pruning every 30 ticks. Without pruning, the full journal rejects 1,000 updates. They succeed on retry after compaction. This measures a small, regular workload with bounded history.
 - [Kilns](kilns.py) reconstructs four histories of 97 snapshots each from the rules. Under strict shift matching, closing one kiln for one opening leaves output unchanged at 280 batches while changing 19 final supplier relationships. The aggregate alone cannot detect the difference.
+
+## Replacing the program
+
+Run `sh tests/world/replay/check.sh` after `make kit`. The [first program](replay/first.boy) accepts a delayed reply even after the ticket changes. The [revision](replay/revised.boy) checks ticket identity and expiry before acting. Both builds replay the same first two ticks. Four claims are still waiting and four replies have been recorded at the handoff.
+
+The [host](replay/host.boy) checks the entire receipt before reading any new ticket changes. All 16 subsets of replaced tickets are checked against an independent outcome table. The revised program only sends a claim for the fourth ticket when it remains unchanged. A modified delay, privacy change, extra historical write, extra lesson, open branch or pruned journal prevents handoff.

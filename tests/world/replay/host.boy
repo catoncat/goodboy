@@ -1,0 +1,34 @@
+// Run both versions against the same inputs. Only the receiver reads the
+// post-handoff updates. Suppress external effects during prefix replay.
+fn main() {
+    let a = Dispatch(24u, 40u, 0u);
+    let w = a.world;
+    let scratch = turn_new(w, 4u);
+    let init = turn_begin(scratch, 4u, 0u);
+    each i in 4u { turn_write(init, until(i), 2u + i); }
+    if turn_commit(init, 0u) != 0u { panic("init"); }
+    if advance(a, 1u) != 4u || advance(a, 2u) != 4u { panic("prefix"); }
+    let mode = arg(0u);
+    if mode == "forget" && !world_prune(w) { panic("prune"); }
+    if mode == "pin" { let copy = world_fork(w, 2u); }
+    if mode == "relearn" { belief_teach(a.mind, new u32[1u], 1u); }
+    let receipt = world_receipt(a);
+    if mode == "pause" { print(receipt); return; }
+    if receipt != read_line() { panic("divergent replay"); }
+    if belief_size(a.mind) != 4u || world_head(w) != 9u { panic("lost history"); }
+    each i in 4u {
+        if intent_phase(a, i + 1u) != 2u || world_at(w, 1u, selected(i)) != 0u ||
+           world_now(w, selected(i)) != i + 1u { panic("lost goal"); }
+    }
+    let mask = u32(parse(read_line()));
+    let edit = turn_begin(scratch, 4u, 3u);
+    each i in 4u {
+        if ((mask >> i) & 1u) != 0u { turn_write(edit, ticket(i), 101u + i); }
+    }
+    if turn_commit(edit, 0u) != 0u || advance(a, 3u) != 0u || advance(a, 4u) != 4u {
+        panic("wrong wake time");
+    }
+    each i in 4u {
+        print(show(intent_status(a, i+1u)) + " " + show(world_now(w, sent(i))));
+    }
+}

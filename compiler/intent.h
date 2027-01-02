@@ -87,6 +87,38 @@ static void town_intent(WorldSyntax *s,int index) {
     if (radius) town_text(s,name,"}");
     if (s->touches>s->high) s->high=s->touches;
 }
+// A replay can change rule bodies, but it must preserve the meaning and
+// ordering of stored columns, observations and goal kinds. Compare the
+// actual declaration tokens, independent of whitespace and source paths.
+static void town_layout(WorldSyntax *s) {
+    size_t n=0;
+    char *layout=NULL;
+    for (int pass=0;pass<2;++pass) {
+        if (pass) layout=take(n+3);
+        n=0;
+        for (int i=-2;i<s->ni;++i) {
+            Word *p=i==-2 ? s->schema : i==-1 ? s->model : s->intents[i];
+            if (!p) continue;
+            for (;*p->s;++p) {
+                if (i>=0 && equal(p->s,"{")) break;
+                size_t len=strlen(p->s);
+                if (strpbrk(p->s,"\"\\") || len+n+1>MAX_SOURCE) problem(*p,"invalid or oversized world layout");
+                if (pass) {
+                    layout[1+n]=' ';
+                    memcpy(layout+2+n,p->s,len);
+                }
+                n+=1+len;
+            }
+        }
+    }
+    layout[0]='"'; layout[n+1]='"'; layout[n+2]=0;
+    Word w=s->name;
+    town_text(s,w,"fn world_receipt ( a : Agenda ) -> str { return clock_receipt ( a ,");
+    w.s=layout;
+    town_word(s,w);
+    town_text(s,s->name,") ; }");
+}
+
 static void town_generate(WorldSyntax *s) {
     town_fields(s); town_model(s);
     Word w=s->name;
@@ -135,6 +167,7 @@ static void town_generate(WorldSyntax *s) {
         town_text(s,name,"{ return 0u ; } return pursue ( a ,");
         town_u(s,name,i+1); town_text(s,name,", actor , target , priority , deadline ) ; }");
     }
+    town_layout(s);
     if (hexplain)
         fprintf(stderr,"world %s: %d entities, %d fields, %d intents, %d rules, %d observations, %d contacts per turn at most\n",
                 w.s,s->rows,s->nf,s->ni,s->rules,s->features,s->high);

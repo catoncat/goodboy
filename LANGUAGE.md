@@ -540,6 +540,14 @@ The [learner](stdlib/belief.boy) fits a constant, one feature or a pair. It rewa
 
 For host changes, reuse a `turn_new(w, capacity)` scratch area. Begin each attempt with `turn_begin`. This invalidates previous uses of the same scratch area. Give overlapping attempts separate storage. `turn_commit` returns 0 on success, 1 on stale or superseded work and 2 on exhausted capacity. Rejected writes never become visible. Recycle goal slots explicitly. A full world log is never silently truncated.
 
+### Comparing two builds at a tick boundary
+
+A world declaration provides `world_receipt(a) -> str`. A trusted host can pause between ticks and compare this string with the result of replaying the same inputs in a new build. Keep the old build available until the comparison succeeds. Replay must suppress external effects such as sending messages or charging a customer.
+
+The receipt includes the world and belief declaration tokens, intent headers in order, the complete retained write log and revision metadata, the goal queue with wake times, the last tick statistics, and the predictor's live evidence and rules. It includes private data. Keep it inside the trusted host. The store must be an unpruned owner with no open branches. Cost grows with the journal, goal slots and retained observations.
+
+Rule bodies can change. Equality only establishes that these two runs reached the same recorded state. It cannot certify what a phase means under new rules, reconstruct lost inputs, or check arbitrary host memory and external effects. The [two-build test](tests/world/replay/check.sh) runs the second program from the beginning and gives it new inputs only after the check. It requires no native memory transfer.
+
 Run `make world-test` for the language checks and independent judges. Run `sh tests/world/native.sh` for the subset without Python.
 
 ## Decisions under uncertainty

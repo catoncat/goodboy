@@ -1,0 +1,16 @@
+world Dispatch(4u) {
+    shared ticket = self + 1u;
+    shared until;
+    private selected;
+    private reply;
+    signal open = 2u;
+    shared sent;
+}
+belief Active for open keep 8u { self % 2u }
+
+intent Claim for each priority 1u {
+    when phase == 0u { selected[self] = ticket[target]; resume 1u after 1u; }
+    when phase == 1u { probe Active into reply[self] resume 2u after 2u; }
+    when reply[self] == 2u { sent[self] = ticket[target]; finish; }
+    when true { cancel; }
+}

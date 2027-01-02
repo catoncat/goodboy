@@ -84,3 +84,4 @@ echo 'ok  neighbor retry, field names and standard operations'
 "$tmp/scale" full | grep '^full 33001 1000 0 1000 34002 1876677000$'
 "$g" release "$tmp/kilns" examples/kilns.boy
 "$tmp/kilns"
+sh "$d/replay/check.sh"

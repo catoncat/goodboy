@@ -227,3 +227,68 @@ fn clock_neighbor(actor:u32, tick:u32, trial:u32, count:u32, rows:u32) -> u32 {
     if slot % 2u == 0u { return (actor + step) % rows; }
     return (actor + rows - step) % rows;
 }
+
+// A receipt is compared locally by two trusted hosts. It is a description
+// of retained state, including private cells. No bytes are deserialized.
+fn clock_put(out:Buffer, x:u32) {
+    ::append_byte(out, 32u);
+    ::append_number(out, x);
+}
+
+fn clock_receipt(a:Agenda, layout:str) -> str {
+    let w = a.world;
+    if w.head[1u] != 0u || w.latest[2u] != 0u || world_floor(w) != 0u {
+        ::panic("replay requires an unpruned owner with no open branches");
+    }
+    let out = ::buffer(256u);
+    ::append_text(out, "world/1");
+    ::append_text(out, layout);
+    ::append_text(out, " |");
+    clock_put(out, w.cells); clock_put(out, ::len(w.history)); clock_put(out, ::len(w.log));
+    clock_put(out, world_head(w)); clock_put(out, w.latest[0u]);
+    // Revisions plus the ordered write log determine every reachable root.
+    each i in w.latest[0u] + 1u {
+        let r = w.history[i];
+        clock_put(out, r.previous); clock_put(out, r.actor); clock_put(out, r.tick);
+        clock_put(out, r.cause); clock_put(out, r.offset); clock_put(out, r.count);
+    }
+    let tail = w.history[w.latest[0u]];
+    each i in tail.offset + tail.count {
+        let e = w.log[i + 1u];
+        clock_put(out, e.cell); clock_put(out, e.value);
+    }
+    let q = a.queue[0u];
+    clock_put(out, q.first); clock_put(out, q.last); clock_put(out, q.free);
+    clock_put(out, q.tail); clock_put(out, ::u32(q.started)); clock_put(out, q.tick);
+    clock_put(out, ::len(a.goals));
+    each i in ::len(a.goals) {
+        let g = a.goals[i];
+        clock_put(out, g.id); clock_put(out, g.kind); clock_put(out, g.actor);
+        clock_put(out, g.target); clock_put(out, g.priority); clock_put(out, g.deadline);
+        clock_put(out, g.status); clock_put(out, g.phase);
+        clock_put(out, ::u32(g.ready / 4294967296)); clock_put(out, ::u32(g.ready));
+        clock_put(out, g.conflicts); clock_put(out, g.cell);
+        clock_put(out, g.prev); clock_put(out, g.next);
+    }
+    let t = agenda_stats(a);
+    clock_put(out, t.tick); clock_put(out, t.base); clock_put(out, t.proposed);
+    clock_put(out, t.waiting); clock_put(out, t.committed); clock_put(out, t.conflicts);
+    clock_put(out, t.full); clock_put(out, t.expired); clock_put(out, t.taught); clock_put(out, t.error);
+    let b = a.mind;
+    let s = b.state[0u];
+    clock_put(out, b.features); clock_put(out, b.capacity);
+    clock_put(out, s.size); clock_put(out, s.next); clock_put(out, ::u32(s.score));
+    clock_put(out, s.ties); clock_put(out, s.changes); clock_put(out, s.errors);
+    clock_put(out, s.resets); clock_put(out, s.misses);
+    clock_put(out, s.width); clock_put(out, s.guess); clock_put(out, s.label);
+    each i in s.width { clock_put(out, b.witness[i]); }
+    each i in belief_rule_count(b) {
+        clock_put(out, b.rules[i].first); clock_put(out, b.rules[i].second);
+    }
+    each age in s.size {
+        let i = belief_slot(b, age);
+        clock_put(out, b.labels[i]); clock_put(out, b.widths[i]);
+        each j in b.widths[i] { clock_put(out, b.data[i*b.features+j]); }
+    }
+    return ::contents(out);
+}
