@@ -1,0 +1,9 @@
+fn main() -> int {
+    if argc()!=2u { return 3; }
+    print(show(parse(arg(0u))+parse(arg(1u))));
+    let s=read_line();
+    let a=buffer(len(s));
+    each i in len(s) { append_byte(a,s[len(s)-1u-i]); }
+    write(contents(a));
+    return 0;
+}

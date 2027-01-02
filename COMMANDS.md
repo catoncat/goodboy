@@ -25,6 +25,7 @@ For ordinary programs a successful check is silent. Both runs print `42`. For a 
 | `goodboy emit FILE.boy …` | Print generated C for inspection of bounds checks and type diagnostics. |
 | `goodboy build OUTPUT FILE.boy …` | Create a development build and replace OUTPUT atomically on success. |
 | `goodboy release OUTPUT FILE.boy …` | Create an optimized build with separate rounding of floating-point multiplication and addition. |
+| `goodboy wasm OUTPUT.wasm FILE.boy …` | Build a WebAssembly command for WASI Preview 1 with Zig. |
 | `OUTPUT --test FILE …` | For a [job program](LANGUAGE.md#job-programs), run each line against its expected result and exit with a nonzero status on the first error. |
 
 Place compiler options before the first source path. For `build` and `release`, put the output path before these options. Diagnostics and `--explain` output go to standard error.
@@ -36,6 +37,34 @@ printf '132?-?1\n' | build/parcels
 ```
 
 The first command shows the candidate formula, the failure of an earlier guess and the domain checked. The second builds a reference implementation that recomputes the charge after every edit. The last command prints `16`, `4` and `12`. See [discovery options](LANGUAGE.md#limits-and-comparison-modes) and [history options](LANGUAGE.md#compilation-modes-cost-and-verification) for the guarantees of each mode.
+
+### WebAssembly
+
+Use `goodboy wasm OUTPUT.wasm FILE.boy …` for ordinary source files.
+The optional target requires Zig on the build machine. Set `ZIG` to the
+executable path if it is outside `PATH`. The target uses Zig's C compiler,
+a 32-bit address space and a 2 MiB stack. Tested with Zig 0.14.1.
+Keep large collections on the heap. Calls to `temp_file()` and `cpu_us()`
+fail explicitly on this target.
+
+[The JavaScript host](tools/wasm/stdio.js) runs a compiled command in a
+fresh instance with arguments, standard input, output and diagnostics.
+It exposes no directory, clock, network or environment. A command runs
+synchronously. Put long runs on a worker to keep a page responsive.
+
+```sh
+build/goodboy wasm build/calc.wasm examples/calc.boy
+node -e 'const run = require("./tools/wasm/stdio.js")
+const mod = new WebAssembly.Module(require("fs").readFileSync("build/calc.wasm"))
+const result = run(mod, [], "7 * 6\n")
+process.stdout.write(result.stdout)
+process.stderr.write(result.stderr)
+process.exitCode = result.code'
+```
+
+Run `sh tests/wasm/check.sh` to compare native and WebAssembly output,
+including binary strings, failures and the complete record of two
+diverging market histories.
 
 ### Linux ARM64 builds
 

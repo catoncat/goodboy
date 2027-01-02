@@ -1,0 +1,4 @@
+fn main() {
+    if arg(0u)=="time" { print(show(cpu_us())); }
+    else { let f=temp_file(); file_close(f); }
+}

@@ -24,6 +24,8 @@ cc -std=c11 -O3 -Wall -Wextra -Werror -s compiler/relations/*.c -o "$dst/goodboy
 cp compiler/series.py compiler/emitter.py compiler/apply.boy stdlib/methods/count.boy stdlib/methods/relation.boy "$dst/"
 cc -std=c11 -O3 -s compiler/search.c -o "$dst/goodboy-search"
 cp stdlib/*.h runtime/*.h "$dst/include/"
+mkdir -p "$dst/wasi"
+cp stdlib/*.c runtime/order.c "$dst/wasi/"
 for src in stdlib/*.c runtime/order.c; do
     musl-gcc -std=c11 -O3 -Wall -Wextra -Werror -ffp-contract=off -fno-math-errno \
         -march=armv8-a+crypto -mtune=neoverse-n2 -ffunction-sections -fdata-sections \

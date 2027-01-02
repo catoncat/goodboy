@@ -7,7 +7,7 @@ HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 .PHONY: all kit test
 all: kit
 RELATIONS = $(wildcard compiler/relations/*.c)
-kit: build/barrier.boy build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
+kit: build/wasi/.ready build/barrier.boy build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
 .PHONY: dual-test practice-test docs-test
 docs-test: kit
 	$(PYTHON) -B tests/documentation.py
@@ -34,6 +34,10 @@ build/goodboy: compiler/goodboy | build
 	chmod +x $@
 build/goodboy-cc: compiler/frontend.c $(wildcard compiler/*.h) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< -o $@
+build/wasi/.ready: $(wildcard stdlib/*.c) runtime/order.c | build
+	mkdir -p build/wasi
+	cp $^ build/wasi/
+	touch $@
 build/include/.ready: $(HEADERS) | build
 	mkdir -p build/include
 	cp $(HEADERS) build/include/

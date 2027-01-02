@@ -142,7 +142,11 @@ static FILE *open_stream(GbFile handle) {
 
 GbFile gb_temp_file(void) {
     GbFile handle = alloc(sizeof *handle);
+#if defined(__wasi__)
+    fail("temporary files unavailable");
+#else
     handle->file = tmpfile();
+#endif
     if (!handle->file) fail("cannot open temporary file");
     rc_on_release(close_remaining, handle);
     return handle;

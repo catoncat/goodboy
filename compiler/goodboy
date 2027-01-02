@@ -267,8 +267,8 @@ case "${1:-}" in
         done
         "$tmp/app" "$@"
         exit $? ;;
-    build|release) mode=$1; shift ;;
-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | observe FILE... | derive [OPTIONS] FILE | fit OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+    build|release|wasm) mode=$1; shift ;;
+    *) echo "usage: goodboy build|release|wasm OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | observe FILE... | derive [OPTIONS] FILE | fit OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
 esac
 [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
 out=$1
@@ -284,6 +284,17 @@ source_kind "$@"
 if [ -f "$dir/dev/libgoodboy.so" ] && [ "$kind" = program ] && [ "$mode" = build ]; then
     # The Linux toolchain can lower a typed module directly in memory.
     "$dir/goodboy-cc" --native-build "$out" "$@"
+    exit
+fi
+if [ "$mode" = wasm ]; then
+    [ "$kind" = program ] || { echo 'wasm expects ordinary source files' >&2; exit 2; }
+    command -v "${ZIG:-zig}" >/dev/null 2>&1 ||
+        { echo 'wasm needs zig on PATH or ZIG set to its executable' >&2; exit 2; }
+    translate emit "$@" > "$work/module.c"
+    "${ZIG:-zig}" cc -target wasm32-wasi -std=c11 -ffp-contract=off -O2 -g0 \
+        -Wl,--strip-all -Wl,-z,stack-size=2097152 -I"$dir/include" \
+        "$work/module.c" "$dir"/wasi/*.c -o "$work/app.wasm"
+    mv -f "$work/app.wasm" "$out"
     exit
 fi
 translate emit "$@" > "$work/module.c"
