@@ -120,7 +120,12 @@ fn world_write_value(w:World, revision:u32, index:u32) -> u32 {
 struct WorldTouch {
     cell:u32, stamp:u32, value:u32, dirty:bool, low:u32, high:u32
 }
-struct WorldWork { used:u32, writes:u32, full:bool, conflict:u32, stamp:int, hint:u32, closed:bool }
+struct SeekFrame { index:u32, neighbor:u32, op:u32, partner:u32 }
+struct SearchTrace {
+    tried:u32, clipped:bool, steps:u32, first:u32, partner:u32,
+    goal:u32, reward:u32, cost:u32, revised:bool
+}
+struct WorldWork { used:u32, writes:u32, full:bool, conflict:u32, stamp:int, hint:u32, closed:bool, search:SearchTrace, path:[SeekFrame] }
 struct Turn {
     actor:u32, tick:u32, base:u32, world:World,
     touches:[WorldTouch], work:[WorldWork], stamp:int
@@ -134,7 +139,7 @@ fn turn_new(w:World, capacity:u32) -> Turn {
 fn turn_begin(t:Turn, actor:u32, tick:u32) -> Turn {
     let stamp = t.work[0u].stamp + 1;
     if stamp <= 0 { ::panic("turn generation exhausted"); }
-    t.work[0u] = WorldWork(0u, 0u, false, 0u, stamp, 3u, false);
+    t.work[0u] = WorldWork(0u, 0u, false, 0u, stamp, 3u, false, SearchTrace(0u,false,0u,0u,0u,0u,0u,0u,false), t.work[0u].path);
     return Turn(actor, tick, world_head(t.world), t.world, t.touches, t.work, stamp);
 }
 
@@ -146,7 +151,7 @@ fn turn_live(t:Turn) -> bool {
 // A rejected partner is a scratch attempt within the same transaction.
 fn turn_retry(t:Turn) {
     if !turn_live(t) { ::panic("obsolete turn"); }
-    t.work[0u] = WorldWork(0u, 0u, false, 0u, t.stamp, 3u, false);
+    t.work[0u] = WorldWork(0u, 0u, false, 0u, t.stamp, 3u, false, SearchTrace(0u,false,0u,0u,0u,0u,0u,0u,false), t.work[0u].path);
 }
 
 // A blind write also obtains its stamp from the begin revision. A different

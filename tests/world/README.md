@@ -31,3 +31,15 @@ Both policies have blind spots. In the eight-tick schedule, a signal that return
 Run `sh tests/world/replay/check.sh` after `make kit`. The [first program](replay/first.boy) accepts a delayed reply even after the ticket changes. The [revision](replay/revised.boy) checks ticket identity and expiry before acting. Both builds replay the same first two ticks. Four claims are still waiting and four replies have been recorded at the handoff.
 
 The [host](replay/host.boy) checks the entire receipt before reading any new ticket changes. All 16 subsets of replaced tickets are checked against an independent outcome table. The revised program only sends a claim for the fourth ticket when it remains unchanged. A modified delay, privacy change, extra historical write, extra lesson, open branch or pruned journal prevents handoff.
+
+## Exchanging resources
+
+The [market judge](seek/oracle.py) enumerates legal paths to depth three with an immutable state per node. It orders alternatives by exact rational value, checks the first step against earlier writes and verifies every cell after each commit. Run it independently with `make kit && d=$(mktemp -d) && python3 -B tests/world/seek/oracle.py build/goodboy "$d"`. The two generated files in that directory are disposable.
+
+| Variant | Actor decisions | Commits | Stale proposals deferred | New searches after contention |
+| --- | ---: | ---: | ---: | ---: |
+| Unit costs | 768 | 599 | 169 | 0 |
+| State-dependent costs | 768 | 610 | 158 | 0 |
+| State-dependent costs with `settle` | 768 | 768 | 0 | 131 |
+
+The three variants run separately. Different early commits alter the subsequent inputs. The market includes a last-resort action that can always commit. The [hall](seek/hall.boy) tests a change of partner on retry. The [budget case](seek/budget.boy) has two searches for the same actor on one tick. Looking at the last trace alone would miss a clipped search.

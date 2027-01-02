@@ -3,7 +3,8 @@ struct Proposal { mode: u32, phase: u32, delay: u32, rule: u32, truth: u32, part
 
 struct ClockStats {
     tick: u32, base: u32, proposed: u32, waiting: u32, committed: u32,
-    conflicts: u32, full: u32, expired: u32, taught: u32, error: u32
+    conflicts: u32, full: u32, expired: u32, taught: u32, error: u32,
+    extensions: int, clipped: u32, retries: u32
 }
 
 struct ClockGoal {
@@ -133,8 +134,11 @@ fn clock_wake(tick: u32, delay: u32) -> int {
     return ::int(tick) + ::int(delay);
 }
 
-fn advance(a: Agenda, tick: u32) -> u32 {
-    var s = ClockStats(tick, world_head(a.world), 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u);
+fn advance(a: Agenda, tick: u32) -> u32 { return clock_run(a, tick, false); }
+fn settle(a: Agenda, tick: u32) -> u32 { return clock_run(a, tick, true); }
+
+fn clock_run(a: Agenda, tick: u32, refresh: bool) -> u32 {
+    var s = ClockStats(tick, world_head(a.world), 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0, 0u, 0u);
     if a.queue[0u].started && tick <= a.queue[0u].tick {
         s.error = 1u;
         a.stats[0u] = s;
@@ -162,6 +166,8 @@ fn advance(a: Agenda, tick: u32) -> u32 {
         each k in ::len(x) { x[k] = 0u; }
         let p = gb_propose(t, g[i].kind, g[i].target, g[i].phase, a.mind, x);
         s.proposed = s.proposed + 1u;
+        s.extensions = s.extensions + ::int(t.work[0u].search.tried);
+        if t.work[0u].search.clipped { s.clipped = s.clipped + 1u; }
         if p.mode > 3u || p.truth > 2u {
             s.error = 2u;
             continue;
@@ -178,17 +184,33 @@ fn advance(a: Agenda, tick: u32) -> u32 {
         count = count + 1u;
     }
 
-    // Preserve proposal order. A failed validation consumes this actor's turn.
+    // Keep proposal order. Only a search can be revised, once, after a
+    // stale first step. Guarded intents and belief updates are never retried.
     each k in count {
         let i = a.order[k];
         let who = g[i].actor;
         a.taken[who] = false;
-        let t = a.turns[who];
-        let p = a.plans[who];
-        let result = turn_commit(t, p.rule);
+        var t = a.turns[who];
+        var p = a.plans[who];
+        var result = turn_commit(t, p.rule);
+        let cell = turn_conflict(t);
+        if refresh && result == 1u && t.work[0u].search.steps != 0u {
+            let original = t.work[0u].search;
+            t = turn_begin(t, who, tick);
+            p = gb_propose(t, g[i].kind, g[i].target, g[i].phase, a.mind, a.features[who]);
+            s.retries = s.retries + 1u;
+            s.extensions = s.extensions + ::int(t.work[0u].search.tried);
+            if t.work[0u].search.clipped { s.clipped = s.clipped + 1u; }
+            t.work[0u].search.revised = true;
+            t.work[0u].search.tried = original.tried + t.work[0u].search.tried;
+            t.work[0u].search.clipped = original.clipped || t.work[0u].search.clipped;
+            a.turns[who] = t;
+            a.plans[who] = p;
+            if p.mode != 0u { result = turn_commit(t, p.rule); }
+        }
         if result == 1u {
             if g[i].conflicts < 4294967295u { g[i].conflicts = g[i].conflicts + 1u; }
-            g[i].cell = turn_conflict(t);
+            g[i].cell = cell;
             s.conflicts = s.conflicts + 1u;
         } else if result == 2u {
             s.full = s.full + 1u;
@@ -241,7 +263,7 @@ fn clock_receipt(a:Agenda, layout:str) -> str {
         ::panic("replay requires an unpruned owner with no open branches");
     }
     let out = ::buffer(256u);
-    ::append_text(out, "world/1");
+    ::append_text(out, "world/2");
     ::append_text(out, layout);
     ::append_text(out, " |");
     clock_put(out, w.cells); clock_put(out, ::len(w.history)); clock_put(out, ::len(w.log));
@@ -274,6 +296,8 @@ fn clock_receipt(a:Agenda, layout:str) -> str {
     clock_put(out, t.tick); clock_put(out, t.base); clock_put(out, t.proposed);
     clock_put(out, t.waiting); clock_put(out, t.committed); clock_put(out, t.conflicts);
     clock_put(out, t.full); clock_put(out, t.expired); clock_put(out, t.taught); clock_put(out, t.error);
+    clock_put(out, ::u32(t.extensions / 4294967296)); clock_put(out, ::u32(t.extensions));
+    clock_put(out, t.clipped); clock_put(out, t.retries);
     let b = a.mind;
     let s = b.state[0u];
     clock_put(out, b.features); clock_put(out, b.capacity);

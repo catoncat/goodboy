@@ -37,8 +37,12 @@ static void town_intent(WorldSyntax *s,int index) {
         ++s->agents;
     }
     expect("{");
-    if (!on("when")) problem(*at,"expected a guarded intent rule");
+    if (!on("when") && !on("seek")) problem(*at,"expected a guarded intent rule");
     town_text(s,name,"if gb_kind =="); town_u(s,name,index+1); town_text(s,name,"{");
+    if (eat("seek")) {
+        town_seek(s,name,radius);
+        return;
+    }
     if (radius) {
         // Existence is the contract. Rejected alternatives never contribute
         // effects or reads to the chosen witness. Resume keeps its partner.
@@ -76,6 +80,8 @@ static void town_intent(WorldSyntax *s,int index) {
                    equal(at[1].s,"[")) {
                 if (on("}")) problem(*at,"end the rule with finish, cancel or resume");
                 Word field=identifier();
+                if (s->fields[town_field(s,field)].access==WS_LEDGER)
+                    problem(field,"ledger changes require a balanced step");
                 town_text(s,field,"turn_write ( gb_tx ,");
                 town_cell(s,field,0,0); expect("="); town_text(s,field,",");
                 town_expr(s,0,0); expect(";"); town_text(s,field,") ;");
@@ -130,7 +136,7 @@ static void town_generate(WorldSyntax *s) {
     town_text(s,w,"( revisions : u32 , changes : u32 , slots : u32 ) -> Agenda {");
     if (s->agents>INT_MAX/s->rows) problem(w,"too many standing intents");
     town_text(s,w,"let gb_ag = clock_start (");
-    town_u(s,w,s->nf*s->rows); town_text(s,w,", revisions , changes , slots ,");
+    town_u(s,w,s->cells); town_text(s,w,", revisions , changes , slots ,");
     town_u(s,w,s->features); town_text(s,w,","); town_u(s,w,s->keep); town_text(s,w,",");
     town_u(s,w,s->rows); town_text(s,w,","); town_u(s,w,s->high); town_text(s,w,",");
     town_u(s,w,s->agents*s->rows); town_text(s,w,","); town_u(s,w,s->seeds*s->rows);
@@ -167,6 +173,7 @@ static void town_generate(WorldSyntax *s) {
         town_text(s,name,"{ return 0u ; } return pursue ( a ,");
         town_u(s,name,i+1); town_text(s,name,", actor , target , priority , deadline ) ; }");
     }
+    if (s->moves) town_seek_functions(s);
     town_layout(s);
     if (hexplain)
         fprintf(stderr,"world %s: %d entities, %d fields, %d intents, %d rules, %d observations, %d contacts per turn at most\n",

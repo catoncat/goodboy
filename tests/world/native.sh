@@ -85,3 +85,27 @@ echo 'ok  neighbor retry, field names and standard operations'
 "$g" release "$tmp/kilns" examples/kilns.boy
 "$tmp/kilns"
 sh "$d/replay/check.sh"
+
+for name in hall range clip budget; do
+    "$g" release "$tmp/$name" "$d/seek/$name.boy"
+done
+"$tmp/hall"
+"$tmp/range"
+test "$("$tmp/clip")" = '3 1 1 1 0 1 1
+3 0 1 1 1 1 1
+2 0
+Base'
+test "$("$tmp/budget")" = '2 1 1
+1 0 Win'
+w='world Lab(3u) { ledger gold; private box; edge link; signal hidden; }'
+block="$w intent X for each near 1u priority 1u { seek 2u limit 10u {"
+reject "$block Mint: -> gold worth 1u; } }" 'does not balance ledger'
+reject "$block Look: target.box -> box worth 1u; } }" 'private field requires self'
+reject "$block Look cost hidden[target]: -> box worth 1u; } }" 'requires a probe'
+reject "$block Wait: -> box; } }" 'no terminal step'
+reject "$block Buy: -> 0u box worth 1u; } }" 'quantities must be positive'
+reject "$block Buy: -> 4294967296u box worth 1u; } }" 'extent exceeds'
+reject "$w intent X { when true { gold[self] = 1u; finish; } }" 'ledger changes require'
+reject "$w intent X { seek 1u limit 1u { See: -> link worth 1u; } }" 'requires a neighborhood'
+reject 'world Lab(50000u) { edge relation; }' 'world address space exhausted'
+echo 'ok  step restrictions, search budgets and diagnostics'

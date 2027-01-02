@@ -1,14 +1,17 @@
 // Lower a world, its observations and its guarded intents into the ordinary
 // typed front end. Source rules have no access to host functions or arrays.
 // Only the translation of a field reference can introduce a read or write.
-enum { WS_SHARED, WS_PRIVATE, WS_SIGNAL };
+enum { WS_SHARED, WS_PRIVATE, WS_SIGNAL, WS_LEDGER, WS_EDGE };
 typedef struct { Word name; int access; Word *initial; } WField;
 typedef struct {
     Word name, belief, *schema, *model, *intents[GB_DECLS];
     WField fields[GB_ARGS];
     int standing[GB_DECLS], priority[GB_DECLS], agents, seeds;
-    int nf, ni, rows, features, keep, signal, touches, features_read, high, rules;
-    Module code;
+    int nf, ni, rows, cells, features, keep, signal, touches, features_read, high, rules;
+    int seeking, moves;
+    Module code, play, options;
+    uint64_t mentions;
+    int partner;
 } WorldSyntax;
 
 static void town_word(WorldSyntax *s, Word w) {
@@ -35,16 +38,16 @@ static void town_text(WorldSyntax *s, Word pos, const char *text) {
         pos.s=v; town_word(s,pos); text=end;
     }
 }
-static void town_u(WorldSyntax *s, Word w, int value) {
-    w.s=fmtstr("%du",value); town_word(s,w);
+static void town_u(WorldSyntax *s, Word w, unsigned value) {
+    w.s=fmtstr("%uu",value); town_word(s,w);
 }
-static int town_literal(Word w,int limit) {
+static unsigned town_literal(Word w,unsigned limit) {
     size_t len=strspn(w.s,"0123456789");
     if (!len || !equal(w.s+len,"u")) problem(w,"expected a u32 literal");
-    int v=0;
+    unsigned v=0;
     for (size_t i=0;i<len;++i) {
-        int d=w.s[i]-'0';
-        if (v>limit/10 || (v==limit/10 && d>limit%10)) problem(w,"extent exceeds %d",limit);
+        unsigned d=w.s[i]-'0';
+        if (v>limit/10 || (v==limit/10 && d>limit%10)) problem(w,"extent exceeds %u",limit);
         v=10*v+d;
     }
     return v;
@@ -66,10 +69,13 @@ static void town_fields(WorldSyntax *s) {
         int access=WS_SHARED;
         if (eat("private")) access=WS_PRIVATE;
         else if (eat("signal")) access=WS_SIGNAL;
-        else if (!eat("shared")) problem(*at,"expected shared, private or signal field");
+        else if (eat("ledger")) access=WS_LEDGER;
+        else if (eat("edge")) access=WS_EDGE;
+        else if (!eat("shared")) problem(*at,"expected shared, ledger, edge, private or signal field");
         Word w=identifier();
         Word *initial=NULL;
         if (eat("=")) {
+            if (access==WS_EDGE) problem(w,"edges start empty");
             initial=at;
             while (!on(";")) get();
             ++s->seeds;
@@ -78,27 +84,46 @@ static void town_fields(WorldSyntax *s) {
         if (town_binding(w)) problem(w,"reserved intent binding");
         if (s->nf==GB_ARGS) problem(w,"too many world fields");
         for (int i=0;i<s->nf;++i) if (equal(w.s,s->fields[i].name.s)) problem(w,"duplicate world field");
-        int offset=s->nf*s->rows;
+        int offset=s->cells;
+        int width=access==WS_EDGE?s->rows:1;
+        if (width>(INT_MAX-offset)/s->rows) problem(w,"world address space exhausted");
+        s->cells+=width*s->rows;
         s->fields[s->nf++]=(WField){w,access,initial};
         town_text(s,w,"fn"); town_word(s,w);
-        town_text(s,w,"( entity : u32 ) -> u32 { if entity >=");
+        town_text(s,w,"( entity : u32");
+        if (access==WS_EDGE) town_text(s,w,", peer : u32");
+        town_text(s,w,") -> u32 { if entity >=");
+        if (access==WS_EDGE) {
+            town_u(s,w,s->rows);
+            town_text(s,w,"|| peer >=");
+        }
         town_u(s,w,s->rows);
-        town_text(s,w,"{ : : panic ( \"entity-out-of-range\" ) ; } return entity +");
-        town_u(s,w,offset); town_text(s,w,"; }");
+        town_text(s,w,"{ : : panic ( \"entity-out-of-range\" ) ; } return entity");
+        if (access==WS_EDGE) {
+            town_text(s,w,"*"); town_u(s,w,s->rows); town_text(s,w,"+ peer");
+        }
+        town_text(s,w,"+"); town_u(s,w,offset); town_text(s,w,"; }");
     }
     if (!s->nf) problem(s->name,"empty world");
 }
 static void town_cell(WorldSyntax *s,Word field,int features,int owner_only) {
-    int access=s->fields[town_field(s,field)].access;
+    int column=town_field(s,field);
+    int access=s->fields[column].access;
+    s->mentions |= UINT64_C(1)<<column;
     if (access==WS_SIGNAL) problem(field,"hidden signal requires a probe");
-    if (features && access!=WS_SHARED) problem(field,"a shared belief needs public observations");
+    if (features && access!=WS_SHARED && access!=WS_LEDGER && access!=WS_EDGE) problem(field,"a shared belief needs public observations");
     if (owner_only && access!=WS_PRIVATE) problem(field,"store a probe reply in a private field");
     expect("[");
-    Word sub=get();
-    if (access==WS_PRIVATE && !equal(sub.s,"self")) problem(sub,"private field requires self");
-    if (!equal(sub.s,"self") && !equal(sub.s,"target")) town_literal(sub,s->rows-1);
-    expect("]");
-    town_word(s,field); town_text(s,sub,"("); town_word(s,sub); town_text(s,sub,")");
+    town_word(s,field); town_text(s,field,"(");
+    for (int i=0;i<(access==WS_EDGE?2:1);++i) {
+        if (i) { expect(","); town_text(s,field,","); }
+        Word sub=get();
+        if (equal(sub.s,"target")) s->partner=1;
+        if (access==WS_PRIVATE && !equal(sub.s,"self")) problem(sub,"private field requires self");
+        if (!equal(sub.s,"self") && !equal(sub.s,"target")) town_literal(sub,s->rows-1);
+        town_word(s,sub);
+    }
+    expect("]"); town_text(s,field,")");
     ++s->touches;
 }
 static int town_operator(const char *x) {
@@ -124,10 +149,12 @@ static void town_expr(WorldSyntax *s,int features,int depth) {
         } else if (equal(w.s,"true") || equal(w.s,"false") || isdigit((unsigned char)*w.s)) {
             town_word(s,w);
         } else if (town_binding(w)) {
+            if (equal(w.s,"target")) s->partner=1;
             if (features==2 && !equal(w.s,"self")) problem(w,"initial values may use only self");
             if (features && equal(w.s,"phase")) problem(w,"phase is local to an intent");
             town_word(s,w);
         } else if (!features && s->model && equal(w.s,s->belief.s)) {
+            if (s->seeking) problem(w,"a projected step cannot use a belief");
             town_text(s,w,"gb_forecast ( gb_tx , target , gb_mind , gb_x )");
         } else {
             if (features==2) problem(w,"initial values cannot read other fields");
@@ -161,6 +188,7 @@ static void town_model(WorldSyntax *s) {
     s->features_read=s->touches;
 }
 
+#include "seek.h"
 #include "intent.h"
 
 // Extract whole declarations without changing the order or location of

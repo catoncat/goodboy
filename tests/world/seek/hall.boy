@@ -1,0 +1,29 @@
+world Hall(4u) {
+    ledger cash = 1u;
+    shared seat = self / 2u;
+    edge ticket;
+    private worth;
+}
+intent Book for each near 2u priority 1u {
+    seek 2u limit 20u {
+        Sell when self < 2u cost target + 1u: cash + target.seat -> target.cash + ticket;
+        Attend: ticket -> worth worth 30u;
+        Stream when self < 2u cost 5u: -> worth worth 20u;
+    }
+}
+
+fn main() {
+    let a = Hall(12u, 32u, 0u);
+    if advance(a, 1u) != 1u || agenda_stats(a).conflicts != 1u { panic("snapshot"); }
+    if world_now(a.world, ticket(0u,2u)) != 1u || world_now(a.world, seat(3u)) != 1u {
+        panic("projection escaped");
+    }
+    let b = Hall(12u, 32u, 0u);
+    if settle(b, 1u) != 2u || agenda_stats(b).retries != 1u { panic("retry"); }
+    let s = b.turns[1u].work[0u].search;
+    if !s.revised || s.partner != 3u || s.cost != 5u || s.steps != 2u { panic("price"); }
+    if world_now(b.world, ticket(1u,3u)) != 1u || world_now(b.world, ticket(3u,1u)) != 0u ||
+       world_now(b.world, cash(3u)) != 2u || world_now(b.world, cash(1u)) != 0u { panic("settlement"); }
+    if settle(b, 2u) != 2u || world_now(b.world, worth(1u)) != 1u { panic("delivery"); }
+    print("ok  costs, stale quotes and directed claims");
+}

@@ -1,0 +1,19 @@
+world Wharf(2u) { ledger cash = 1u - self; private stock; shared stall; }
+intent Ship for each near 1u priority 1u {
+    seek 2u limit 3u {
+        Base: -> stock worth 1u;
+        Load: cash -> target.cash + stock;
+        Deliver: stock -> stall worth 9u;
+    }
+}
+fn main() {
+    let a = Wharf(4u, 8u, 0u);
+    let n = advance(a, 1u);
+    each i in 2u {
+        let s = a.turns[i].work[0u].search;
+        print(show(s.tried) + " " + show(u32(s.clipped)) + " " + show(s.steps) + " " + show(s.first) +
+              " " + show(s.partner) + " " + show(s.goal) + " " + show(s.reward));
+    }
+    print(show(n) + " " + show(agenda_stats(a).conflicts));
+    print(step_name(world_cause(a.world,world_head(a.world))));
+}

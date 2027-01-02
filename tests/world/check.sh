@@ -21,3 +21,4 @@ cmp "$tmp/chart" "$tmp/other"
 (cd "$d" && "$py" -B endurance.py ../../build/goodboy)
 "$py" -B "$d/notation/check.py" "$g"
 "$py" -B "$d/radio/check.py"
+"$py" -B "$d/seek/oracle.py" "$g" "$tmp"

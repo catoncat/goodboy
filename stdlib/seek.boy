@@ -1,0 +1,96 @@
+// A plan describes one actor's possible continuation in a frozen neighborhood.
+// Only the chosen first step can reach the ordinary transaction validator.
+struct SeekOption { op:u32, worth:u32, distance:u32, pair:bool, name:str }
+
+// These bounds keep both cross products exact in signed 64-bit arithmetic.
+fn seek_spend(t:Turn, n:u32) -> bool {
+    let cost = t.work[0u].search.cost;
+    if n == 0u || n > 2147483647u - cost { return false; }
+    t.work[0u].search.cost = cost + n;
+    return true;
+}
+
+fn seek_take(t:Turn, cell:u32, n:u32) -> bool {
+    let x = turn_read(t, cell);
+    if x < n { return false; }
+    turn_write(t, cell, x - n);
+    return true;
+}
+fn seek_put(t:Turn, cell:u32, n:u32) -> bool {
+    let x = turn_read(t, cell);
+    if n > 4294967295u - x { return false; }
+    turn_write(t, cell, x + n);
+    return true;
+}
+
+fn seek_plan(t:Turn, start:u32, count:u32, depth:u32, limit:u32,
+             top:u32, neighbors:u32, rows:u32) -> Proposal {
+    if ::len(t.work[0u].path) < depth { t.work[0u].path = new SeekFrame[depth]; }
+    let path = t.work[0u].path;
+    var best = SearchTrace(0u, false, 0u, 0u, t.actor, 0u, 0u, 0u, false);
+    var length = 1u;
+    while length <= depth && !best.clipped {
+        if best.steps > 0u && ::int(top) * ::int(best.cost) <= ::int(best.reward) * ::int(length) { break; }
+        var d = 0u;
+        path[0u] = SeekFrame(0u,0u,0u,0u);
+        while true {
+            if path[d].index == count {
+                if d == 0u { break; }
+                d = d - 1u;
+                continue;
+            }
+            let o = gb_option(start + path[d].index);
+            let last = d + 1u == length;
+            if last != (o.worth > 0u) || o.distance > length - d ||
+               (last && ::int(o.worth) * ::int(best.cost) <= ::int(best.reward) * ::int(length) && best.steps != 0u) {
+                path[d].index = path[d].index + 1u;
+                path[d].neighbor = 0u;
+                continue;
+            }
+            if best.tried == limit { best.clipped = true; break; }
+            best.tried = best.tried + 1u;
+            var peer = t.actor;
+            if o.pair {
+                peer = clock_neighbor(t.actor, t.tick, path[d].neighbor, neighbors, rows);
+                path[d].neighbor = path[d].neighbor + 1u;
+            }
+            if !o.pair || path[d].neighbor == neighbors {
+                path[d].neighbor = 0u;
+                path[d].index = path[d].index + 1u;
+            }
+            path[d].op = o.op;
+            path[d].partner = peer;
+            turn_retry(t);
+            var ok = true;
+            each j in d + 1u {
+                if !gb_step(t, path[j].op, path[j].partner) { ok = false; break; }
+            }
+            if !ok { continue; }
+            if last {
+                let cost = t.work[0u].search.cost;
+                if best.steps > 0u && ::int(o.worth) * ::int(best.cost) <= ::int(best.reward) * ::int(cost) {
+                    continue;
+                }
+                best.cost = cost;
+                best.steps = length;
+                best.reward = o.worth;
+                best.first = path[0u].op;
+                best.partner = path[0u].partner;
+                best.goal = o.op;
+                if o.worth == top && cost == length { break; }
+            } else {
+                d = d + 1u;
+                path[d] = SeekFrame(0u,0u,0u,0u);
+            }
+        }
+        length = length + 1u;
+    }
+    turn_retry(t);
+    if best.steps == 0u {
+        t.work[0u].search = best;
+        return Proposal(0u,0u,1u,0u,0u,t.actor);
+    }
+    if !gb_step(t, best.first, best.partner) { ::panic("seek replay diverged"); }
+    t.work[0u].search = best;
+    return Proposal(1u,0u,1u,best.first,0u,best.partner);
+}

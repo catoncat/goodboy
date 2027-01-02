@@ -508,7 +508,11 @@ fn main() {
 | --- | --- |
 | `shared` | Read and write at `self`, `target` or an in-range literal row |
 | `private` | Read and write at `self` only |
+| `ledger` | Read as shared. Only balanced steps can transfer units. The compiler checks each ledger separately. |
+| `edge` | Read or write a directed pair such as `orders[self,target]`. All pairs start at zero. |
 | `signal` | Sample the target through a probe. Zero means no reply, 1 means no and 2 means yes |
+
+Each edge column reserves a logical square of row pairs in the sparse world store. The entire schema must fit in 2,147,483,647 logical cells. The host can use a two-argument locator such as `orders(i,j)`. Ledger balance is enforced on intent code. The host remains responsible for its own direct edits.
 
 Rules may use scalar arithmetic, comparisons, Boolean operations, fields and the `u32` values `self`, `target`, `phase` and `tick`. Calls to arbitrary functions and external I/O are excluded. Each intent tries its guards in order. Failed guards contribute the reads they performed. Short-circuited expressions make no reads. Writes are staged in source order and subsequent expressions see them. The trusted host can inspect and initialize any column using its generated cell locator, such as `clear(4u)`. These restrictions on rules provide no sandbox for host code.
 
@@ -525,6 +529,45 @@ Only a successful commit advances a phase or teaches a lesson. A rejected propos
 ### Repeated interactions
 
 `intent Share for each near 3u priority 2u` starts one intent per row. Omitting `near` targets the row itself. A neighborhood is a ring with a radius from one through half the population. Phase zero tries distinct neighbors in rotating order and takes the first with an enabled rule. Eligibility is required only for the chosen partner. Rejected candidates contribute no reads to the transaction. A nonzero phase keeps the partner. Returning to phase zero reopens the search. A probe inside a neighborhood intent must resume at a nonzero phase to keep the reply paired with its source. The [kiln example](examples/kilns.boy) uses three guarded rules for reservation, completion and shift changes.
+
+### Choosing a sequence of steps
+
+An intent can give a set of legal exchanges and outcomes to `seek`. In this example the cook starts with money and a neighbor has flour. No rule tells the cook to buy flour before baking.
+
+```text
+world Cove(2u) {
+    ledger coin = 1u - self;
+    shared flour = self;
+    private cake;
+    private meals;
+    edge orders;
+}
+intent Cook for each near 1u priority 1u {
+    seek 3u limit 40u {
+        Buy: coin + target.flour -> target.coin + flour + orders;
+        Bake: flour -> cake;
+        Eat: cake -> meals worth 10u;
+    }
+}
+fn main() {
+    let a = Cove(12u, 24u, 0u);
+    let n = advance(a, 1u);
+    let s = a.turns[0u].work[0u].search;
+    print(step_name(s.first) + " " + step_name(s.goal)); // Buy Eat
+    print(show(world_now(a.world, orders(0u, 1u))));     // 1
+    print(show(world_now(a.world, meals(0u))));          // 0
+}
+```
+
+Each step has a name, an optional `when` condition, an optional `cost` expression, inputs, outputs and an optional terminal `worth`. Write `Press when ready[self] > 0u cost rate[target]: 2u ore -> target.part worth 7u;` to charge a variable search cost. An empty side is allowed. At least one term must appear. The transaction takes the inputs in order, then adds the outputs in order. Missing stock or an overflowing addition rejects the entire attempt. Coefficients and rewards are positive `u32` literals. A term defaults to one unit.
+
+A bare name refers to the actor and `target.field` to a neighbor. For a directed edge the two forms refer to opposite directions. A step involving a partner requires `near`. Every such step may choose a different neighbor. These exchanges are standing permissions written by the author. A partner has no separate veto. Guards and costs see the projected state just before the step. They can use the current tick and visible fields. Probes and predictions are excluded. The tick stays fixed and phase is zero throughout the projection.
+
+A plan ends at the first step with a reward. The [planner](stdlib/seek.boy) tries increasing lengths and maximizes reward divided by total cost. Ties favor shorter plans, then depth-first source and neighborhood order. Each step costs one unless specified. A zero cost or total above 2,147,483,647 makes the path ineligible. Costs rank alternatives. They neither transfer goods nor advance time. The compiler traces field dependencies back from terminal steps to skip intermediates too far from any outcome.
+
+Only the first step is submitted. The transaction validates just that step's reads and writes. Future steps reserve nothing. Search starts over on the next tick. `advance` defers stale proposals. Calling `settle(a, tick)` instead gives a stale search one new attempt against the latest state in the same tick, in the original priority order. Ordinary guarded intents keep their existing behavior. An unsuccessful retry still counts as a conflict.
+
+Each invocation admits 1–64 steps, depth 1–8 and a limit of 1–1,000,000 candidate extensions. Each extension may replay its entire prefix. Replaying a chosen first step is extra. Reaching a limit can leave a better plan unseen. The last attempt for an actor records `first`, `partner`, `goal`, `reward`, `cost`, `steps`, `tried`, `clipped` and `revised` in its search trace. Zero steps means no plan was found. A retry combines work and clipping across its two attempts. Several intents can try in one tick. For totals across all searches use `agenda_stats(a).extensions`, `.clipped` and `.retries`. Use the revision log to identify what committed.
 
 ### Evidence and revision
 

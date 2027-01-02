@@ -1,0 +1,19 @@
+world Bench(1u) { shared tally; }
+intent First for each priority 2u {
+    seek 1u limit 1u {
+        Miss when false: -> tally worth 1u;
+        WouldWin: -> tally worth 2u;
+    }
+}
+intent Second for each priority 1u {
+    seek 1u limit 1u { Win: -> tally worth 3u; }
+}
+fn main() {
+    let a = Bench(1u,1u,0u);
+    let n = advance(a,1u);
+    let v = agenda_stats(a);
+    let s = a.turns[0u].work[0u].search;
+    if v.extensions != 2 || v.clipped != 1u { panic("missing trials"); }
+    print(show(v.proposed) + " " + show(v.waiting) + " " + show(n));
+    print(show(s.tried) + " " + show(u32(s.clipped)) + " " + step_name(s.goal));
+}

@@ -1,0 +1,68 @@
+world Market(4u) {
+    ledger gold;
+    ledger salt;
+    shared fruit;
+    private box;
+    edge owing;
+    private ribbon;
+    shared ceiling = 4294967294u;
+}
+intent Unused { when true { finish; } }
+intent Barter for each near 2u priority 1u {
+    seek 3u limit 10000u {
+        Spill: gold + target.fruit -> target.gold + ceiling + ceiling worth 31u;
+        Buy: gold + target.fruit -> target.gold + box + owing;
+        Claim when owing[target,self] > 0u: target.owing -> box;
+        Sort when tick % 2u == 1u: fruit -> box;
+        Exchange: box + target.salt -> salt + target.owing + fruit;
+        Pair: 2u box -> ribbon worth 17u;
+        Collect when owing[self,target] > 0u && salt[self] > 0u: target.fruit + box -> ribbon worth 27u;
+        Snack: box -> ribbon worth 8u;
+        Reserve when gold[target] == 0u && phase == 0u: salt -> target.salt + ribbon worth 4u;
+        Discard: -> ribbon worth 4u;
+    }
+}
+intent Extra { seek 1u limit 1u { Mark: -> box worth 1u; } }
+fn num(x:u32) { write(" " + show(x)); }
+fn main() {
+    each rule in 13u { print(show(rule) + " " + step_name(rule)); }
+    each k in 48u {
+        let a = Market(32u, 128u, 0u);
+        let w = a.world;
+        let t = turn_begin(turn_new(w, 32u), 0u, 0u);
+        each i in 4u {
+            turn_write(t, gold(i), (k / 2u + i * 2u) % 3u);
+            turn_write(t, salt(i), (k / 3u + i) % 2u);
+            turn_write(t, fruit(i), (k / 5u + i * 3u) % 4u);
+            turn_write(t, box(i), (k / 7u + i) % 3u);
+            each j in 4u {
+                turn_write(t, owing(i,j), (k + i * 3u + j * 2u) % 5u / 4u);
+            }
+        }
+        if turn_commit(t, 0u) != 0u { panic("setup"); }
+        each tickIndex in 4u {
+            var tick = k % 3u + tickIndex;
+            if tickIndex == 3u { tick = 4294967295u; }
+            let base = world_head(w);
+            let n = advance(a, tick);
+            write("T"); num(k); num(tick); num(n); num(agenda_stats(a).conflicts);
+            num(agenda_stats(a).full); num(agenda_stats(a).error); print("");
+            each i in 4u {
+                let s = a.turns[i].work[0u].search;
+                write("S"); num(s.tried); num(u32(s.clipped)); num(s.steps); num(s.first);
+                num(s.partner); num(s.goal); num(s.reward); num(s.cost); num(u32(s.revised)); print("");
+            }
+            each j in world_head(w) - base {
+                let r = base + j + 1u;
+                write("R"); num(world_actor(w,r)); num(world_cause(w,r)); num(world_tick(w,r));
+                num(world_write_count(w,r)); num(world_previous(w,r));
+                each i in 4u {
+                    num(world_at(w,r,gold(i))); num(world_at(w,r,salt(i))); num(world_at(w,r,fruit(i)));
+                    num(world_at(w,r,box(i))); num(world_at(w,r,ribbon(i))); num(world_at(w,r,ceiling(i)));
+                    each p in 4u { num(world_at(w,r,owing(i,p))); }
+                }
+                print("");
+            }
+        }
+    }
+}

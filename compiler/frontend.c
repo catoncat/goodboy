@@ -110,6 +110,19 @@ static void tokenize(void) {
     m->data[n]=(Word){"",file,line,p-row+1};
 }
 
+static void load_world_library(Word name,const char *variable) {
+    file=getenv(variable);
+    if (!file || !*file) problem(name,"use the goodboy driver to load the world library");
+    FILE *lib=fopen(file,"rb");
+    if (!lib) { perror(file); exit(1); }
+    size_t n=fread(source,1,MAX_SOURCE+1,lib);
+    int invalid=ferror(lib) || n>MAX_SOURCE || memchr(source,0,n);
+    fclose(lib);
+    if (invalid) problem(name,"invalid world library");
+    source[n]=0;
+    tokenize();
+}
+
 int goodboy_translate(int argc, char **argv, FILE *destination) {
     if(argc==3 && !strcmp(argv[1],"--read-experience"))return action_memory(argv[2]);
     if(argc>1 && (!strcmp(argv[1],"--study") || !strcmp(argv[1],"--infer") ||
@@ -163,16 +176,8 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
     WorldSyntax syntax={0};
     if (town_collect(&syntax)) {
         town_generate(&syntax);
-        file=getenv("GOODBOY_WORLD_LIBRARY");
-        if (!file || !*file) problem(syntax.name,"use the goodboy driver to load the world library");
-        FILE *lib=fopen(file,"rb");
-        if (!lib) { perror(file); return 1; }
-        size_t n=fread(source,1,MAX_SOURCE+1,lib);
-        int invalid=ferror(lib) || n>MAX_SOURCE || memchr(source,0,n);
-        fclose(lib);
-        if (invalid) problem(syntax.name,"invalid world library");
-        source[n]=0;
-        tokenize();
+        load_world_library(syntax.name,"GOODBOY_WORLD_LIBRARY");
+        if (syntax.moves) load_world_library(syntax.name,"GOODBOY_SEEK_LIBRARY");
     }
     checked_module();
     if (check) return 0;

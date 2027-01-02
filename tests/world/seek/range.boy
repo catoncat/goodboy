@@ -1,0 +1,18 @@
+world Vault(2u) { ledger coins = 4294967295u * self; shared tally; private done; }
+intent Fill for each near 1u priority 1u {
+    seek 2u limit 20u {
+        TooMuch cost 2147483648u: -> tally worth 4294967295u;
+        Free cost 0u: -> tally worth 4294967295u;
+        Spill: -> 4294967295u tally + tally worth 4294967295u;
+        Move cost 2147483647u: 2147483648u coins -> 2147483648u target.coins worth 4294967295u;
+        Other cost 2147483646u: 1u coins -> target.coins worth 4294967292u;
+    }
+}
+fn main() {
+    let a = Vault(4u, 8u, 0u);
+    if advance(a, 1u) != 1u { panic("moves"); }
+    if world_now(a.world, coins(0u)) != 2147483648u ||
+       world_now(a.world, coins(1u)) != 2147483647u ||
+       world_now(a.world, tally(1u)) != 0u { panic("range"); }
+    print("ok  full-width quantities and reward ratios");
+}
