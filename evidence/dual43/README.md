@@ -91,7 +91,7 @@ make -s -j1 kit
 
 ## 在干净目录复验
 
-[本地源码预览包](../../dist/goodboy-0.4.3-dual-preview.tar.gz)已在空目录解包、构建并通过 [dual-test](portable.log)。这是本机预览，尚未公开发布，也未在 Linux ARM64 上实跑。以下命令从仓库根目录执行，测试和计时另需 Python 3 标准库。首次复验只需运行第一段。
+当时的本地源码预览包 `goodboy-0.4.3-dual-preview.tar.gz`（未随仓库分发）已在空目录解包、构建并通过 [dual-test](portable.log)。这是本机预览，尚未公开发布，也未在 Linux ARM64 上实跑。以下命令从仓库根目录执行，测试和计时另需 Python 3 标准库。首次复验只需运行第一段。
 
 ```sh
 (
