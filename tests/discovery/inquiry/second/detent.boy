@@ -1,0 +1,11 @@
+# An eleven-notch ring is inspected at the target or one notch to either side.
+# Drive levels 1 and 2 pull back, 4 and 5 push forward. At the target,
+# either gentle correction or neutral is safe.
+early target in 0..10
+late probe in 0..10
+answer drive in 1..5
+let forward = (target + 11 - probe) % 11
+given forward <= 1 || forward == 10
+accept forward != 1 || drive >= 4
+accept forward != 10 || drive <= 2
+accept forward != 0 || (drive >= 2 && drive <= 4)

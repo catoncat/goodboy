@@ -1,0 +1,9 @@
+# A two-slot obstruction sweeps a circular rack at a fixed speed.
+# Pick a clear slot at the requested tick. A seam excludes starting at slot four.
+early speed in 0..4
+early base in 0..3
+late tick in 0..4
+answer slot in 0..4
+let front = (base + speed * tick) % 5
+accept slot != front
+accept slot != (front + 1) % 5

@@ -1,0 +1,12 @@
+# One of four lamps will be hidden. Report the other three, left to right,
+# most significant bit first. At most one reported lamp may be wrong.
+early left in 0..1
+early innerleft in 0..1
+early innerright in 0..1
+early right in 0..1
+late hide in 0..3
+answer reading in 0..7
+let top = left * (hide != 0) + innerleft * (hide == 0)
+let mid = innerleft * (hide >= 2) + innerright * (hide < 2)
+let low = innerright * (hide == 3) + right * (hide != 3)
+accept (reading / 4 != top) + (reading / 2 % 2 != mid) + (reading % 2 != low) <= 1

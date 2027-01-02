@@ -1,0 +1,35 @@
+// A permutation changes neither legal responses nor minimum channel size.
+fn permutation(n:u32, state:[u32], mix:bool) -> [u32] {
+    let p = new u32[n];
+    each i in n {
+        var j = i;
+        if mix {
+            var x = state[0u];
+            x = x ^ (x << 13u);
+            x = x ^ (x >> 17u);
+            x = x ^ (x << 5u);
+            state[0u] = x;
+            j = x % (i+1u);
+        }
+        p[i] = p[j]; p[j] = i;
+    }
+    return p;
+}
+
+fn main() {
+    let r = read_relation();
+    let state = new u32[1u];
+    state[0u] = 139751u;
+    each group in 3u {
+        each trial in 32u {
+            let rows = permutation(r.rows,state,group != 1u);
+            let cols = permutation(r.cols,state,group != 0u);
+            print(show(r.rows));
+            print(show(r.cols));
+            print(show(r.answers));
+            each i in r.rows {
+                each j in r.cols { print(show(r.mask[rows[i]*r.cols+cols[j]])); }
+            }
+        }
+    }
+}

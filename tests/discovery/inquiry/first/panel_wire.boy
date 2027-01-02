@@ -1,0 +1,20 @@
+# Rewire panel. Subtract 16 to get four contact bits, high bit first.
+# The first lamp copies its contact. Each other lamp compares adjacent contacts.
+# Number hidden lamps from the right starting at one. Readings have a bias of ten.
+early plug in 16..31
+late slot in 1..4
+answer signal in 10..17
+let pins = plug - 16
+let a = pins / 8
+let b = pins / 4 % 2
+let c = pins / 2 % 2
+let d = pins % 2
+let left = a
+let innerleft = a != b
+let innerright = b != c
+let right = c != d
+let highbit = left * (slot < 4) + innerleft * (slot == 4)
+let middlebit = innerleft * (slot <= 2) + innerright * (slot > 2)
+let lowbit = innerright * (slot == 1) + right * (slot > 1)
+let value = signal - 10
+accept (value / 4 == highbit) + (value / 2 % 2 == middlebit) + (value % 2 == lowbit) >= 2

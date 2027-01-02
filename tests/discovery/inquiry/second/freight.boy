@@ -1,0 +1,8 @@
+# Divide a shipment as evenly as possible among identical carts.
+# Report a load that occurs on at least one cart. No cart can take over three.
+early crates in 3..14
+late carts in 1..10
+answer load in 1..3
+let excess = load * carts - crates
+given crates >= carts && crates <= 3 * carts
+accept -carts < excess && excess < carts

@@ -85,6 +85,43 @@ build/goodboy check --labels=build/study/labels examples/rotations.boy
 
 [The experiment](tests/discovery/inquiry/experiment.boy) generates 100 exercises, tries candidate orderings and tests them on new input. A separate [subset solver](tests/discovery/inquiry/oracle.boy) finds the minimum for at most twelve rows. A zero in the minimum column means unknown. The [branch comparison](tests/discovery/inquiry/compare.boy) computes the same conflict twice and lets it affect priorities in just one run. These experiments need no Python interpreter.
 
+### What transferred across problems?
+
+Run `make inquiry` to compile the researcher, regenerate the exercises, and check the [paired results](tests/discovery/inquiry/expected.csv). To inspect each trial, use `sh tests/discovery/inquiry/draw.sh build/study`. All search, scoring, minimization and reporting in that command run in Goodboy. Shell commands build the programs and connect their input and output.
+
+The [learner](tests/discovery/inquiry/learn.boy) duplicates rows in 60 problems. Duplication cannot change the optimum. It can change a vote. The learner counts losses and recoveries of optimality by support quartile, then tests both ordering directions on another 40 problems. Its four learned scores have exactly the same ordering as fixed increasing support. All four numbers can be discarded.
+
+A [second experiment](tests/discovery/inquiry/synthesize.boy) constructs 56 ordering programs from seven set operations, four reductions and two directions. It selects the largest savings across the same 100 lessons. Program 38 ranks rows by how often they have no answer in common with another row in a column, largest first. Keeping only lessons 44 and 54 (zero-based) still selects it. Other subsets may also be sufficient. If all scores tie, `retest` shrinks the conflict and ranks histories by the clashes they would restore after one member is removed.
+
+The methods were fixed in `d3c02a7` before inspecting the evaluation inputs. Two independent authors prepared [worn indexing rings](tests/discovery/inquiry/ash.boy) and [stroboscopic inspection](tests/discovery/inquiry/fern.boy). Each generator creates 100 problems. Both involve circular geometry, so the 200 inputs cover just two families.
+
+| Method | Rings at minimum | Inspection at minimum |
+|---|---:|---:|
+| First fit | 46 | 81 |
+| Voting with fallback | 70 | 91 |
+| Second ordering, empty experience | 86 | 95 |
+| Second ordering, increasing support | 89 | 95 |
+| Second ordering, learned quartiles | 89 | 95 |
+| Second ordering, synthesized program | 90 | 95 |
+| Synthesized program with conflict retest | 90 | 96 |
+| Bounded branch search | 100 | 100 |
+
+All second-ordering methods keep the original answer if the alternative needs more symbols. Against code zero from the same rule generator with no lessons, retesting improved nine inputs and lost four. Against fixed increasing support it improved six and lost four. These comparisons equalize the number of attempts. CPU costs can vary. The learning cost and the cost of observing conflicts are additional. The branch solver uses a different search budget. None of these trials measures execution speed of the resulting applications.
+
+### A conflict can help or hurt
+
+Run `sh tests/discovery/inquiry/replay.sh build/replay` for two further sets of seven independently authored specifications. Their separate Python judges check the compiled binaries, replay the 1,169 legal inputs per method and compute minima. The six methods passed all checks. First fit reached eight minima, the native default reached thirteen, and voting, the learned quartiles and retesting each reached twelve. Branch search reached all fourteen.
+
+In [overtones](tests/discovery/inquiry/second/overtones.boy), any two histories can share a message. Three can disagree. Native search used ten symbols with both 50,000 and one million assignment attempts. The independent minimum is nine. The branch solver found nine. Ignoring the conflict after computing it raised the count to ten. This comparison concerns solution quality. The counters in the two implementations measure different operations.
+
+```sh
+f=tests/discovery/inquiry/second/overtones.boy
+build/goodboy check --explain --budget=1000000 "$f"
+build/goodboy check --explain --method=stdlib/methods/branch.boy "$f"
+```
+
+A post-evaluation [renumbering test](tests/discovery/inquiry/renumber.boy) challenged the explanation. Prioritizing the conflict won one and lost five of 32 row permutations. It won all 32 column permutations, which leave the order of histories unchanged. Changing both produced one win and one loss. The identity of the first small conflict depends on traversal order. Keep this method optional.
+
 ## Carry a conjecture into another program
 
 ```sh

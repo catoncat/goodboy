@@ -1,0 +1,10 @@
+# Two spool sizes are available in unlimited quantities. The requested length
+# can be made from just one size. Mixed orders are allowed as well.
+# Report only the number of first-size spools in an exact order.
+early first in 2..5
+early second in 2..5
+late length in 3..14
+answer count in 0..7
+given length % first == 0 || length % second == 0
+let rest = length - count * first
+accept rest >= 0 && rest % second == 0

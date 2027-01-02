@@ -1,0 +1,14 @@
+# Each of three trays holds one grade. A requested inclusive grade window
+# contains at least one sample. Return the one-based index of any matching tray.
+early west in 0..2
+early center in 0..2
+early east in 0..2
+late bottom in 0..2
+late top in 0..2
+answer tray in 1..3
+let w = bottom <= west && west <= top
+let c = bottom <= center && center <= top
+let e = bottom <= east && east <= top
+given bottom <= top
+given w || c || e
+accept (tray == 1 && w) || (tray == 2 && c) || (tray == 3 && e)

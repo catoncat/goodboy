@@ -1,0 +1,71 @@
+// Summarize paired outcomes only after both solvers have exited.
+fn record(width:u32) -> [int] {
+    let fields = csv_read(csv_reader(read_line()),width+1u);
+    if len(fields) != width { panic("bad ledger width"); }
+    let values = new int[width];
+    each i in width { values[i] = parse(fields[i]); }
+    return values;
+}
+fn audit() {
+    each i in 5u { let header = read_line(); }
+    let exact = new int[14u];
+    let counts = new int[14u];
+    let opt = new int[100u];
+    var won = 0;
+    var lost = 0;
+    each i in 100u {
+        let row = record(13u);
+        if row[0u] != int(i)+1 { panic("bad case order"); }
+        opt[i] = row[12u];
+        each k in 12u {
+            let v = row[k+1u];
+            if v < opt[i] { panic("oracle mismatch"); }
+            exact[k] = exact[k]+int(u32(v == opt[i]));
+            counts[k] = counts[k]+v;
+        }
+        if row[11u] < row[10u] { won = won+1; }
+        if row[11u] > row[10u] { lost = lost+1; }
+    }
+    let totals = read_line();
+    let title = read_line();
+    each i in 100u {
+        let row = record(3u);
+        if row[0u] != int(i)+1 { panic("unpaired case"); }
+        each k in 2u {
+            let v = row[k+1u];
+            if v < opt[i] { panic("branch below minimum"); }
+            exact[k+12u] = exact[k+12u]+int(u32(v == opt[i]));
+            counts[k+12u] = counts[k+12u]+v;
+        }
+    }
+    write(arg(0u)+",symbols");
+    each k in 14u { write(","+show(counts[k])); }
+    print("");
+    if counts[11u] != 0 {
+        write(arg(0u)+",optimal");
+        each k in 14u { write(","+show(exact[k])); }
+        print("");
+    }
+    print(arg(0u)+",retest vs empty,"+show(won)+","+show(lost));
+}
+fn main() {
+    if argc() != 0u { audit(); return; }
+    let header = read_line();
+    print("permutation,ignore,priority,wins,losses");
+    each mode in 3u {
+        var a = 0;
+        var b = 0;
+        var wins = 0;
+        var losses = 0;
+        each i in 32u {
+            let row = record(3u);
+            a = a+row[1u]; b = b+row[2u];
+            if row[1u]>row[2u] { wins = wins+1; }
+            if row[1u]<row[2u] { losses = losses+1; }
+        }
+        var name = "rows";
+        if mode == 1u { name = "columns"; }
+        if mode == 2u { name = "both"; }
+        print(name+","+show(a)+","+show(b)+","+show(wins)+","+show(losses));
+    }
+}

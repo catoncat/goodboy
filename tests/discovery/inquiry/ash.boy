@@ -1,0 +1,70 @@
+// Reusing perforated indexing rings. Each history records which sockets were
+// damaged on a previous run. A later order specifies a rigid three-pin jig.
+// Answer a places its reference pin at socket a, with no flipping allowed.
+// All three pins must land in undamaged sockets, wrapping around the rim.
+//
+// The 100 batches vary ring size (10-16), histories (7-12), jig inventory
+// (2-11) and wear. Within a batch the same damage affects every jig.
+// Inventories sample distinct cyclic gap patterns, including mirror pairs.
+fn sxDraw(state: [u32], bound: u32) -> u32 {
+    var x = state[0u];
+    x = x ^ (x << 13u);
+    x = x ^ (x >> 17u);
+    x = x ^ (x << 5u);
+    state[0u] = x;
+    return x % bound;
+}
+
+fn generate(i: u32) -> Relation {
+    let rows = 7u + i % 6u;
+    let n = 10u + (i / 6u) % 7u;
+    let cols = 2u + (7u * i + i / 6u) % 10u;
+    let state = new u32[1u];
+    state[0u] = (i + 1u) * 2654435761u;
+    let jigs = new u32[n * n];
+    var count = 0u;
+    each x in n {
+        each y in n {
+            if x == 0u || y <= x { continue; }
+            let b = y - x;
+            let c = n - y;
+            // Keep the lexicographically first rotation of (x,b,c).
+            if x < b && x < c || x == b && x <= c {
+                jigs[count] = x * n + y;
+                count = count + 1u;
+            }
+        }
+    }
+    each j in cols {
+        let k = j + sxDraw(state, count - j);
+        let saved = jigs[k];
+        jigs[k] = jigs[j];
+        jigs[j] = saved;
+    }
+    let masks = new int[rows * cols];
+    let damage = new u32[rows];
+    let rim = (1u << n) - 1u;
+    each r in rows {
+        // Even three disjoint copies of the damage cannot cover the rim.
+        let wear = (n - 1u) / 3u - sxDraw(state, 2u);
+        var bad = 0u;
+        while bad == 0u {
+            each hole in wear {
+                var bit = 1u << sxDraw(state, n);
+                while (bad & bit) != 0u { bit = 1u << sxDraw(state, n); }
+                bad = bad | bit;
+            }
+            each prior in r {
+                if damage[prior] == bad { bad = 0u; break; }
+            }
+        }
+        damage[r] = bad;
+        let twice = bad | (bad << n);
+        each j in cols {
+            let x = jigs[j] / n;
+            let y = jigs[j] % n;
+            masks[r * cols + j] = int(rim & ~(bad | (twice >> x) | (twice >> y)));
+        }
+    }
+    return Relation(rows, cols, n, masks);
+}

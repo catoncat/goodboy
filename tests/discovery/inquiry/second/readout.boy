@@ -1,0 +1,11 @@
+# A four-lamp binary display loses one lamp, numbered from the low end.
+# Pack the remaining lights in order. One of the three reported bits may err.
+early reading in 2..13
+late lost in 0..3
+answer display in 0..7
+let unit = 1 + (lost >= 1) + 2 * (lost >= 2) + 4 * (lost >= 3)
+let packed = reading % unit + (reading / (2 * unit)) * unit
+let low = packed % 2 != display % 2
+let middle = packed / 2 % 2 != display / 2 % 2
+let high = packed / 4 != display / 4
+accept low + middle + high <= 1

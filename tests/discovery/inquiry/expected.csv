@@ -1,0 +1,16 @@
+family,metric,greedy,vote,reopen,best,reverse,rare,opposite,learned,rule,empty,retest,minimum,ignore,priority
+draw,symbols,467,476,451,433,428,422,432,422,423,423,423,414,414,414
+draw,optimal,50,45,65,82,86,92,82,92,91,91,91,100,100,100
+draw,retest vs empty,5,5
+overlap,symbols,830,748,730,725,719,720,721,720,725,721,724,0,637,631
+overlap,retest vs empty,1,4
+ash,symbols,429,444,423,402,396,382,395,382,381,385,381,371,371,371
+ash,optimal,46,44,52,70,75,89,76,89,90,86,90,100,100,100
+ash,retest vs empty,5,1
+fern,symbols,332,357,338,321,318,317,318,317,317,317,316,312,312,312
+fern,optimal,81,62,75,91,94,95,94,95,95,95,96,100,100,100
+fern,retest vs empty,4,3
+permutation,ignore,priority,wins,losses
+rows,290,294,1,5
+columns,320,288,32,0
+both,290,290,1,1

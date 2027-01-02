@@ -1,0 +1,10 @@
+# Two pulse trains add phase to a background tone on a three-phase bus.
+# After both pulse counts arrive, choose either phase free of the tone.
+early step_a in 0..2
+early step_b in 0..2
+early background in 0..2
+late count_a in 0..2
+late count_b in 0..2
+answer phase in 0..2
+let tone = background + step_a * count_a + step_b * count_b
+accept phase != tone % 3

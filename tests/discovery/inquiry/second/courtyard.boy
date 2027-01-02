@@ -1,0 +1,10 @@
+# A courier can wait or move along one row or one column in a 4 by 3 plaza.
+# One other square is closed for landing. Crossing it is permitted.
+# Both square numbers run from left to right, then top to bottom.
+early column in 0..3
+early row in 0..2
+late closure in 0..11
+answer landing in 0..11
+given closure != row * 4 + column
+accept landing != closure
+accept landing % 4 == column || landing / 4 == row
