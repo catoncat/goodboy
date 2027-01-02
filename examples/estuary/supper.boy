@@ -25,20 +25,30 @@ fn supper_menu(w:Town,i:u32,old:Option) -> Option {
         let peer=plan.value/18u;
         let site=plan.value%9u;
         let guest=plan.value%18u>=9u;
-        let steps=dist(p.place,site);
-        if p.strain>=9u || (!guest && p.stock[2u]==0u) { return old; }
+        if !channels(w,2048u) {
+            let steps=dist(p.place,site);
+            if p.strain>=9u || (!guest && p.stock[2u]==0u) { return old; }
+            let left=due-t;
+            if steps>0u && steps<=left && left<=steps+1u {
+                return head_for(w,i,site,10u,plan.source,old,72);
+            }
+            if steps==0u && left==1u && (old.act=="Walk" || old.act=="Ferry") {
+                return prefer(old,"Rest",i,0u,0u,0u,plan.source,10u,72);
+            }
+            if t==due && steps==0u && p.hunger>=2u {
+                // Eating one's own last meal at hunger six still wins.
+                return prefer(old,"Sit",peer,2u,0u,0u,plan.source,u32(guest),111);
+            }
+            return old;
+        }
+        if (!guest && p.stock[2u]==0u) || (t==due && (p.hunger<2u || p.strain>=9u)) { return old; }
         let left=due-t;
-        if steps>0u && steps<=left && left<=steps+1u {
-            return head_for(w,i,site,10u,plan.source,old,72);
+        let eat=old.act=="Eat" && left<=2u && p.hunger+left<=8u;
+        let sit=Option("Sit",peer,2u,0u,0u,plan.source,u32(guest),85+36*int(u32(eat || t==due)));
+        if eat && left!=0u && dist(p.place,site)<=left {
+            return keep(w,i,site,left,left,10u,sit,Option("Rest",i,0u,0u,0u,plan.source,10u,85));
         }
-        if steps==0u && left==1u && (old.act=="Walk" || old.act=="Ferry") {
-            return prefer(old,"Rest",i,0u,0u,0u,plan.source,10u,72);
-        }
-        if t==due && steps==0u && p.hunger>=2u {
-            // Eating one's own last meal at hunger six still wins.
-            return prefer(old,"Sit",peer,2u,0u,0u,plan.source,u32(guest),111);
-        }
-        return old;
+        return keep(w,i,site,left,left,10u,sit,old);
     }
     let j=p.contact;
     if p.stock[2u]<2u || !neighbors(w,i,j) || cooldown(w,i,j,18u,16u) { return old; }

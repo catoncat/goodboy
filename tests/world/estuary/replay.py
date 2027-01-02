@@ -7,8 +7,10 @@ import tempfile
 
 if __package__:
     from .doors import Doors
+    from .orders import Orders
 else:
     from doors import Doors
+    from orders import Orders
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / 'examples' / 'estuary'
@@ -26,7 +28,10 @@ def run(exe, seed=37, ticks=224, mode=0, edits=(), detail=2):
     return subprocess.check_output([exe, *map(str, args)], text=True)
 
 
-def audit(text):
+def audit(text, edits=None):
+    """Supply the interventions to check reply stamps and automatic retry limits."""
+    if edits is not None:
+        edits = tuple(edits)
     events = {}
     frames = {}
     actors = []
@@ -61,6 +66,7 @@ def audit(text):
             assert len(actors) == 40 or tick == 0
             assert count == len(events) and tick not in frames
             if tick:
+                orders.frame(tick, other, stock)
                 assert treasury == stock[40][0] and money == total and last == tick
                 assert sum(s[0] for s in stock) == total
                 assert other[:4] == [free, sum(ballots.values()), len(ballots), issue]
@@ -82,12 +88,15 @@ def audit(text):
                     stock.append([treasury] + [0]*6)
                     assert sum(s[0] for s in stock) == total and treasury == 18
                     doors = Doors(actors, other[4], closed, missed)
+                    orders = Orders(doors, other, text, edits)
                 assert other[:4] == [free, sum(ballots.values()), len(ballots), issue]
                 assert other[5:14] == closed
             else:
                 doors.person(tick, p)
                 assert positions[p[0]] == p[1], (tick, p)
                 assert stock[p[0]] == p[5:12], (tick, stock[p[0]], p)
+        elif row[0] == 'M':
+            continue  # Orders checks these against the matching resident's turn.
         else:
             assert row[0] == 'E'
             e = Event(*map(int, row[1:3]), row[3], *map(int, row[4:]))
@@ -106,7 +115,9 @@ def audit(text):
             last = t
             if i != 40:
                 assert positions[i] == at, e
-            if doors.receipt(e, events, positions, stock, move):
+            orders.check_turn(e, positions, stock)
+            handled = doors.receipt(e, events, positions, stock, move)
+            if orders.receipt(e, events, positions, stock, move, change) or handled:
                 continue
             if a in ('Buy', 'Bid', 'Borrow', 'Bargain', 'Refuse', 'Talk', 'News',
                      'Shift', 'Gift', 'Study', 'Busy', 'Decline', 'Tender', 'Setoff',
@@ -248,7 +259,7 @@ def audit(text):
                 assert j == events[issue].who
                 passed = len(ballots) >= 10 and sum(ballots.values())*2 > len(ballots)
                 assert (a != 'RejectFerry') == passed
-                assert (a == 'FundFerry') == (passed and stock[40][0] >= 2)
+                assert (a == 'FundFerry') == (passed and stock[40][0] - orders.held >= 2)
                 issue = 0
                 if a == 'FundFerry':
                     assert (k, cost, extra) == (0, 2, 8)
@@ -376,6 +387,29 @@ def test(exe):
     print('All 40 inventories, travel and the treasury matched on every tick.')
 
 
+def purchases(exe):
+    # Make one ordinary decision explicit, then substitute a walk in the same slot.
+    seed = 2753099533
+
+    def branch(move=0, mode=0):
+        edits = [(2, 5, 21, move)] if move else []
+        text = run(exe, seed, mode=mode, edits=edits)
+        ev, frames, _ = audit(text, edits)
+        return text, ev, [(frames[224][i][14], frames[224][i][18]) for i in (2, 14, 21)]
+
+    text, ev, before = branch()
+    assert branch(30090001)[0] == text
+    _, changed, after = branch(1000001)
+    assert all(ev[n] == changed[n] for n in range(1, 62))
+    assert (ev[62].who, ev[62].peer, changed[62].act) == (21, 9, 'Walk')
+    chain = [ev[n] for n in (62, 130, 252, 264)]
+    assert [e.act for e in chain] == ['Order', 'Agree', 'Drop', 'Collect']
+    assert [e.ref for e in chain] == [0, 62, 130, 252]
+    assert before == [(41, 2), (45, 0), (43, 0)] and after == [(45, 0), (43, 2), (42, 0)]
+    assert branch(mode=2048)[2] == [(44, 0), (43, 0), (41, 22)]
+    print('Replaying the same bid preserved the journal. Walking redistributed meals.')
+
+
 if __name__ == '__main__':
     if not __debug__:
         sys.exit('enable assertions')
@@ -384,3 +418,6 @@ if __name__ == '__main__':
         exe = build(sys.argv[1] if len(sys.argv) > 1 else ROOT/'build/goodboy', tmp)
         test(exe)
         turns.test(exe)
+        purchases(exe)
+        for script in ('test_orders.py', 'test_offers.py'):
+            subprocess.run([sys.executable, '-B', Path(__file__).with_name(script), exe], check=True)

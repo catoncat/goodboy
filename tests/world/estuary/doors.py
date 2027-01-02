@@ -122,6 +122,12 @@ class Doors:
         gift = self.recall(self.gave, i, x.who)
         why = (4 if self.missed.get(i) == e.ref else 1 if stock[i][2] <= 1 else
                2 if t + d >= x.tick + 5 else 3 if gift and gift.tick + 16 > t else 0)
+        if e.act == 'Rest':
+            assert not why and i == j and d > 0 and e.item == e.qty == e.price == 0, e
+            assert e.detail == 9 and not self.mode & 2048 and self.strain[i] + d >= 9, e
+            if first:
+                self.claimed.add(x.who)
+            return
         if e.act in ('Walk', 'Ferry'):
             assert not why and i == j and e.detail == 9 and e.item == x.at, e
             assert distance(e.qty, x.at) + (e.act == 'Ferry') < d, e
@@ -173,7 +179,7 @@ class Doors:
             assert e[2:] == reply, (e, reply)
         first = follow and follow.act == 'Read'
         if first:
-            assert a in ('Walk', 'Ferry', 'PassMail') and i == follow.who and ref == follow.serial, e
+            assert a in ('Walk', 'Ferry', 'Rest', 'PassMail') and i == follow.who and ref == follow.serial, e
         elif follow:
             home = self.site[follow.peer]
             assert (a, i, j, k, cost, ref, detail) == ('Walk', follow.peer, follow.peer, home, 0, 0, 2), e
@@ -206,7 +212,7 @@ class Doors:
             self.read(e, pos)
             return True
         elif a in ('PassMail', 'OfferAid', 'Away') or (
-                a in ('Walk', 'Ferry') and (detail == 9 or ref and events[ref].act == 'Read')):
+                a in ('Walk', 'Ferry', 'Rest') and (detail == 9 or ref and events[ref].act == 'Read')):
             self.errand(e, events, pos, stock, first)
             if a in ('PassMail', 'OfferAid'):
                 return True
@@ -216,11 +222,11 @@ class Doors:
         elif a == 'Gift':
             self.gift(e, stock, reply)
         if a in ('MoveIn', 'Ask', 'Away', 'DeclineAid', 'Gift') or (
-                a in ('Walk', 'Ferry') and (follow or detail == 9)):
+                a in ('Walk', 'Ferry', 'Rest') and (follow or detail == 9)):
             actor = j if a == 'DeclineAid' else i
             assert actor not in self.actions, e
             self.actions[actor] = r
-            if a not in ('Gift', 'Walk', 'Ferry'):
+            if a not in ('Gift', 'Walk', 'Ferry', 'Rest'):
                 return True
 
         # Observe existing actions before the inventory audit applies them.

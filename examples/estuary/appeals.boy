@@ -52,13 +52,16 @@ fn follow_letter(w:Town,i:u32,e:Errand,first:bool,best:Option) -> Option {
     else if t+d>=x.expires { why=2u; }
     else if cooldown(w,i,x.author,9u,16u) { why=3u; }
     let score=64-int(d)*2+int(u32(x.audience==i))*5;
-    if why==0u && best.value<score {
+    let plan=channels(w,2048u);
+    if why==0u && best.value<score && (!plan || !first || t+d<=x.expires-3u) {
         if first {
             if !mail_take(w.appeals.mail,x,i,p.place,t) { panic("missing letter"); }
             w.appeals.trips[i]=e;
         }
+        let aid=Option("OfferAid",x.author,x.topic,x.qty,0u,e.read,x.source,score);
+        if plan { return keep(w,i,x.origin,0u,x.expires-t-1u,9u,aid,best); }
         if d>0u { return head_for(w,i,x.origin,9u,e.read,best,score); }
-        return prefer(best,"OfferAid",x.author,x.topic,x.qty,0u,e.read,x.source,score);
+        return aid;
     }
     if first || why!=0u {
         let r=post(w,"PassMail",i,x.author,p.place,x.topic,x.qty,0u,e.read,why);

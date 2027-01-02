@@ -12,7 +12,7 @@ fn civic_close(w:Town) {
     each i in 40u {
         if w.council[i]!=3u { continue; }
         let at=w.p[i].place;
-        if passed && goods(w,40u,0u)>=2u {
+        if passed && goods(w,40u,0u)>=2u+c.held {
             // The deposited wood stays with the town as installed decking.
             pass(w,40u,i,0u,2u);
             w.clock[0u].route=post(w,"FundFerry",40u,i,at,0u,2u,2u,c.issue,8u);

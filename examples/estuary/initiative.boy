@@ -1,13 +1,17 @@
 // A choice is a proposal, never a request to write another person's state.
 // Listing and execution visit exactly the same offers at the actor's turn.
-struct Turn { code:u32, list:bool, chosen:[Option] }
-fn suggest(ui:Turn,op:u32,j:u32,v:u32,x:Option) {
-    let code=op*1000000u+j*10000u+v;
+struct Turn { code:u32, stamp:u32, list:bool, chosen:[Option] }
+fn present(ui:Turn,code:u32,stamp:u32,x:Option) {
     if ui.list {
+        var suffix="";
+        if stamp!=0u { suffix=" "+show(stamp); }
         print("M "+show(code)+" "+x.act+" "+show(x.peer)+" "+show(x.item)+" "+
-              show(x.qty)+" "+show(x.price)+" "+show(x.ref)+" "+show(x.detail));
+              show(x.qty)+" "+show(x.price)+" "+show(x.ref)+" "+show(x.detail)+suffix);
     }
-    if ui.code==code { ui.chosen[0u]=x; }
+    if ui.code==code && ui.stamp==stamp { ui.chosen[0u]=x; }
+}
+fn suggest(ui:Turn,op:u32,j:u32,v:u32,x:Option) {
+    present(ui,op*1000000u+j*10000u+v,0u,x);
 }
 fn personal_menu(w:Town,i:u32,ui:Turn) {
     let p=w.p[i]; let a=p.place; let s=p.stock;
@@ -49,6 +53,7 @@ fn personal_menu(w:Town,i:u32,ui:Turn) {
     if (w.clock[0u].mode&4u)==0u && civic_open(w,i) {
         suggest(ui,19u,0u,0u,civic_menu(w,i,zero));
     }
+    if channels(w,1024u) { let prompt=parcel_choice(w,i,zero,ui,true); }
     each j in 40u {
         if j==i { continue; }
         let b=w.loans[i*40u+j];

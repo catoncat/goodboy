@@ -10,6 +10,8 @@ use "initiative.boy";
 use "appeals.boy";
 use "houses.boy";
 use "supper.boy";
+use "parcel.boy";
+use "schedule.boy";
 
 fn field_out(b:Buffer,v:u32) { append_byte(b,32u); append_number(b,v); }
 fn receipts(w:Town,begin:u32) {
@@ -33,6 +35,7 @@ fn people(w:Town) {
     field_out(b,c.issue); field_out(b,c.mode);
     each a in 9u { field_out(b,w.bans[a]); }
     each a in 9u { field_out(b,w.stock[a]); }
+    field_out(b,c.held); field_out(b,goods(w,40u,2u));
     append_byte(b,10u);
     each i in 40u {
         let p=w.p[i];
@@ -78,6 +81,9 @@ fn external(w:Town,kind:u32,i:u32,x:u32) {
     } else if kind==6u {
         if i>=40u || x!=0u { panic("invalid menu request"); }
         w.p[i].showing=true;
+    } else if kind==7u {
+        if i>=40u || x==0u || w.p[i].stamp!=0u { panic("invalid or duplicate reply stamp"); }
+        w.p[i].stamp=x;
     } else { panic("unknown intervention"); }
 }
 fn step_town(w:Town,t:u32) {
@@ -98,17 +104,20 @@ fn play(w:Town) {
     overdue(w);
     if channels(w,128u) { expire_mail(w); }
     if channels(w,256u) { tend_houses(w); }
+    if channels(w,1024u) { parcel_clock(w); }
     if (c.mode&4u)==0u { civic_clock(w); }
     each slot in 40u {
         let i=(slot+c.tick-1u)%40u;
         let code=w.p[i].command;
+        let stamp=w.p[i].stamp;
+        if stamp!=0u && code==0u { panic("reply stamp without initiative"); }
         var option=Option("Refused",i,0u,0u,0u,0u,0u,0);
         if code!=0u || w.p[i].showing {
-            let ui=Turn(code,w.p[i].showing,new Option[1u]);
+            let ui=Turn(code,stamp,w.p[i].showing,new Option[1u]);
             ui.chosen[0u]=option;
             personal_menu(w,i,ui);
             option=ui.chosen[0u];
-            w.p[i].showing=false; w.p[i].command=0u;
+            w.p[i].showing=false; w.p[i].command=0u; w.p[i].stamp=0u;
         }
         if code==0u { option=choose(w,i); }
         if code==0u && w.p[i].route!=0u {
@@ -119,7 +128,7 @@ fn play(w:Town) {
         if code==0u && channels(w,128u) { option=check_mail(w,i,option); }
         if option.act=="Refused" {
             let r=post(w,"Refused",i,i,w.p[i].place,0u,0u,0u,0u,code);
-        } else if !appeal_action(w,i,option) &&
+        } else if !appeal_action(w,i,option) && !parcel_act(w,i,option) &&
                   !(code==0u && channels(w,256u) && seek_room(w,i,option)) &&
                   !physical(w,i,option) && !civic_act(w,i,option) { visit(w,i,option); }
         w.p[i].turn=w.clock[0u].count;

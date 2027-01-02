@@ -1,0 +1,150 @@
+// One customer and one cook sign for a meal at the market counter.
+// The cash box holds deposits. A meal only enters it at the pickup site.
+fn parcel_free(w:Town,i:u32) -> bool { return w.parcels.link[i]==0u; }
+fn proposal(w:Town,i:u32,j:u32) -> bool {
+    return w.p[j].trade==1u && neighbors(w,i,j) && parcel_free(w,i) && parcel_free(w,j) &&
+           goods(w,i,0u)>0u && open_site(w,4u);
+}
+fn parcel_order(j:u32,price:u32) -> Option {
+    return Option("Order",j,2u,1u,price,0u,4u,60);
+}
+// Each order is one meal at site 4, with deadlines three and ten ticks later.
+// The five cooks have IDs 1, 9, 17, 25 and 33. A raise is always from 1 to 2.
+fn parcel_reply(ui:Turn,x:Parcel,op:u32,o:Option) {
+    let a=x.deal;
+    let pair=a.peer*5u+a.maker/8u;
+    let price=x.price-1u+u32(a.quote!=x.order);
+    let version=(a.head.id*200u+pair)*3u+price;
+    // Actions 1..4 precede delivery. Slots 5..15 distinguish pickup ages 0..10.
+    var slot=op-30u;
+    if x.drop!=0u { slot=slot+(a.now-x.drop); }
+    let stamp=(x.order*1000u+a.now)*11u+(a.terms.due-a.now);
+    present(ui,slot*100000000u+version,stamp,o);
+}
+fn parcel_choice(w:Town,i:u32,old:Option,ui:Turn,manual:bool) -> Option {
+    let p=w.p[i]; let s=p.stock;
+    var best=old;
+    if parcel_free(w,i) {
+        if !manual && (s[0u]==0u || s[1u]+s[2u]+s[4u]>0u || p.hunger>5u ||
+                     dist(p.place,4u)>1u || best.value>=60) { return best; }
+        each j in 40u {
+            if !proposal(w,i,j) { continue; }
+            if manual {
+                each k in lesser(2u,s[0u]) { suggest(ui,30u,j,k+1u,parcel_order(j,k+1u)); }
+            } else if !cooldown(w,i,j,21u,12u) {
+                let quote=terms(w,j,2u);
+                if channels(w,2048u) {
+                    if quote==2u && s[0u]==1u { return parcel_order(j,1u); }
+                } else if quote==0u { return parcel_order(j,1u); }
+            }
+        }
+        return best;
+    }
+    let x=w.parcels.box[w.parcels.link[i]-1u];
+    let a=x.deal;
+    let maker=i==a.maker;
+    let j=a.maker+a.peer-i;
+    if a.state=="offered" && a.head.who!=i {
+        let available=s[0u]>=x.price-x.held || maker;
+        let decline=Option("PassOrder",j,2u,0u,x.held,a.head.id,4u,73);
+        let yes=Option("Agree",j,2u,1u,x.price,a.head.id,4u,73);
+        let raise=Option("Counter",j,2u,1u,2u,a.head.id,4u,73);
+        let bargain=maker && x.price==1u;
+        if manual {
+            parcel_reply(ui,x,32u,decline);
+            if available { parcel_reply(ui,x,31u,yes); }
+            if bargain { parcel_reply(ui,x,33u,raise); }
+        }
+        if manual || old.value>=yes.value { return old; }
+        if !available || (maker && (s[1u]+s[4u]+s[2u]<2u || p.strain>=8u)) { return decline; }
+        if bargain && s[2u]<4u && collateral(w,i,j)==0u { return raise; }
+        return yes;
+    }
+    let send=maker && a.state=="accepted" && s[2u]>0u;
+    let get=!maker && a.state=="claimed";
+    if (!send && !get) || !open_site(w,4u) { return best; }
+    var act="Collect";
+    if send { act="Drop"; }
+    else if a.now>x.drop+3u { act="Dispute"; }
+    let offer=Option(act,j,2u,1u,x.price,a.head.id,4u,83);
+    if manual && p.place==4u { parcel_reply(ui,x,34u+u32(get),offer); }
+    if channels(w,2048u) { return keep(w,i,4u,0u,a.terms.due-a.now,11u,offer,old); }
+    if p.place!=4u { return head_for(w,i,4u,11u,a.head.id,old,71); }
+    if offer.value>old.value { return offer; }
+    return best;
+}
+
+fn parcel_menu(w:Town,i:u32,old:Option) -> Option {
+    return parcel_choice(w,i,old,Turn(0u,0u,false,w.parcels.spare),false);
+}
+fn parcel_end(w:Town,x:Parcel,id:u32,ok:bool) {
+    let a=x.deal; let buyer=a.peer; let seller=a.maker;
+    w.parcels.link[buyer]=0u; w.parcels.link[seller]=0u;
+    w.clock[0u].held=w.clock[0u].held-x.held;
+    if ok {
+        pass(w,40u,seller,0u,x.held); pass(w,40u,buyer,2u,1u);
+        memo(w,buyer,seller,1u,2u,id); memo(w,seller,buyer,1u,2u,id);
+        w.posts[buyer]=0u;
+    } else {
+        pass(w,40u,buyer,0u,x.held);
+        if x.drop!=0u { take(w,40u,2u,1u); }
+        memo(w,buyer,seller,21u,1u,id);
+    }
+}
+fn parcel_clock(w:Town) {
+    let q=w.parcels;
+    var held=0u;
+    each k in 40u {
+        if q.link[k]!=k+1u { continue; }
+        let x=q.box[k]; let a=promise_advance(x.deal,w.clock[0u].tick);
+        q.box[k].deal=a;
+        if a.state=="expired" || a.state=="overdue" {
+            let id=post(w,"Refund",40u,k,4u,2u,u32(x.drop!=0u),x.held,a.head.id,a.maker);
+            parcel_end(w,x,id,false);
+        } else { held=held+x.held; }
+    }
+    if held!=w.clock[0u].held || held>goods(w,40u,0u) { panic("unfunded parcel"); }
+}
+fn parcel_act(w:Town,i:u32,o:Option) -> bool {
+    let j=o.peer; let t=w.clock[0u].tick; let site=w.p[i].place;
+    let q=w.parcels;
+    if o.act=="Order" {
+        if !proposal(w,i,j) { panic("invalid request"); }
+        let id=post(w,"Order",i,j,site,2u,1u,o.price,0u,4u);
+        let a=promise_advance(promise_new(j,i),t);
+        let b=promise_offer(a,PromiseReceipt(id,0u,i),PromiseTerms(1u,t+3u,t+10u));
+        q.link[i]=i+1u; q.link[j]=i+1u;
+        pass(w,i,40u,0u,o.price); w.clock[0u].held=w.clock[0u].held+o.price;
+        q.box[i]=Parcel(b,id,o.price,o.price,0u);
+        return true;
+    }
+    if o.act!="Counter" && o.act!="PassOrder" && o.act!="Agree" &&
+       o.act!="Drop" && o.act!="Collect" && o.act!="Dispute" { return false; }
+    let k=q.link[i]-1u;
+    var x=q.box[k]; let a=x.deal;
+    let label=o.act;
+    let id=post(w,label,i,j,site,2u,o.qty,o.price,o.ref,4u);
+    let sig=PromiseReceipt(id,o.ref,i);
+    if label=="Counter" {
+        x.deal=promise_offer(a,sig,PromiseTerms(1u,a.terms.until,a.terms.due));
+        x.price=o.price;
+    } else if label=="PassOrder" || label=="Agree" {
+        x.deal=promise_answer(a,sig,label=="Agree");
+        if label=="Agree" {
+            pass(w,k,40u,0u,x.price-x.held);
+            w.clock[0u].held=w.clock[0u].held+(x.price-x.held);
+            x.held=x.price;
+        }
+    } else if label=="Drop" {
+        x.deal=promise_claim(a,sig,1u);
+        pass(w,i,40u,2u,1u); x.drop=t;
+    } else {
+        x.deal=promise_reply(a,sig,u32(label=="Collect"));
+    }
+    if x.deal.head.id!=id { panic("invalid parcel transition"); }
+    q.box[k]=x;
+    if label=="PassOrder" || label=="Collect" || label=="Dispute" {
+        parcel_end(w,x,id,x.deal.state=="fulfilled");
+    }
+    return true;
+}

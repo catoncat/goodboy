@@ -81,6 +81,36 @@ runs all current mechanisms. A rule affecting automatic choices leaves
 explicit player requests available unless the underlying activity is
 disabled.
 
+## A meal for later
+
+A buyer can leave money for a cook to deliver one meal to the market.
+The cook can pass, accept or raise a one-coin offer to two. The buyer
+must approve a raise. The counter reserves the deposited money even
+during a council vote. A cook has to travel there with food and a buyer
+must collect it. A late pickup discards the stale meal and returns the
+deposit. An expired deal also releases the money. The last two fields of
+`T` count reserved coins and meals on the counter.
+
+```sh
+build/estuary 2753099533 224 0 2 > build/order.log
+build/estuary 2753099533 224 0 2 2 5 21 30090001 > build/bid.log
+cmp build/order.log build/bid.log
+build/estuary 2753099533 224 0 2 2 5 21 1000001 > build/walk.log
+```
+
+In the first two runs resident 21 orders from 9 on the first morning.
+Receipts 62, 130, 252 and 264 link the bid, agreement, delivery and pickup.
+The third run changes only receipt 62 to a walk. After four weeks resident
+2 has eaten 45 meals instead of 41, resident 14 has eaten 43 instead of
+45 and the buyer has eaten 42 instead of 43. These are outcomes of this
+opening. Nobody has advance knowledge of them.
+
+[Travel decisions](../../../examples/estuary/schedule.boy) allow a routine
+to continue if there is still time to arrive and rest. Flag 1024 disables
+orders. Flag 2048 keeps direct travel and the earlier bidding policy for
+comparison. In that run the same buyer spends 22 ticks very hungry, compared
+with zero in both runs above. This control changes several decisions at once.
+
 ## Making a choice
 
 Request a menu at the instant a resident acts. Each line starting with
@@ -100,11 +130,19 @@ the next turn. A stale choice gives a `Refused` receipt without substituting
 a different action. A permitted proposal can still be declined by its
 recipient. Waiting spends a turn without the recovery that resting provides.
 
-Codes encode `operation * 1000000 + peer * 10000 + argument`. For example,
+Ordinary choices encode `operation * 1000000 + peer * 10000 + argument`. For example,
 operation 7 gives a meal, 8 asks for a cash loan, 9 pays an outstanding
 balance, and 21 asks for credit on a meal. An accepted loan transfers the
 lender's money and opens a tab with the same terms as a food debt. The
 borrower can repay from a distance or propose goods in person.
+
+An order starts with operation 30. For subsequent replies treat the menu
+code as opaque. An extra final number on `M` identifies the offer alongside
+that code. Submit both `tick 5 resident code` and `tick 7 resident stamp`.
+For example, changing the price can leave the receipt number unchanged.
+Reusing an agreement in that case fails. [Reply tests](test_offers.py)
+cover that substitution, and the [independent ledger](orders.py) checks
+both words against the turn, deadlines, parties and deposits.
 
 The [25 independently specified forks](forks.json) exposed two mistakes
 in the first implementation. Two waits were treated as rest and a cash
