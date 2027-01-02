@@ -87,7 +87,11 @@ fn production(w:Town,i:u32,best:Option) -> Option {
     if raw>0u && (food==0u || (baker && food<6u)) {
         let oven=place==3u && open_site(w,3u);
         let portions=1u+u32(oven)*(2u+p.craft);
-        if oven || p.hunger>=7u {
+        // One extra turn buys two or three additional meals at an open oven.
+        if !oven && open_site(w,3u) && dist(place,3u)==1u && food==0u &&
+           p.hunger>=7u && (w.clock[0u].mode&16u)==0u {
+            pick=head_for(w,i,3u,1u,0u,pick,65+int(p.hunger)*3);
+        } else if oven || p.hunger>=7u {
             pick=prefer(pick,"Cook",i,ingredient,portions,0u,0u,0u,65+int(p.hunger)*3);
         } else if open_site(w,3u) && (baker || food==0u) {
             pick=head_for(w,i,3u,1u,0u,pick,57+int(p.hunger));

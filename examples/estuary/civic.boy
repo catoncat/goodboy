@@ -1,0 +1,90 @@
+// Four days per round. The first two record who stood at a landing.
+// A row means inland (0), visited (1), voted (2), or supplier (3).
+fn civic_start(w:Town) {
+    w.clock[0u].issue=0u; w.clock[0u].votes=0u; w.clock[0u].yes=0u;
+    w.clock[0u].route=0u; w.clock[0u].rate=0u;
+    each i in 40u { w.council[i]=0u; }
+}
+
+fn civic_close(w:Town) {
+    let c=w.clock[0u];
+    let passed=c.votes>=10u && 2u*c.yes>c.votes;
+    each i in 40u {
+        if w.council[i]!=3u { continue; }
+        let at=w.p[i].place;
+        if passed && goods(w,40u,0u)>=2u {
+            // The deposited wood stays with the town as installed decking.
+            pass(w,40u,i,0u,2u);
+            w.clock[0u].route=post(w,"FundFerry",40u,i,at,0u,2u,2u,c.issue,8u);
+        } else {
+            pass(w,40u,i,3u,2u);
+            var act="RejectFerry";
+            if passed { act="FerryUnfunded"; }
+            let r=post(w,act,40u,i,at,3u,2u,0u,c.issue,c.yes);
+        }
+        w.clock[0u].issue=0u;
+        return;
+    }
+    panic("missing ferry supplier");
+}
+
+fn civic_clock(w:Town) {
+    let c=w.clock[0u];
+    let phase=(c.tick-1u)%32u;
+    if phase==0u && c.tick>1u {
+        if c.route!=0u {
+            let r=post(w,"ResumeFares",40u,40u,6u,0u,0u,0u,c.route,1u);
+        }
+        civic_start(w);
+    }
+    if phase<16u {
+        each i in 40u {
+            let at=w.p[i].place;
+            if at==6u || at==8u { w.council[i]=1u; }
+        }
+    }
+    if phase==24u && c.issue!=0u { civic_close(w); }
+}
+
+// The first eligible bid wins the floor. The supplier sits out the vote.
+fn civic_open(w:Town,i:u32) -> bool {
+    let c=w.clock[0u];
+    let phase=(c.tick-1u)%32u;
+    if c.issue==0u { return phase>=16u && phase<20u && goods(w,i,3u)>=2u; }
+    return phase>=20u && phase<24u && w.council[i]<2u;
+}
+
+fn civic_menu(w:Town,i:u32,best:Option) -> Option {
+    if !civic_open(w,i) { return best; }
+    let issue=w.clock[0u].issue;
+    let poor=goods(w,i,0u)<2u;
+    if issue==0u {
+        return prefer(best,"OfferFerryWood",40u,3u,2u,0u,0u,2u,55+7*int(u32(poor)));
+    }
+    // Even a local who never crossed can want the option of a free trip.
+    let yes=w.council[i];
+    var score=42;
+    if yes==1u { score=55+8*int(u32(poor)); }
+    return prefer(best,"VoteFerry",40u,0u,1u,0u,issue,yes,score);
+}
+
+fn civic_act(w:Town,i:u32,pick:Option) -> bool {
+    let offer=pick.act=="OfferFerryWood";
+    if !offer && pick.act!="VoteFerry" { return false; }
+    let c=w.clock[0u];
+    if !civic_open(w,i) || pick.ref!=c.issue || offer!=(c.issue==0u) { return true; }
+    let at=w.p[i].place;
+    if offer {
+        pass(w,i,40u,3u,2u);
+        w.council[i]=3u;
+        w.clock[0u].issue=post(w,"OfferFerryWood",i,40u,at,3u,2u,0u,0u,2u);
+    } else {
+        let yes=w.council[i];
+        if pick.detail!=yes { return true; }
+        w.council[i]=2u;
+        w.clock[0u].votes=c.votes+1u;
+        w.clock[0u].yes=c.yes+yes;
+        let r=post(w,"VoteFerry",i,40u,at,0u,1u,0u,c.issue,yes);
+    }
+    return true;
+}

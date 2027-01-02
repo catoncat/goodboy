@@ -29,6 +29,7 @@ fn words(w:Town,i:u32,x:Option) {
 }
 fn visit(w:Town,i:u32,x:Option) {
     let p=w.p; let j=x.peer; let at=p[i].place;
+    if x.act=="Tender" { exchange_debt(w,i,x); return; }
     if x.act=="Talk" { words(w,i,x); return; }
     if x.act=="Shop" {
         let enough=x.price==x.detail;
@@ -42,13 +43,14 @@ fn visit(w:Town,i:u32,x:Option) {
         w.posts[i]=id; p[i].raised=w.clock[0u].tick;
         return;
     }
-    if x.act=="Hire" {
-        let id=post(w,"Hire",i,i,at,x.item,x.qty,x.price,0u,0u);
+    if x.act=="Hire" || x.act=="BakeOrder" {
+        let id=post(w,x.act,i,i,at,x.item,x.qty,x.price,0u,0u);
         w.offers[i]=id; p[i].shift=w.clock[0u].tick;
         return;
     }
     if !neighbors(w,i,j) { panic("inaccessible meeting"); }
     if x.act=="Apply" {
+        if at==3u { bake_shift(w,i,x); return; }
         let item=product(at);
         let former=recollect(w,j,i,4u);
         if goods(w,j,0u)<2u || item==0u || !open_site(w,at) || w.stock[at]<2u ||

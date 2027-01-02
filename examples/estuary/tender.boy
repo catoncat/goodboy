@@ -1,0 +1,63 @@
+// A debtor may propose goods at face value. Only public quotes and the
+// parties' own receipts are visible to the proposer.
+fn tender(w:Town,i:u32,j:u32,b:Bond,old:Option) -> Option {
+    if b.amount==0u || (w.clock[0u].mode&8u)!=0u || goods(w,i,0u)>=b.amount ||
+       cooldown(w,i,j,15u,8u) { return old; }
+    let p=w.p[i];
+    let s=p.stock;
+    let age=w.clock[0u].tick-b.opened;
+    var best=old;
+    each a in 6u {
+        let k=a+1u;
+        if s[k]==0u || (k==2u && s[k]==1u) { continue; }
+        if (k==1u || k==4u) && s[1u]+s[4u]+s[2u]<2u { continue; }
+        let unit=1u+u32(k==6u);
+        if unit>b.amount { continue; }
+        var ready=s[k];
+        if k==1u || k==2u || k==4u {
+            ready=lesser(s[k]-u32(k==2u),minus(s[1u]+s[2u]+s[4u],2u));
+        }
+        let n=lesser(b.amount/unit,ready);
+        if n==0u { continue; }
+        if terms(w,j,k)!=0u || (k==3u && w.p[j].trade!=3u) { continue; }
+        var score=30+int(lesser(age,15u))+int(2u*unit*n);
+        // Control for the cost of treating settlement as an urgent goal.
+        if (w.clock[0u].mode&32u)!=0u { score=56+int(lesser(age,15u))+int(3u*unit*n); }
+        best=prefer(best,"Tender",j,k,n,n*unit,b.receipt,b.amount,score);
+    }
+    return best;
+}
+
+fn wants(w:Town,j:u32,k:u32) -> bool {
+    let p=w.p[j];
+    let s=p.stock;
+    if k==1u || k==4u { return s[1u]+s[4u]<1u+2u*u32(p.trade==1u); }
+    if k==2u { return s[2u]<2u; }
+    if k==3u { return p.trade==3u && s[k]<2u; }
+    if k==5u { return s[k]<2u; }
+    return p.trade<5u && p.trade!=1u && s[k]==0u;
+}
+fn exchange_debt(w:Town,i:u32,x:Option) {
+    let j=x.peer;
+    let idx=i*40u+j;
+    let b=w.loans[idx];
+    if !neighbors(w,i,j) || b.receipt!=x.ref || x.price>b.amount || x.qty==0u ||
+       x.price!=x.qty*(1u+u32(x.item==6u)) { panic("invalid consideration"); }
+    let a=w.p[i].place;
+    let offer=post(w,"Tender",i,j,a,x.item,x.qty,x.price,x.ref,b.amount);
+    if !wants(w,j,x.item) {
+        let refusal=post(w,"TurnDown",j,i,a,x.item,x.qty,0u,offer,0u);
+        memo(w,i,j,15u,x.item,refusal);
+        return;
+    }
+    let left=b.amount-x.price;
+    pass(w,i,j,x.item,x.qty);
+    let r=post(w,"Setoff",i,j,a,x.item,x.qty,x.price,offer,left);
+    memo(w,i,j,2u,left,r); memo(w,j,i,12u,left,r);
+    w.loans[idx].amount=left;
+    if left==0u {
+        memo(w,i,j,13u,x.price,r);
+        memo(w,j,i,3u,x.price,r);
+        w.loans[idx]=Bond(0u,0u,0u,0u,false);
+    }
+}

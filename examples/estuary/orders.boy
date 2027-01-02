@@ -1,0 +1,57 @@
+// The baker posts instead of cooking, saving one point of strain if
+// someone takes the shift. No worker is picked or promised a place.
+fn offer_batch(w:Town,i:u32,old:Option) -> Option {
+    if (w.clock[0u].mode&2u)!=0u { return old; }
+    let p=w.p[i];
+    let s=p.stock;
+    if p.trade!=1u || p.place!=3u || !open_site(w,3u) || w.offers[i]!=0u { return old; }
+    if s[0u]<4u || s[1u]+s[4u]==0u || s[2u]==0u || s[2u]>=4u ||
+       p.strain<4u || p.hunger>=5u { return old; }
+    // Defer a batch only when another local seller quotes the bulk price.
+    each j in 40u {
+        if neighbors(w,i,j) && terms(w,j,2u)==1u {
+            return prefer(old,"BakeOrder",i,2u,3u,2u,0u,0u,78);
+        }
+    }
+    return old;
+}
+
+// Keep the usual score away from the ovens. At the ovens a worker with
+// an empty purse and pantry can prefer a wage to asking for credit.
+fn weigh_shift(w:Town,i:u32,j:u32,old:Option) -> Option {
+    let p=w.p[i];
+    let s=p.stock;
+    var score=68-int(s[0u])*4;
+    if p.place==3u {
+        if s[0u]!=0u || p.hunger>=5u { return old; }
+        if s[1u]+s[2u]+s[4u]==0u && p.strain<6u { score=score+6; }
+    }
+    return prefer(old,"Apply",j,0u,1u,2u,w.offers[j],0u,score);
+}
+
+// One interview closes the quote. It reserves neither money nor inputs.
+// The baker checks their current need, means and own repayment history.
+fn bake_shift(w:Town,i:u32,x:Option) {
+    let j=x.peer;
+    let p=w.p;
+    let s=p[j].stock;
+    if !neighbors(w,i,j) || p[i].place!=3u || p[j].trade!=1u ||
+       x.ref==0u || x.ref!=w.offers[j] || p[j].shift+4u<=w.clock[0u].tick {
+        panic("invalid oven application");
+    }
+    w.offers[j]=0u;
+    let risky=p[i].craft==0u && recollect(w,j,i,4u).id>recollect(w,j,i,3u).id;
+    if !open_site(w,3u) || s[0u]<2u || s[1u]+s[4u]==0u || s[2u]>=4u || risky {
+        let r=post(w,"BakeRefuse",j,i,3u,2u,0u,0u,x.ref,0u);
+        return;
+    }
+    let ingredient=1u+3u*u32(s[1u]==0u);
+    let portions=3u+p[i].craft;
+    take(w,j,ingredient,1u);
+    give(w,j,2u,portions);
+    pass(w,j,i,0u,2u);
+    p[i].strain=p[i].strain+1u;
+    p[i].worked=p[i].worked+1u;
+    p[i].patron=j;
+    let r=post(w,"BakeShift",i,j,3u,2u,portions,2u,x.ref,ingredient);
+}

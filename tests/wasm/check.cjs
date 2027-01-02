@@ -22,7 +22,7 @@ function compare(name, cases) {
 }
 compare('bytes', [[['7', '12'], fatal], [['-10', '315'], 'a'.repeat(100000) + '\n'], [['3', 'x']], [[], '']]);
 compare('calc', [[[], '7 * 6\n1 / 0\n(2 - 7) * 8\n']]);
-compare('estuary', [[[37,224,0,2]], [[37,224,0,2,54,1,37,2125]], [[32,56,1,2,9,0,3,14]], [[7,0,0,0]]]);
+compare('estuary', [[[37,224,0,2]], [[37,224,0,2,50,1,2,2107]], [[32,56,1,2,9,0,3,14]], [[7,0,0,0]]]);
 const restricted = new WebAssembly.Module(readFileSync(path.join(tmp, 'limits.wasm')));
 for (const [arg, reason] of [['time', 'process CPU clock'], ['file', 'temporary files']]) {
   const reply = run(restricted, [arg]);

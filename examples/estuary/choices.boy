@@ -24,6 +24,7 @@ fn market(w:Town,i:u32,old:Option) -> Option {
             pick=prefer(pick,"Repay",j,0u,b.amount,b.amount,b.receipt,0u,65+int(lesser(28u,c.tick-b.opened))*2);
         }
         if !neighbors(w,i,j) { continue; }
+        if b.amount>0u { pick=tender(w,i,j,b,pick); }
         if s[2u]==0u && p.hunger>=3u {
             pick=looking(w,i,j,2u,68+int(p.hunger)*3,pick);
         }
@@ -38,7 +39,7 @@ fn market(w:Town,i:u32,old:Option) -> Option {
             pick=looking(w,i,j,6u,54,pick);
         }
         if w.offers[j]>0u && s[0u]<4u && p.strain<7u && !cooldown(w,i,j,6u,3u) {
-            pick=prefer(pick,"Apply",j,0u,1u,2u,w.offers[j],0u,68-int(s[0u])*4);
+            pick=weigh_shift(w,i,j,pick);
         }
     }
     return pick;
@@ -48,7 +49,7 @@ fn meeting(w:Town,i:u32,old:Option) -> Option {
     let c=w.clock[0u];
     let cash=p.stock[0u];
     let site=p.place;
-    var best=old;
+    var best=offer_batch(w,i,old);
     if open_site(w,site) && product(site)>0u && workshop(p.trade)==site && cash>=4u &&
        goods(w,i,product(site))<=2u && w.stock[site]>=2u && w.offers[i]==0u {
         best=prefer(best,"Hire",i,product(site),2u,2u,0u,0u,56);
@@ -87,6 +88,7 @@ fn choose(w:Town,i:u32) -> Option {
     best=production(w,i,best);
     best=market(w,i,best);
     best=meeting(w,i,best);
+    if (w.clock[0u].mode&4u)==0u { best=civic_menu(w,i,best); }
     if best.value<=10 {
         let j=face(w.clock[0u].seed+w.clock[0u].day,i)%9u;
         best=head_for(w,i,j,7u,0u,best,20);
