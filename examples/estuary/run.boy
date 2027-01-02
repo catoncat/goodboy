@@ -7,10 +7,13 @@ use "orders.boy";
 use "civic.boy";
 use "tender.boy";
 use "initiative.boy";
+use "appeals.boy";
+use "houses.boy";
+use "supper.boy";
 
 fn field_out(b:Buffer,v:u32) { append_byte(b,32u); append_number(b,v); }
 fn receipts(w:Town,begin:u32) {
-    let b=buffer(5000u);
+    let b=buffer(18000u);
     each k in w.clock[0u].count-begin {
         let id=begin+k+1u;
         let e=w.journal[id];
@@ -93,6 +96,8 @@ fn step_town(w:Town,t:u32) {
 fn play(w:Town) {
     let c=w.clock[0u];
     overdue(w);
+    if channels(w,128u) { expire_mail(w); }
+    if channels(w,256u) { tend_houses(w); }
     if (c.mode&4u)==0u { civic_clock(w); }
     each slot in 40u {
         let i=(slot+c.tick-1u)%40u;
@@ -111,9 +116,12 @@ fn play(w:Town) {
             if to==w.p[i].place || w.p[i].hunger>=8u || w.p[i].strain>=10u { w.p[i].route=0u; }
             else { option=head_for(w,i,to,8u,0u,option,98); }
         }
+        if code==0u && channels(w,128u) { option=check_mail(w,i,option); }
         if option.act=="Refused" {
             let r=post(w,"Refused",i,i,w.p[i].place,0u,0u,0u,0u,code);
-        } else if !physical(w,i,option) && !civic_act(w,i,option) { visit(w,i,option); }
+        } else if !appeal_action(w,i,option) &&
+                  !(code==0u && channels(w,256u) && seek_room(w,i,option)) &&
+                  !physical(w,i,option) && !civic_act(w,i,option) { visit(w,i,option); }
         w.p[i].turn=w.clock[0u].count;
         if w.offers[i]>0u && workshop(w.p[i].trade)!=w.p[i].place { w.offers[i]=0u; }
     }
@@ -129,6 +137,7 @@ fn main() {
     if ticks==0u || ticks>736u || detail>2u { panic("invalid run length or output"); }
     let w=setup(param(0u),param(2u),(ticks+7u)/8u);
     civic_start(w);
+    open_houses(w);
     var argi=4u;
     if detail>0u { people(w); }
     each k in ticks {

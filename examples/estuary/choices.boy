@@ -89,6 +89,7 @@ fn choose(w:Town,i:u32) -> Option {
     best=market(w,i,best);
     best=meeting(w,i,best);
     if (w.clock[0u].mode&4u)==0u { best=civic_menu(w,i,best); }
+    best=supper_menu(w,i,best);
     if best.value<=10 {
         let j=face(w.clock[0u].seed+w.clock[0u].day,i)%9u;
         best=head_for(w,i,j,7u,0u,best,20);

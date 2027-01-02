@@ -1,0 +1,87 @@
+// Sort lots by opening district, then by the first resident. A person can
+// move out without giving up the title or taking the building along.
+fn open_houses(w:Town) {
+    var lot=0u;
+    each site in 9u {
+        each i in 40u {
+            if w.p[i].home==site {
+                w.houses[lot]=House(site,i,i,40u,0u,0u);
+                lot=lot+1u;
+            }
+        }
+    }
+}
+fn deed(w:Town,i:u32) -> u32 {
+    each k in len(w.houses) {
+        if w.houses[k].owner==i { return k; }
+    }
+    panic("missing deed");
+    return 40u;
+}
+
+// When due for rest, a guest may give up the remaining nights for a
+// shorter trip home. Otherwise the prepaid right lapses after sixteen ticks.
+// Neither decision moves a body, refunds rent or requires the host nearby.
+fn tend_houses(w:Town) {
+    let c=w.clock[0u];
+    each k in len(w.houses) {
+        let h=w.houses[k];
+        if h.guest==40u { continue; }
+        let i=h.guest;
+        let p=w.p[i];
+        let old=deed(w,i);
+        let home=w.houses[old].site;
+        let back=(p.strain>=6u || c.hour==7u) && dist(p.place,home)<dist(p.place,h.site);
+        if !back && c.tick<h.until { continue; }
+        let r=post(w,"MoveOut",i,h.resident,p.place,0u,0u,0u,h.stay,u32(c.tick>=h.until));
+        w.houses[k]=House(h.site,h.owner,h.resident,40u,0u,0u);
+        w.houses[old].resident=i;
+        w.p[i].home=home;
+    }
+}
+
+// A host can turn down even a fully funded stay. Only the host needs
+// to inspect their appetite, fatigue and purse.
+fn room_refusal(host:Person,bid:u32) -> u32 {
+    if host.strain>=6u { return 1u; }
+    if host.hunger>=8u { return 2u; }
+    if bid<1u+u32(host.stock[0u]>=2u) { return 3u; }
+    return 0u;
+}
+
+// A weary walker can pay at most one coin per step saved after moving
+// in. Keep a meal coin when out of food. The first vacant door in the
+// rotating street order gets one bid. The host alone sets a minimum.
+fn seek_room(w:Town,i:u32,x:Option) -> bool {
+    let p=w.p[i];
+    if x.act!="Walk" || x.detail!=2u || x.item!=p.home || p.strain<6u { return false; }
+    let here=p.place;
+    let steps=dist(here,p.home);
+    let spare=minus(p.stock[0u],u32(p.stock[2u]==0u));
+    if steps<2u || spare==0u || !open_site(w,here) { return false; }
+    let old=deed(w,i);
+    if w.houses[old].resident!=i || w.houses[old].guest!=40u { return false; }
+    let bid=lesser(steps-1u,spare);
+    let t=w.clock[0u].tick;
+    let term=16u;
+    each n in len(w.houses) {
+        let k=(t+i+n)%len(w.houses);
+        let h=w.houses[k];
+        if h.site!=here || h.guest!=40u || h.resident==40u { continue; }
+        let j=h.resident;
+        if !neighbors(w,i,j) { continue; }
+        let offer=post(w,"RoomBid",i,j,here,0u,term,bid,0u,k);
+        let reason=room_refusal(w.p[j],bid);
+        if reason!=0u {
+            let r=post(w,"RoomNo",j,i,here,0u,term,bid,offer,reason);
+            return false;
+        }
+        pass(w,i,j,0u,bid);
+        let stay=post(w,"MoveIn",i,j,here,0u,term,bid,offer,k);
+        w.houses[k]=House(h.site,h.owner,j,i,t+term,stay);
+        w.houses[old].resident=40u;
+        w.p[i].home=here;
+        return true;
+    }
+    return false;
+}

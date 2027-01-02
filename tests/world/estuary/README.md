@@ -7,8 +7,8 @@ teach, trade on credit and vote. No external services participate.
 ```sh
 make -s kit
 build/goodboy release build/estuary examples/estuary/run.boy
-build/estuary 37 224 0 2 > build/lives.log
-build/estuary 37 224 0 2 50 1 2 2107 > build/without.log
+build/estuary 37 224 64 2 > build/lives.log
+build/estuary 37 224 64 2 50 1 2 2107 > build/without.log
 sh tests/world/estuary/check.sh
 python3 -B tests/world/estuary/transfer.py
 ```
@@ -28,6 +28,58 @@ on private transaction memories, oven postings, in-kind repayment offers
 and extra travel to cook, respectively. Bit 32 raises the priority of
 settling debts. Bit 4 controls the public vote and cannot be changed
 for one person.
+
+## Remembering an invitation
+
+The program can pay for a [nearer room](../../../examples/estuary/houses.boy),
+deliver [requests](../../../examples/estuary/appeals.boy) and make plans for
+[supper](../../../examples/estuary/supper.boy). A temporary stay changes
+where rest is most effective. It does not move a body or transfer title.
+A letter takes time to reach a board and can go unread. A reader leaves
+with a copy. Only on arrival can they check if the author is still there
+and still wants help. A conversation can lead to an invitation for the
+following evening. A guest can decline. People can miss the appointment
+or arrive without food.
+
+For a paired example, use opening 37 with only these three channels active.
+
+```sh
+build/estuary 37 224 4294966272 2 > build/supper.log
+build/estuary 37 224 4294966272 2 79 1 22 3032 > build/missed.log
+```
+
+On tick 66 resident 22 talks with 15 at the ovens. On tick 67 they agree
+to meet the next evening. Resident 22 is denied a room, travels via the
+docks and buys one meal. On tick 79 resident 15 sits down first. The host
+brings the only bowl and the guest eats it. Mask receipt 3032 for the
+host on that tick and the host eats alone. By the end of the run the
+guest ate 45 meals instead of 46. Total meals did not change, while
+very hungry person-ticks rose from 46 to 56. Masking it for resident 3
+left both town totals unchanged.
+
+| Opening 37, 224 ticks | Meals | Very hungry person-ticks | Shared tables | Letters opened | Stays |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All three channels | 1,731 | 46 | 17 | 45 | 27 |
+| No letters | 1,736 | 85 | 18 | 0 | 30 |
+| No lodging | 1,732 | 48 | 20 | 22 | 0 |
+| No supper plans | 1,730 | 83 | 0 | 56 | 32 |
+| None | 1,730 | 74 | 0 | 0 | 0 |
+
+These are development runs, not estimates for other openings. Of 182
+invitations, 82 were accepted and 17 led to a shared table. Only seven
+of those tables had a single portion, which goes to the guest. The
+[replay](replay.py) checks the guest's meal separately from the host's
+inventory. The [room and mail checks](doors.py) trace rights to a bed,
+fees, delays, evidence and handoffs. The policy also has limits. A
+volunteer can give up or arrive too late. The town records physical
+presence and topics, without interpreting free-form text.
+
+Bit 64 omits all additional channels for the market controls. Bits
+128, 256 and 512 individually omit letters, rooms and supper. The
+example above sets all bits above 512 to isolate this group. Mode 0
+runs all current mechanisms. A rule affecting automatic choices leaves
+explicit player requests available unless the underlying activity is
+disabled.
 
 ## Making a choice
 
@@ -111,7 +163,8 @@ of how commonly a single decision has such an effect.
 
 ## Transfer
 
-The policy and scoring protocol were fixed before inspecting these
+These market-only comparisons use bit 64 in all arms. The table records
+the remaining flags. The policy and scoring protocol were fixed before inspecting these
 [32 separately prepared openings](weather.py). Each arm used the same
 starting inventory and external events for 224 ticks. The independent
 [replay](replay.py) reconstructs inventories, movement, treasury, debts,

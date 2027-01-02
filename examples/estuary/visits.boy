@@ -20,8 +20,8 @@ fn words(w:Town,i:u32,x:Option) {
         let topic=(p[i].trade+1u+3u*p[i].story)%9u;
         r=post(w,"Talk",i,j,here,0u,0u,0u,x.ref,topic);
     }
-    memo(w,i,j,7u,1u,r);
-    memo(w,j,i,7u,1u,r);
+    memo(w,i,j,7u,here,r);
+    memo(w,j,i,7u,here,r);
     p[i].story=p[i].story+1u;
     p[i].social=p[i].social+1u;
     p[j].social=p[j].social+1u;
@@ -29,6 +29,7 @@ fn words(w:Town,i:u32,x:Option) {
 }
 fn visit(w:Town,i:u32,x:Option) {
     let p=w.p; let j=x.peer; let at=p[i].place;
+    if x.act=="OfferSeat" || x.act=="Sit" { supper_act(w,i,x); return; }
     if x.act=="Wait" {
         let r=post(w,"Wait",i,i,at,0u,0u,0u,0u,0u);
         return;
@@ -44,7 +45,7 @@ fn visit(w:Town,i:u32,x:Option) {
     }
     if x.act=="Repay" { repay(w,i,j); p[j].gossip=i; return; }
     if x.act=="Ask" {
-        let id=post(w,"Ask",i,i,at,2u,1u,0u,0u,0u);
+        let id=post_appeal(w,i);
         w.posts[i]=id; p[i].raised=w.clock[0u].tick;
         return;
     }

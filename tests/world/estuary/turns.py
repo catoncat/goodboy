@@ -28,22 +28,32 @@ def match(obj, fields):
 
 
 def output(exe, args):
+    args = [*args[:2], args[2] | 64, *args[3:]]
     result = subprocess.run([exe, *map(str, args)], capture_output=True, text=True, timeout=5)
     check(result.returncode == 0, f"{args} exited {result.returncode}: {result.stderr[:200]}")
     return result.stdout
 
 
 def read(text, args):
-    # Replay economic effects independently of the per-slot counterfactuals below.
-    _, _, debt = audit(text)
-    lines = iter(text.splitlines())
+    # Give both checks the same stable state prefixes. Receipts stay complete.
+    rows = [line.split() for line in text.splitlines()]
+    for row in rows:
+        if row[0] == "T":
+            del row[28:]
+        elif row[0] == "P":
+            del row[1 + len(P._fields):]
+    try:
+        _, _, debt = audit("\n".join(" ".join(row) for row in rows))
+    except (AssertionError, ValueError, IndexError, KeyError) as err:
+        raise ValueError(f"replay failed for {args}: {err}") from err
+    lines = iter(rows)
     frames, count = [], 0
     for tick in range(args[1] + 1):
         # Only public edits have receipts before the rotating seats begin.
         edits = sum(t == tick and kind < 5 for t, kind in zip(args[4::4], args[5::4]))
         events = []
         while True:
-            tag, *v = next(lines, "").split() or [""]
+            tag, *v = next(lines, [""])
             if tag == "T":
                 break
             check(tag == "E", f"expected receipt or town at tick {tick}")
@@ -51,13 +61,12 @@ def read(text, args):
             count += 1
             check(e.id == count and e.tick == tick and 0 <= e.ref < count, f"bad sequence {e}")
             events.append(e)
-        # The original town and resident fields are stable prefixes.
-        town = list(map(int, v[:27]))
-        check(len(town) == 27 and town[:2] == [tick, count] and town[8] == args[2], "bad town header")
+        town = list(map(int, v))
+        check(len(town) == 27 and town[:2] == [tick, count] and town[8] == (args[2] | 64), "bad town header")
         people = []
         for i in range(40):
-            tag, *v = next(lines, "").split() or [""]
-            p = P(*map(int, v[:len(P._fields)]))
+            tag, *v = next(lines, [""])
+            p = P(*map(int, v))
             check(tag == "P" and p.id == i and min(p) >= 0 and max(p.turn, p.post, p.offer) <= count,
                   f"bad resident {i} at tick {tick}")
             people.append(p)
@@ -256,8 +265,8 @@ def sweep(exe, args, actor, at, offers, grants):
     plain = output(exe, args)
     base, _ = read(plain, args)
     listed = output(exe, args + [tick, 6, actor, 0])
-    # The one menu must precede this round's receipts. Compare every other
-    # byte, including any future columns, against a run without the query.
+    # The menu precedes this round's receipts. Everything else, including
+    # future columns, must match the text produced without a query.
     first = f"E {base[tick-1].town[1] + 1} {tick} "
     prefix, suffix = plain.split(first, 1)
     check(listed.startswith(prefix) and listed.endswith(first + suffix), "query changed the run")
@@ -299,8 +308,28 @@ def menus(exe):
     # Exactly the same menu, including 8020002, with two different answers.
     # Mask gift receipt 2 only for lender 2. Stranger 23 still lends one coin.
     landing = [27, 2, 0, 2, 1, 5, 1, 7_020_000, 1, 5, 2, 10_000_000]
-    n += sweep(exe, landing, 1, 8, LANDING, {8_020_001: 2, 8_020_002: 2, 8_020_003: 2, 8_230_001: 0})
-    n += sweep(exe, landing + [2, 1, 2, 2], 1, 8, LANDING, {8_230_001: 0})
+    for mask in ([], [2, 1, 2, 2]):
+        grants = {8_230_001: 0}
+        if not mask:
+            grants.update({8_020_001: 2, 8_020_002: 2, 8_020_003: 2})
+        n += sweep(exe, landing + mask, 1, 8, LANDING, grants)
+
+        # Try to pay on the next turn to check the game's own debt state.
+        args = landing + mask + [2, 5, 1, 8_020_002, 3, 5, 1, 9_020_000]
+        args[1] = 3
+        frames, debt = read(output(exe, args), args)
+        one(frames[1], 1, id=2, act="Gift", peer=2, item=2, qty=1)
+        ask, reply = frames[2].slots[1]
+        match(ask, dict(act="AskLoan", who=1, peer=2, qty=2))
+        if mask:
+            hidden, = frames[2].setup
+            match(hidden, dict(act="Mask", who=2, peer=2, ref=2))
+            match(reply, dict(act="LoanRefuse", who=2, peer=1, ref=ask.id))
+            one(frames[3], 1, act="Refused", detail=9_020_000)
+        else:
+            match(reply, dict(act="Loan", who=1, peer=2, ref=2))
+            one(frames[3], 1, act="Repay", peer=2, qty=2, price=2, ref=reply.id)
+        check((1, 2) not in debt, "unexpected outstanding loan after the repayment attempt")
     return n
 
 
@@ -308,7 +337,7 @@ def test(exe):
     check(__debug__, "enable assertions for the replay audit")
     controls = SPEC["controls"]
     bases = {name: read(output(exe, args), args)[0] for name, args in controls.items()}
-    check(len(SPEC["cases"]) == 25, "expected 25 blind cases")
+    check(len(SPEC["cases"]) == 25, "expected 25 acceptance cases")
     for c in SPEC["cases"]:
         name = c["control"]
         args = controls[name] + c["quad"]
@@ -318,10 +347,13 @@ def test(exe):
         except (AssertionError, ValueError, TypeError, IndexError, KeyError) as err:
             raise ValueError(f"{c['id']}: {err}") from err
     n = menus(exe)
-    print(f"25 forks and {n} menu entries passed, including stale and denied requests.")
+    print(f"25 forks, {n} menu entries, stale job and both repayment checks passed.")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("usage: python3 turns.py ESTUARY")
-    test(Path(sys.argv[1]).resolve())
+    try:
+        test(Path(sys.argv[1]).resolve())
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, IndexError, KeyError) as err:
+        sys.exit(f"FAIL {err}")

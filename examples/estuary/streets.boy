@@ -141,6 +141,11 @@ fn production(w:Town,i:u32,best:Option) -> Option {
     if food+raw+x[5u]+x[6u]>2u { pick=head_for(w,i,4u,6u,0u,pick,40); }
     return pick;
 }
+fn eat_from(w:Town,i:u32,owner:u32) {
+    take(w,owner,2u,1u);
+    w.p[i].hunger=minus(w.p[i].hunger,6u);
+    w.p[i].eaten=w.p[i].eaten+1u;
+}
 fn physical(w:Town,i:u32,x:Option) -> bool {
     let p=w.p;
     let at=p[i].place;
@@ -150,9 +155,7 @@ fn physical(w:Town,i:u32,x:Option) -> bool {
         labor(w,i,x.item,x.qty,x.detail); return true;
     }
     if x.act=="Eat" {
-        take(w,i,2u,1u);
-        p[i].hunger=minus(p[i].hunger,6u);
-        p[i].eaten=p[i].eaten+1u;
+        eat_from(w,i,i);
     } else if x.act=="Rest" {
         p[i].strain=minus(p[i].strain,6u+3u*u32(p[i].home==at));
         p[i].sleep=p[i].sleep+1u;

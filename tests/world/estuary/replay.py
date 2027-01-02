@@ -5,6 +5,11 @@ import subprocess
 import sys
 import tempfile
 
+if __package__:
+    from .doors import Doors
+else:
+    from doors import Doors
+
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / 'examples' / 'estuary'
 Event = namedtuple('Event', 'serial tick act who peer at item qty price ref detail')
@@ -26,6 +31,8 @@ def audit(text):
     frames = {}
     actors = []
     stock, positions, debt = [], [], {}
+    meals = [0]*40
+    waiting = {}
     missed = {}
     hired = set()
     offers = {}
@@ -66,16 +73,19 @@ def audit(text):
             p = list(map(int, row[1:]))
             assert p[0] == len(actors) < 40 and p[1] < 9
             actors.append(p)
+            assert meals[p[0]] == p[14], (tick, p)
             if tick == 0:
                 stock.append(p[5:12])
                 positions.append(p[1])
                 learned[p[0]] = p[4]
                 if len(stock) == 40:
                     stock.append([treasury] + [0]*6)
-                    assert sum(s[0] for s in stock) == total
+                    assert sum(s[0] for s in stock) == total and treasury == 18
+                    doors = Doors(actors, other[4], closed, missed)
                 assert other[:4] == [free, sum(ballots.values()), len(ballots), issue]
                 assert other[5:14] == closed
             else:
+                doors.person(tick, p)
                 assert positions[p[0]] == p[1], (tick, p)
                 assert stock[p[0]] == p[5:12], (tick, stock[p[0]], p)
         else:
@@ -96,6 +106,8 @@ def audit(text):
             last = t
             if i != 40:
                 assert positions[i] == at, e
+            if doors.receipt(e, events, positions, stock, move):
+                continue
             if a in ('Buy', 'Bid', 'Borrow', 'Bargain', 'Refuse', 'Talk', 'News',
                      'Shift', 'Gift', 'Study', 'Busy', 'Decline', 'Tender', 'Setoff',
                      'TurnDown', 'BakeShift', 'BakeRefuse', 'AskLoan', 'LoanRefuse', 'Loan'):
@@ -158,7 +170,33 @@ def audit(text):
                 positions[i] = n
                 if n != 3:
                     offers.pop(i, None)
+            elif a == 'OfferSeat':
+                proof = events[ref]
+                assert proof.tick < t and proof.act in ('Talk', 'News', 'Supper')
+                assert {proof.who, proof.peer} == {i, j} and missed.get(i) != ref
+                assert i != j and positions[j] == at and stock[i][2] >= 2
+            elif a in ('SeeYou', 'NoThanks'):
+                proposal = events[ref]
+                assert (proposal.act, proposal.who, proposal.peer, ref+1) == ('OfferSeat', j, i, r)
+                if a == 'SeeYou':
+                    assert extra and {events[extra].who, events[extra].peer} == {i, j}
+                    assert missed.get(i) != extra
+            elif a in ('Supper', 'Sit'):
+                plan = events[ref]
+                host, guest = plan.peer, plan.who
+                assert plan.act == 'SeeYou' and {i,j} == {host,guest} and plan.at == at
+                assert t == (plan.tick-1)//8*8+15 and missed.get(i) != ref
+                if a == 'Sit':
+                    assert not n and extra == (guest == i) and ref not in waiting
+                    waiting[ref] = i
+                else:
+                    assert waiting.pop(ref) == j and positions[j] == at and extra == host
+                    assert n == min(2, stock[host][2])
+                    change(host, 2, -n)
+                    meals[guest] += n > 0
+                    meals[host] += n == 2
             elif a in ('Tea', 'Eat'):
+                meals[i] += a == 'Eat'
                 change(i, k, -n)
             elif a == 'Gather':
                 assert {0: 1, 6: 4, 2: 5, 5: 3}[at] == k
@@ -253,7 +291,7 @@ def ovens(exe):
     for mode, duration, meals, hunger in [(16, 0, 1089, 4050), (16, 1, 1559, 1229),
                                           (16, 206, 1080, 3917), (0, 0, 1725, 71)]:
         edits = [(19, 4, 7, 16000 + duration)] if duration else []
-        ev, f, _ = audit(run(exe, 352478955, mode=mode, edits=edits))
+        ev, f, _ = audit(run(exe, 352478955, mode=mode | 64, edits=edits))
         assert [sum(p[k] for p in f[224]) for k in (14, 18)] == [meals, hunger]
         assert (ev[731].act, ev[731].who, ev[731].item) == ('Gather', 7, 4)
         assert ev[f[19][7][21]].act == ('Cook' if mode and not duration else 'Walk')
@@ -270,25 +308,56 @@ def ovens(exe):
     print('One change, one habit and a town-wide rule had different effects.')
 
 
+def appointments(exe):
+    # Isolate rooms, letters and supper from later additions to the town.
+    channels = 0xfffffc00
+
+    def lived(off=0, edits=()):
+        events, frames, _ = audit(run(exe, 37, 224, channels | off, edits))
+        total = [sum(p[k] for p in frames[224]) for k in (14, 18)]
+        counts = Counter(x.act for x in events.values())
+        return events, frames, [*total, counts['Supper'], counts['Read'], counts['MoveIn']]
+
+    e, f, summary = lived()
+    assert summary == [1731, 46, 17, 45, 27]
+    assert [(e[k].act, e[k].ref) for k in (1398, 1403, 1451, 1452, 1453)] == [
+        ('Ask', 0), ('Read', 1398), ('OfferAid', 1403), ('Consent', 1451), ('Gift', 1452)]
+    assert e[635].act == 'MoveIn' and e[1358].act == 'MoveOut' and e[1358].ref == 635
+    assert [(e[k].act, e[k].ref) for k in (2986, 3031, 3032, 3592, 3599)] == [
+        ('Talk', 0), ('OfferSeat', 2986), ('SeeYou', 3031), ('Sit', 3032), ('Supper', 3032)]
+    assert (e[3599].qty, e[3599].detail) == (1, 22)
+    assert [f[224][k][14] for k in (15, 22)] == [46, 44]
+    m, g, after = lived(edits=[(79, 1, 22, 3032)])
+    assert after[:2] == [1731, 56] and g[224][15][14] == 45
+    assert all(f[t] == g[t] for t in range(79))
+    assert (m[g[79][15][21]].act, m[g[79][22][21]].act) == ('Sit', 'Eat')
+    assert lived(edits=[(79, 1, 3, 3032)])[2] == summary
+    for off, expected in [(128, [1736, 85, 18, 0, 30]), (256, [1732, 48, 20, 22, 0]),
+                          (512, [1730, 83, 0, 56, 32]), (64, [1730, 74, 0, 0, 0])]:
+        assert lived(off)[2] == expected
+    print('A single appointment affected its guest. Masking it for a bystander did not.')
+
+
 def test(exe):
+    appointments(exe)
     ovens(exe)
-    text = run(exe)
+    text = run(exe, mode=64)
     ev, frames, debts = audit(text)
-    assert text == run(exe)
+    assert text == run(exe, mode=64)
     assert ev[2107].act == 'Repay'
     sale = next(e for e in ev.values() if e.tick == 50 and e.who == 3 and e.act == 'Borrow')
     assert sale.ref == 2107 and sale.peer == 2
-    other, residents, _ = audit(run(exe, edits=[(50, 1, 2, sale.ref)]))
+    other, residents, _ = audit(run(exe, mode=64, edits=[(50, 1, 2, sale.ref)]))
     assert all(residents[t] == frames[t] for t in range(50))
     assert any(e.act == 'Refuse' and (e.tick, e.who, e.peer) == (50, 2, 3) for e in other.values())
     assert [frames[224][3][k] for k in (14, 18)] == [41, 5]
     assert [residents[224][3][k] for k in (14, 18)] == [42, 8]
     print('Without one receipt the buyer ate one more meal but spent three more ticks hungry.')
     for mode, meals, bad in [(48, 1013, 4404), (32, 1722, 80)]:
-        _, lives, _ = audit(run(exe, seed=4, mode=mode))
+        _, lives, _ = audit(run(exe, seed=4, mode=mode | 64))
         assert [sum(p[k] for p in lives[224]) for k in (14,18)] == [meals,bad]
     for seed in [1, 2, 3, 4, 17, 173]:
-        audit(run(exe, seed=seed, edits=[(17, 0, 3, 13), (53, 3, seed % 40, 0)]))
+        audit(run(exe, seed=seed, mode=64, edits=[(17, 0, 3, 13), (53, 3, seed % 40, 0)]))
     print('All 40 inventories, travel and the treasury matched on every tick.')
 
 

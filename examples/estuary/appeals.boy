@@ -1,0 +1,108 @@
+// A reader carries an immutable copy. Only the author checks whether
+// their request is still open. The board never receives a remote update.
+fn still_needs(w:Town,i:u32,request:u32) -> bool {
+    let p=w.p[i];
+    return p.hunger>=6u && p.stock[0u]<2u && p.stock[2u]==0u &&
+           p.stock[1u]+p.stock[4u]==0u && w.posts[i]==request;
+}
+// Keep the existing local request. Address the same request to one other
+// place only when there is neither a food quote here nor anything to cook.
+fn post_appeal(w:Town,i:u32) -> u32 {
+    let p=w.p[i]; let t=w.clock[0u].tick;
+    var local=p.stock[1u]+p.stock[4u]>0u || t<w.appeals.mail.drops[i].text.expires;
+    each j in 40u {
+        if neighbors(w,i,j) && terms(w,j,2u)>0u { local=true; break; }
+    }
+    if local || !channels(w,128u) { return post(w,"Ask",i,i,p.place,2u,1u,0u,0u,0u); }
+
+    // A direct conversation supplies an address, never a live position.
+    // The five-tick window allows at most two walking steps each way.
+    // Otherwise use the ovens if adjacent, or the stalls.
+    let last=recollect(w,i,p.contact,7u);
+    var audience=40u; var proof=0u;
+    var board=3u+u32(dist(p.place,3u)!=1u);
+    if last.id!=0u && last.value!=p.place && dist(last.value,p.place)<=2u &&
+       !neighbors(w,i,p.contact) {
+        audience=p.contact; proof=last.source; board=last.value;
+    }
+    let d=dist(p.place,board);
+    let id=post(w,"Ask",i,audience,p.place,2u,1u,0u,proof,2u+board);
+    let msg=Letter(id,i,audience,p.place,board,t,t+d,t+5u,2u,1u);
+    if !mail_send(w.appeals.mail,msg) { panic("invalid appeal"); }
+    return id;
+}
+// The observer can distinguish a letter that nobody opened from a refusal.
+fn expire_mail(w:Town) {
+    let t=w.clock[0u].tick;
+    each j in len(w.appeals.mail.drops) {
+        let d=w.appeals.mail.drops[j]; let x=d.text;
+        if x.source!=0u && x.expires==t && d.opened==0u {
+            let r=post(w,"Unread",40u,j,x.board,x.topic,x.qty,0u,x.source,x.audience);
+        }
+    }
+}
+// Only the volunteer's own resources, priorities and copy enter this choice.
+// Travel uses the ordinary roads and fares. No search for the author.
+fn follow_letter(w:Town,i:u32,e:Errand,first:bool,best:Option) -> Option {
+    let p=w.p[i]; let t=w.clock[0u].tick; let x=e.text;
+    let d=dist(p.place,x.origin);
+    var why=0u;
+    if p.missed==e.read { why=4u; }
+    else if p.stock[2u]<=x.qty { why=1u; }
+    else if t+d>=x.expires { why=2u; }
+    else if cooldown(w,i,x.author,9u,16u) { why=3u; }
+    let score=64-int(d)*2+int(u32(x.audience==i))*5;
+    if why==0u && best.value<score {
+        if first {
+            if !mail_take(w.appeals.mail,x,i,p.place,t) { panic("missing letter"); }
+            w.appeals.trips[i]=e;
+        }
+        if d>0u { return head_for(w,i,x.origin,9u,e.read,best,score); }
+        return prefer(best,"OfferAid",x.author,x.topic,x.qty,0u,e.read,x.source,score);
+    }
+    if first || why!=0u {
+        let r=post(w,"PassMail",i,x.author,p.place,x.topic,x.qty,0u,e.read,why);
+        w.appeals.trips[i]=Errand(no_letter(),0u);
+    }
+    return best;
+}
+fn check_mail(w:Town,i:u32,best:Option) -> Option {
+    let p=w.p[i]; let t=w.clock[0u].tick;
+    let trip=w.appeals.trips[i];
+    if trip.read!=0u { return follow_letter(w,i,trip,false,best); }
+    if !open_site(w,p.place) { return best; }
+    each k in 40u {
+        let j=(i+t+k)%40u;
+        // Anyone already here has the ordinary face-to-face channel.
+        if neighbors(w,i,j) { continue; }
+        let x=mail_read(w.appeals.mail,j,i,p.place,t,p.missed);
+        if x.source==0u { continue; }
+        let r=post(w,"Read",i,j,p.place,x.topic,x.qty,0u,x.source,x.origin);
+        return follow_letter(w,i,Errand(x,r),true,best);
+    }
+    return best;
+}
+// An offer is one turn. The reply is the author's own decision at the
+// door, as with a bid. Only a yes reaches the existing Gift transfer.
+fn appeal_action(w:Town,i:u32,x:Option) -> bool {
+    if x.act!="OfferAid" { return false; }
+    let j=x.peer; let at=w.p[i].place;
+    let e=w.appeals.trips[i];
+    if e.read==0u || e.read!=x.ref || e.text.source!=x.detail || e.text.origin!=at ||
+       e.text.author!=j || goods(w,i,2u)<=1u || w.clock[0u].tick>=e.text.expires {
+        panic("invalid handoff");
+    }
+    w.appeals.trips[i]=Errand(no_letter(),0u);
+    if !neighbors(w,i,j) {
+        let r=post(w,"Away",i,j,at,x.item,x.qty,0u,x.ref,x.detail);
+        return true;
+    }
+    let offer=post(w,"OfferAid",i,j,at,x.item,x.qty,0u,x.ref,x.detail);
+    if !still_needs(w,j,x.detail) {
+        let r=post(w,"DeclineAid",j,i,at,x.item,x.qty,0u,offer,x.detail);
+        return true;
+    }
+    let yes=post(w,"Consent",j,i,at,x.item,x.qty,0u,offer,x.detail);
+    visit(w,i,Option("Gift",j,x.item,x.qty,0u,yes,2u,0));
+    return true;
+}

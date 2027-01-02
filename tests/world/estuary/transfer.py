@@ -16,7 +16,7 @@ HEADER = ('group case seed flags meals hungry worst affected unpaid cashless shi
           'workers late agreed denied passed rejected talks less more worse better').split()
 
 def measure(exe, seed, edits, mode):
-    events, frames, debt = audit(run(exe, seed, 224, mode, edits))
+    events, frames, debt = audit(run(exe, seed, 224, mode | 64, edits))
     people = frames[224]
     counts = Counter(e.act for e in events.values())
     earners = [e.who for e in events.values() if e.act in ('Shift', 'BakeShift')]

@@ -1,0 +1,86 @@
+// A second place at supper. In each private book, 16 is my appointment,
+// 17 the last time I sat down with (or waited for) this particular person.
+// A new conversation can mend a missed supper. Key 18 dates a refusal.
+fn table_memory(w:Town,i:u32,j:u32) -> Note {
+    let talk=recollect(w,i,j,7u);
+    let seat=recollect(w,i,j,17u);
+    if seat.id>talk.id { return seat; }
+    return talk;
+}
+fn welcome(bond:Note) -> bool {
+    return bond.id!=0u && (bond.key!=17u || bond.value!=0u);
+}
+fn supper_time(plan:Note) -> u32 {
+    if plan.id==0u { return 0u; }
+    return (plan.heard-1u)/8u*8u+15u; // Next day, hour six.
+}
+fn supper_menu(w:Town,i:u32,old:Option) -> Option {
+    if !channels(w,512u) { return old; }
+    let p=w.p[i];
+    let t=w.clock[0u].tick;
+    let plan=recollect(w,i,i,16u);
+    let due=supper_time(plan);
+    if t<=due {
+        // Each partner has nine possible meeting places in each role.
+        let peer=plan.value/18u;
+        let site=plan.value%9u;
+        let guest=plan.value%18u>=9u;
+        let steps=dist(p.place,site);
+        if p.strain>=9u || (!guest && p.stock[2u]==0u) { return old; }
+        let left=due-t;
+        if steps>0u && steps<=left && left<=steps+1u {
+            return head_for(w,i,site,10u,plan.source,old,72);
+        }
+        if steps==0u && left==1u && (old.act=="Walk" || old.act=="Ferry") {
+            return prefer(old,"Rest",i,0u,0u,0u,plan.source,10u,72);
+        }
+        if t==due && steps==0u && p.hunger>=2u {
+            // Eating one's own last meal at hunger six still wins.
+            return prefer(old,"Sit",peer,2u,0u,0u,plan.source,u32(guest),111);
+        }
+        return old;
+    }
+    let j=p.contact;
+    if p.stock[2u]<2u || !neighbors(w,i,j) || cooldown(w,i,j,18u,16u) { return old; }
+    let bond=table_memory(w,i,j);
+    if !welcome(bond) || bond.heard==t { return old; }
+    return prefer(old,"OfferSeat",j,2u,0u,0u,bond.source,0u,52+7*int(u32(bond.key==17u)));
+}
+fn supper_act(w:Town,i:u32,x:Option) {
+    let j=x.peer;
+    let p=w.p;
+    let at=p[i].place;
+    if x.act=="OfferSeat" {
+        if !neighbors(w,i,j) { panic("out of earshot"); }
+        let ask=post(w,"OfferSeat",i,j,at,2u,0u,0u,x.ref,0u);
+        // Only the guest weighs their own plans, pantry and past experience.
+        let bond=table_memory(w,j,i);
+        if supper_time(recollect(w,j,j,16u))>=w.clock[0u].tick ||
+           p[j].stock[2u]>1u || p[j].strain>=9u || !welcome(bond) {
+            let no=post(w,"NoThanks",j,i,at,2u,0u,0u,ask,bond.source);
+            memo(w,i,j,18u,0u,no);
+        } else {
+            let yes=post(w,"SeeYou",j,i,at,2u,0u,0u,ask,bond.source);
+            memo(w,i,i,16u,j*18u+at,yes);
+            memo(w,j,j,16u,i*18u+9u+at,yes);
+        }
+        return;
+    }
+    // The first sitter spends a turn without knowing whether anyone will
+    // join them. Only a seat visible here for this very appointment counts.
+    if !neighbors(w,i,j) || p[j].seat!=x.ref {
+        p[i].seat=x.ref;
+        let id=post(w,"Sit",i,j,at,2u,0u,0u,x.ref,x.detail);
+        memo(w,i,j,17u,0u,id);
+        return;
+    }
+    var host=i; var guest=j;
+    if x.detail==1u { host=j; guest=i; }
+    // A guest gets the first bowl. Check again after intervening sales.
+    let n=lesser(2u,goods(w,host,2u));
+    if n>0u { eat_from(w,guest,host); w.posts[guest]=0u; }
+    if n==2u { eat_from(w,host,host); w.posts[host]=0u; }
+    let r=post(w,"Supper",i,j,at,2u,n,0u,x.ref,host);
+    memo(w,i,j,17u,1u,r); memo(w,j,i,17u,1u,r);
+    p[i].contact=j; p[j].contact=i;
+}
