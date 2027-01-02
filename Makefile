@@ -7,7 +7,7 @@ HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 .PHONY: all kit test
 all: kit
 RELATIONS = $(wildcard compiler/relations/*.c)
-kit: build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
+kit: build/barrier.boy build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
 .PHONY: dual-test practice-test docs-test
 docs-test: kit
 	$(PYTHON) -B tests/documentation.py
@@ -17,7 +17,7 @@ dual-test: kit
 	sh tests/dual43.sh
 build/goodboy-relations: $(RELATIONS) $(wildcard compiler/relations/*.h) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(RELATIONS) -o $@
-build/seek.boy: stdlib/seek.boy | build
+build/barrier.boy build/seek.boy: build/%.boy: stdlib/%.boy | build
 	cp $< $@
 build/world.boy: stdlib/world.boy stdlib/belief.boy stdlib/clock.boy | build
 	cat $^ > $@

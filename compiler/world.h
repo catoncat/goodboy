@@ -2,14 +2,16 @@
 // typed front end. Source rules have no access to host functions or arrays.
 // Only the translation of a field reference can introduce a read or write.
 enum { WS_SHARED, WS_PRIVATE, WS_SIGNAL, WS_LEDGER, WS_EDGE };
-typedef struct { Word name; int access; Word *initial; } WField;
+typedef struct { Word name; int access, offset; Word *initial; } WField;
 typedef struct {
     Word name, belief, *schema, *model, *intents[GB_DECLS];
     WField fields[GB_ARGS];
     int standing[GB_DECLS], priority[GB_DECLS], agents, seeds;
     int nf, ni, rows, cells, features, keep, signal, touches, features_read, high, rules;
     int seeking, moves;
-    Module code, play, options;
+    Module code, play, options, bounds;
+    int analyze, nterms;
+    uint64_t loose;
     uint64_t mentions;
     int partner;
 } WorldSyntax;
@@ -88,7 +90,7 @@ static void town_fields(WorldSyntax *s) {
         int width=access==WS_EDGE?s->rows:1;
         if (width>(INT_MAX-offset)/s->rows) problem(w,"world address space exhausted");
         s->cells+=width*s->rows;
-        s->fields[s->nf++]=(WField){w,access,initial};
+        s->fields[s->nf++]=(WField){w,access,offset,initial};
         town_text(s,w,"fn"); town_word(s,w);
         town_text(s,w,"( entity : u32");
         if (access==WS_EDGE) town_text(s,w,", peer : u32");
@@ -188,6 +190,7 @@ static void town_model(WorldSyntax *s) {
     s->features_read=s->touches;
 }
 
+#include "barrier.h"
 #include "seek.h"
 #include "intent.h"
 
@@ -226,6 +229,9 @@ static int town_collect(WorldSyntax *s) {
                 dst+=p-start;
             }
         }
+        // Pay for the extra rule representation only in programs that query it.
+        for (Word *q=mod->data;q<dst;++q)
+            if (equal(q->s,"barriers") || equal(q->s,"widening")) s->analyze=1;
         *dst=*p; mod->count=(int)(dst-mod->data)+1;
     }
     if (!s->schema && (s->ni || s->model))

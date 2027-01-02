@@ -72,6 +72,7 @@ static void town_intent(WorldSyntax *s,int index) {
             town_word(s,s->fields[s->signal].name);
             town_text(s,h,"( target ) ) ; if gb_reply > 2u { : : panic ( \"invalid-signal\" ) ; } turn_write ( gb_tx ,");
             ++s->touches;
+            s->loose |= UINT64_C(1)<<town_field(s,*at);
             town_cell(s,identifier(),0,1);
             town_text(s,h,", gb_reply ) ;");
             town_end(s,w,s->rules,1,radius);
@@ -82,6 +83,7 @@ static void town_intent(WorldSyntax *s,int index) {
                 Word field=identifier();
                 if (s->fields[town_field(s,field)].access==WS_LEDGER)
                     problem(field,"ledger changes require a balanced step");
+                s->loose |= UINT64_C(1)<<town_field(s,field);
                 town_text(s,field,"turn_write ( gb_tx ,");
                 town_cell(s,field,0,0); expect("="); town_text(s,field,",");
                 town_expr(s,0,0); expect(";"); town_text(s,field,") ;");
@@ -174,6 +176,7 @@ static void town_generate(WorldSyntax *s) {
         town_u(s,name,i+1); town_text(s,name,", actor , target , priority , deadline ) ; }");
     }
     if (s->moves) town_seek_functions(s);
+    if (s->analyze) br_generate(s);
     town_layout(s);
     if (hexplain)
         fprintf(stderr,"world %s: %d entities, %d fields, %d intents, %d rules, %d observations, %d contacts per turn at most\n",

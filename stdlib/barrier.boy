@@ -1,0 +1,146 @@
+// A fact is a lower bound on the extra neighborhood radius needed to
+// increase or decrease a cell from its opening value. At any fixed radius,
+// allowing a rise widens the upper endpoint to MAX, a fall the lower to 0.
+// Rule instances join requirements by max and alternative producers by min.
+struct BarrierTerm { base:u32, row:u32, peer:u32, low:u32, high:u32, effect:u32 }
+struct BarrierRule { cause:u32, radius:u32, start:u32, end:u32 }
+struct BarrierMap { rows:u32, cells:u32, terms:[BarrierTerm], rules:[BarrierRule] }
+struct Barriers {
+    map:BarrierMap, revision:u32, extra:u32,
+    opening:[u32], rise:[u32], fall:[u32]
+}
+struct BarrierCut { rule:u32, actor:u32, target:u32, cell:u32, low:u32, high:u32 }
+
+fn barrier_index(x:u32, i:u32, j:u32) -> u32 {
+    if x == 4294967295u { return i; }
+    if x == 4294967294u { return j; }
+    return x;
+}
+
+fn barrier_cell(n:u32, t:BarrierTerm, i:u32, j:u32) -> u32 {
+    let row = barrier_index(t.row, i, j);
+    if t.peer == 4294967293u { return t.base + row; }
+    return t.base + row * n + barrier_index(t.peer, i, j);
+}
+
+fn barrier_need(b:Barriers, t:BarrierTerm, cell:u32) -> u32 {
+    if b.opening[cell] < t.low { return b.rise[cell]; }
+    if b.opening[cell] > t.high { return b.fall[cell]; }
+    return 0u;
+}
+
+// Radius zero here describes a step with no peer. A diametrically opposite
+// peer on an even ring occurs exactly once, as in the execution engine.
+fn barrier_trials(r:BarrierRule, rows:u32, extra:u32) -> u32 {
+    if r.radius == 0u { return 1u; }
+    let count = (r.radius + extra) * 2u;
+    if count >= rows { return rows - 1u; }
+    return count;
+}
+
+fn barrier_spread(b:Barriers) -> bool {
+    let m = b.map;
+    var changed = false;
+    each k in ::len(m.rules) {
+        let r = m.rules[k];
+        let count = barrier_trials(r, m.rows, b.extra);
+        each i in m.rows {
+            each trial in count {
+                var j = i;
+                var gap = 0u;
+                if r.radius > 0u {
+                    j = clock_neighbor(i, 0u, trial, count, m.rows);
+                    let d = (i + trial) % count / 2u + 1u;
+                    if d > r.radius { gap = d - r.radius; }
+                }
+                each p in r.end - r.start {
+                    let t = m.terms[r.start+p];
+                    if t.effect == 2u { break; }
+                    let need = barrier_need(b, t, barrier_cell(m.rows, t, i, j));
+                    if need > gap { gap = need; }
+                    if gap > b.extra { break; }
+                }
+                if gap > b.extra { continue; }
+                each p in r.end - r.start {
+                    let t = m.terms[r.start+p];
+                    if t.effect == 0u { continue; }
+                    let cell = barrier_cell(m.rows, t, i, j);
+                    if t.effect == 1u && gap < b.fall[cell] {
+                        b.fall[cell] = gap;
+                        changed = true;
+                    }
+                    if t.effect == 2u && gap < b.rise[cell] {
+                        b.rise[cell] = gap;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+    return changed;
+}
+
+fn widening(a:Agenda, extra:u32) -> Barriers {
+    let m = gb_barrier_map();
+    if extra > m.rows / 2u { ::panic("invalid barrier radius extension"); }
+    if a.world.cells != m.cells { ::panic("barrier schema mismatch"); }
+    let b = Barriers(m, world_head(a.world), extra,
+                     new u32[m.cells], new u32[m.cells], new u32[m.cells]);
+    each c in m.cells {
+        b.opening[c] = world_at(a.world, b.revision, c);
+        b.rise[c] = extra + 1u;
+        b.fall[c] = extra + 1u;
+    }
+    gb_barrier_open(b);
+    while barrier_spread(b) {}
+    return b;
+}
+
+fn barriers(a:Agenda) -> Barriers { return widening(a, 0u); }
+
+fn barrier_gap(b:Barriers, cell:u32) -> u32 {
+    if b.opening[cell] != 0u { return 0u; }
+    return b.rise[cell];
+}
+fn stays_zero(b:Barriers, cell:u32) -> bool { return barrier_gap(b, cell) > 0u; }
+
+// One checkable obstruction per producer in the declared neighborhood.
+// A cut may itself depend on other members of the same closed set.
+fn barrier_collect(b:Barriers, wanted:u32, out:[BarrierCut]) -> u32 {
+    let m = b.map;
+    var size = 0u;
+    each k in ::len(m.rules) {
+        let r = m.rules[k];
+        let count = barrier_trials(r, m.rows, 0u);
+        each i in m.rows {
+            each trial in count {
+                var j = i;
+                if r.radius > 0u { j = clock_neighbor(i, 0u, trial, count, m.rows); }
+                var block = r.end;
+                each p in r.end - r.start {
+                    let t = m.terms[r.start+p];
+                    let c = barrier_cell(m.rows, t, i, j);
+                    if t.effect == 2u {
+                        if c != wanted { continue; }
+                        if block == r.end { ::panic("missing barrier premise"); }
+                        if ::len(out) != 0u {
+                            let u = m.terms[block];
+                            out[size] = BarrierCut(r.cause, i, j, barrier_cell(m.rows,u,i,j), u.low, u.high);
+                        }
+                        size = size + 1u;
+                        break;
+                    }
+                    if barrier_need(b,t,c) > 0u { block = r.start+p; }
+                }
+            }
+        }
+    }
+    return size;
+}
+fn barrier_cuts(b:Barriers, cell:u32) -> [BarrierCut] {
+    if !stays_zero(b,cell) { ::panic("no zero barrier"); }
+    let n = barrier_collect(b, cell, new BarrierCut[0u]);
+    let out = new BarrierCut[n];
+    if n != 0u { let written = barrier_collect(b, cell, out); }
+    return out;
+}

@@ -1,0 +1,48 @@
+// One press prints through neighbors. A rule never names a row.
+world Press(8u) {
+    shared live;
+    private ink;
+    private score;
+    private renew;
+    edge mark;
+    shared override;
+    shared uncertain;
+}
+intent Run for each near 1u priority 1u {
+    seek 2u limit 8u {
+        Visit when (live[target] > 0u && live[self] == 0u): -> ink + target.mark worth 3u;
+        Earn: 2u ink -> score worth 4u;
+        Seed when (score[self] >= 1u): renew -> ink worth 2u;
+        Link when mark[target,self] != 0u: score -> renew worth 1u;
+        Disjunction when live[self] > 0u && live[target] > 0u || tick > 2u: -> uncertain worth 1u;
+    }
+}
+intent Edit { when true { override[target] = 1u; finish; } }
+
+fn main() {
+    let a = Press(24u, 48u, 4u);
+    let t = turn_new(a.world, 2u);
+    let init = turn_begin(t, 0u, 0u);
+    turn_write(init, live(0u), 1u);
+    if turn_commit(init,0u) != 0u { panic("init"); }
+    let b = widening(a, 3u);
+    each i in 8u {
+        var d = i;
+        if d > 4u { d = 8u - d; }
+        var gap = 0u;
+        if d == 0u { gap = 4u; }
+        if d > 1u { gap = d - 1u; }
+        if barrier_gap(b,score(i)) != gap || barrier_gap(b,renew(i)) != gap { panic("ring"); }
+        if stays_zero(b,override(i)) || stays_zero(b,uncertain(i)) { panic("unsupported"); }
+        each j in 8u {
+            if stays_zero(b,mark(j,i)) == (j == 0u && d == 1u) { panic("edge"); }
+        }
+    }
+    let why = barrier_cuts(b, score(2u));
+    if len(why) != 1u || why[0u].cell != ink(2u) || why[0u].low != 2u { panic("cost"); }
+    let after = turn_begin(t, 0u, 0u);
+    turn_write(after,live(1u),1u);
+    if turn_commit(after,0u) != 0u { panic("edit"); }
+    if stays_zero(barriers(a),score(2u)) || !stays_zero(b,score(2u)) { panic("snapshot"); }
+    ::print("ok  neighborhood bounds, reversed edges, cycle, escape and revision");
+}

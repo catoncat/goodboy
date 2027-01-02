@@ -569,6 +569,49 @@ Only the first step is submitted. The transaction validates just that step's rea
 
 Each invocation admits 1–64 steps, depth 1–8 and a limit of 1–1,000,000 candidate extensions. Each extension may replay its entire prefix. Replaying a chosen first step is extra. Reaching a limit can leave a better plan unseen. The last attempt for an actor records `first`, `partner`, `goal`, `reward`, `cost`, `steps`, `tried`, `clipped` and `revised` in its search trace. Zero steps means no plan was found. A retry combines work and clipping across its two attempts. Several intents can try in one tick. For totals across all searches use `agenda_stats(a).extensions`, `.clipped` and `.retries`. Use the revision log to identify what committed.
 
+### Asking which cells must stay empty
+
+A host can inspect the consequences of its declared intents before any actor
+moves. For example, a label needs two print runs. If every producer of ink
+requires a live neighbor, an isolated station cannot earn a label, regardless
+of search time. The [press example](tests/world/barriers/closed.boy) also
+checks a cycle that cannot supply its own first unit.
+
+```goodboy
+let b = widening(a, 3u);
+if stays_zero(b, score(2u)) {
+    let reasons = barrier_cuts(b, score(2u));
+    each k in len(reasons) { print(step_name(reasons[k].rule)); }
+}
+```
+
+* `barriers(a)` examines the current snapshot. A true `stays_zero(b, cell)`
+  guarantees zero now and after any number of commits by these intents.
+  False leaves the question open. A host edit, a rule change or a different
+  snapshot requires a fresh query. The answer is never used to restrict moves.
+* `widening(a, k)` also considers adding up to `k` more rows on each side to
+  every existing neighborhood, capped by the ring. Pass at most half the row
+  count. `barrier_gap(b, cell)` is a lower bound on the extra radius needed
+  for a positive value. A result of `k + 1` rules it out throughout the sweep.
+  The first unexcluded radius can still fail in execution.
+* For a proven zero, `barrier_cuts(b, cell)` lists one failed premise for
+  each declared producer and partner in the original neighborhood. Read
+  `rule`, `actor`, `target`, `cell` and the required inclusive `low..high`.
+  No producer gives an empty list. Explanations can be cyclic.
+
+The compiler extracts inputs, outputs, directed addresses and simple field
+comparisons with unsigned literals in conjunctions. The [analysis](stdlib/barrier.boy)
+starts each cell at its exact value. A possible consumption opens its lower
+bound to zero. A possible production opens its upper bound to the maximum.
+Each step requires all its inputs, so it takes the largest radius bound among
+them and its partner. Competing producers take the smallest. Iterate until
+nothing changes. Every real first step is included, so induction covers
+later steps even when their choices differ. Unrecognized guards, timing,
+costs, scheduling and search limits impose no restrictions in this analysis.
+Any column written by an ordinary guarded intent is open in both directions.
+The host pays for dense arrays over the logical cells, including edge squares,
+and repeated passes over the candidate interactions only when it asks.
+
 ### Evidence and revision
 
 A belief projects one through 32 public expressions onto a categorical predictor. It keeps a bounded window of 1–4,096 verified labels. Referencing its name yields 0 for abstention, 1 for a negative prediction or 2 for a positive prediction. It evaluates the features lazily on the entry state, even if a previous assignment staged new values. The rule author decides when to seek evidence. A probe occupies the entire action, writes the reply to a private field and resumes after an explicit delay. A zero reply teaches nothing. A positive prediction alone never certifies a fact.

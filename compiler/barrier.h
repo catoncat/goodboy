@@ -1,0 +1,82 @@
+// Extract necessary conditions while lowering the real steps. The analysis
+// can forget a condition, but must never add one. Rows below 2^24 are literal.
+#define BR_SELF UINT32_MAX
+#define BR_PEER (UINT32_MAX-1)
+#define BR_NONE (UINT32_MAX-2)
+static unsigned br_index(Word w) {
+    if (equal(w.s,"self")) return BR_SELF;
+    if (equal(w.s,"target")) return BR_PEER;
+    return town_literal(w,UINT32_MAX);
+}
+static void br_emit(WorldSyntax *s,Word w,const char *text) {
+    Module code=s->code;
+    s->code=s->bounds; town_text(s,w,text);
+    s->bounds=s->code; s->code=code;
+}
+static void br_term(WorldSyntax *s,int col,unsigned row,unsigned peer,
+                    unsigned low,unsigned high,unsigned effect) {
+    WField f=s->fields[col];
+    br_emit(s,f.name,fmtstr(
+        "terms [ %uu ] = BarrierTerm ( %uu , %uu , %uu , %uu , %uu , %uu ) ;",
+        s->nterms++,f.offset,row,peer,low,high,effect));
+}
+// A simple comparison against a literal constrains one cell. Widen all
+// other expressions, including disjunctions, to true. Never inspect a
+// subexpression unless it is an entire conjunct.
+static void br_guard(WorldSyntax *s,Word *p,Word *end) {
+    int depth=0;
+    Word *first=NULL;
+    for (Word *q=p;q<end;++q) {
+        if (equal(q->s,"(")) ++depth;
+        if (equal(q->s,")")) --depth;
+        if (!depth && equal(q->s,"||")) return;
+        if (!depth && equal(q->s,"&&") && !first) first=q;
+    }
+    if (first) {
+        // Split all top-level conjuncts in one pass, even for long chains.
+        Word *start=p;
+        for (Word *q=first;q<end;++q) {
+            if (equal(q->s,"(")) ++depth;
+            if (equal(q->s,")")) --depth;
+            if (!depth && equal(q->s,"&&")) { br_guard(s,start,q); start=q+1; }
+        }
+        br_guard(s,start,end); return;
+    }
+    if (end-p>=2 && equal(p->s,"(") && equal(end[-1].s,")")) {
+        for (Word *q=p;q<end-1;++q) {
+            depth+=equal(q->s,"(")-equal(q->s,")");
+            if (!depth) return;
+        }
+        br_guard(s,p+1,end-1); return;
+    }
+    if ((end-p!=6 && end-p!=8) || !equal(p[1].s,"[") || !equal(end[-3].s,"]")) return;
+    const char *v=end[-1].s,*op=end[-2].s;
+    if (!isdigit((unsigned char)*v) || !equal(v+strspn(v,"0123456789"),"u")) return;
+    int k=town_field(s,*p);
+    if ((s->fields[k].access==WS_EDGE)!=(end-p==8)) return;
+    unsigned n=town_literal(end[-1],UINT32_MAX),low=0,high=UINT32_MAX;
+    if (equal(op,"==")) low=high=n;
+    else if (equal(op,">=")) low=n;
+    else if (equal(op,"<=")) high=n;
+    else if (equal(op,">") && n<UINT32_MAX) low=n+1;
+    else if (equal(op,"<") && n) high=n-1;
+    else if (equal(op,"!=") && !n) low=1;
+    else return;
+    br_term(s,k,br_index(p[2]),end-p==8?br_index(p[4]):BR_NONE,low,high,0);
+}
+static void br_generate(WorldSyntax *s) {
+    Word w=s->name;
+    town_text(s,w,fmtstr(
+        "fn gb_barrier_map ( ) -> BarrierMap { let terms = new BarrierTerm [ %uu ] ; "
+        "let rules = new BarrierRule [ %uu ] ;",s->nterms,s->moves));
+    for (int i=0;i<s->bounds.count;++i) town_word(s,s->bounds.data[i]);
+    town_text(s,w,fmtstr("return BarrierMap ( %uu , %uu , terms , rules ) ; } "
+        "fn gb_barrier_open ( b : Barriers ) {",s->rows,s->cells));
+    for (int i=0;i<s->nf;++i) if (s->loose & (UINT64_C(1)<<i)) {
+        int from=s->fields[i].offset,to=i+1<s->nf?s->fields[i+1].offset:s->cells;
+        town_text(s,s->fields[i].name,fmtstr(
+            "each j in %uu { b . rise [ %uu + j ] = 0u ; b . fall [ %uu + j ] = 0u ; }",
+            to-from,from,from));
+    }
+    town_text(s,w,"}");
+}

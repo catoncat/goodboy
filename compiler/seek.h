@@ -21,6 +21,9 @@ static void seek_side(WorldSyntax *s, int produce, int64_t *net) {
         if (access==WS_SIGNAL) problem(name,"hidden signal requires a probe");
         if (other && access==WS_PRIVATE) problem(name,"private field requires self");
         if (access==WS_EDGE) s->partner=1;
+        if (s->analyze)
+            br_term(s,k,other?BR_PEER:BR_SELF,access!=WS_EDGE?BR_NONE:other?BR_SELF:BR_PEER,
+                    produce?0:qty,UINT32_MAX,produce?2:1);
         net[k]+=produce ? (int64_t)qty : -(int64_t)qty;
         s->mentions|=UINT64_C(1)<<k;
         ++s->touches;
@@ -38,7 +41,9 @@ static void seek_body(WorldSyntax *s, SeekRule *r, int radius) {
     r->cause=++s->rules;
     town_text(s,name,"if op =="); town_u(s,name,r->cause); town_text(s,name,"{");
     if (eat("when")) {
+        Word *begin=at;
         town_text(s,name,"if ! ("); town_expr(s,0,0);
+        if (s->analyze) br_guard(s,begin,at);
         town_text(s,name,") { return false ; }");
     }
     town_text(s,name,"if ! seek_spend ( gb_tx ,");
@@ -79,7 +84,11 @@ static void town_seek(WorldSyntax *s,Word name,int radius) {
     s->code=s->play; s->seeking=1;
     while (!eat("}")) {
         if (count==SEEK_MAX) problem(*at,"too many steps in seek");
+        int start=s->nterms;
         seek_body(s,&r[count],radius);
+        if (s->analyze) br_emit(s,r[count].name,fmtstr(
+            "rules [ %uu ] = BarrierRule ( %uu , %uu , %uu , %uu ) ;",
+            s->moves+count,r[count].cause,r[count].peer?radius:0,start,s->nterms));
         for (int j=0;j<count;++j)
             if (equal(r[j].name.s,r[count].name.s)) problem(r[count].name,"duplicate step");
         if (s->touches>peak) peak=s->touches;

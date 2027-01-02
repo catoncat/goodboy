@@ -1,0 +1,68 @@
+// Four stations face the adjacent stations on a ring.
+world Optics(4u) {
+    shared pulse;
+    private exposure;
+    private spectrum;
+    private thumbnail;
+    edge sightline;
+    shared beam;
+    shared echo;
+    private fringe;
+}
+intent Measure for each near 1u priority 1u {
+    seek 2u limit 64u {
+        Resolve: beam + echo -> fringe worth 9u;
+        Develop: exposure -> spectrum worth 8u;
+        Scatter: beam -> target.echo worth 2u;
+        Focus: echo -> beam worth 2u;
+        Glimpse: target.pulse -> thumbnail worth 1u;
+        Capture: target.pulse -> exposure + sightline;
+    }
+}
+
+fn emit(w: World, c: u32) { write(" " + show(world_now(w, c))); }
+
+fn snapshot(w: World) {
+    each i in 4u {
+        emit(w, pulse(i));
+        emit(w, exposure(i));
+        emit(w, spectrum(i));
+        emit(w, thumbnail(i));
+        emit(w, beam(i));
+        emit(w, echo(i));
+        emit(w, fringe(i));
+        each j in 4u { emit(w, sightline(i, j)); }
+    }
+}
+
+fn run(s: str) {
+    // One digit per source, with 4 meaning no source.
+    if len(s) != 3u { panic("expected three digits"); }
+    let p = s[0u] - 48u;
+    let x = s[1u] - 48u;
+    let y = s[2u] - 48u;
+    if p > 4u || x > 4u || y > 4u { panic("invalid station"); }
+    let a = Optics(16u, 48u, 0u);
+    let w = a.world;
+    let t = turn_begin(turn_new(w, 3u), 0u, 0u);
+    if p < 4u { turn_write(t, pulse(p), 1u); }
+    if x < 4u { turn_write(t, beam(x), 1u); }
+    if y < 4u { turn_write(t, echo(y), 1u); }
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    write(s);
+    // BARRIER_PROBE
+    snapshot(w);
+    each j in 2u {
+        let n = advance(a, j + 1u);
+        let stats = agenda_stats(a);
+        if stats.error + stats.full + stats.clipped != 0u || n != stats.committed {
+            panic("invalid tick");
+        }
+        snapshot(w);
+    }
+    print("");
+}
+
+fn main() {
+    each i in argc() { run(arg(i)); }
+}

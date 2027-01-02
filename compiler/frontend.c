@@ -178,6 +178,7 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
         town_generate(&syntax);
         load_world_library(syntax.name,"GOODBOY_WORLD_LIBRARY");
         if (syntax.moves) load_world_library(syntax.name,"GOODBOY_SEEK_LIBRARY");
+        if (syntax.analyze) load_world_library(syntax.name,"GOODBOY_BARRIER_LIBRARY");
     }
     checked_module();
     if (check) return 0;
