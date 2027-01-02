@@ -209,6 +209,9 @@ def audit(text):
                 free = 0
             elif a == 'Gift':
                 move(i, j, k, n)
+            elif a == 'Reconsider':
+                assert i == 40 and j < 40 and at == positions[j] and extra & ~59 == 0
+                assert n <= 736 and not (k or cost or ref)
             elif a == 'Mask':
                 missed[i] = ref
             elif a == 'News':
@@ -231,7 +234,30 @@ def score(exe, seed, mode=0, edits=(), ticks=224):
                 e.act for e in events.values())
 
 
+def ovens(exe):
+    branches = []
+    for mode, duration, meals, hunger in [(16, 0, 1089, 4050), (16, 1, 1559, 1229),
+                                          (16, 206, 1080, 3917), (0, 0, 1725, 71)]:
+        edits = [(19, 4, 7, 16000 + duration)] if duration else []
+        ev, f, _ = audit(run(exe, 352478955, mode=mode, edits=edits))
+        assert [sum(p[k] for p in f[224]) for k in (14, 18)] == [meals, hunger]
+        assert (ev[731].act, ev[731].who, ev[731].item) == ('Gather', 7, 4)
+        assert ev[f[19][7][21]].act == ('Cook' if mode and not duration else 'Walk')
+        assert all(f[t] == h[t] for h in branches for t in range(19))
+        branches.append(f)
+    base, once, repeat, _ = branches
+    # Duration is not itself a meal, purchase or step. The first changed
+    # physical choice comes much later than the first dated instruction.
+    assert next(t for t in once if once[t] != repeat[t]) == 35
+    assert [h[224][8][14] for h in (base, once)] == [40, 37]
+    assert [h[224][8][18] for h in (base, once)] == [5, 36]
+    assert sum(a[14] > b[14] for a, b in zip(once[224], base[224])) == 39
+    assert all(a[14] > b[14] for a, b in zip(once[224], repeat[224]))
+    print('One change, one habit and a town-wide rule had different effects.')
+
+
 def test(exe):
+    ovens(exe)
     text = run(exe)
     ev, frames, debts = audit(text)
     assert text == run(exe)

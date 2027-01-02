@@ -2,7 +2,7 @@
 // repayment are different facts. A reported repayment settles no account.
 fn empty_note() -> Note { return Note(0u,0u,0u,0u,0u,0u,0u,false); }
 fn recollect(w:Town,i:u32,j:u32,k:u32) -> Note {
-    if (w.clock[0u].mode & 1u)!=0u { return empty_note(); }
+    if (policy(w,i) & 1u)!=0u { return empty_note(); }
     let t=w.clock[0u].tick;
     return recall_without(w.p[i].book,j,k,t,t,false,w.p[i].missed);
 }

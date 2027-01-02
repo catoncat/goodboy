@@ -1,7 +1,7 @@
 // The baker posts instead of cooking, saving one point of strain if
 // someone takes the shift. No worker is picked or promised a place.
 fn offer_batch(w:Town,i:u32,old:Option) -> Option {
-    if (w.clock[0u].mode&2u)!=0u { return old; }
+    if (policy(w,i)&2u)!=0u { return old; }
     let p=w.p[i];
     let s=p.stock;
     if p.trade!=1u || p.place!=3u || !open_site(w,3u) || w.offers[i]!=0u { return old; }

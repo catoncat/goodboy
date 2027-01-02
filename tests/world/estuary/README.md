@@ -20,6 +20,15 @@ site for that many ticks. Kind 1 hides a receipt for one observer. Kind 2
 invites someone to a destination. Kind 3 posts a request for food. Time starts
 at 1 and rows at 0. Invited residents can stop to eat or rest.
 
+Kind 4 changes how one resident decides for a fixed interval. Use
+`1000 * mask + ticks` to flip selected bits relative to the shared
+policy. A later instruction replaces that resident's earlier one. Zero
+ticks restores the shared policy. Bits 1, 2, 8 and 16 suppress reliance
+on private transaction memories, oven postings, in-kind repayment offers
+and extra travel to cook, respectively. Bit 32 raises the priority of
+settling debts. Bit 4 controls the public vote and cannot be changed
+for one person.
+
 ## One step to the oven
 
 Away from a working oven a fish yields one meal. At the oven it yields
@@ -42,6 +51,28 @@ materials, cash or trust changed. Every four days a [ferry proposal](../../../ex
 can commit real wood. The supplier sits out the ballot. Ten votes and a
 strict majority are required. The public account must pay for a free day
 or return the deposit. The preferences of abstainers are unknown.
+
+## An exceptional catch
+
+In opening 352478955, resident 7 catches a fish on tick 18. The next
+turn is the first different action between the two cooking policies.
+These four runs start from identical inventories and have identical
+resident frames through tick 18.
+
+| Last arguments after `352478955 224` | Policy | Meals | Very hungry person-ticks |
+| --- | --- | ---: | ---: |
+| `16 2` | Cook here | 1,089 | 4,050 |
+| `16 2 19 4 7 16001` | Let resident 7 walk to the oven this turn | 1,559 | 1,229 |
+| `16 2 19 4 7 16206` | Keep this exception for resident 7 | 1,080 | 3,917 |
+| `0 2` | Everyone considers the oven from the start | 1,725 | 71 |
+
+The middle two runs have identical resident frames through tick 34.
+On tick 35 the first cooks locally while the second walks. Every person
+eats more with the single exception than with the lasting one. Against
+the original run, 39 eat more but resident 8 falls from 40 to 37 meals
+and spends 36 ticks very hungry instead of five. This is an extreme
+case selected **after** the transfer experiment, with no new estimate
+of how commonly a single decision has such an effect.
 
 ## Transfer
 

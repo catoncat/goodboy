@@ -1,7 +1,7 @@
 // A debtor may propose goods at face value. Only public quotes and the
 // parties' own receipts are visible to the proposer.
 fn tender(w:Town,i:u32,j:u32,b:Bond,old:Option) -> Option {
-    if b.amount==0u || (w.clock[0u].mode&8u)!=0u || goods(w,i,0u)>=b.amount ||
+    if b.amount==0u || (policy(w,i)&8u)!=0u || goods(w,i,0u)>=b.amount ||
        cooldown(w,i,j,15u,8u) { return old; }
     let p=w.p[i];
     let s=p.stock;
@@ -22,7 +22,7 @@ fn tender(w:Town,i:u32,j:u32,b:Bond,old:Option) -> Option {
         if terms(w,j,k)!=0u || (k==3u && w.p[j].trade!=3u) { continue; }
         var score=30+int(lesser(age,15u))+int(2u*unit*n);
         // Control for the cost of treating settlement as an urgent goal.
-        if (w.clock[0u].mode&32u)!=0u { score=56+int(lesser(age,15u))+int(3u*unit*n); }
+        if (policy(w,i)&32u)!=0u { score=56+int(lesser(age,15u))+int(3u*unit*n); }
         best=prefer(best,"Tender",j,k,n,n*unit,b.receipt,b.amount,score);
     }
     return best;
