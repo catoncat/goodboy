@@ -1,0 +1,130 @@
+// Combine two sixteen-bit records. A lane must come from one of its inputs.
+// A rule is a two-input truth table over observations, or a fixed mask.
+struct SpliceExample { prior:u32, incoming:u32, wanted:u32 }
+struct SpliceFit { rule:u32, other:u32, first:u32, second:u32 }
+
+// Context 0 is false. 1..32 read bits from either record, nearest first.
+// The last four read coordinates. No inputs specific to an application.
+fn splice_offset(key:u32) -> u32 {
+    let step=(key-1u)/2u;
+    var k=(step+1u)/2u;
+    if (step&1u)==0u { k=(16u-k)%16u; }
+    return k;
+}
+fn splice_read(a:u32,b:u32,key:u32) -> u32 {
+    if key==0u { return 0u; }
+    if key==33u { return 43690u; }
+    if key==34u { return 52428u; }
+    if key==35u { return 61680u; }
+    if key==36u { return 65280u; }
+    var value=a;
+    if (key&1u)==0u { value=b; }
+    let k=splice_offset(key);
+    return ((value>>k)|(value<<(16u-k)))&65535u;
+}
+fn splice_valid(rule:u32) -> bool {
+    return (rule>0u && rule<=21904u) || (rule>=65536u && rule<131072u);
+}
+fn splice_mask(rule:u32,a:u32,b:u32) -> u32 {
+    if !splice_valid(rule) || (a|b)>65535u { ::panic("invalid splice"); }
+    if rule>=65536u { return rule-65536u; }
+    let code=rule-1u;
+    let x=splice_read(a,b,code/592u);
+    let y=splice_read(a,b,(code/16u)%37u);
+    var mask=0u;
+    if (code&1u)!=0u { mask=65535u^(x|y); }
+    if (code&2u)!=0u { mask=mask|(x&(65535u^y)); }
+    if (code&4u)!=0u { mask=mask|(y&(65535u^x)); }
+    if (code&8u)!=0u { mask=mask|(x&y); }
+    return mask;
+}
+fn splice(rule:u32,a:u32,b:u32) -> u32 {
+    return a^((a^b)&splice_mask(rule,a,b));
+}
+
+// Find a pair on which two consistent explanations would act differently.
+// Only their taps and the two bits in the tested lane affect the answer.
+fn splice_probe(first:u32,second:u32) -> SpliceFit {
+    if !splice_valid(first) || !splice_valid(second) { ::panic("invalid splice"); }
+    if first==second { return SpliceFit(first,0u,0u,0u); }
+    let taps=new u32[4u];
+    if first<65536u {
+        taps[0u]=(first-1u)/592u; taps[1u]=((first-1u)/16u)%37u;
+    }
+    if second<65536u {
+        taps[2u]=(second-1u)/592u; taps[3u]=((second-1u)/16u)%37u;
+    }
+    each pos in 16u {
+        let flag=1u<<pos;
+        each assignment in 32u {
+            var a=38489u; var b=25498u;
+            each j in 4u {
+                let k=taps[j];
+                if k>0u && k<=32u {
+                    let cell=1u<<((pos+splice_offset(k))%16u);
+                    var bit=0u;
+                    if (assignment&(1u<<j))!=0u { bit=cell; }
+                    if (k&1u)==0u { b=(b&(65535u^cell))|bit; }
+                    else { a=(a&(65535u^cell))|bit; }
+                }
+            }
+            a=a&(65535u^flag); b=b&(65535u^flag);
+            if assignment>=16u { a=a|flag; } else { b=b|flag; }
+            if splice(first,a,b)!=splice(second,a,b) { return SpliceFit(first,second,a,b); }
+        }
+    }
+    return SpliceFit(first,0u,0u,0u);
+}
+
+// Intersect all observed constraints. An unseen context keeps its old bit.
+// Test the opposite completion as well, to expose underdetermination.
+fn infer_splice(rows:[SpliceExample]) -> SpliceFit {
+    let none=SpliceFit(0u,0u,0u,0u);
+    if ::len(rows)==0u { return none; }
+    var take=0u; var stay=0u;
+    each i in ::len(rows) {
+        let r=rows[i];
+        let t=r.prior^r.wanted; let s=r.incoming^r.wanted;
+        if (r.prior|r.incoming|r.wanted)>65535u || (t&s)!=0u { return none; }
+        take=take|t; stay=stay|s;
+    }
+    var best=0u;
+    each p in 38u {
+        if p==37u {
+            if (take&stay)==0u {
+                if best==0u { best=65536u+take; }
+                let alt=splice_probe(best,65536u+take);
+                if alt.other!=0u { return alt; }
+                return splice_probe(best,65536u+(65535u^stay));
+            }
+            break;
+        }
+        each q in 37u {
+            if q<p || (p!=0u && p==q) { continue; }
+            var yes=0u; var no=0u;
+            each i in ::len(rows) {
+                let r=rows[i];
+                let x=splice_read(r.prior,r.incoming,p);
+                let y=splice_read(r.prior,r.incoming,q);
+                each j in 4u {
+                    var mask=x;
+                    if (j&1u)==0u { mask=65535u^x; }
+                    if j>=2u { mask=mask&y; } else { mask=mask&(65535u^y); }
+                    if (mask&(r.prior^r.wanted))!=0u { yes=yes|(1u<<j); }
+                    if (mask&(r.incoming^r.wanted))!=0u { no=no|(1u<<j); }
+                }
+                if (yes&no)!=0u { break; }
+            }
+            if (yes&no)!=0u { continue; }
+            let base=1u+(p*37u+q)*16u;
+            if best==0u { best=base+yes; }
+            let alt=splice_probe(best,base+yes);
+            if alt.other!=0u { return alt; }
+            if yes+no!=15u {
+                let unseen=splice_probe(best,base+15u-no);
+                if unseen.other!=0u { return unseen; }
+            }
+        }
+    }
+    return SpliceFit(best,0u,0u,0u);
+}

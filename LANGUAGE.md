@@ -96,6 +96,21 @@ copies. Unavailable messages return source zero. The caller supplies
 unique positive sources, locations, identities and a monotone clock.
 See [the theatre dispatch example](tests/world/notes/dispatch.boy).
 
+`use std.splice;` learns how to combine two 16-bit inputs into one.
+Each output bit must come from one of the inputs at that position. Supply
+`SpliceExample(prior, incoming, wanted)` records to `infer_splice`.
+A zero `rule` means no fit. Otherwise `splice(rule, a, b)` executes the
+learned operation. When `other` is nonzero the two rules disagree on the
+returned `first` and `second` inputs. Add a demonstration on that pair
+to distinguish them. Uniqueness is relative to [this family of
+programs](stdlib/splice.boy), which includes fixed masks and selectors
+reading at most two relative input bits or coordinate bits. For example,
+`build/goodboy run examples/estuary/teach.boy -- 0 65534 42` leaves one
+coordinate undetermined. The output gives two rules, a distinguishing
+input pair and the two predictions. An [independent enumeration](tests/world/splice/check.py)
+checks equivalence and witnesses. The [sensor example](tests/world/splice/trays.py)
+also includes a task that needs more context than these selectors provide.
+
 `use std.dialogue;` supports joint decisions with private observations.
 Give each party its legal actions and define a shared payoff. The library
 searches for a protocol using one bit in each direction. The [signals

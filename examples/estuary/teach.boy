@@ -1,0 +1,20 @@
+use std.splice;
+
+fn part(i:u32) -> u32 {
+    let v=parse(arg(i));
+    if v<0 || v>65535 { panic("expected sixteen bits"); }
+    return u32(v);
+}
+fn main() {
+    if argc()==0u || argc()%3u!=0u { panic("expected triples of prior, incoming, wanted"); }
+    let samples=new SpliceExample[argc()/3u];
+    each k in len(samples) {
+        samples[k]=SpliceExample(part(3u*k),part(3u*k+1u),part(3u*k+2u));
+    }
+    let f=infer_splice(samples);
+    write(show(f.rule)+" "+show(f.other)+" "+show(f.first)+" "+show(f.second));
+    if f.other!=0u {
+        write(" "+show(splice(f.rule,f.first,f.second))+" "+show(splice(f.other,f.first,f.second)));
+    }
+    write("\n");
+}

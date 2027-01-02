@@ -1,0 +1,43 @@
+use std.splice;
+
+fn number() -> u32 { return u32(parse(read_line())); }
+
+fn report(f:SpliceFit) {
+    write(show(f.rule)+" "+show(f.other)+" "+show(f.first)+" "+show(f.second)+"\n");
+}
+
+fn word(out:Buffer, n:u32) {
+    out.append_byte(n&255u);
+    out.append_byte(n>>8u);
+}
+
+fn main() {
+    let mode=arg(0u);
+    if mode=="grid" {
+        let a=number(); let b=number();
+        let out=buffer(700000u);
+        each r in 131073u {
+            if splice_valid(r) {
+                word(out,r&65535u);
+                word(out,r>>16u);
+                word(out,splice_mask(r,a,b));
+                word(out,splice(r,a,b));
+            }
+        }
+        write(out.contents());
+    } else if mode=="apply" {
+        print(show(splice(number(),number(),number())));
+    } else {
+        each i in number() {
+            if mode=="probe" {
+                report(splice_probe(number(),number()));
+            } else {
+                let rows=new SpliceExample[number()];
+                each j in len(rows) {
+                    rows[j]=SpliceExample(number(),number(),number());
+                }
+                report(infer_splice(rows));
+            }
+        }
+    }
+}

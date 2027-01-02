@@ -10,7 +10,7 @@ HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 .PHONY: all kit test
 all: kit
 RELATIONS = $(wildcard compiler/relations/*.c)
-kit: build/modules/dialogue.boy build/modules/screen.boy build/modules/mail.boy build/modules/notes.boy build/modules/promise.boy build/wasi/.ready build/barrier.boy build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
+kit: build/modules/dialogue.boy build/modules/splice.boy build/modules/screen.boy build/modules/mail.boy build/modules/notes.boy build/modules/promise.boy build/wasi/.ready build/barrier.boy build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
 ifneq ($(STALE),)
 	mkdir -p build/retired
 	mv $(STALE) build/retired/

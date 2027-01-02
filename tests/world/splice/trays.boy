@@ -1,0 +1,15 @@
+use std.splice;
+
+// Read only unlabeled pairs. The caller keeps all test labels separate.
+fn main() {
+    let law=u32(parse(arg(0u)));
+    while true {
+        let line=read_line();
+        if eof() { break; }
+        let f=scanner(line);
+        if next_token(f)!=256u { panic("expected a first input"); }
+        let a=token_value(f);
+        if next_token(f)!=256u { panic("expected a second input"); }
+        print(show(splice(law,a,token_value(f))));
+    }
+}
