@@ -1,0 +1,61 @@
+Fri Jan  1 09:44:45 UTC 2027
+mix-small               final  2588.67 us  tas7  2566.50 us  0.991x
+mix-large               final  6561.67 us  tas7  6540.40 us  0.997x
+nbody-small             final  1127.21 us  tas7  1435.88 us  1.274x
+nbody-large             final  3039.00 us  tas7  3539.96 us  1.165x
+matrix-small            final   110.69 us  tas7   237.92 us  2.149x
+matrix-large            final   576.50 us  tas7  1800.42 us  3.123x
+sieve-small             final  1094.21 us  tas7  3206.83 us  2.931x
+sieve-large             final  2026.54 us  tas7  5702.88 us  2.814x
+sort-small              final   440.29 us  tas7  1915.92 us  4.351x
+sort-large              final   761.62 us  tas7  4648.54 us  6.103x
+words-small             final  1106.52 us  tas7  1625.75 us  1.469x
+words-large             final  5481.21 us  tas7  6284.04 us  1.146x
+route-small             final  1889.00 us  tas7  3493.92 us  1.850x
+route-large             final  3135.48 us  tas7  7003.92 us  2.234x
+life-small              final   300.15 us  tas7   543.12 us  1.810x
+life-large              final  3172.54 us  tas7  6123.02 us  1.930x
+trees-small             final    77.67 us  tas7   162.12 us  2.087x
+trees-large             final   339.04 us  tas7  1206.31 us  3.558x
+shapes-small            final  2148.56 us  tas7  2673.38 us  1.244x
+shapes-large            final  5105.88 us  tas7  6308.92 us  1.236x
+lru-small               final   540.21 us  tas7   535.46 us  0.991x
+lru-large               final  2320.04 us  tas7  2300.06 us  0.991x
+snapshots-small         final  1423.17 us  tas7  1230.88 us  0.865x
+snapshots-large         final  3667.81 us  tas7  8283.31 us  2.258x
+parse-small             final  1102.46 us  tas7  1936.25 us  1.756x
+parse-large             final  8280.83 us  tas7 10903.35 us  1.317x
+vm-small                final  2468.83 us  tas7  3094.71 us  1.254x
+vm-large                final  6430.38 us  tas7  7040.50 us  1.095x
+markdown-small          final   654.71 us  tas7   761.58 us  1.163x
+markdown-large          final  1844.17 us  tas7  2283.50 us  1.238x
+squeeze-small           final   615.50 us  tas7  1426.75 us  2.318x
+squeeze-large           final   917.38 us  tas7  2178.00 us  2.374x
+regex-small             final  1201.29 us  tas7  1879.12 us  1.564x
+regex-large             final  2926.35 us  tas7  4610.92 us  1.576x
+bigint-small            final   452.17 us  tas7   631.38 us  1.396x
+bigint-large            final  8418.00 us  tas7  7071.25 us  0.840x
+json-small              final  1441.42 us  tas7  2410.27 us  1.672x
+json-large              final  3462.44 us  tas7  5927.58 us  1.712x
+digest-small            final   451.42 us  tas7   784.33 us  1.737x
+digest-large            final   904.83 us  tas7  1512.06 us  1.671x
+small 17/20 faster, 1.613x
+large 17/20 faster, 1.715x
+combined 34/40 faster, 1.664x
+Fri Jan  1 09:45:25 UTC 2027
+strict checking, decimal arithmetic, recursive effects, bytes, snapshots and method order passed
+both builds passed snapshots, self-comparisons, aliases, long arguments, large output and precedence, plus 4 located diagnostics
+build: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+release: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+5 type mismatches rejected by frontend
+matmul and moore: both builds, non-square and zero dimensions, aliasing, 4 traps and 2 diagnostics
+build: text client and 12 runtime traps passed
+release: text client and 12 runtime traps passed
+build: collection client and 13 runtime traps passed
+release: collection client and 13 runtime traps passed
+4 type errors rejected before execution
+Rebuilding install kit with packed optimizer
+7fd66490af6495a91cdbe23b49ed9de302827ee6d39bdca35d4955bd83175a90  /final
+7fd66490af6495a91cdbe23b49ed9de302827ee6d39bdca35d4955bd83175a90  /again
+{'goodboy-native': [145056, 13768556], 'goodbase-native': [112368, 13653551], 'tas-tas': [86137, 853394]}
+Fri Jan  1 09:46:17 UTC 2027

@@ -1,0 +1,17 @@
+
+fn main() {
+    
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var paid = 0u;
+        var s1 = 0u;
+        each j in len(line) {
+            let x = line[j] - 48u;
+            if x >= 64u { panic("event outside alphabet"); }
+            paid = paid + j * (4u + (x & 3u)) + s1 * ((x >> 3u));
+            s1 = s1 + ((x & 7u));
+        }
+        print(show(paid));
+    }
+}

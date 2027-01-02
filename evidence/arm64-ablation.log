@@ -1,0 +1,24 @@
+job                      tas      gcc-app      tcc-app
+mix                   1.8866       2.0842       4.8630
+nbody                 0.7212       1.2403       4.3789
+matrix                0.4854       0.1950       0.4128
+sieve                 1.9469       1.1337       4.6228
+sort                  1.2424       0.3202       1.5677
+words                 0.9467       1.1941       1.2865
+route                 1.1021       0.6295       1.6087
+life                  1.4568       0.0632       0.2138
+trees                 0.4032       0.1225       0.8223
+shapes                3.0223       3.3339       8.6530
+lru                   0.8379       0.8257       1.6221
+snapshots             1.4934       2.3054       3.2550
+parse                 1.6631       0.7577       2.8574
+vm                    2.4978       1.3506       4.1235
+markdown              0.8129       1.0163       1.0695
+squeeze               1.2149       0.9901       1.5818
+regex                 1.5472       1.2971       1.3676
+bigint                2.2497       2.0178       1.9651
+json                  2.0167       0.9792       0.9715
+digest                0.6309       0.3229       0.3079
+tas: startup 0.107 ms / 0.887 MiB, peak 1.2342 ms, extra 1.011 MiB
+gcc-app: startup 0.113 ms / 0.887 MiB, peak 0.7727 ms, extra 1.008 MiB
+tcc-app: startup 0.101 ms / 0.887 MiB, peak 1.6273 ms, extra 1.008 MiB

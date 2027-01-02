@@ -1,0 +1,10 @@
+A radio network admits links in order. Every earlier transmitter stays active. Each admission incurs a one-time interference score from each active link. A code is 8 times the channel plus a signal grade from 0 to 7. Higher grades emit more power and require less receiver gain. The channel filter has a 4-channel skirt. In the same or adjacent channel the overload surcharge starts above amplitude 6 with multiplier 3. Sum all admission scores modulo 2^32.
+random 144 proposals 18 to first exact 6 distinct decompositions 0.12 s [(16, 22), (18, 24)]
+guided 144 proposals 16 to first exact 8 distinct decompositions 0.123 s [(16, 22), (16, 22)]
+selection {'random': 'random0', 'guided': 'guided1'} frozen guided1
+candidate  CPU_us  wall_us   rssKiB  buildCPU_us  bytes  hist/t CPU  hist/t wall  CPUwins
+hist         8906    10393     2192     117547    74480      1.000      1.000 0/12
+random0      7292     8836     2192     187527    91008      1.257      1.222 11/12
+random1      8226     9513     2192     205256    91008      1.113      1.120 11/12
+guided0      8472     9895     2192     174149    91008      1.058      1.077 10/12
+guided1      7413     8731     2176     179944    91008      1.201      1.178 11/12

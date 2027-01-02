@@ -1,0 +1,12 @@
+json | first=fail | median us | paired speed ratio | wins
+  fail         2284.69 reference
+  direct       2167.29   1.077 9/9
+  text1        1567.08   1.477 9/9
+markdown | first=fail | median us | paired speed ratio | wins
+  fail         1564.92 reference
+  direct       1588.54   0.985 3/9
+  text1        1590.65   0.999 3/9
+regex | first=fail | median us | paired speed ratio | wins
+  fail         2491.62 reference
+  direct       2376.02   1.032 6/9
+  text1        2533.96   0.982 3/9

@@ -1,0 +1,15 @@
+both builds passed snapshots, self-comparisons, aliases, long arguments, large output and precedence, plus 4 located diagnostics
+strict checking, decimal arithmetic, recursive effects, snapshots and method order passed
+build: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+release: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+5 type mismatches rejected by frontend
+matmul and moore: both builds, non-square and zero dimensions, aliasing, 4 traps and 2 diagnostics
+build: collection client and 13 runtime traps passed
+release: collection client and 13 runtime traps passed
+4 type errors rejected before execution
+build: text client and 12 runtime traps passed
+release: text client and 12 runtime traps passed
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  /v03
+27c5143501a09a724456f0053456d75756c27d4709291c5f5f43b897be72ec8b  /v04
+a8f7e72640533a49eae3c38a5e605b265fda7f2230b735a70affdbbfb2497155  /v04b
+e854e078d9f329b39fe25e23ffe26774708b522ced5d72049362a18ffa36730a  /tas7

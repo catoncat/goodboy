@@ -1,0 +1,8 @@
+snapshots | first=fail | median us | paired speed ratio | wins
+  fail         2470.46 reference
+  sn6_10_14    1451.81   1.711 9/9
+  jump4        1300.71   1.902 9/9
+  jump5        1359.29   1.817 9/9
+  jump6        1386.08   1.784 9/9
+  jump7        1397.83   1.757 9/9
+  jump8        1517.25   1.633 9/9

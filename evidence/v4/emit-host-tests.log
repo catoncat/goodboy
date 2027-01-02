@@ -1,0 +1,3 @@
+Goodboy 0.4.0-dev
+both builds passed snapshots, self-comparisons, aliases, long arguments, large output and precedence, plus 4 located diagnostics
+checked semantics passed both builds, 8 runtime traps each, and 24 independent frontend diagnostics

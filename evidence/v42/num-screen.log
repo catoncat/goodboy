@@ -1,0 +1,20 @@
+[sieve1]
+sieve 83011 base=703us paired=1.000 bool=719us paired=0.977 bits=685us paired=1.057 wheel=680us paired=1.028
+sieve 1000000 base=2050us paired=1.000 bool=2143us paired=0.910 bits=1969us paired=0.987 wheel=1495us paired=1.322
+sieve 1215507 base=2189us paired=1.000 bool=2466us paired=0.867 bits=2186us paired=1.001 wheel=1620us paired=1.301
+[sieve3]
+sieve 83011 base=579us paired=1.000 wheel=637us paired=0.920 packed=579us paired=0.943 parallel=619us paired=0.936 striped=629us paired=0.920 split2=611us paired=0.943 parallel13=522us paired=1.006 striped13=598us paired=0.968
+sieve 1000000 base=1834us paired=1.000 wheel=1437us paired=1.277 packed=1420us paired=1.252 parallel=1330us paired=1.371 striped=1344us paired=1.370 split2=1474us paired=1.345 parallel13=1408us paired=1.324 striped13=1446us paired=1.318
+sieve 1215507 base=2122us paired=1.000 wheel=1599us paired=1.286 packed=1532us paired=1.378 parallel=1564us paired=1.373 striped=1368us paired=1.484 split2=1482us paired=1.403 parallel13=1475us paired=1.390 striped13=1462us paired=1.494
+[orbit1]
+nbody 1953 base=836us paired=1.000 move=703us paired=1.174 calls=640us paired=1.221 direct=664us paired=1.249
+nbody 20000 base=2549us paired=1.000 move=1704us paired=1.502 calls=1810us paired=1.411 direct=1804us paired=1.413
+nbody 26317 base=3031us paired=1.000 move=2040us paired=1.483 calls=2034us paired=1.501 direct=2046us paired=1.491
+[shape1]
+shapes 53001 base=1195us paired=1.000 switch=1022us paired=1.159 mask=1081us paired=1.064 wide=1096us paired=1.090 lane=1033us paired=1.092 shift=1119us paired=1.021 split=1105us paired=1.023 bank=1148us paired=1.027 bankpad=1111us paired=1.054
+shapes 500000 base=5665us paired=1.000 switch=5286us paired=1.233 mask=5593us paired=1.047 wide=5075us paired=1.123 lane=4888us paired=1.184 shift=5546us paired=1.034 split=5906us paired=1.078 bank=5994us paired=0.978 bankpad=5219us paired=1.113
+shapes 297231 base=3604us paired=1.000 switch=2989us paired=1.186 mask=3620us paired=1.003 wide=3336us paired=1.063 lane=3397us paired=1.131 shift=3624us paired=0.994 split=3494us paired=1.033 bank=3953us paired=0.972 bankpad=3373us paired=1.050
+[shape3]
+shapes 53001 base=1257us paired=1.000 exclusive=1134us paired=1.136 xmul=1151us paired=1.132 plus=1147us paired=1.096 sumxor=1170us paired=1.058 recip=1158us paired=1.119 maskx=1225us paired=1.039 widex=1124us paired=1.143 maskm=1147us paired=1.108 widem=1042us paired=1.212 advance=1039us paired=1.232
+shapes 500000 base=5964us paired=1.000 exclusive=5461us paired=1.065 xmul=5323us paired=1.120 plus=6290us paired=1.001 sumxor=5901us paired=1.004 recip=5679us paired=1.043 maskx=6375us paired=0.979 widex=6017us paired=1.075 maskm=6526us paired=0.988 widem=5062us paired=1.178 advance=5144us paired=1.164
+shapes 297231 base=3572us paired=1.000 exclusive=3426us paired=1.043 xmul=3509us paired=1.054 plus=3696us paired=0.997 sumxor=3717us paired=0.987 recip=3480us paired=1.036 maskx=3397us paired=1.071 widex=3138us paired=1.138 maskm=3465us paired=1.084 widem=3317us paired=1.083 advance=3087us paired=1.128

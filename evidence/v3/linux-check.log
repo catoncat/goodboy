@@ -1,0 +1,19 @@
+build passed 15 input streams, 12 orders, and 6 malformed prices
+release passed 15 input streams, 12 orders, and 6 malformed prices
+calculator: 310 lines matched in both builds
+checked semantics passed both builds, 8 runtime traps each, and 24 independent frontend diagnostics
+recurrences: 640 program results per build, including effectful and multi-variable controls
+peak KiB: baseline=12548 retained=12676 direct=12676 call=12676 void=12676 fold=12676 rank=12676 growing=12676
+retained input did not separate from baseline, RSS comparison skipped
+both builds passed nested reuse, zeroing, early returns and escaping values
+typed rank: 12489 answers per build, 12 diagnostics, 7 affine and 5 general producers
+frontend: checked indexing, single evaluation, literals, scope, diagnostics and atomic rebuilds
+frontend: checked indexing, single evaluation, literals, scope, diagnostics and atomic rebuilds
+Goodboy 0.2.0
+Goodboy 0.3.0-dev
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  /finalapp
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  /g03
+432a8b9baa2965f7a4e2d7bdd8e236328650c7c40119c08757c4f61100ce27a3  /v02
+5a1613a9d539544a6709ffde7f24da597d90d0a0dec90620907020f183ce2be5  /tas5
+6779134fbd9ba4c488019fd8f47d38ff28bd821c3c544550dd996329a7063a92  /tas6
+e854e078d9f329b39fe25e23ffe26774708b522ced5d72049362a18ffa36730a  /tas7

@@ -1,0 +1,7 @@
+shapes | first=fail | median us | paired speed ratio | wins
+  fail         4674.95 reference
+  wide         4356.23   1.067 8/10
+  advance      4494.31   1.081 8/10
+  exclusive    4537.04   1.053 8/10
+  widem        4599.77   1.107 6/10
+  xmul         4804.25   1.050 6/10

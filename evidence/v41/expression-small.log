@@ -1,0 +1,14 @@
+base jobs release 108
+src jobs build 108
+src jobs release 108
+more jobs build 108
+more jobs release 108
+markdown {'base': [2909.8, 2468.7, 2194.8, 2864.0, 2448.7, 3078.2, 2802.8, 2819.0], 'src': [2757.2, 2865.3, 2710.3, 3135.7, 3066.0, 3192.3, 2752.2, 2720.2], 'more': [2403.3, 2818.8, 3045.2, 3040.8, 2921.7, 2904.2, 2681.8, 2969.5]}
+markdown {'base': 1.0, 'src': 0.939, 'more': 0.946}
+parse {'base': [5927.8, 4875.0, 4871.8, 4962.7, 4993.8, 5708.8, 6040.7, 5791.2], 'src': [5714.8, 4964.3, 4825.7, 5053.8, 5029.5, 5168.8, 5821.0, 5773.5], 'more': [5776.8, 5684.7, 5024.2, 5241.5, 4932.7, 4874.5, 6002.8, 5855.7]}
+parse {'base': 1.0, 'src': 1.006, 'more': 0.998}
+base changes release 117
+src changes build 117
+src changes release 117
+more changes build 117
+more changes release 117

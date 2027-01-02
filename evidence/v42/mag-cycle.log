@@ -1,0 +1,8 @@
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.3.0
+cc -std=c11 -O2 -Wall -Wextra -Werror tools/mag42/check.c
+PASS cycle rank: 1464 accepted, 504 fallback including allocation failure
+Checked generated keys, stable ids in both directions, final state and untouched fallback outputs.
+cc -std=c11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all tools/mag42/check.c
+PASS cycle rank: 1464 accepted, 504 fallback including allocation failure
+Checked generated keys, stable ids in both directions, final state and untouched fallback outputs.

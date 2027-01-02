@@ -1,0 +1,3 @@
+peak KiB: baseline=744 retained=8960 direct=744 call=644 void=644 fold=640 rank=644 growing=644
+peak KiB: baseline=680 retained=8960 direct=644 call=644 void=644 fold=644 rank=644 growing=644
+peak KiB: baseline=696 retained=8960 direct=644 call=644 void=744 fold=744 rank=644 growing=744

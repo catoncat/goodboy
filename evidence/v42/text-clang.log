@@ -1,0 +1,39 @@
+json jobs expect 5000 [3572.5, 3180.5] 1.123 6 7
+json jobs expect 2423 [2334.5, 2030.5] 1.128 6 7
+json jobs expectquote 5000 [3791.0, 3195.5] 1.173 7 7
+json jobs expectquote 2423 [2663.3, 2327.7] 1.143 7 7
+json jobs expectquoteinline 5000 [3506.8, 3155.5] 1.105 6 7
+json jobs expectquoteinline 2423 [2273.7, 2259.3] 1.046 6 7
+json jobs expectquoteinlinendup 5000 [2999.2, 2442.2] 1.263 7 7
+json jobs expectquoteinlinendup 2423 [1934.2, 1587.0] 1.17 6 7
+markdown jobs low 3000 [2784.8, 2704.7] 1.029 4 7
+markdown jobs fast 3000 [2349.3, 2364.7] 1.001 4 7
+markdown jobs letters 3000 [1961.5, 1993.3] 0.988 1 7
+markdown jobs run 3000 [2320.5, 2422.2] 0.952 1 7
+markdown jobs phrase 3000 [3069.7, 3038.0] 1.014 5 7
+markdown jobs phrasefast 3000 [2896.0, 3059.0] 0.997 3 7
+markdown jobs phraseletters 3000 [2480.8, 2448.5] 1.015 4 7
+markdown jobs phraselow 3000 [2337.3, 2412.5] 0.974 3 7
+markdown jobs span 3000 [3737.5, 3570.5] 1.048 6 7
+markdown jobs span 1533 [2907.0, 2765.8] 1.043 6 7
+markdown jobs copy 3000 [3944.0, 3517.3] 1.083 7 7
+markdown jobs copy 1533 [3186.8, 3270.0] 1.058 4 7
+markdown jobs strict 3000 [3726.8, 3475.5] 1.068 7 7
+markdown jobs strict 1533 [2885.5, 2752.0] 1.036 4 7
+parse jobs start 4000 40 [1224.5, 1259.2] 0.887 1 5
+parse jobs end 4000 40 [1231.5, 1296.7] 0.933 1 5
+parse jobs both 4000 40 [1202.0, 1539.2] 0.781 0 5
+parse jobs selboth 4000 40 [1869.8, 2430.0] 0.776 0 5
+parse jobs first 4000 40 [2882.3, 2933.0] 0.975 0 5
+parse jobs firstboth 4000 40 [3018.5, 3767.2] 0.801 0 5
+parse jobs nogroup 4000 40 [3740.0, 4069.0] 0.932 0 5
+parse jobs selnogroup 4000 40 [5812.7, 5492.2] 1.058 4 5
+parse jobs bothcompact 4000 40 [4918.0, 5756.8] 0.841 0 5
+parse jobs decimal 4000 40 [2411.8, 2634.3] 0.968 2 5
+parse jobs fifthdec 4000 40 [3162.7, 3596.2] 0.874 1 5
+parse jobs sixdec 4000 40 [3721.0, 4257.2] 0.879 0 5
+parse jobs scalardec 4000 40 [5749.7, 6366.7] 0.907 0 5
+parse jobs decselect 4000 40 [4450.8, 4577.5] 0.96 2 5
+parse jobs fifthselect 4000 40 [3831.2, 3989.7] 0.944 0 5
+parse jobs decfirst 4000 40 [3391.0, 3553.0] 0.969 2 5
+parse jobs fifthfirst 4000 40 [2986.2, 3891.5] 0.787 0 5

@@ -1,0 +1,5 @@
+words | first=fail | median us | paired speed ratio | wins
+  fail         2368.73 reference
+  fast         1796.58   1.193 21/21
+  stream       1943.94   1.212 20/21
+  packed       1984.92   1.168 21/21

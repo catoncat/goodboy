@@ -1,0 +1,43 @@
+fn charge(a: u32, b: u32) -> u32 {
+    let first = a >> 3u;
+    let next = b >> 3u;
+    let booked = (a & 7u) + 1u;
+    let added = (b & 7u) + 1u;
+    var steps = (next + 8u - first) & 7u;
+    if steps > 4u {
+        steps = 8u - steps;
+    }
+    var cents = 11u;
+    if steps == 0u {
+        cents = cents + booked * 35u;
+    }
+    if steps == 1u {
+        cents = cents + booked * 13u;
+    }
+    if steps <= 2u {
+        let limit = booked + steps * 2u;
+        if added > limit {
+            let over = added - limit;
+            cents = cents + 26u * (3u - steps) * over * over;
+        }
+    }
+    return cents;
+}
+
+fn main() {
+    let kernel = new u32[4096u];
+    each b in 64u { each a in 64u { kernel[b * 64u + a] = charge(a,b); } }
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var paid = 0u;
+        let hist = new u32[64u];
+        each j in len(line) {
+            let x = line[j] - 48u;
+            if x >= 64u { panic("event outside alphabet"); }
+            each i in 64u { paid = paid + hist[i] * kernel[x * 64u + i]; }
+            hist[x] = hist[x] + 1u;
+        }
+        print(show(paid));
+    }
+}

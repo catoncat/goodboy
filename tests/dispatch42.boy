@@ -1,0 +1,38 @@
+// Assign incoming orders to eight packing lanes in rotation. Print a
+// stable pick list for each lane and keep the last lane for the next run.
+struct Order { label: str, units: u32 }
+
+fn main() -> int {
+    if argc() == 0u || argc() % 2u == 0u {
+        print("usage: dispatch LAST_LANE [LABEL UNITS ...]");
+        return 1;
+    }
+    let last = parse(arg(0u));
+    if last < 0 || last >= 8 { print("last lane must be in 0..7"); return 1; }
+    var lane = u32(last);
+    let n = (argc() - 1u) / 2u;
+    let orders = new Order[n];
+    var total = 0;
+    each i in n {
+        let amount = parse(arg(2u * i + 2u));
+        if amount < 1 || amount > 4294967295 || total + amount > 4294967295 {
+            print("invalid quantity or batch too large");
+            return 1;
+        }
+        total = total + amount;
+        orders[i] = Order(arg(2u * i + 1u), u32(amount));
+    }
+    rank lanes, queue by i in n {
+        lane = (lane + 1u) & 7u;
+        yield lane;
+    }
+    fold packed by i in n times 1u {
+        let index = queue[i];
+        let order = orders[index];
+        print(show(lanes[index]) + " " + order.label + " " + show(order.units));
+        yield order.units;
+    }
+    print("units " + show(packed));
+    print("last " + show(lane));
+    return 0;
+}

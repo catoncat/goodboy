@@ -1,0 +1,10 @@
+synthetic development sample
+random 144 proposals 2 to first exact 37 distinct decompositions 0.201 s [(2, 12), (2, 12)]
+guided 144 proposals 10 to first exact 7 distinct decompositions 0.137 s [(2, 10), (2, 12)]
+selection {'random': 'random1', 'guided': 'guided0'} frozen guided0
+candidate  CPU_us  wall_us   rssKiB  buildCPU_us  bytes  hist/t CPU  hist/t wall  CPUwins
+hist         8152     9437     2176     107932    74480      1.000      1.000 0/12
+random0      5696     7029     2120      94613    74480      1.443      1.351 12/12
+random1      5795     7061     2144     110554    74480      1.437      1.332 12/12
+guided0      5762     7047     2144     104318    74480      1.420      1.345 12/12
+guided1      5720     6913     2144     106523    74480      1.426      1.354 12/12

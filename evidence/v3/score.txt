@@ -1,0 +1,158 @@
+Debian arm64, 3 local rounds. Times below in microseconds.
+workload         Goodboy 0.3 Goodboy 0.2       TAS 5       TAS 6
+mix                  2105.46     2046.17     2110.29     1961.46
+nbody                 652.02      711.35      719.71      672.54
+matrix                132.56      170.50      485.44      405.75
+sieve                1132.62     1006.21     2158.90     1881.29
+sort                  170.50      275.46     1240.50     1281.75
+words                 707.12      691.71      954.25     1118.96
+route                 629.60      590.27     1161.21     1019.92
+life                   58.62       59.38     1459.33     2000.56
+trees                 115.42      112.38      406.00      439.23
+shapes               2224.33     2093.33     3121.79     3351.04
+lru                   850.25      766.25      823.58      855.46
+snapshots            1036.33     1025.58     1498.75     1369.21
+parse                 706.69      694.56     1762.79     1326.13
+vm                    787.12     1325.40     2597.17     2145.60
+markdown              548.58      548.54      803.42      815.46
+squeeze               379.29      296.08     1491.19      832.33
+regex                1182.25     1460.79     1520.08     2711.98
+bigint               1866.96     1888.79     2230.88     3816.60
+json                  857.54      822.58     2202.42     2160.62
+digest                322.38      326.67      628.62     1367.58
+job geomean           573.19      597.97     1274.88     1330.03
+without life          646.27      675.27     1265.84     1301.76
+under 1 ms                14          13           7           6
+Peak, grouped         572.59      594.31     1264.58     1325.80
+11 builds (ms)        143.87      134.37      860.81      867.50
+startup (us)          178.00      233.00      171.00       92.00
+startup MiB             0.88        0.89        0.89        0.89
+tokens               6308.00     6277.00    11550.00    10131.00
+change tokens         434.00      431.00      594.00      486.00
+vs Goodboy 0.2: 8/20 faster, Peak 1.038x, by job 1.043x, no life 1.045x, individual rounds 1.037x 1.048x 2.359x
+  slower: mix, sieve, words, route, trees, shapes, lru, snapshots, parse, markdown, squeeze, json
+vs TAS 5: 19/20 faster, Peak 2.209x, by job 2.224x, no life 1.959x, individual rounds 2.178x 2.235x 3.665x
+  slower: lru
+vs TAS 6: 19/20 faster, Peak 2.315x, by job 2.320x, no life 2.014x, individual rounds 1.944x 2.344x 3.258x
+  slower: mix
+
+The third four-way round overlapped kit compression.
+Peak in microseconds, with each round aggregated separately.
+round             goodbase-native    goodboy-native           tas-tas       tasnext-tas
+              1            589.64            568.79           1238.33           1105.67
+              2            592.61            565.92           1264.12           1325.80
+              3           3410.18           1445.30           5297.11           4709.02
+
+Debian arm64, 3 local rounds. Times below in microseconds.
+workload         Goodboy 0.3       TAS 7
+mix                  2349.54     2839.23
+nbody                2036.06     1785.23
+matrix                289.33     1045.77
+sieve                2319.73     4724.83
+sort                  459.98     2914.67
+words                1681.58     2914.25
+route                1639.83     2519.04
+life                  139.04     3838.75
+trees                 328.62     1062.40
+shapes               4460.50     5302.88
+lru                  1893.15     1996.25
+snapshots            2633.38     2973.46
+parse                1844.90     2269.67
+vm                   2099.46     4070.58
+markdown              947.12     1933.08
+squeeze               511.83     1549.40
+regex                2746.75     3664.98
+bigint               5013.21     5473.65
+json                 2026.54     2756.48
+digest                757.67     1405.54
+job geomean          1290.56     2561.57
+without life         1451.13     2507.60
+under 1 ms                 7           0
+Peak, grouped        1307.21     2492.07
+11 builds (ms)        144.61      981.24
+startup (us)          171.00      163.00
+startup MiB             0.89        0.89
+tokens               6308.00    10033.00
+change tokens         434.00      479.00
+vs TAS 7: 19/20 faster, Peak 1.906x, by job 1.985x, no life 1.728x, individual rounds 2.284x 1.937x 1.781x
+  slower: nbody
+
+Peak in microseconds, with each round aggregated separately.
+round              goodboy-native           tas-tas
+              1           1112.56           2541.18
+              2           1317.54           2551.90
+              3           1309.99           2333.86
+
+Offline projections only. 33 incumbents, one TAS version at a time.
+Local time ratios projected onto TAS official readings. Disk uses file-size deltas.
+v5 has 15 official rounds. v6 and v7 each have a single PR round.
+
+TAS 5 (leaderboard)
+  Six projected costs (expression, dev, start, Peak, memory, disk)
+  Goodboy  194.3145 141.3785 0.4228 0.7878 1.0296 3.0549
+  TAS      293.4162 845.9219 0.4153 1.7400 1.0246 1.0024
+Scenario                   rank  Goodboy      TAS      gap     duel  best other
+Local ratios               #1   83.554   79.844   +3.710   56.516  tas
+Equal startup and RSS      #1   83.586   79.842   +3.744   56.590  tas
+Also equal Peak times      #1   81.482   79.939   +1.543   53.390  tas
+2x startup, equal Peak     #1   80.823   79.982   +0.841   51.967  tas
+Goodboy times x1.15        #1   83.077   79.878   +3.199   55.405  tas
+Goodboy times x1.30        #1   82.629   79.909   +2.720   54.388  tas
+Goodboy times x1.50        #1   82.071   79.946   +2.125   53.152  tas
+
+TAS 5 (first two rounds only)
+  Six projected costs (expression, dev, start, Peak, memory, disk)
+  Goodboy  194.3145 137.9872 0.4917 0.7885 1.0292 3.0549
+  TAS      293.4162 845.9219 0.4153 1.7400 1.0246 1.0024
+Scenario                   rank  Goodboy      TAS      gap     duel  best other
+Local ratios               #1   83.283   79.862   +3.421   55.939  tas
+Equal startup and RSS      #1   83.591   79.841   +3.751   56.637  tas
+Also equal Peak times      #1   81.490   79.937   +1.552   53.441  tas
+2x startup, equal Peak     #1   80.831   79.980   +0.850   52.018  tas
+Goodboy times x1.15        #1   82.797   79.895   +2.902   54.836  tas
+Goodboy times x1.30        #1   82.342   79.926   +2.417   53.826  tas
+Goodboy times x1.50        #1   81.777   79.963   +1.814   52.602  tas
+
+TAS 6 (previous PR)
+  Six projected costs (expression, dev, start, Peak, memory, disk)
+  Goodboy  194.3145 139.4603 0.5464 0.6736 1.0274 3.0543
+  TAS      258.0752 840.9229 0.3937 1.5596 1.0283 1.0089
+Scenario                   rank  Goodboy      TAS      gap     duel  best other
+Local ratios               #1   83.367   80.700   +2.666   54.946  tas
+Equal startup and RSS      #1   83.973   80.659   +3.313   56.294  tas
+Also equal Peak times      #1   81.886   80.761   +1.126   52.937  tas
+2x startup, equal Peak     #1   81.243   80.804   +0.439   51.512  tas
+Goodboy times x1.15        #1   82.903   80.733   +2.170   53.856  tas
+Goodboy times x1.30        #1   82.468   80.763   +1.705   52.858  tas
+Goodboy times x1.50        #1   81.927   80.800   +1.127   51.648  tas
+
+TAS 7 (current PR)
+  Six projected costs (expression, dev, start, Peak, memory, disk)
+  Goodboy  194.3145 121.4341 0.4517 0.8196 1.0283 3.0543
+  TAS      254.1031 823.9880 0.4410 1.5626 1.0283 1.0245
+Scenario                   rank  Goodboy      TAS      gap     duel  best other
+Local ratios               #1   83.370   80.546   +2.824   55.686  tas
+Equal startup and RSS      #1   83.414   80.543   +2.871   55.786  tas
+Also equal Peak times      #1   81.727   80.623   +1.104   53.146  tas
+2x startup, equal Peak     #1   81.050   80.666   +0.385   51.722  tas
+Goodboy times x1.15        #1   82.886   80.580   +2.306   54.578  tas
+Goodboy times x1.30        #1   82.432   80.610   +1.822   53.567  tas
+Goodboy times x1.50        #1   81.869   80.647   +1.222   52.346  tas
+
+Alternating release binaries, 4 rounds x 0.15 s per job.
+finalapp    1227.17 us by job,  0/20 slower than 0.3, 1.000x, without life 1.000x
+v02         1258.09 us by job,  9/20 slower than 0.3, 1.025x, without life 1.034x
+tas5        2662.53 us by job, 18/20 slower than 0.3, 2.170x, without life 1.912x
+tas7        2307.53 us by job, 18/20 slower than 0.3, 1.880x, without life 1.648x
+Compiler transformations enabled separately and together, sort only.
+serial       438.46 us, range 268.67..719.71
+bounds       607.77 us, range 360.15..1025.83
+affine       314.81 us, range 193.44..530.50
+fold         545.83 us, range 335.67..773.29
+both         314.35 us, range 166.73..428.67
+
+Separate LRU experiment. Full binaries, short runs, excluded from projections.
+finalapp   LRU  1664.39 us, geometric mean  1110.71 us
+mixed      LRU  1161.60 us, geometric mean  1084.79 us
+tas7       LRU  1621.74 us, geometric mean  2186.58 us
+

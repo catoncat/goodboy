@@ -1,0 +1,14 @@
+current
+lowering RC_PROVEN_RANK_WITH(v28.data,v29.data,v14,4294967296ULL,0,v30,gb_result,
+build 27 manifests and 6 input errors passed
+release 27 manifests and 6 input errors passed
+candidate
+lowering RC_PROVEN_AFFINE(v28.data,v29.data,v28.size,8ULL,0,v30,h30,1u,536870912u,29u);
+build 27 manifests and 6 input errors passed
+release 27 manifests and 6 input errors passed
+orders per batch 53 CPU us [[8808, 8678], [8752, 9315], [9025, 8935], [7328, 7990], [9985, 8842], [9604, 8268], [8669, 9476], [9208, 8102], [8433, 9018], [6290, 7486], [7055, 7290], [7149, 7338]]
+median paired speed ratio 0.971 wins 5 / 12
+orders per batch 4093 CPU us [[12700, 19829], [22452, 20854], [21919, 21068], [22058, 20885], [21279, 21142], [22348, 21276], [17756, 21246], [22159, 22944], [19633, 21816], [22055, 21792], [17795, 21118], [22643, 18393]]
+median paired speed ratio 1.009 wins 7 / 12
+typed rank: 12489 answers per build, 12 diagnostics, 7 affine and 5 general producers
+recurrences: 640 program results per build, including effectful and multi-variable controls

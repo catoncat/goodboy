@@ -1,0 +1,6 @@
+words | first=fail | median us | paired speed ratio | wins
+  fail         2573.58 reference
+  tas7         4525.19   0.555 0/12
+  packed       2312.76   1.020 7/12
+  stream       2100.28   1.095 8/12
+  fast         2206.24   1.168 7/12

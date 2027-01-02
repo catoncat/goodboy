@@ -1,0 +1,85 @@
+fn charge(a: u32, b: u32) -> u32 {
+    let host = a % 8u;
+    let visitor = b % 8u;
+    var dx = 0u;
+    if host < visitor { dx = visitor - host; }
+    else { dx = host - visitor; }
+    var lo = a / 8u;
+    var hi = b / 8u;
+    if lo > hi {
+        let swap = lo;
+        lo = hi;
+        hi = swap;
+    }
+    var cost = 317u + (dx + hi - lo) * 24u;
+    if host / 4u != visitor / 4u {
+        var upper = 17u;
+        if hi < 2u { upper = upper + (2u - hi) * 48u; }
+        if lo > 2u { upper = upper + (lo - 2u) * 48u; }
+        var lower = 68u;
+        if hi < 5u { lower = lower + (5u - hi) * 48u; }
+        if lo > 5u { lower = lower + (lo - 5u) * 48u; }
+        if upper < lower { cost = cost + upper; }
+        else { cost = cost + lower; }
+        if host < 4u { cost = cost + 93u; }
+    }
+    return cost;
+}
+
+fn main() {
+    let base = new u32[4096u];
+    let tag = new u32[64u];
+    tag[4u] = 4294967203u;
+    tag[5u] = 4294967203u;
+    tag[6u] = 4294967203u;
+    tag[7u] = 4294967203u;
+    tag[12u] = 4294967203u;
+    tag[13u] = 4294967203u;
+    tag[14u] = 4294967203u;
+    tag[15u] = 4294967203u;
+    tag[20u] = 4294967203u;
+    tag[21u] = 4294967203u;
+    tag[22u] = 4294967203u;
+    tag[23u] = 4294967203u;
+    tag[28u] = 4294967203u;
+    tag[29u] = 4294967203u;
+    tag[30u] = 4294967203u;
+    tag[31u] = 4294967203u;
+    tag[36u] = 4294967203u;
+    tag[37u] = 4294967203u;
+    tag[38u] = 4294967203u;
+    tag[39u] = 4294967203u;
+    tag[44u] = 4294967203u;
+    tag[45u] = 4294967203u;
+    tag[46u] = 4294967203u;
+    tag[47u] = 4294967203u;
+    tag[52u] = 4294967203u;
+    tag[53u] = 4294967203u;
+    tag[54u] = 4294967203u;
+    tag[55u] = 4294967203u;
+    tag[60u] = 4294967203u;
+    tag[61u] = 4294967203u;
+    tag[62u] = 4294967203u;
+    tag[63u] = 4294967203u;
+    each i in 64u { each q in 64u { base[i * 64u + q] = charge(i,q) - tag[i]; } }
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var paid = 0u;
+        let seen = new u32[64u]; var prefix = 0u;
+        each j in len(line) {
+            let x = line[j] - 48u;
+            if x >= 64u { panic("event outside alphabet"); }
+            paid = paid + prefix;
+            prefix = prefix + tag[x];
+            seen[x] = seen[x] + 1u;
+        }
+        each a in 64u {
+            let count = seen[a];
+            let twins = (count >> 1u) * (count - 1u + (count & 1u));
+            paid = paid + twins * base[a * 65u];
+            each b in a { paid = paid + count * seen[b] * base[a * 64u + b]; }
+        }
+        print(show(paid));
+    }
+}

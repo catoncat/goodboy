@@ -1,0 +1,32 @@
+order: 2048 cases passed
+stencil: 2184 cases passed
+frontend: checked indexing, single evaluation, literals, scope, diagnostics and atomic rebuilds
+build/arena: 24 matched
+build/changed: 24 matched
+24 wrong expectations, type error and out-of-bounds read rejected
+build/arena: 480 matched
+build/arena: 402 matched across 24 jobs
+build/changed: 131 matched across 8 jobs
+seed 390271, 320 train cases, best fixed on train: runs
+((sorted || descending) ? RC_ORDER_RUNS : (width <= (uint64_t)n * 8 ? RC_ORDER_COUNT : (n <= 1536u ? RC_ORDER_INSERT : RC_ORDER_WIDE)))
+blind (320), hindsight best fixed: runs
+  legacy/auto  geomean 2.365x  median 1.200x  wins 194/320
+  runs/auto  geomean 1.342x  median 1.012x  wins 162/320
+shift (80), hindsight best fixed: insert
+  legacy/auto  geomean 1.626x  median 1.061x  wins 49/80
+  runs/auto  geomean 1.920x  median 1.461x  wins 63/80
+  insert/auto  geomean 1.269x  median 1.052x  wins 46/80
+official (24), hindsight best fixed: count
+  legacy/auto  geomean 0.993x  median 0.995x  wins 5/24
+  runs/auto  geomean 2.270x  median 2.266x  wins 24/24
+  count/auto  geomean 1.005x  median 1.005x  wins 14/24
+Every language has its workflow.
+# Racce
+
+https://localhost/racce
+
+## Checked for you
+
+- The folder has everything it needs, and `fighter.json` is well formed
+- `look.json` and the logo hold only data, and every name in them exists
+- 592 lines of source. The others have 590 to 2632, and 953 in the middle

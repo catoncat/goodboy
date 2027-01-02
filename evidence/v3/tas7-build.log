@@ -1,0 +1,9 @@
+TAS 7.114.514 (aarch64-linux zero-libc)
+e854e078d9f329b39fe25e23ffe26774708b522ced5d72049362a18ffa36730a  /tas7
+6779134fbd9ba4c488019fd8f47d38ff28bd821c3c544550dd996329a7063a92  /tas6
+  PASS  digest cases
+  PASS  csv cases
+  PASS  base64 cases
+  PASS  dates cases
+  PASS  files cases
+40/40 tests passed

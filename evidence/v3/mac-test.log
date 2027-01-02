@@ -1,0 +1,21 @@
+132 rank cases matched across 3 independent consumers
+stream rank: 590 cases passed (198 fused, 392 fallback)
+proven rank: 784 permutations and producer evaluation passed
+fold: 2852 producer checks and destination alias passed
+squeeze: 276 independent bitstream checks passed
+matrix 464 cases passed
+384 traces checked, 768000 operations
+build passed 15 input streams, 12 orders, and 6 malformed prices
+release passed 15 input streams, 12 orders, and 6 malformed prices
+checked semantics passed both builds, 8 runtime traps each, and 24 independent frontend diagnostics
+typed rank: 12489 answers per build, 12 diagnostics, 7 affine and 5 general producers
+recurrences: 640 program results per build, including effectful and multi-variable controls
+peak KiB: baseline=1632 retained=11952 direct=1696 call=1648 void=1680 fold=1696 rank=1712 growing=2432
+both builds passed nested reuse, zeroing, early returns and escaping values
+order: 2048 cases passed
+stencil: 2184 cases passed
+frontend: checked indexing, single evaluation, literals, scope, diagnostics and atomic rebuilds
+build/arena: 24 matched
+build/changed: 24 matched
+24 wrong expectations, type error and out-of-bounds read rejected
+build/arena: 480 matched

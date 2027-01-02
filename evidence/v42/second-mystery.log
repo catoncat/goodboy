@@ -1,0 +1,7 @@
+An invoice exchange certifies every earlier member's outbound examples against each new member's inbound endpoints exactly once, in enrollment order. A six-bit member profile records the format revision in bits 0–1, tax jurisdiction in bits 2–3, and service tier minus one in bits 4–5. Tier t requires t outbound samples and t inbound endpoints. Each pair costs 40 cents to file plus 9 per sample and endpoint combination. Lifting an older example costs 30 per sample per revision. Testing an older reader costs 9 per endpoint per revision. Cross-border review adds 36 per sample and per endpoint. Sum the fees for all i < j modulo 2^32. Equal profiles still describe separate enrollments.
+random 144 proposals None to first exact 0 distinct decompositions 0.114 s []
+guided 144 proposals None to first exact 0 distinct decompositions 0.115 s []
+selection {'random': 'hist', 'guided': 'hist'} frozen previous
+candidate  CPU_us  wall_us   rssKiB  buildCPU_us  bytes  hist/t CPU  hist/t wall  CPUwins
+hist         8130     9324     2192     110249    74480      1.000      1.000 0/12
+previous     7720     9008     2208     175787    91008      1.051      1.031 11/12

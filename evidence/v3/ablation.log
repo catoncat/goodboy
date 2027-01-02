@@ -1,0 +1,13 @@
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  normal
+85d82f37cd19c6a7147fbbdc0d13cd3e2c917c2e9485bb9c466838679dfccd5f  serial
+25d0df883a6e3e57fbe9bdd9ac0ba029ea984114597bacd423f26ce605344204  bounds
+687821238d4a061b67dc1a2cf23d1c6a4c90ccc530aad4ecdd438a51dea14be5  affine
+df76f6db5253ff8444f0a72eacad3756ca74e2bcdd5c62d46f34f3e0eaf89729  fold
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  both
+job                   serial       bounds       affine         fold         both
+sort                  0.4385       0.6078       0.3148       0.5458       0.3144
+serial: startup 0.070 ms / 0.887 MiB, peak 0.4385 ms, extra 1.000 MiB
+bounds: startup 0.067 ms / 0.887 MiB, peak 0.6078 ms, extra 1.000 MiB
+affine: startup 0.069 ms / 0.887 MiB, peak 0.3148 ms, extra 1.000 MiB
+fold: startup 0.066 ms / 0.887 MiB, peak 0.5458 ms, extra 1.000 MiB
+both: startup 0.065 ms / 0.875 MiB, peak 0.3144 ms, extra 1.000 MiB

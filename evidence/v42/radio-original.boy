@@ -1,0 +1,20 @@
+fn charge(a: u32, b: u32) -> u32 {
+    let tx = a / 8u;
+    let rx = b / 8u;
+    var gap = 0u;
+    if tx > rx { gap = tx - rx; }
+    else { gap = rx - tx; }
+    let amplitude = a % 8u + 1u;
+    let gain = 8u - b % 8u;
+    var coupling = 1u;
+    if gap < 4u {
+        let overlap = 4u - gap;
+        coupling = coupling + overlap * overlap;
+    }
+    var score = amplitude * amplitude * gain * coupling;
+    if gap < 2u && amplitude > 6u {
+        let excess = (amplitude - 6u) * gain;
+        score = score + 3u * (2u - gap) * excess * excess;
+    }
+    return score;
+}

@@ -1,0 +1,11 @@
+--- a/compiler/expressions.h
++++ b/compiler/expressions.h
+@@ -51,6 +51,8 @@
+     const char *s=op.s, *l=a.value, *r=b.value;
+     not_void(op,a); require(op,b.type,a.type);
+     int t=a.type, p=priority(s);
++    // Keep the two operands distinct for backends that diagnose x==x.
++    if ((p==6 || p==7) && l[0]=='v' && equal(l,r)) r=temporary(t,r).value;
+     if (t==TY_STR && equal(s,"+")) {
+         temporary_storage();
+         return temporary(TY_STR,fmtstr("gb_concat(%s,%s)",l,r));

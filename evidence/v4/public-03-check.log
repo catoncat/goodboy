@@ -1,0 +1,4 @@
+build/arena: 24 matched
+build/changed: 24 matched
+24 wrong expectations, type error and out-of-bounds read rejected
+build/arena: 480 matched

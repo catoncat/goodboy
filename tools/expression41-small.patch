@@ -1,0 +1,234 @@
+--- a/fighters/goodboy/jobs/csv.boy
++++ b/fighters/goodboy/jobs/csv.boy
+@@ -1,11 +1,8 @@
+ job csv(seed: u32, n: u32) -> u32 {
+     let dice = rng(seed);
+-    let cities = new str[4u];
+-    cities[0u] = "cairo"; cities[1u] = "lima";
+-    cities[2u] = "oslo"; cities[3u] = "tokyo";
++    let cities = fields("cairo lima oslo tokyo");
+     let table = buffer(0u);
+-    let row = new str[3u];
+-    row[0u] = "city"; row[1u] = "note"; row[2u] = "amount";
++    let row = fields("city note amount");
+     csv_write(table, row);
+     each i in n {
+         row[0u] = cities[roll(dice) >> 30u];
+@@ -17,16 +14,15 @@
+     }
+     let reader = csv_reader(contents(table));
+     let header = csv_read(reader, 3u);
+-    var used = len(cities);
+-    let totals = new u32[used];
++    let totals = new u32[len(cities)];
+     each i in n {
+-        let fields = csv_read(reader, 3u);
++        let data = csv_read(reader, 3u);
+         each j in len(cities) {
+-            if fields[0u] == cities[j] {
+-                totals[j] = totals[j] + u32(parse(fields[2u])) + len(fields[1u]);
++            if data[0u] == cities[j] {
++                totals[j] = totals[j] + u32(parse(data[2u])) + len(data[1u]);
+             }
+         }
+     }
+-    fold total by i in used times 31u { yield totals[i]; }
++    fold total by i in len(cities) times 31u { yield totals[i]; }
+     return total;
+ }
+--- a/fighters/goodboy/jobs/parse.boy
++++ b/fighters/goodboy/jobs/parse.boy
+@@ -42,7 +42,7 @@
+         }
+         if sign == 43u { sum = sum + term; }
+         else { sum = sum - term; }
+-        if op != 43u && op != 45u { return Parsed(sum, i); }
++        if op != 43u && op != 45u { break; }
+         sign = op;
+     }
+     return Parsed(sum, i);
+--- a/fighters/goodboy/jobs/markdown.boy
++++ b/fighters/goodboy/jobs/markdown.boy
+@@ -47,27 +47,33 @@
+ 
+     let text = contents(doc);
+     let out = buffer(220u * blocks);
+-    var group = 0u;
++    let headings = fields("h1 h2 h3");
++    var closing = "";
+     var start = 0u;
+     while start < len(text) {
+         let end = find_byte(text, 10u, start);
+         let line = slice(text, start, end);
+         start = end + 1u;
+-        var kind = 0u;
+-        if len(line) > 0u && line[0u] == 45u { kind = 1u; }
+-        if kind != group {
+-            if group == 1u { append_text(out, "</ul>\n"); }
+-            if kind == 1u { append_text(out, "<ul>\n"); }
+-            group = kind;
++
++        var open = "";
++        var close = "";
++        var tag = "p";
++        var skip = 0u;
++        if len(line) != 0u {
++            if line[0u] == 45u { open = "<ul>\n"; close = "</ul>\n"; tag = "li"; skip = 2u; }
++            else if line[0u] == 35u {
++                let level = find_byte(line, 32u, 0u);
++                tag = headings[level - 1u];
++                skip = level + 1u;
++            }
+         }
+-        if len(line) == 0u { continue; }
+-        if kind == 1u { md_element(out, "li", line, 2u); }
+-        else if line[0u] == 35u {
+-            let level = find_byte(line, 32u, 0u);
+-            let offset = 2u * (level - 1u);
+-            md_element(out, slice("h1h2h3", offset, offset + 2u), line, level + 1u);
+-        } else { md_element(out, "p", line, 0u); }
++        if close != closing {
++            append_text(out, closing);
++            append_text(out, open);
++            closing = close;
++        }
++        if len(line) != 0u { md_element(out, tag, line, skip); }
+     }
+-    if group == 1u { append_text(out, "</ul>\n"); }
++    append_text(out, closing);
+     return fnv1a(contents(out));
+ }
+--- a/fighters/goodboy/changes/csv.boy
++++ b/fighters/goodboy/changes/csv.boy
+@@ -1,11 +1,8 @@
+ job csv(seed: u32, n: u32) -> u32 {
+     let dice = rng(seed);
+-    let cities = new str[4u];
+-    cities[0u] = "cairo"; cities[1u] = "lima";
+-    cities[2u] = "oslo"; cities[3u] = "tokyo";
++    let cities = fields("cairo lima oslo tokyo");
+     let table = buffer(0u);
+-    let row = new str[3u];
+-    row[0u] = "city"; row[1u] = "note"; row[2u] = "amount";
++    let row = fields("city note amount");
+     csv_write(table, row);
+     each i in n {
+         row[0u] = cities[roll(dice) >> 30u];
+@@ -18,22 +15,23 @@
+     }
+     let reader = csv_reader(contents(table));
+     let header = csv_read(reader, 3u);
+-    var used = len(cities);
+-    if n > 4294967295u - used { panic("too many CSV rows"); }
+-    let totals = new u32[used + n];
++    let totals = new u32[len(cities)];
++    // Missing row numbers form a suffix of the rolling checksum.
++    var scale = 1u;
++    var missing = 0u;
+     each i in n {
+-        let fields = csv_read(reader, 3u);
+-        if fields[2u] == "n/a" {
+-            totals[used] = i + 1u;
+-            used = used + 1u;
++        let data = csv_read(reader, 3u);
++        if data[2u] == "n/a" {
++            missing = checksum(missing, i + 1u);
++            scale = scale * 31u;
+             continue;
+         }
+         each j in len(cities) {
+-            if fields[0u] == cities[j] {
+-                totals[j] = totals[j] + u32(parse(fields[2u])) + len(fields[1u]);
++            if data[0u] == cities[j] {
++                totals[j] = totals[j] + u32(parse(data[2u])) + len(data[1u]);
+             }
+         }
+     }
+-    fold total by i in used times 31u { yield totals[i]; }
+-    return total;
++    fold total by i in len(cities) times 31u { yield totals[i]; }
++    return total * scale + missing;
+ }
+--- a/fighters/goodboy/changes/parse.boy
++++ b/fighters/goodboy/changes/parse.boy
+@@ -46,9 +46,10 @@
+         }
+         if sign == 43u { sum = sum + term; }
+         else { sum = sum - term; }
+-        if op != 43u && op != 45u { return Parsed(sum, i, zero); }
++        if op != 43u && op != 45u { break; }
+         sign = op;
+     }
++    if zero { sum = 57005u; }
+     return Parsed(sum, i, zero);
+ }
+ 
+@@ -78,10 +79,7 @@
+     append_byte(b, 0u);
+     let text = contents(b);
+     fold total by j in rounds times 33u {
+-        let part = expression(text, 0u, seed + j);
+-        var value = part.value;
+-        if part.zero { value = 57005u; }
+-        yield value;
++        yield expression(text, 0u, seed + j).value;
+     }
+     return total;
+ }
+--- a/fighters/goodboy/changes/markdown.boy
++++ b/fighters/goodboy/changes/markdown.boy
+@@ -59,32 +59,34 @@
+ 
+     let text = contents(doc);
+     let out = buffer(656u * blocks);
+-    var group = 0u;
++    let headings = fields("h1 h2 h3");
++    var closing = "";
+     var start = 0u;
+     while start < len(text) {
+         let end = find_byte(text, 10u, start);
+         let line = slice(text, start, end);
+         start = end + 1u;
+-        var kind = 0u;
+-        if len(line) > 0u && line[0u] == 45u { kind = 1u; }
+-        else if len(line) > 0u && line[0u] == 124u { kind = 2u; }
+-        if kind != group {
+-            if group == 2u { append_text(out, "</table>\n"); }
+-            if group == 1u { append_text(out, "</ul>\n"); }
+-            if kind == 1u { append_text(out, "<ul>\n"); }
+-            if kind == 2u { append_text(out, "<table>\n"); }
+-            group = kind;
++
++        var open = "";
++        var close = "";
++        var tag = "p";
++        var skip = 0u;
++        if len(line) != 0u {
++            if line[0u] == 45u { open = "<ul>\n"; close = "</ul>\n"; tag = "li"; skip = 2u; }
++            else if line[0u] == 124u { open = "<table>\n"; close = "</table>\n"; tag = "tr"; }
++            else if line[0u] == 35u {
++                let level = find_byte(line, 32u, 0u);
++                tag = headings[level - 1u];
++                skip = level + 1u;
++            }
+         }
+-        if len(line) == 0u { continue; }
+-        if kind == 1u { md_element(out, "li", line, 2u); }
+-        else if kind == 2u { md_element(out, "tr", line, 0u); }
+-        else if line[0u] == 35u {
+-            let level = find_byte(line, 32u, 0u);
+-            let offset = 2u * (level - 1u);
+-            md_element(out, slice("h1h2h3", offset, offset + 2u), line, level + 1u);
+-        } else { md_element(out, "p", line, 0u); }
++        if close != closing {
++            append_text(out, closing);
++            append_text(out, open);
++            closing = close;
++        }
++        if len(line) != 0u { md_element(out, tag, line, skip); }
+     }
+-    if group == 1u { append_text(out, "</ul>\n"); }
+-    if group == 2u { append_text(out, "</table>\n"); }
++    append_text(out, closing);
+     return fnv1a(contents(out));
+ }

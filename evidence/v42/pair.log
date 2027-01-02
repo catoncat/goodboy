@@ -1,0 +1,4 @@
+regex | first=candidate | median us | paired speed ratio | wins
+  candidate    2478.60 reference
+  regex_pair   2046.98   1.216 15/15
+  tas7         3803.25   0.662 0/15

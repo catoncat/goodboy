@@ -1,0 +1,21 @@
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  /v03
+7fd66490af6495a91cdbe23b49ed9de302827ee6d39bdca35d4955bd83175a90  /v04
+1a3bc0068063aa058deff315337ab48ce4c12a81f64a5b3723addb51a6d7a927  /final
+e854e078d9f329b39fe25e23ffe26774708b522ced5d72049362a18ffa36730a  /tas7
+/v03 112368
+/final 149152
+/tas7 86137
+/newdev 71004
+/newdev.gbo 162914
+v03-emit 4357.5 us, 25036.0 bytes
+v03-build 16047.5 us, 41756.0 bytes
+v04-emit 4629.5 us, 40433.0 bytes
+v04-build 10361.5 us, 71004.0 bytes
+bigint | first=v04 | median us | paired speed ratio | wins
+  v04          8522.69 reference
+  final        5045.50   1.742 10/10
+  tas7         9064.91   0.911 3/10
+vm | first=v04 | median us | paired speed ratio | wins
+  v04          5163.97 reference
+  final        3825.21   1.392 10/10
+  tas7         5551.11   0.917 3/10

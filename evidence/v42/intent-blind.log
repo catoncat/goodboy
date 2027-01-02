@@ -1,0 +1,7 @@
+sealed passed
+sealed domain 60 chars 302 0 counterexample [0, 4, 10, 15]
+literal literal build wall ms 1132 bytes 74496 small CPU us 1312
+hist hist build wall ms 1063 bytes 74496 small CPU us 1168 CPU us 8384 wall us 9856 RSS KiB 2160 vs hist 1.0 wins 0
+intent sparse build wall ms 3309 bytes 74496 small CPU us 1170 CPU us 6717 wall us 8031 RSS KiB 2176 vs hist 1.23 wins 10
+prefix ['hist', 'scalar', 'sparse'] -> sparse
+{'static_errors': 12, 'bad_records': 6, 'lazy_branch': True}

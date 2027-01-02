@@ -1,0 +1,13 @@
+nbody | first=fail | median us | paired speed ratio | wins
+  fail         2402.67 reference
+  move         2692.15   0.874 0/9
+  calls        2791.42   0.847 2/9
+  direct       6940.31   0.337 0/9
+parse | first=fail | median us | paired speed ratio | wins
+  fail         3176.25 reference
+  move         3282.40   1.048 8/9
+  tas7         6727.67   0.519 0/9
+sieve | first=fail | median us | paired speed ratio | wins
+  fail         1519.27 reference
+  move          686.58   2.160 9/9
+  tas7         5560.17   0.313 0/9

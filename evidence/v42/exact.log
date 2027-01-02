@@ -1,0 +1,12 @@
+goodboy-native: unpacked in 0 s
+goodboy-native: release builds and right answers in 28 s
+goodboy-native: change requests in 2 s
+goodboy-native: unit tests, each with a wrong answer once in 53 s
+goodboy-native: a type mistake and a read past the end in 2 s
+goodboy-native: cold loops in 4 s
+goodboy-native: disk in 0 s
+goodboy-native: ready
+round 1 of 1
+| # | Language | Score | W-L-D | Expressiveness | Dev loop | Startup | Peak | Memory | Disk |
+|--:|---|--:|---|--:|--:|--:|--:|--:|--:|
+480 right answers.

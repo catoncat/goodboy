@@ -1,0 +1,23 @@
+job                      tas          app
+mix                   2.4515       2.6555
+nbody                 0.8717       0.8627
+matrix                0.5590       0.1884
+sieve                 2.0891       1.0797
+sort                  1.2690       0.3201
+words                 0.9575       0.7005
+route                 1.1034       0.5902
+life                  1.4727       0.0595
+trees                 0.4074       0.1179
+shapes                3.0025       3.1108
+lru                   0.8278       0.7601
+snapshots             1.5078       1.0505
+parse                 1.7517       0.7000
+vm                    2.5738       1.1501
+markdown              0.7641       0.5534
+squeeze               1.2182       0.8983
+regex                 1.5627       1.2275
+bigint                2.2598       1.9941
+json                  2.1234       0.8487
+digest                0.6452       0.3286
+tas: startup 0.214 ms / 0.887 MiB, peak 1.2859 ms, extra 1.011 MiB
+app: startup 0.253 ms / 0.887 MiB, peak 0.6658 ms, extra 1.016 MiB

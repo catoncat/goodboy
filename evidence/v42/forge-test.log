@@ -1,0 +1,8 @@
+auto 1.0 0 / 18
+fixed 0.96 1 / 18
+joint 1.044 11 / 18
+carry 1.137 17 / 18
+cover 0.967 2 / 18
+coverJoint 1.046 11 / 18
+coverCarry 1.129 16 / 18
+frozen selection coverCarry

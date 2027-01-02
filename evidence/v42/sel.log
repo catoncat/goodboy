@@ -1,0 +1,6 @@
+shapes | first=fail | median us | paired speed ratio | wins
+  fail         4494.42 reference
+  tas7         5862.79   0.691 0/9
+  lane         4167.58   0.991 4/9
+  switch       5754.90   0.783 1/9
+  wide         4048.23   1.057 6/9

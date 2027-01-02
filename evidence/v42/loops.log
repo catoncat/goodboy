@@ -1,0 +1,22 @@
+round 1 345.0 379.2 285.7
+round 2 446.8 389.3 308.9
+round 3 336.9 379.8 307.6
+round 4 483.5 394.0 330.9
+round 5 248.8 239.0 219.6
+round 6 335.0 311.8 296.4
+round 7 229.6 323.2 375.1
+round 8 375.5 378.9 250.8
+round 9 314.2 303.4 283.4
+goodbase 11-loop wall ms 345.0 446.8 336.9 483.5 248.8 335.0 229.6 375.5 314.2
+goodbase 11-loop CPU ms  324.4 425.6 316.1 461.4 233.5 318.9 216.6 359.2 292.1
+Median wall 336.94, CPU 318.88, first 24.97, warm 27.91, max 207.35 ms
+goodprev 11-loop wall ms 379.2 389.3 379.8 394.0 239.0 311.8 323.2 378.9 303.4
+goodprev 11-loop CPU ms  341.6 366.0 358.0 373.4 224.3 268.7 309.2 355.9 277.5
+Median wall 378.85, CPU 341.61, first 41.03, warm 27.10, max 123.03 ms
+goodboy 11-loop wall ms 285.7 308.9 307.6 330.9 219.6 296.4 375.1 250.8 283.4
+goodboy 11-loop CPU ms  252.5 288.8 278.0 309.0 203.3 237.4 317.0 234.2 261.5
+Median wall 296.45, CPU 261.48, first 42.93, warm 21.32, max 206.95 ms
+goodbase/goodboy, ns, paired median 1.133x, 8/9 wins
+goodbase/goodboy, cpu, paired median 1.285x, 8/9 wins
+goodprev/goodboy, ns, paired median 1.191x, 8/9 wins
+goodprev/goodboy, cpu, paired median 1.209x, 8/9 wins

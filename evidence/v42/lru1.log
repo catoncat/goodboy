@@ -1,0 +1,10 @@
+lru | first=fail | median us | paired speed ratio | wins
+  fail         1842.44 reference
+  tas7         1802.92   1.023 8/12
+  cold         1664.04   1.131 10/12
+  fast3        1752.31   1.039 10/12
+  fast4        1150.04   1.611 12/12
+parse | first=fail | median us | paired speed ratio | wins
+  fail         3314.76 reference
+  move         3212.81   1.005 6/12
+  selparse     3427.41   0.921 1/12

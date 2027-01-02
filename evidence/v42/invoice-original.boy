@@ -1,0 +1,19 @@
+fn charge(a: u32, b: u32) -> u32 {
+    let writer = a & 3u;
+    let reader = b & 3u;
+    let origin = (a >> 2u) & 3u;
+    let destination = (b >> 2u) & 3u;
+    let samples = 1u + (a >> 4u);
+    let endpoints = 1u + (b >> 4u);
+    var fee = 40u + samples * endpoints * 9u;
+    if writer < reader {
+        fee = fee + (reader - writer) * samples * 30u;
+    }
+    if writer > reader {
+        fee = fee + (writer - reader) * endpoints * 9u;
+    }
+    if origin != destination {
+        fee = fee + (samples + endpoints) * 36u;
+    }
+    return fee;
+}

@@ -1,0 +1,18 @@
+False current 1a3bc0068063aa058deff315337ab48ce4c12a81f64a5b3723addb51a6d7a927
+False late e1360bd1b9b494ba98d59b89ed936c972ac5d3431d51ed27d95a32a37f9384f6
+True current 8c3db1b6d97718357748439953e713bd1d0407380fa24dac7eb98d3320260ecd
+True late ebab2a686192fa0eacf469d6443820e6f565096bca6559fbba80f4245186e961
+0-2-1687             current  178.48 us late  151.09 us tas  153.49 us 1.181x
+0-83-23531           current  752.07 us late  791.77 us tas  903.00 us 0.950x
+0-413-38579          current  667.85 us late  651.88 us tas  698.95 us 1.025x
+0-1987-100013        current 1853.16 us late 1886.71 us tas 1972.27 us 0.982x
+0-5573-163811        current 3628.44 us late 3731.75 us tas 4440.06 us 0.972x
+0-32003-61039        current 2441.03 us late 2415.09 us tas 2772.83 us 1.011x
+TTL=0: 3/6 faster, 1.017x
+1-2-1687             current   64.31 us late   63.56 us 1.012x
+1-83-23531           current  504.31 us late  511.07 us 0.987x
+1-413-38579          current  769.33 us late  750.52 us 1.025x
+1-1987-100013        current 1682.83 us late 1652.01 us 1.019x
+1-5573-163811        current 3938.60 us late 3622.34 us 1.087x
+1-32003-61039        current 1601.72 us late 1509.97 us 1.061x
+TTL=1: 5/6 faster, 1.031x

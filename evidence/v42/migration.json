@@ -1,0 +1,44 @@
+{
+  "status": "old state insufficient",
+  "tested": 12,
+  "historyA": [
+    {
+      "region": 0,
+      "revision": 0
+    },
+    {
+      "region": 1,
+      "revision": 1
+    }
+  ],
+  "historyB": [
+    {
+      "region": 1,
+      "revision": 0
+    },
+    {
+      "region": 0,
+      "revision": 1
+    }
+  ],
+  "old": {
+    "equivalent": true,
+    "proof": "same observations and all one-append responses at every reachable pop depth"
+  },
+  "new": {
+    "equivalent": false,
+    "shortest": [
+      {
+        "region": 0,
+        "revision": 1
+      }
+    ],
+    "steps": 1,
+    "left": [
+      361
+    ],
+    "right": [
+      351
+    ]
+  }
+}

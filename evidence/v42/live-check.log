@@ -1,0 +1,10 @@
+Clang ASan + UBSan, generated solver and all producer headers, no timings
+frozen sources verified, modes 1..5 watch discard restart resume replan
+development 22 unseen 20 additional 207 cases, both tie directions
+mode 1: 490 plan changes, 0 replayed and 0 inherited digits
+mode 2: 490 plan changes, 47044 replayed and 6683628 inherited digits
+mode 3: 490 plan changes, 6730672 replayed and 0 inherited digits
+mode 4: 490 plan changes, 47044 replayed and 6683628 inherited digits
+mode 5: 490 plan changes, 652216 replayed and 6078456 inherited digits
+cases per mode and direction: ordinary 59, fused 7, inward 4, live 126, declined 53
+2490 complete calls matched all keys, all IDs, evaluation counts and final state

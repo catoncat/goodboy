@@ -1,0 +1,6 @@
+lru | first=fast4 | median us | paired speed ratio | wins
+  fast4        1756.93 reference
+  tas7         2866.98   0.642 0/12
+  l2minimal    1773.01   0.967 4/12
+  l2packed     1637.94   1.026 9/12
+  l2warm       1732.69   1.050 8/12

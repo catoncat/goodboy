@@ -1,0 +1,38 @@
+racce-native expression [5919, 2.696, 530] dev 278.614 startup [0.158, 0.887] peak 0.7249 extra MiB 1.0079
+  round 1   dev 278.61 ms   startup 0.158 ms   peak 0.7248 ms
+tas-tas expression [11550, 3.682, 594] dev 849.677 startup [0.096, 0.887] peak 1.3199 extra MiB 1.0108
+  round 1   dev 849.68 ms   startup 0.096 ms   peak 1.3198 ms
+racce-native expression [6266, 2.7, 518] dev 149.822 startup [0.209, 0.887] peak 0.6741 extra MiB 1.0157
+  round 1   dev 149.82 ms   startup 0.209 ms   peak 0.6703 ms
+  round 2   dev 136.76 ms   startup 0.193 ms   peak 0.7280 ms
+  round 3   dev 162.45 ms   startup 0.245 ms   peak 0.6664 ms
+tas-tas expression [11550, 3.682, 594] dev 805.811 startup [0.102, 0.883] peak 1.2829 extra MiB 1.0119
+  round 1   dev 805.81 ms   startup 0.088 ms   peak 1.2526 ms
+  round 2   dev 727.94 ms   startup 0.102 ms   peak 1.3766 ms
+  round 3   dev 839.00 ms   startup 0.130 ms   peak 1.3255 ms
+
+Median job time across rounds, in ms. Final column adjusts for TAS drift across runs.
+job             initial     TAS 1   updated     TAS 2    TAS 2/new    (old/TAS 1)/(new/TAS 2)
+mix              1.9080    2.2789    2.0499    2.0548      1.002x         0.839x
+nbody            1.3851    0.7177    0.7292    0.7940      1.089x         2.102x
+matrix           0.1945    0.4854    0.1735    0.5074      2.924x         1.172x
+sieve            1.0886    2.3841    1.0877    2.1355      1.963x         0.896x
+sort             0.3179    1.2553    0.3362    1.5258      4.538x         1.149x
+words            1.1988    0.9474    0.7233    0.9677      1.338x         1.693x
+route            0.5857    1.2872    0.6135    1.1126      1.813x         0.825x
+life             0.0590    1.4836    0.0625    1.5220     24.352x         0.968x
+trees            0.1156    0.4040    0.1189    0.4062      3.416x         0.978x
+shapes           3.1185    3.5746    3.1531    3.0342      0.962x         0.840x
+lru              0.7713    0.8541    0.8421    0.8401      0.998x         0.901x
+snapshots        2.0394    1.4873    1.0550    1.4834      1.406x         1.928x
+parse            0.6891    1.9821    0.6956    1.7052      2.451x         0.852x
+vm               1.2732    2.7018    1.3690    2.8184      2.059x         0.970x
+markdown         0.8413    0.8083    0.5819    0.8017      1.378x         1.434x
+squeeze          0.8768    1.4267    0.9198    1.2210      1.327x         0.816x
+regex            1.1853    1.5207    1.3806    1.5676      1.135x         0.885x
+bigint           1.8655    2.2197    2.0691    2.2047      1.066x         0.895x
+json             0.8273    2.4974    0.8499    2.1111      2.484x         0.823x
+digest           0.3237    0.6259    0.3496    0.6402      1.831x         0.947x
+Updated faster on 18 of 20 job medians.
+Paired peak speedup across jobs 1.904
+Without largest win 1.665

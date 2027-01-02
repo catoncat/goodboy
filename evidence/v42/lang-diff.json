@@ -1,0 +1,14 @@
+{
+  "files": 25,
+  "seed": 42032,
+  "accepted": 24,
+  "rejected": 216,
+  "jobs": {
+    "bytes": 40433,
+    "sha256": "c7beed0dcf0f54f7fb0acc8a721e06dd7bbf528a8f8b5280915feab8ec6bac96"
+  },
+  "changed": {
+    "bytes": 42728,
+    "sha256": "5ba045d4fd5a128848abf4560394af968d708fc04a21b9c51a696d8b7cba3799"
+  }
+}

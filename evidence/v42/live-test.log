@@ -1,0 +1,16 @@
+verified 20 cases per strategy
+watch activated 13 n 669870 head, head recount, changes, replay digits, inherited digits, final recount, lanes, fallback n 832 0 15 0 0 669870 33 264354
+discard activated 13 n 669870 head, head recount, changes, replay digits, inherited digits, final recount, lanes, fallback n 832 832 15 0 1514202 669870 33 264354
+restart activated 13 n 669870 head, head recount, changes, replay digits, inherited digits, final recount, lanes, fallback n 832 832 15 1514202 0 0 33 264354
+resume activated 13 n 669870 head, head recount, changes, replay digits, inherited digits, final recount, lanes, fallback n 832 832 15 0 1514202 0 33 264354
+replan activated 13 n 669870 head, head recount, changes, replay digits, inherited digits, final recount, lanes, fallback n 832 832 15 71630 1442572 0 33 264354
+places 24 requests per process, 12 paired blocks, macOS-27.3-arm64-arm-64bit-Mach-O
+program     CPU_us  wall_us  RSS_KiB  bytes buildCPU_us  buildwall_us  objCPU_us  vs_auto  wall_ratio wins
+coverCarry    6576     7950     2896   74576     112567        79048      87222    1.240      1.201 12/12
+auto          8189     9564     2880   74512     114594        85043          -    1.000      1.000 0/12
+resume        6603     7907     2912   91328      95651        84537     137888    1.245      1.207 12/12
+discard       7182     8510     2912   91328     117376        89820     144436    1.147      1.128 12/12
+replan        6578     7896     2912   91328     115199        86168     142115    1.248      1.213 12/12
+watch         6558     7871     2896   91328     118846        88569     145800    1.248      1.240 12/12
+carry         7116     8471     2896   74576      99912        81938      85486    1.157      1.122 11/12
+restart       6712     8015     2912   91328     114644        93747     193087    1.228      1.198 11/12

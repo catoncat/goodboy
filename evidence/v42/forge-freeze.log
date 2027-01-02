@@ -1,0 +1,9 @@
+{'masks': 16384, 'shapes': 4518, 'arrays': 256}
+auto 1.0 0 / 48
+fixed 0.958 2 / 48
+joint 1.03 25 / 48
+carry 1.075 37 / 48
+cover 1.352 30 / 48
+coverJoint 1.407 33 / 48
+coverCarry 1.509 41 / 48
+frozen selection coverCarry

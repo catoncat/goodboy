@@ -1,0 +1,15 @@
+Untimed audit, reset IDs to UINT32_MAX before each call and verify unchanged keys
+raw 0 train: 42 cases x 9 implementations passed
+raw 0 blind: 18 cases x 9 implementations passed
+raw 1 train: 48 cases x 9 implementations passed
+raw 1 blind: 18 cases x 9 implementations passed
+raw 2 train: 42 cases x 9 implementations passed
+raw 2 blind: 12 cases x 9 implementations passed
+translated keys: 2 cases x 9 implementations passed
+forge original checks {'masks': 16384, 'shapes': 4518, 'arrays': 256}
+forge train: 48 cases x 7 implementations passed
+forge blind: 18 cases x 7 implementations passed
+carry n=2097151, 2/3 passes x fixed/synthesized x both tie orders passed
+carry n=2097152, 2/3 passes x fixed/synthesized x both tie orders passed
+carry n=2097153, 2/3 passes x fixed/synthesized x both tie orders passed
+All frozen source fingerprints and permutation checks passed.

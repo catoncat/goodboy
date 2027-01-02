@@ -1,0 +1,7 @@
+build passed 15 input streams, 12 orders, and 6 malformed prices
+release passed 15 input streams, 12 orders, and 6 malformed prices
+calculator: 310 lines matched in both builds
+checked semantics passed both builds, 8 runtime traps each, and 24 independent frontend diagnostics
+recurrences: 640 program results per build, including effectful and multi-variable controls
+typed rank: 12489 answers per build, 12 diagnostics, 7 affine and 5 general producers
+both builds passed nested reuse, zeroing, early returns and escaping values

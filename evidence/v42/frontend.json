@@ -1,0 +1,120 @@
+{
+  "files": 25,
+  "source_sha256": "8f8a71af3f1b76c5cc7ca4dcb336db3a2cad5f3c013cd064aabb1be95f30c9de",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "before": {
+    "bytes": 40433,
+    "lines": 1755,
+    "frontend_sha256": "dee6040891843bc7879d1b0d15a7b99cc9d9cdcbfae61f2d6459b0d505180910",
+    "median_us": 978.0
+  },
+  "after": {
+    "bytes": 40433,
+    "lines": 1755,
+    "frontend_sha256": "0bb874edc33b5da7998ff287f24739fd248d6f832526d9a3129f6b334d4d283f",
+    "median_us": 821.2085
+  },
+  "wins": 20,
+  "cpu_us": [
+    {
+      "first": "before",
+      "before": 1030.791,
+      "after": 834.917
+    },
+    {
+      "first": "after",
+      "after": 824.292,
+      "before": 984.5
+    },
+    {
+      "first": "after",
+      "after": 814.083,
+      "before": 1022.084
+    },
+    {
+      "first": "after",
+      "after": 820.333,
+      "before": 980.75
+    },
+    {
+      "first": "before",
+      "before": 961.667,
+      "after": 827.916
+    },
+    {
+      "first": "before",
+      "before": 977.833,
+      "after": 831.209
+    },
+    {
+      "first": "after",
+      "after": 863.292,
+      "before": 967.458
+    },
+    {
+      "first": "after",
+      "after": 811.875,
+      "before": 994.916
+    },
+    {
+      "first": "after",
+      "after": 827.333,
+      "before": 977.333
+    },
+    {
+      "first": "before",
+      "before": 979.875,
+      "after": 822.084
+    },
+    {
+      "first": "after",
+      "after": 811.959,
+      "before": 968.583
+    },
+    {
+      "first": "after",
+      "after": 809.292,
+      "before": 981.291
+    },
+    {
+      "first": "before",
+      "before": 959.375,
+      "after": 832.541
+    },
+    {
+      "first": "after",
+      "after": 823.0,
+      "before": 969.25
+    },
+    {
+      "first": "before",
+      "before": 984.001,
+      "after": 805.542
+    },
+    {
+      "first": "after",
+      "after": 805.459,
+      "before": 978.167
+    },
+    {
+      "first": "before",
+      "before": 991.499,
+      "after": 811.167
+    },
+    {
+      "first": "before",
+      "before": 962.042,
+      "after": 814.459
+    },
+    {
+      "first": "before",
+      "before": 964.584,
+      "after": 809.708
+    },
+    {
+      "first": "before",
+      "before": 975.875,
+      "after": 824.208
+    }
+  ]
+}

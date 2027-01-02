@@ -1,0 +1,147 @@
+--- a/compiler/checked.h
++++ b/compiler/checked.h
+@@ -90,25 +90,33 @@
+     va_list a; va_start(a,fmt); vfprintf(stderr,fmt,a); va_end(a);
+     fputc('\n',stderr); exit(1);
+ }
++// Size and write small expressions in one pass. Retry only the long tail.
+ static const char *fmtstr(const char *fmt, ...) {
+-    va_list a,b; va_start(a,fmt); va_copy(b,a);
+-    int n=vsnprintf(NULL,0,fmt,a); va_end(a);
++    char small[192];
++    va_list a; va_start(a,fmt);
++    int n=vsnprintf(small,sizeof small,fmt,a); va_end(a);
+     if (n<0) exit(1);
+-    char *v=take((size_t)n+1); vsnprintf(v,(size_t)n+1,fmt,b); va_end(b);
++    size_t size=(size_t)n+1;
++    char *v=take(size);
++    if (size<=sizeof small) memcpy(v,small,size);
++    else {
++        va_start(a,fmt); vsnprintf(v,size,fmt,a); va_end(a);
++    }
+     return v;
+ }
+ static void gen(const char *fmt, ...) {
+-    va_list a,b; va_start(a,fmt); va_copy(b,a);
+-    int n=vsnprintf(NULL,0,fmt,a); va_end(a);
++    size_t room=sink->capacity-sink->n;
++    va_list a; va_start(a,fmt);
++    int n=vsnprintf(room ? sink->s+sink->n : NULL,room,fmt,a); va_end(a);
+     if (n<0 || (size_t)n+sink->n > (64u<<20)) problem(*at,"generated code too large");
+-    size_t need=sink->n+(size_t)n+1;
+-    if (need>sink->capacity) {
+-        sink->capacity=need*2+4096;
++    if ((size_t)n>=room) {
++        sink->capacity=(sink->n+(size_t)n+1)*2+4096;
+         char *p=realloc(sink->s,sink->capacity);
+         if (!p) { perror("goodboy"); exit(1); }
+         sink->s=p;
++        va_start(a,fmt); vsnprintf(p+sink->n,(size_t)n+1,fmt,a); va_end(a);
+     }
+-    vsnprintf(sink->s+sink->n,(size_t)n+1,fmt,b); va_end(b); sink->n+=(size_t)n;
++    sink->n+=(size_t)n;
+ }
+ static int equal(const char *a,const char *b) { return strcmp(a,b)==0; }
+ static int on(const char *s) { return equal(at->s,s); }
+--- a/compiler/expressions.h
++++ b/compiler/expressions.h
+@@ -7,6 +7,12 @@
+     gen("%s %s=%s;\n",ty[t].c,v,value);
+     return (Expr){t,v,NULL,UINT32_MAX,0,{0}};
+ }
++// Checked functions have no references to the caller's locals. Loading a
++// binding can therefore stay in the expression, even across calls. Loading
++// an array element still takes an ordered snapshot because aliases can write.
++static Expr direct_value(int t,const char *v) {
++    return (Expr){t,v,NULL,UINT32_MAX,0,{0}};
++}
+ static Expr capture(int t,const char *v,const char *place) {
+     Expr e=temporary(t,v);
+     e.place=place;
+@@ -17,12 +23,28 @@
+     if (e.type==TY_VOID) problem(w,"a void call has no value");
+ }
+ static int priority(const char *op) {
+-    static const char *const ops[][5]={
+-        {NULL},{"||",NULL},{"&&",NULL},{"|",NULL},{"^",NULL},{"&",NULL},
+-        {"==","!=",NULL},{"<","<=",">",">=",NULL},{"<<",">>",NULL},
+-        {"+","-",NULL},{"*","/","%",NULL}};
+-    for (int p=1;p<=10;++p)
+-        for (int j=0;ops[p][j];++j) if (equal(ops[p][j],op)) return p;
++    if (!op[0]) return 0;
++    if (!op[1]) {
++        switch (op[0]) {
++        case '|': return 3;
++        case '^': return 4;
++        case '&': return 5;
++        case '<': case '>': return 7;
++        case '+': case '-': return 9;
++        case '*': case '/': case '%': return 10;
++        default: return 0;
++        }
++    }
++    if (op[2]) return 0;
++    if (op[0]==op[1]) {
++        if (op[0]=='|') return 1;
++        if (op[0]=='&') return 2;
++        if (op[0]=='<' || op[0]=='>') return 8;
++    }
++    if (op[1]=='=') {
++        if (op[0]=='=' || op[0]=='!') return 6;
++        if (op[0]=='<' || op[0]=='>') return 7;
++    }
+     return 0;
+ }
+ static Expr binary(Word op,Expr a,Expr b) {
+@@ -88,7 +110,7 @@
+         if (x>(limit-v)/10) problem(w,"integer out of range");
+         x=10*x+v;
+     }
+-    Expr e=temporary(u?TY_U32:TY_INT,fmtstr("%" PRIu64 "%s",x,u?"u":"LL"));
++    Expr e=direct_value(u?TY_U32:TY_INT,fmtstr("%" PRIu64 "%s",x,u?"u":"LL"));
+     if (u) { e.constant=1; e.max=(uint32_t)x; e.form=literal_form(e.max); }
+     return e;
+ }
+@@ -194,7 +216,9 @@
+         if (b->effects & GB_ALLOC) temporary_storage();
+         if (b->effects & GB_KEEP) retaining_write();
+     }
+-    char *params=take((size_t)n*20+1);
++    size_t bytes=1;
++    for (int i=0;i<n;++i) bytes+=strlen(args[i].value)+1;
++    char *params=take(bytes);
+     for (int i=0;i<n;++i) {
+         if (i) strcat(params,",");
+         strcat(params,args[i].value);
+@@ -206,7 +230,7 @@
+     const char *s=w.s;
+     Expr e;
+     if (equal(s,"(")) { e=expression(1); expect(")"); }
+-    else if (equal(s,"true") || equal(s,"false")) e=temporary(TY_BOOL,s);
++    else if (equal(s,"true") || equal(s,"false")) e=direct_value(TY_BOOL,s);
+     else if (*s=='"') e=literal(w);
+     else if (isdigit((unsigned char)*s)) e=number_value(w);
+     else if (equal(s,"new")) {
+@@ -232,7 +256,8 @@
+     else {
+         Local *v=lookup(w);
+         const char *name=fmtstr("v%d",v->field.id);
+-        e=capture(v->field.type,name,v->writable?name:NULL);
++        e=direct_value(v->field.type,name);
++        e.place=v->writable?name:NULL;
+         e.max=v->max;
+         e.constant=v->constant;
+         if (e.type==TY_U32) e.form=v->constant?literal_form(v->max):variable_form(v->field.id);
+--- a/compiler/statements.h
++++ b/compiler/statements.h
+@@ -43,7 +43,9 @@
+     effect=scope.outer; sink=outer;
+     int cleanup=scope.allocates && !scope.escapes, mark=++serial;
+     if (cleanup) gen("RcMark m%d=rc_mark();\n",mark);
+-    if (each) gen("for (U v%d=0;v%d<%s;++v%d){\n",index.id,index.id,n.value,index.id);
++    // Snapshot the bound before the first iteration, even for a bare var.
++    if (each) gen("for (U v%d=0,b%d=%s;v%d<b%d;++v%d){\n",
++                  index.id,index.id,n.value,index.id,index.id,index.id);
+     else gen("for (;;) {\n");
+     if (cleanup) gen("rc_rewind(m%d);\n",mark);
+     gen("%s}\n",body.s);

@@ -1,0 +1,44 @@
+parse-linux.json
+parse | first=v04 | median us | paired speed ratio | wins
+  v04          4747.24 reference
+  v04b         4177.26   1.145 7/8
+  v03          3318.94   1.470 8/8
+bytes-linux.json
+squeeze | first=v04b | median us | paired speed ratio | wins
+  v04b         1649.73 reference
+  bytes        1478.70   1.156 6/8
+  v03          1453.56   1.003 4/8
+bufs-linux.json
+markdown | first=bytes | median us | paired speed ratio | wins
+  bytes        1540.06 reference
+  spell        1601.06   1.026 5/8
+  append       1421.42   1.093 6/8
+regex | first=bytes | median us | paired speed ratio | wins
+  bytes        3475.15 reference
+  spell        3056.78   1.085 8/8
+  append       2918.35   1.228 8/8
+json | first=bytes | median us | paired speed ratio | wins
+  bytes        2550.62 reference
+  spell        2504.03   1.023 7/8
+  append       2210.75   1.138 8/8
+prune-linux.json
+markdown | first=append | median us | paired speed ratio | wins
+  append       1323.77 reference
+  inline       1381.15   0.960 0/8
+  bytes        1533.17   0.862 0/8
+regex | first=append | median us | paired speed ratio | wins
+  append       2496.76 reference
+  inline       2652.64   0.922 1/8
+  bytes        3091.04   0.796 0/8
+json | first=append | median us | paired speed ratio | wins
+  append       3577.69 reference
+  inline       3551.98   1.008 5/8
+  bytes        3918.89   0.879 1/8
+parse | first=append | median us | paired speed ratio | wins
+  append       4475.19 reference
+  inline       5543.23   0.936 3/8
+  bytes        5360.38   0.924 2/8
+squeeze | first=append | median us | paired speed ratio | wins
+  append       1024.57 reference
+  inline       1162.46   0.925 3/8
+  bytes        1081.80   1.061 6/8

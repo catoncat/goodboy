@@ -1,0 +1,10 @@
+cli CPU microseconds, 16 pairs
+fresh   original   median  3558.5, paired ratio 1.000x, 0/16 faster
+fresh   layout     median  3405.0, paired ratio 1.052x, 16/16 faster
+edited  original   median  1684.5, paired ratio 1.000x, 0/16 faster
+edited  layout     median   638.5, paired ratio 2.558x, 16/16 faster
+jobs CPU microseconds, 16 pairs
+fresh   original   median  7402.5, paired ratio 1.000x, 0/16 faster
+fresh   layout     median  7093.0, paired ratio 1.050x, 16/16 faster
+edited  original   median  3444.5, paired ratio 1.000x, 0/16 faster
+edited  layout     median  2179.0, paired ratio 1.587x, 16/16 faster

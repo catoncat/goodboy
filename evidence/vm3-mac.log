@@ -1,0 +1,19 @@
+official
+50000 loops old 1440333ns 1.000x flat 1302333ns 1.106x top 1280667ns 1.125x two 763667ns 1.886x chosen 847667ns 1.699x
+50 loops old 1950ns 1.000x flat 1825ns 1.068x top 1593ns 1.224x two 1302ns 1.498x chosen 1403ns 1.390x
+997 loops old 29106ns 1.000x flat 26614ns 1.094x top 21697ns 1.341x two 16333ns 1.782x chosen 17970ns 1.620x
+deep
+50000 loops old 1014333ns 1.000x flat 967667ns 1.048x top 645000ns 1.573x two 527333ns 1.924x chosen 537333ns 1.888x
+50 loops old 1313ns 1.000x flat 1251ns 1.049x top 952ns 1.379x two 852ns 1.540x chosen 863ns 1.521x
+997 loops old 18856ns 1.000x flat 18788ns 1.004x top 12977ns 1.453x two 10705ns 1.762x chosen 10871ns 1.734x
+memory
+50000 loops old 900667ns 1.000x flat 980667ns 0.918x top 745333ns 1.208x two 596333ns 1.510x chosen 624333ns 1.443x
+50 loops old 1236ns 1.000x flat 1287ns 0.960x top 1100ns 1.124x two 978ns 1.265x chosen 997ns 1.240x
+997 loops old 15917ns 1.000x flat 17932ns 0.888x top 14515ns 1.097x two 11455ns 1.390x chosen 11955ns 1.331x
+release, 8 paired runs of 31 requests each, 50000 loops, including launch and I/O
+old 1524881ns chosen 978105ns 1.559x
+After the generated main switched to rc_run_jobs:
+240 VM answers matched across 22 programs, including rot (ASan + UBSan)
+240 VM answers matched across 22 programs, including rot (release)
+release, 8 paired runs of 31 requests each, 50000 loops, including launch and I/O
+old 1557925ns chosen 959450ns 1.624x

@@ -1,0 +1,16 @@
+Goodboy 0.4.1
+1a3bc0068063aa058deff315337ab48ce4c12a81f64a5b3723addb51a6d7a927  /pubapp
+21 rebuilds, 7 atomic rejections, 2 detached executables passed
+build: field aliases, short circuit, decimal literals, long chains and early traps passed
+release: field aliases, short circuit, decimal literals, long chains and early traps passed
+v03-emit 1528.0 us, 25036.0 bytes
+v03-build 6361.0 us, 41756.0 bytes
+v04-emit 1985.5 us, 40433.0 bytes
+v04-build 4481.5 us, 71004.0 bytes
+v03-emit 2507.5 us, 53679.0 bytes
+v03-build 9090.0 us, 74988.0 bytes
+v04-emit 1857.0 us, 37874.0 bytes
+v04-build 3783.0 us, 67612.0 bytes
+17 input triples matched on clean and edited paths. Operator edit and cache deletion recompiled.
+CPU medians in us {'clean': 3614.0, 'edited': 1778.5}
+Paired speedup 2.084x, 16/16 faster

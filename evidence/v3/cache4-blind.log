@@ -1,0 +1,18 @@
+False current cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258
+False select f9a6b2ca9533135afadf577ef3763b584a9e2dc2d68b9c7b830ea01e374b527c
+True current 8d1b047ee1e5056e39a7d339ce9d676cbf4cb09b6548933bd8e7cb5581184b05
+True select 1d1eaaa297a5bac3e87311845442c9c0aaf9d59cb843e0429645cc735ad1642d
+0-2-1687             current   59.08 us select   64.79 us tas   69.12 us 0.912x
+0-83-23531           current  472.83 us select  382.16 us tas  443.77 us 1.237x
+0-413-38579          current  807.63 us select  593.90 us tas  702.24 us 1.360x
+0-1987-100013        current 1675.38 us select 1094.56 us tas 1446.39 us 1.531x
+0-5573-163811        current 3208.49 us select 2373.00 us tas 2981.67 us 1.352x
+0-32003-61039        current 1679.57 us select 1227.04 us tas 1105.02 us 1.369x
+TTL=0: 5/6 faster, 1.277x
+1-2-1687             current   44.10 us select   47.36 us 0.931x
+1-83-23531           current  470.15 us select  389.24 us 1.208x
+1-413-38579          current  885.86 us select  634.97 us 1.395x
+1-1987-100013        current 1448.67 us select 1011.38 us 1.432x
+1-5573-163811        current 4152.77 us select 3049.86 us 1.362x
+1-32003-61039        current 1105.38 us select  894.04 us 1.236x
+TTL=1: 5/6 faster, 1.248x

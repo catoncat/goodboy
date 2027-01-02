@@ -1,0 +1,8 @@
+An arena sells illuminated signs around eight equally spaced sectors of a ring. A booking code is 8 times the sector plus the brightness tier minus one. The first booking in each ordered pair has a visibility guarantee. Every later booking pays for review and any loss of exposure to that earlier sponsor. Review costs 11 cents. The credit per earlier brightness tier is 35 cents in the same sector, 13 in neighboring sectors, and zero elsewhere. At shortest ring distance d <= 2, brightness above the earlier tier plus 2 times d incurs another 26 times (3 - d) cents per squared tier of excess. Total all charges for i < j modulo 2^32, including repeat bookings.
+random 144 proposals 0 to first exact 1 distinct decompositions 0.038 s [(14, 768)]
+guided 144 proposals 0 to first exact 1 distinct decompositions 0.038 s [(14, 768)]
+selection {'random': 'random0', 'guided': 'guided0'} frozen guided0
+candidate  CPU_us  wall_us   rssKiB  buildCPU_us  bytes  hist/t CPU  hist/t wall  CPUwins
+hist         8204     9277     2256     117053    74480      1.000      1.000 0/12
+random0      6615     7731     2272     202251    91008      1.218      1.170 12/12
+guided0      6692     7842     2272     205235    91008      1.223      1.190 12/12

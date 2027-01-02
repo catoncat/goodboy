@@ -1,0 +1,8 @@
+sealed passed
+undo passed
+sealed domain 36 basis 4 trials 6 refinements 3 search ms 24.41 verified histories 1338 short suffix tests -
+hist build CPU us 134051 bytes 74496 CPU us 5230 wall us 6268 RSS KiB 2112 vs hist 1.0 wins 0
+future build CPU us 109770 bytes 74496 CPU us 5182 wall us 6344 RSS KiB 2112 vs hist 1.0225 wins 7
+undo domain 36 basis 4 trials 6 refinements 3 search ms 20.51 verified histories 1412 short suffix tests -
+hist build CPU us 121625 bytes 74496 CPU us 6092 wall us 7399 RSS KiB 2688 vs hist 1.0 wins 0
+future build CPU us 111398 bytes 74496 CPU us 5933 wall us 7220 RSS KiB 2688 vs hist 1.0082 wins 5

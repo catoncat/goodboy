@@ -1,0 +1,9 @@
+credits 24 requests per process, 12 paired blocks, macOS-27.3-arm64-arm-64bit-Mach-O
+program     CPU_us  wall_us  RSS_KiB  bytes buildCPU_us  buildwall_us  objCPU_us  vs_auto  wall_ratio wins
+carry         8324     9337     2848   74576      91713        71898      76970    1.032      1.028 10/12
+fixed         8627     9711     2848   74576     107735        74934      88967    0.994      0.994 4/12
+auto          8543     9574     2816   74512     104208        81755          -    1.000      1.000 0/12
+coverJoint    6075     7226     2832   74576     105036        80144      89354    1.410      1.343 11/12
+joint         8205     9192     2832   74576     108424        74304      85385    1.046      1.047 11/12
+coverCarry    5872     6882     2848   74576     102681        69937      92357    1.462      1.398 12/12
+cover         6177     7273     2848   74576      93481        71660      90425    1.391      1.332 12/12

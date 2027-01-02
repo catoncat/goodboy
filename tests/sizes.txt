@@ -1,0 +1,20 @@
+mix 1000000
+nbody 20000
+matrix 120
+sieve 1000000
+sort 100000
+words 50000
+route 20000
+life 128 20
+trees 14 4
+shapes 500000
+lru 1000 100000
+snapshots 10000
+parse 4000 40
+vm 50000
+markdown 3000
+squeeze 100000
+regex 20000
+bigint 200 40
+json 5000
+digest 400000 2000

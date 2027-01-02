@@ -1,0 +1,18 @@
+build passed 15 input streams, 12 orders, and 6 malformed prices
+release passed 15 input streams, 12 orders, and 6 malformed prices
+calculator: 310 lines matched in both builds
+checked semantics passed both builds, 8 runtime traps each, and 24 independent frontend diagnostics
+recurrences: 640 program results per build, including effectful and multi-variable controls
+typed rank: 12489 answers per build, 12 diagnostics, 7 affine and 5 general producers
+both builds passed snapshots, self-comparisons, aliases, long arguments, large output and precedence, plus 4 located diagnostics
+strict checking, decimal arithmetic, recursive effects, bytes, snapshots and method order passed
+build: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+release: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+5 type mismatches rejected by frontend
+matmul and moore: both builds, non-square and zero dimensions, aliasing, 4 traps and 2 diagnostics
+build: collection client and 13 runtime traps passed
+release: collection client and 13 runtime traps passed
+4 type errors rejected before execution
+build: text client and 12 runtime traps passed
+release: text client and 12 runtime traps passed
+both builds passed nested reuse, zeroing, early returns and escaping values

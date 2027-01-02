@@ -1,0 +1,48 @@
+Goodboy 0.3.0-dev
+42de23e8c4f51497b7c229c83867984249502ee9c74f0452fa30833363eda9ab  /kit03/goodboy
+cc15de241e3775f661965967f6b377bf40a7b6c929899b16e51bddf1e62e1258  /g03
+432a8b9baa2965f7a4e2d7bdd8e236328650c7c40119c08757c4f61100ce27a3  /v02
+5a1613a9d539544a6709ffde7f24da597d90d0a0dec90620907020f183ce2be5  /tas5
+6779134fbd9ba4c488019fd8f47d38ff28bd821c3c544550dd996329a7063a92  /tas6
+goodbase-native: unpacked in 0 s
+goodbase-native: release builds and right answers in 3 s
+goodbase-native: change requests in 1 s
+goodbase-native: unit tests, each with a wrong answer once in 53 s
+goodbase-native: a type mistake and a read past the end in 2 s
+goodbase-native: cold loops in 3 s
+goodbase-native: disk in 0 s
+goodbase-native: ready
+goodboy-native: unpacked in 0 s
+goodboy-native: release builds and right answers in 3 s
+goodboy-native: change requests in 1 s
+goodboy-native: unit tests, each with a wrong answer once in 53 s
+goodboy-native: a type mistake and a read past the end in 2 s
+goodboy-native: cold loops in 3 s
+goodboy-native: disk in 0 s
+goodboy-native: ready
+tas-tas: unpacked in 0 s
+tas-tas: release builds and right answers in 0 s
+tas-tas: change requests in 1 s
+tas-tas: unit tests, each with a wrong answer once in 54 s
+tas-tas: a type mistake and a read past the end in 2 s
+tas-tas: cold loops in 4 s
+tas-tas: disk in 0 s
+tas-tas: ready
+tasnext-tas: unpacked in 0 s
+tasnext-tas: release builds and right answers in 0 s
+tasnext-tas: change requests in 1 s
+tasnext-tas: unit tests, each with a wrong answer once in 54 s
+tasnext-tas: a type mistake and a read past the end in 2 s
+tasnext-tas: cold loops in 4 s
+tasnext-tas: disk in 0 s
+tasnext-tas: ready
+round 1 of 3
+round 2 of 3
+round 3 of 3
+| # | Language | Score | W-L-D | Expressiveness | Dev loop | Startup | Peak | Memory | Disk |
+|--:|---|--:|---|--:|--:|--:|--:|--:|--:|
+| 1 | Goodboy | 59.0 | 2-0-1 | 6,308 | 144 ms | 0.18 ms | **0.57 ms** | 1.0 MiB | – |
+| 2 | Goodboy | 58.5 | 2-0-1 | **6,277** | **134 ms** | 0.23 ms | 0.59 ms | 1.0 MiB | – |
+| 3 | TAS | 41.9 | 1-2-0 | 10,131 | 867 ms | **0.09 ms** | 1.3 ms | 1.0 MiB | – |
+| 4 | TAS | 40.5 | 0-3-0 | 11,550 | 861 ms | 0.17 ms | 1.3 ms | **1.0 MiB** | – |
+480 right answers.

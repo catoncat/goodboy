@@ -1,0 +1,97 @@
+--- a/compiler/affine.h
++++ b/compiler/affine.h
+@@ -16,7 +16,11 @@
+         return (Affine){base,x.a*y.b+y.a*x.b,x.b*y.b,0};
+     return (Affine){0};
+ }
++// A separate proof for one masked update. Never feed a masked value
++// back to ordinary affine combination, since it is not affine modulo 2^32.
++typedef struct { int base; uint32_t add, shift; } MaskedStep;
+ typedef struct {
++    MaskedStep masked;
+     int statements, target;
+     Affine update;
+ } Producer;
+--- a/compiler/checked.h
++++ b/compiler/checked.h
+@@ -42,6 +42,8 @@
+     int constant;
+     Affine form;
+     struct Effect *born;
++    MaskedStep masked;
++    uint32_t one_shift, mask_bits;
+ } Expr;
+ typedef struct { char *s; size_t n, capacity; } Code;
+ 
+--- a/compiler/expressions.h
++++ b/compiler/expressions.h
+@@ -5,13 +5,13 @@
+     if (t==TY_VOID) { gen("%s;\n",value); return (Expr){0}; }
+     const char *v=fmtstr("t%d",++serial);
+     gen("%s %s=%s;\n",ty[t].c,v,value);
+-    return (Expr){t,v,NULL,UINT32_MAX,0,{0},NULL};
++    return (Expr){t,v,NULL,UINT32_MAX,0,{0},NULL,{0},0,0};
+ }
+ // Checked functions have no references to the caller's locals. Loading a
+ // binding can therefore stay in the expression, even across calls. Loading
+ // an array element still takes an ordered snapshot because aliases can write.
+ static Expr direct_value(int t,const char *v) {
+-    return (Expr){t,v,NULL,UINT32_MAX,0,{0},NULL};
++    return (Expr){t,v,NULL,UINT32_MAX,0,{0},NULL,{0},0,0};
+ }
+ // The final operation of a statement is consumed immediately and once.
+ static Expr temporary(int type,const char *s) {
+@@ -85,6 +85,7 @@
+                 e.form.shift+=b.max;
+             }
+         }
++        if (*s=='<' && a.constant && a.max==1 && b.constant) e.one_shift=b.max;
+         if (b.constant && *s=='<' && a.max<=(UINT32_MAX>>b.max)) e.max=a.max<<b.max;
+         return e;
+     }
+@@ -101,7 +102,16 @@
+     if (e.form.base==-1) { e.max=e.form.b; e.constant=1; return e; }
+     // These intervals are mathematical upper bounds, never profile hints.
+     // Saturate at the type maximum if unsigned arithmetic might wrap.
+-    if (*s=='&') e.max=a.max<b.max?a.max:b.max;
++    if (*s=='-' && a.one_shift && b.constant && b.max==1) e.mask_bits=a.one_shift;
++    if (*s=='&') {
++        e.max=a.max<b.max?a.max:b.max;
++        if (a.form.base>0 && a.form.a==1 && !a.form.shift) {
++            uint32_t bits=b.mask_bits;
++            if (!bits && b.constant && b.max!=UINT32_MAX && !(b.max&(b.max+1u)))
++                for (uint32_t m=b.max; m; m>>=1) ++bits;
++            if (bits) e.masked=(MaskedStep){a.form.base,a.form.b,32u-bits};
++        }
++    }
+     if (*s=='+' && a.max<=UINT32_MAX-b.max) e.max=a.max+b.max;
+     if (*s=='*' && (!b.max || a.max<=UINT32_MAX/b.max)) e.max=a.max*b.max;
+     return e;
+--- a/compiler/statements.h
++++ b/compiler/statements.h
+@@ -118,7 +118,16 @@
+         bind_local((Field){key,TY_U32,k},0,UINT32_MAX);
+         return;
+     }
+-    if (can_advance(e.form)) {
++    if (step.statements==1 && step.target>0 && step.masked.base==step.target &&
++        e.form.base==step.target && e.form.a==1 && !e.form.b && !e.form.shift) {
++        // Lift addition modulo 2^p into the top p bits of a u32.
++        // The array length snapshots the bound even when it is the state.
++        uint32_t shift=step.masked.shift;
++        gen("U h%d=v%d<<%uu;\n",i,step.target,shift);
++        gen("RC_PROVEN_AFFINE(v%d.data,v%d.data,v%d.size,%" PRIu64 "ULL,%d,v%d,h%d,1u,%uu,%uu);\n",
++            k,p,k,UINT64_C(1)<<(32-shift),reverse,i,i,step.masked.add<<shift,shift);
++        gen("if(v%d.size)v%d=h%d>>%uu;\n",k,step.target,i,shift);
++    } else if (can_advance(e.form)) {
+         gen("RC_PROVEN_AFFINE(v%d.data,v%d.data,%s,%" PRIu64 "ULL,%d,v%d,v%d,%uu,%uu,%uu);\n",
+             k,p,len.value,width,reverse,i,step.target,step.update.a,step.update.b,e.form.shift);
+     } else {
+@@ -174,6 +183,7 @@
+             if (in_rank && left.type==TY_U32 && left.form.base>0) {
+                 step.target=left.form.base;
+                 step.update=right.form;
++                step.masked=right.masked;
+             }
+             gen("%s=%s;\n",left.place,right.value);
+         } else if (left.type) problem(w,"unused value");

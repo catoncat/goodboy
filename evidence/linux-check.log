@@ -1,0 +1,10 @@
+frontend: checked indexing, single evaluation, literals, scope, diagnostics and atomic rebuilds
+Same release as the timed revision.
+dev: 402 matched across 24 jobs
+mutated: 131 matched across 8 jobs
+app: 402 matched across 24 jobs
+mutated: 131 matched across 8 jobs
+./synth: 60 matched
+./synth-change: 60 matched
+091f9dcad6682561f79f23efe31fe0c4b375085c0b7fbe33cd2b03f1689cf7fd  app
+091f9dcad6682561f79f23efe31fe0c4b375085c0b7fbe33cd2b03f1689cf7fd  /fast-2/release

@@ -1,0 +1,52 @@
+Offline stress test | 2027-01-01 | 33 published scores verified
+3 local rounds. Reweight all languages after inserting Racce. No probabilities.
+Racce modeled parts [[6266, 2.7, 518], [157.2797], [0.7069, 0.5023], [1.0423, 0.4464, 0.9993, 1.095, 1.2547], [1, 1.0641, 1.081, 1, 1], [0.6794, 19.6541]]
+Gap is Racce minus its best rival. Duel draw within 0.5 of 50. Peak in ms.
+Scenario                            #   Racce     TAS    Gap    Duel   Peak
+Relative transfer                   1  82.143  79.934  +2.209  53.567  0.914
+Only local pair 1                   1  81.948  79.945  +2.004  53.205  0.931
+Only local pair 2                   1  82.207  79.930  +2.277  53.682  0.920
+Only local pair 3                   1  82.307  79.927  +2.380  53.793  0.875
+Tie top 1 with TAS                  1  81.759  79.952  +1.807  52.949  1.070
+Tie top 3 with TAS                  1  81.393  79.969  +1.424  52.384  1.230
+Tie top 5 with TAS                  1  81.104  79.982  +1.122  51.953  1.364
+Lose all gains, keep losses         1  80.360  80.014  +0.347  50.909  1.746
+All 20 jobs tie TAS                 1  80.372  80.013  +0.358  50.924  1.740
+TAS peak, dev & startup +25%        1  80.065  80.043  +0.022  49.954  1.740
+TAS peak, dev & startup +30%        2  80.009  80.048  -0.040  49.776  1.740
+Restore older 20 job ratios         1  82.039  79.939  +2.100  53.396  0.956
+Dev x2                              1  81.864  79.991  +1.873  51.671  0.914
+Startup time x2                     1  81.390  79.974  +1.416  52.230  0.914
+Dev & startup time x2               1  81.111  80.031  +1.080  50.334  0.914
+Toolchain x2                        1  81.692  79.960  +1.731  52.691  0.914
+Toolchain x5                        1  80.973  79.987  +0.986  51.809  0.914
+Ship & toolchain x2                 1  81.161  79.981  +1.180  51.997  0.914
+All times +50%, RSS +10%            1  80.168  80.055  +0.113  49.538  1.371
+Above + toolchain x2                2  79.717  80.082  -0.365  48.663  1.371
+Multiplicative disk transfer        1  81.771  79.956  +1.815  52.822  0.914
+Raw RSS x1.5 before floor           1  81.662  79.960  +1.702  52.686  0.914
+Raw RSS x1.5, Peak +50%             1  80.608  80.010  +0.598  51.050  1.371
+Raw RSS x2 before floor             1  81.304  79.978  +1.326  52.086  0.914
+Raw RSS x2, Peak +50%               1  80.249  80.028  +0.222  50.450  1.371
+Largest local job ratios: life 24.35x, sort 4.54x, trees 3.42x, matrix 2.92x, json 2.48x
+Tie means equal time in each paired round, preserving all 20 job slots and original memory.
+RSS stress scales startup memory and scored extra memory after the 1 MiB floor.
+Raw RSS instead scales local startup bytes and each job's additional bytes before the floor.
+Reversal factors, holding everything else fixed. Relative to the modeled Racce costs.
+Equal multiplier on            lose #1   duel draw   duel loss
+dev                            11.0328      2.7905      3.6136
+start                           6.1893      5.7087     12.3411
+peak                            2.1182      2.1021      2.6521
+rss                             1.7469      1.6597      1.9746
+ship                           13.7052     76.6698      >65536
+kit                            13.7052     76.6698      >65536
+dev+start                       3.4456      1.9358      2.3475
+peak+rss                        1.4022      1.3542      1.4944
+dev+start+peak                  1.6583      1.4367      1.6064
+dev+start+peak+rss              1.3168      1.2375      1.3255
+dev+start+peak+rss+ship+kit     1.2677      1.1974      1.2700
+Smallest number of levers at a common penalty; ties resolved by worst ladder gap.
+1.25x dev+start+peak+rss+ship+kit   1  80.185  80.048  +0.136  49.769  1.143
+1.5x peak+rss                       2  79.585  80.057  -0.472  49.462  1.371
+2x rss                              2  79.480  80.057  -0.577  49.428  0.914
+Finite scenarios only. Local hardware ratios, absolute disk deltas and future rival costs may drift.

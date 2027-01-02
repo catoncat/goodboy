@@ -1,0 +1,63 @@
+Goodboy 0.4.2
+Native layout checks passed: no literals, 3073-word pools, duplicate values, moved kit, independent output, foreign files, symlinks and failed publication
+21 rebuilds, 7 atomic rejections, 2 detached executables passed
+mix | first=candidate | median us | paired speed ratio | wins
+  candidate    5094.52 reference
+  unroll       5093.39   1.003 2/4
+nbody | first=candidate | median us | paired speed ratio | wins
+  candidate    2126.61 reference
+  unroll       2119.90   1.005 3/4
+matrix | first=candidate | median us | paired speed ratio | wins
+  candidate     383.02 reference
+  unroll        355.38   1.000 2/4
+sieve | first=candidate | median us | paired speed ratio | wins
+  candidate    1134.00 reference
+  unroll       1097.76   1.070 3/4
+sort | first=candidate | median us | paired speed ratio | wins
+  candidate    1404.79 reference
+  unroll       1269.68   1.139 2/4
+words | first=candidate | median us | paired speed ratio | wins
+  candidate    3366.54 reference
+  unroll       3262.24   1.063 3/4
+route | first=candidate | median us | paired speed ratio | wins
+  candidate    3660.67 reference
+  unroll       3092.12   1.148 3/4
+life | first=candidate | median us | paired speed ratio | wins
+  candidate     169.42 reference
+  unroll        167.77   0.999 2/4
+trees | first=candidate | median us | paired speed ratio | wins
+  candidate     503.00 reference
+  unroll        490.82   1.005 2/4
+shapes | first=candidate | median us | paired speed ratio | wins
+  candidate    6845.69 reference
+  unroll       7360.59   0.928 1/4
+lru | first=candidate | median us | paired speed ratio | wins
+  candidate    1740.02 reference
+  unroll       1683.70   1.042 3/4
+snapshots | first=candidate | median us | paired speed ratio | wins
+  candidate    1512.03 reference
+  unroll       1458.92   1.028 3/4
+parse | first=candidate | median us | paired speed ratio | wins
+  candidate    2915.35 reference
+  unroll       3723.90   0.796 0/4
+vm | first=candidate | median us | paired speed ratio | wins
+  candidate    4173.07 reference
+  unroll       5173.33   0.882 1/4
+markdown | first=candidate | median us | paired speed ratio | wins
+  candidate    2786.52 reference
+  unroll       3016.26   0.928 0/4
+squeeze | first=candidate | median us | paired speed ratio | wins
+  candidate    1716.75 reference
+  unroll       1482.23   1.106 4/4
+regex | first=candidate | median us | paired speed ratio | wins
+  candidate    3449.55 reference
+  unroll       3472.99   0.977 1/4
+bigint | first=candidate | median us | paired speed ratio | wins
+  candidate    4848.02 reference
+  unroll       4729.71   1.025 3/4
+json | first=candidate | median us | paired speed ratio | wins
+  candidate    2289.56 reference
+  unroll       2290.88   0.987 2/4
+digest | first=candidate | median us | paired speed ratio | wins
+  candidate    1025.51 reference
+  unroll       1026.20   0.991 2/4

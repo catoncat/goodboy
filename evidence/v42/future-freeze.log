@@ -1,0 +1,17 @@
+base passed
+changed passed
+undo passed
+length passed
+base domain 4 basis 3 trials 9 refinements 1 search ms 0.52 verified histories 1370 short suffix tests [206, 4]
+hist build CPU us 121878 bytes 74480 CPU us 5149 wall us 6249 RSS KiB 2112 vs hist 1.0 wins 0
+future build CPU us 93322 bytes 74480 CPU us 5294 wall us 6405 RSS KiB 2104 vs hist 0.9709 wins 3
+changed domain 4 basis 4 trials 9 refinements 1 search ms 0.59 verified histories 1370 short suffix tests [208, 2]
+hist build CPU us 104088 bytes 74480 CPU us 6071 wall us 7522 RSS KiB 2112 vs hist 1.0 wins 0
+future build CPU us 102900 bytes 74480 CPU us 5972 wall us 7361 RSS KiB 2112 vs hist 0.9874 wins 5
+undo domain 4 basis 3 trials 9 refinements 1 search ms 0.55 verified histories 3911 short suffix tests [210, 0]
+hist build CPU us 114937 bytes 74480 CPU us 5639 wall us 6750 RSS KiB 2688 vs hist 1.0 wins 0
+future build CPU us 115371 bytes 74496 CPU us 5674 wall us 6911 RSS KiB 2680 vs hist 0.9952 wins 4
+length domain 4 basis 3 trials 9 refinements 1 search ms 0.56 verified histories 1370 short suffix tests [206, 4]
+hist build CPU us 104785 bytes 74480 CPU us 6918 wall us 8379 RSS KiB 2112 vs hist 1.0 wins 0
+future build CPU us 107467 bytes 74480 CPU us 6808 wall us 8781 RSS KiB 2112 vs hist 1.0064 wins 5
+{'status': 'old state insufficient', 'tested': 12, 'historyA': [{'region': 0, 'revision': 0}, {'region': 1, 'revision': 1}], 'historyB': [{'region': 1, 'revision': 0}, {'region': 0, 'revision': 1}], 'old': {'equivalent': True, 'proof': 'same observations and all one-append responses at every reachable pop depth'}, 'new': {'equivalent': False, 'shortest': [{'region': 0, 'revision': 1}], 'steps': 1, 'left': (361,), 'right': (351,)}}

@@ -1,0 +1,10 @@
+Public commit 179ef03e17e70630ed9afbb670ba9201f5c1c97a
+github.tar.gz: OK
+Goodboy 0.4.2
+Native driver and shared runtime match the rehearsal
+0960da6f7e9c95820082aef05698971ef973671514bef82b10c457a02b9be6e2  /publicapp
+Native layout checks passed: no literals, 3073-word pools, duplicate values, moved kit, independent output, foreign files, symlinks and failed publication
+21 rebuilds, 7 atomic rejections, 2 detached executables passed
+mean 5, stddev 2
+Installed file bytes 13700858
+Shipped executable bytes 132768

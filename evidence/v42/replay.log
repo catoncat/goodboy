@@ -1,0 +1,33 @@
+goodbase-native: unpacked in 0 s
+goodbase-native: release builds and right answers in 1 s
+goodbase-native: change requests in 1 s
+goodbase-native: unit tests, each with a wrong answer once in 53 s
+goodbase-native: a type mistake and a read past the end in 2 s
+goodbase-native: cold loops in 3 s
+goodbase-native: disk in 0 s
+goodbase-native: ready
+goodboy-native: unpacked in 0 s
+goodboy-native: release builds and right answers in 3 s
+goodboy-native: change requests in 1 s
+goodboy-native: unit tests, each with a wrong answer once in 53 s
+goodboy-native: a type mistake and a read past the end in 2 s
+goodboy-native: cold loops in 3 s
+goodboy-native: disk in 0 s
+goodboy-native: ready
+tas-tas: unpacked in 0 s
+tas-tas: release builds and right answers in 0 s
+tas-tas: change requests in 1 s
+tas-tas: unit tests, each with a wrong answer once in 54 s
+tas-tas: a type mistake and a read past the end in 2 s
+tas-tas: cold loops in 4 s
+tas-tas: disk in 0 s
+tas-tas: ready
+round 1 of 3
+round 2 of 3
+round 3 of 3
+| # | Language | Score | W-L-D | Expressiveness | Dev loop | Startup | Peak | Memory | Disk |
+|--:|---|--:|---|--:|--:|--:|--:|--:|--:|
+| 1 | Goodboy | 57.5 | 2-0-0 | 8,022 | **118 ms** | 0.17 ms | **0.46 ms** | 1.0 MiB | – |
+| 2 | Goodboy | 56.5 | 1-1-0 | **6,308** | 134 ms | 0.17 ms | 0.56 ms | **1.0 MiB** | – |
+| 3 | TAS | 36.1 | 0-2-0 | 10,033 | 864 ms | **0.07 ms** | 1.1 ms | 1.0 MiB | – |
+480 right answers.

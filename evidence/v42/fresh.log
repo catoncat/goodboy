@@ -1,0 +1,43 @@
+mix-small               final  2685.58 us  tas7  2682.29 us  0.999x
+mix-large               final  6182.33 us  tas7  6602.92 us  1.068x
+nbody-small             final  2188.25 us  tas7  2392.92 us  1.094x
+nbody-large             final  5511.81 us  tas7  8293.38 us  1.505x
+matrix-small            final   276.58 us  tas7   548.54 us  1.983x
+matrix-large            final  1336.40 us  tas7  3340.10 us  2.499x
+sieve-small             final   554.67 us  tas7  3092.46 us  5.575x
+sieve-large             final  1112.83 us  tas7  8632.29 us  7.757x
+sort-small              final   592.10 us  tas7  1611.75 us  2.722x
+sort-large              final   852.75 us  tas7  4937.92 us  5.791x
+words-small             final  1067.71 us  tas7  2034.12 us  1.905x
+words-large             final  4103.25 us  tas7  5851.79 us  1.426x
+route-small             final   883.54 us  tas7  1543.92 us  1.747x
+route-large             final  2150.42 us  tas7  4353.75 us  2.025x
+life-small              final   120.27 us  tas7   228.29 us  1.898x
+life-large              final  4633.04 us  tas7 10667.62 us  2.303x
+trees-small             final   157.21 us  tas7   182.04 us  1.158x
+trees-large             final  1501.00 us  tas7  4640.56 us  3.092x
+shapes-small            final  1872.54 us  tas7  2661.67 us  1.421x
+shapes-large            final  8058.67 us  tas7 10562.81 us  1.311x
+lru-small               final   629.88 us  tas7   968.94 us  1.538x
+lru-large               final  2178.71 us  tas7  4920.67 us  2.259x
+snapshots-small unscored: ('tas7', '/tas7 snapshots 389580926 4733: 481ad2a0 vs 4b87d2f9')
+snapshots-large         final  1852.71 us  tas7  6671.67 us  3.601x
+parse-small             final   419.29 us  tas7   879.00 us  2.096x
+parse-large             final  3932.44 us  tas7 10157.08 us  2.583x
+vm-small                final  1617.12 us  tas7  2604.21 us  1.610x
+vm-large                final  3955.08 us  tas7  6470.15 us  1.636x
+markdown-small          final  1096.75 us  tas7  1368.85 us  1.248x
+markdown-large          final  3781.62 us  tas7  3420.21 us  0.904x
+squeeze-small           final  1476.06 us  tas7  2990.58 us  2.026x
+squeeze-large           final  2601.73 us  tas7  5893.67 us  2.265x
+regex-small             final  1684.42 us  tas7  2399.46 us  1.425x
+regex-large             final  5141.71 us  tas7  8975.15 us  1.746x
+bigint-small            final  1344.25 us  tas7  1925.21 us  1.432x
+bigint-large            final 13923.75 us  tas7 48700.96 us  3.498x
+json-small              final  2984.19 us  tas7  6093.98 us  2.042x
+json-large              final  6818.23 us  tas7 15222.79 us  2.233x
+digest-small            final  1698.75 us  tas7  2630.60 us  1.549x
+digest-large            final  3074.29 us  tas7  4266.04 us  1.388x
+small 18/19 faster, 1.717x
+large 19/20 faster, 2.191x
+combined 37/39 faster, 1.946x

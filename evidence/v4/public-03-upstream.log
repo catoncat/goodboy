@@ -1,0 +1,11 @@
+test_a_preview_leaves_the_published_pages_alone (test_arena.PageTests.test_a_preview_leaves_the_published_pages_alone) ... skipped 'the site is not built: run pnpm install and pnpm build in web/'
+test_the_page_asks_no_other_host_for_anything (test_arena.PageTests.test_the_page_asks_no_other_host_for_anything) ... skipped 'the site is not built: run pnpm install and pnpm build in web/'
+test_the_page_names_every_built_file_by_its_hash (test_arena.PageTests.test_the_page_names_every_built_file_by_its_hash) ... skipped 'the site is not built: run pnpm install and pnpm build in web/'
+test_the_top_bar_is_there_before_the_script (test_arena.PageTests.test_the_top_bar_is_there_before_the_script) ... skipped 'the site is not built: run pnpm install and pnpm build in web/'
+test_without_numbers_everybody_is_listed (test_arena.PageTests.test_without_numbers_everybody_is_listed) ... skipped 'the site is not built: run pnpm install and pnpm build in web/'
+test_no_local_paths_or_names_are_published (test_arena.PublishedTests.test_no_local_paths_or_names_are_published) ... skipped 'no numbers here'
+test_one_failure_means_no_numbers_at_all (test_arena.PublishedTests.test_one_failure_means_no_numbers_at_all) ... skipped 'no numbers here'
+test_the_published_numbers_check_out (test_arena.PublishedTests.test_the_published_numbers_check_out) ... skipped 'no numbers here'
+test_touched_numbers_are_refused (test_arena.PublishedTests.test_touched_numbers_are_refused) ... skipped 'no numbers here'
+Ran 106 tests in 744.521s
+OK (skipped=9)

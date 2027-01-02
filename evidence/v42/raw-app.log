@@ -1,0 +1,25 @@
+System macOS-27.3-arm64-arm-64bit-Mach-O  nice 15  seed 13333365185046675137
+Freeze b909a0fe1b447ec104e9181ab3103f46a53122b8502107631222ee076452ea2e  client fdd6e77327282dc6735be4f0c799444dcd6a46c48ebe39eb32b5e87bda9154af
+Each process checked against Python. One unscored warmup per binary.
+Per-process medians. Paired ratios are release / variant. Build uses the stock release driver.
+Object CPU covers offline selector compilation separately. The release object was prebuilt.
+task 0  pickups  14 requests/process  8 rounds
+policy   cpu_us  wall_us  rss_KiB exe_bytes buildCPU_us buildWall_us buildRSS_KiB obj_bytes objCPU_us CPU_ratio wall_ratio CPU_wins
+release    6554     7788     3912     74512       99011        72731        45632      6056         -     1.000      1.000     0/8
+named      6158     7534     3456     74512      100320        72158        45328      6632     69252     1.047      1.020     7/8
+named+     5746     6899     3344     74544       93897        73931        45344      7112     71089     1.157      1.121     8/8
+raw        6690     7976     3584     74512      103085        75872        45488      6336     67851     1.038      1.016     5/8
+raw+       6568     8180     3584     91072       98484        72522        45504      9808     76593     1.018      0.963     4/8
+bank       5649     6956     2928     74512       95497        75569        45344      6800     68807     1.151      1.101     8/8
+bank+      5876     7047     3456     74560       98672        74431        45424      7344     68950     1.103      1.079     8/8
+task 1  stock  14 requests/process  8 rounds
+policy   cpu_us  wall_us  rss_KiB exe_bytes buildCPU_us buildWall_us buildRSS_KiB obj_bytes objCPU_us CPU_ratio wall_ratio CPU_wins
+release    6564     7932     2848     74512       94463        74024        45408      6056         -     1.000      1.000     0/8
+named      6406     7687     2848     74512      106087        74782        45440      6632     69075     1.039      1.041     7/8
+named+     6604     7865     2848     74544      108917        76434        45248      7656     79055     1.004      1.006     5/8
+raw        6684     7919     2848     74512      109285        76983        45248      6576     70560     0.999      1.004     3/8
+raw+       6340     7586     2832     91072      109529        75836        45568      9792     78577     1.032      1.039     7/8
+bank       6640     7936     2848     74512      102330        75204        45392      6656     68626     0.999      1.002     4/8
+bank+      6311     7577     2848     74560       96077        73443        45360      7344     68000     1.039      1.056     8/8
+Equal-weight geometric mean of the paired median CPU ratios
+release 1.000x  named 1.043x  named+ 1.078x  raw 1.018x  raw+ 1.025x  bank 1.072x  bank+ 1.070x

@@ -1,0 +1,5 @@
+family 0 selected 0 training geomean 1.0 grid [(0, 1.0)]
+family 1 selected 0 training geomean 2.4847 grid [(0, 2.485), (25, 2.087), (75, 2.113), (100, 2.096), (125, 1.804), (200, 1.734)]
+family 2 selected 0 training geomean 2.3752 grid [(0, 2.375), (32, 2.343), (96, 2.338), (256, 2.224), (512, 2.231), (2048, 2.14)]
+family 3 selected 100 training geomean 2.4686 grid [(100, 2.469), (105, 2.27), (125, 2.23), (150, 2.204), (200, 2.235), (350, 2.113)]
+family 9 selected 0 training geomean 2.4941 grid [(0, 2.494)]

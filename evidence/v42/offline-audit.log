@@ -1,0 +1,12 @@
+mystery.boy guided0 4105 requests OK
+mystery2.boy hist 4105 requests OK
+second-mystery.boy previous 4105 requests OK
+second-mystery2.boy guided1 4105 requests OK
+second-mystery3.boy hist 4105 requests OK
+third-mystery.boy guided0 4105 requests OK
+third-mystery2.boy previous 4105 requests OK
+third-mystery3.boy guided0 4105 requests OK
+third-mystery4.boy guided0 4105 requests OK
+random no remaining edges 0 of 32, median width 16.0 median search ms 30.99
+guided no remaining edges 32 of 32, median width 0.0 median search ms 42.18
+after inspection, direct reference-column construction, no edges 64 of 64 anchors

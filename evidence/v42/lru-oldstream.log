@@ -1,0 +1,18 @@
+False current 1a3bc0068063aa058deff315337ab48ce4c12a81f64a5b3723addb51a6d7a927
+False lru_final 56697ea1af96680577ae0cb6dfffb545ae26cb02d83ca244ffe3765eb2a26c2c
+True current 8c3db1b6d97718357748439953e713bd1d0407380fa24dac7eb98d3320260ecd
+True lru_final fbefb131f19539354ab9cc98fc7d99151f2d0f4ddc1622fdaf73fdb8f04f78c8
+0-2-1687             current   71.70 us lru_final   82.20 us tas   93.60 us 0.872x
+0-83-23531           current  613.77 us lru_final  421.89 us tas  614.30 us 1.455x
+0-413-38579          current 1224.51 us lru_final  855.41 us tas 1358.17 us 1.431x
+0-1987-100013        current 2625.49 us lru_final 1730.02 us tas 3013.38 us 1.518x
+0-5573-163811        current 4984.72 us lru_final 4413.79 us tas 6108.71 us 1.129x
+0-32003-61039        current 2765.29 us lru_final 2055.22 us tas 3306.19 us 1.345x
+TTL=0: 5/6 faster, 1.270x
+1-2-1687             current   70.35 us lru_final   78.92 us 0.891x
+1-83-23531           current  642.64 us lru_final  438.49 us 1.466x
+1-413-38579          current  783.82 us lru_final  533.21 us 1.470x
+1-1987-100013        current 2913.89 us lru_final 1973.69 us 1.476x
+1-5573-163811        current 8386.77 us lru_final 5043.03 us 1.663x
+1-32003-61039        current 3110.77 us lru_final 2883.74 us 1.079x
+TTL=1: 5/6 faster, 1.311x

@@ -1,0 +1,6 @@
+strict checking, decimal arithmetic, recursive effects, bytes, snapshots and method order passed
+vm | first=v04 | median us | paired speed ratio | wins
+  v04          6022.72 reference
+  vm1          5641.42   1.008 6/12
+  vm2          3871.46   1.429 11/12
+  vm3          3417.99   1.634 11/12

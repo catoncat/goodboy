@@ -1,0 +1,8 @@
+source 24 files 10990 bytes
+B 36680 bytes 1768 lines
+F 36680 bytes 1768 lines
+P 36680 bytes 1768 lines
+L 25919 bytes 1120 lines
+FP 36680 bytes 1768 lines
+FPL 25919 bytes 1120 lines
+FPIL 24189 bytes 976 lines

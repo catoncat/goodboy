@@ -1,0 +1,45 @@
+job nbody(seed, steps) {
+    F pi = acos(-1), sun = 4 * pi * pi;
+    F x[5] = {0}, y[5] = {0}, z[5] = {0}, mass[5] = {sun};
+    F vx[5] = {0}, vy[5] = {0}, vz[5] = {0};
+    for (U i = 1; i < 5; ++i) {
+        x[i] = 3 * i + (roll(&seed) >> 24) / 256.0;
+        z[i] = x[i] / 16;
+        vy[i] = sqrt(sun / x[i]);
+        mass[i] = sun / (1000 * i);
+    }
+    each t in steps {
+        each i in 5 {
+            F u = vx[i], v = vy[i], w = vz[i];
+            for (U j = i + 1; j < 5; ++j) {
+                F dx = x[i] - x[j], dy = y[i] - y[j], dz = z[i] - z[j];
+                F r2 = dx*dx + dy*dy + dz*dz;
+                F pull = 0.01 / (r2 * sqrt(r2));
+                F p = mass[j] * pull, q = mass[i] * pull;
+                u -= dx * p;
+                v -= dy * p;
+                w -= dz * p;
+                vx[j] += dx * q;
+                vy[j] += dy * q;
+                vz[j] += dz * q;
+            }
+            vx[i] = u;
+            vy[i] = v;
+            vz[i] = w;
+        }
+        each i in 5 {
+            x[i] += vx[i] * 0.01;
+            y[i] += vy[i] * 0.01;
+            z[i] += vz[i] * 0.01;
+        }
+    }
+    F energy = 0;
+    each i in 5 {
+        energy += mass[i] * (vx[i]*vx[i] + vy[i]*vy[i] + vz[i]*vz[i]) / 2;
+        for (U j = i + 1; j < 5; ++j) {
+            F dx = x[i] - x[j], dy = y[i] - y[j], dz = z[i] - z[j];
+            energy -= mass[i] * mass[j] / sqrt(dx*dx + dy*dy + dz*dz);
+        }
+    }
+    return (U)(fabs(energy) * 1e7 + 0.5);
+}

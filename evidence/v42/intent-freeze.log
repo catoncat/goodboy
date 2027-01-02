@@ -1,0 +1,17 @@
+invoice passed
+radio passed
+invoice domain 64 chars 424 549 counterexample [0, 1, 79, 58]
+literal literal build wall ms 1123 bytes 74496 small CPU us 1436
+hist hist build wall ms 965 bytes 74480 small CPU us 1202 CPU us 7760 wall us 8770 RSS KiB 2160 vs hist 1.0 wins 0
+intent defer build wall ms 2882 bytes 91008 small CPU us 1254 CPU us 6897 wall us 8008 RSS KiB 2176 vs hist 1.118 wins 10
+old defer build wall ms 3127 bytes 91008 small CPU us 1233 CPU us 6936 wall us 8045 RSS KiB 2176 vs hist 1.122 wins 9
+prefix ['hist', 'scalar'] -> hist
+selected old and new binaries identical False
+radio domain 64 chars 394 570 counterexample [0, 1, 119, 544]
+literal literal build wall ms 1168 bytes 74496 small CPU us 1360
+hist hist build wall ms 1070 bytes 74480 small CPU us 1330 CPU us 7880 wall us 9106 RSS KiB 2160 vs hist 1.0 wins 0
+intent defer build wall ms 2927 bytes 91024 small CPU us 1168 CPU us 7055 wall us 8279 RSS KiB 2192 vs hist 1.113 wins 10
+old defer build wall ms 2839 bytes 91024 small CPU us 1209 CPU us 7120 wall us 8338 RSS KiB 2192 vs hist 1.101 wins 10
+prefix ['hist', 'sparse'] -> hist
+selected old and new binaries identical False
+{'static_errors': 12, 'bad_records': 6, 'lazy_branch': True}

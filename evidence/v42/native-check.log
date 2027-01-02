@@ -1,0 +1,5 @@
+21 rebuilds, 7 atomic rejections, 2 detached executables passed
+Native layout checks passed: no literals, 3073-word pools, duplicate values, moved kit, independent output, foreign files, symlinks and failed publication
+build: field aliases, short circuit, decimal literals, long chains and early traps passed
+release: field aliases, short circuit, decimal literals, long chains and early traps passed
+frontend build: checked indexing, aliases, evaluation order, scope, diagnostics and atomic rebuilds

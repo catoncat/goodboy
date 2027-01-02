@@ -1,0 +1,17 @@
+--- a/stdlib/objects.c
++++ b/stdlib/objects.c
+@@ -86,9 +86,11 @@
+         slots[tail].newer = key + 1;
+         slots[root].older = key + 1;
+     } else {
+-        if (present) lru_remove(cache, slot);
+-        else if (cache->size == cache->capacity) lru_remove(cache, slots + slots[root].newer);
+-        lru_append(cache, key + 1);
++        U victim = cache->size == cache->capacity ? slots[root].newer : 0;
++        victim = present ? key+1 : victim;
++        cache->size += !victim;
++        lru_remove(cache, slots+victim);
++        lru_append(cache, key+1);
+     }
+     slot->value = hit ? prior : value;
+     slot->written = hit ? slot->written : tick;

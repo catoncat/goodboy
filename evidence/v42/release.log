@@ -1,0 +1,6 @@
+goodboy-0.4.2.tar.gz: OK
+https://github.com/catoncat/goodboy/releases/tag/v0.4.2
+["https://github.com/catoncat/goodboy/releases/tag/v0.4.2","179ef03e17e70630ed9afbb670ba9201f5c1c97a",false,false,{"digest":"sha256:bc19fc55ded7abbef84737929dd50ff08486658f25000a74b709c3f8f410b896","name":"goodboy-0.4.2.tar.gz","size":112193},{"digest":"sha256:dfff6306f13ec6a91521712c945118b382a6492dbdeef74e139581a4e011a88d","name":"goodboy-0.4.2.tar.gz.sha256","size":87}]
+goodboy-0.4.2.tar.gz: OK
+From https://github.com/catoncat/goodboy
+ * [new tag]         v0.4.2     -> v0.4.2

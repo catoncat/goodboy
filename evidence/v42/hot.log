@@ -1,0 +1,40 @@
+lru | first=v41 | median us | paired speed ratio | wins
+  v41          1969.10 reference
+  final        1315.23   1.500 10/10
+  tas7         2066.43   0.961 2/10
+snapshots | first=v41 | median us | paired speed ratio | wins
+  v41          3558.60 reference
+  final        1839.86   2.081 10/10
+  tas7         8008.84   0.410 0/10
+sieve | first=v41 | median us | paired speed ratio | wins
+  v41          3208.07 reference
+  final        1239.02   2.238 10/10
+  tas7         8999.22   0.364 0/10
+json | first=v41 | median us | paired speed ratio | wins
+  v41          3883.68 reference
+  final        2498.17   1.468 10/10
+  tas7         6137.18   0.615 0/10
+parse | first=v41 | median us | paired speed ratio | wins
+  v41          5541.24 reference
+  final        4379.51   1.342 9/10
+  tas7        10903.71   0.571 0/10
+vm | first=v41 | median us | paired speed ratio | wins
+  v41          6912.70 reference
+  final        6450.54   1.033 6/10
+  tas7        10414.11   0.640 1/10
+bigint | first=v41 | median us | paired speed ratio | wins
+  v41          8012.32 reference
+  final        7809.66   0.984 4/10
+  tas7        12506.91   0.539 0/10
+mix | first=v41 | median us | paired speed ratio | wins
+  v41          8939.31 reference
+  final        8852.01   1.023 8/10
+  tas7         8490.12   1.032 7/10
+nbody | first=v41 | median us | paired speed ratio | wins
+  v41          5101.08 reference
+  final        4908.04   1.018 6/10
+  tas7         5347.49   0.931 3/10
+markdown | first=v41 | median us | paired speed ratio | wins
+  v41          3751.45 reference
+  final        3607.81   0.977 3/10
+  tas7         4533.75   0.772 1/10

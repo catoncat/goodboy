@@ -1,0 +1,113 @@
+Debian arm64, 3 local rounds. Times below in microseconds.
+workload         Goodboy 0.3       0.4.2       TAS 7
+mix                 11853.12    10786.71     6314.04
+nbody                6490.58     4391.42     4181.40
+matrix                963.79      694.27     2514.21
+sieve                6262.19     1751.04     8821.08
+sort                 1679.69     1249.54     8126.15
+words                3468.21     2500.08    11060.58
+route                2783.17     2600.75    12302.17
+life                  187.21      293.17     7195.52
+trees                 525.33      734.25     1664.29
+shapes               8955.00    10418.67    17678.92
+lru                  4341.02     2823.44     3598.17
+snapshots           13105.67     2008.67    13295.69
+parse                7822.67     9497.33    14223.48
+vm                   6862.58     6887.00     7598.38
+markdown             1930.50     3116.71     1976.40
+squeeze              1487.12     1684.60     2362.62
+regex                4859.94     3617.12     4980.94
+bigint               8546.08     5512.92    14037.44
+json                 2951.08     4257.92    19036.40
+digest                791.71     2715.12     3090.79
+job geomean          3073.05     2714.29     6407.66
+without life         3560.65     3051.60     6368.67
+under 1 ms                 4           3           0
+Peak, grouped        3001.69     2662.29     6674.24
+11 builds (ms)        381.89      269.55     2800.29
+startup (us)          654.00      881.00      489.00
+startup MiB             0.89        0.89        0.89
+tokens               6308.00     8022.00    10033.00
+change tokens         434.00      523.00      479.00
+vs Goodboy 0.3: 11/20 faster, Peak 1.127x, by job 1.132x, no life 1.167x, individual rounds 0.656x 1.429x 1.907x
+  slower: life, trees, shapes, parse, vm, markdown, squeeze, json, digest
+vs TAS 7: 17/20 faster, Peak 2.507x, by job 2.361x, no life 2.087x, individual rounds 1.897x 2.990x 2.777x
+  slower: mix, nbody, markdown
+
+goodboy-native vs goodbase-native, axis points 44.92 58.62 46.28 53.00 49.89 50.00 weighted 50.573
+goodboy-native vs tas-tas, axis points 51.61 91.22 42.69 71.49 49.77 50.00 weighted 66.013
+Local scores with unmeasured disk {'goodbase-native': 57.5, 'goodboy-native': 58.3, 'tas-tas': 34.2}
+Goodboy 0.3: Peak 3001.69 us, reduction needed for 1 ms 66.7%
+  round 1  Peak 3106.80 us, loop 338.24 ms, cold 34.73 ms, warm median 29.93 ms, startup 654.5 us
+  round 2  Peak 2607.33 us, loop 381.89 ms, cold 31.92 ms, warm median 24.90 ms, startup 672.2 us
+  round 3  Peak 5077.81 us, loop 650.78 ms, cold 307.59 ms, warm median 31.48 ms, startup 588.2 us
+0.4.2: Peak 2662.29 us, reduction needed for 1 ms 62.4%
+  round 1  Peak 4734.00 us, loop 269.55 ms, cold 39.45 ms, warm median 21.17 ms, startup 881.2 us
+  round 2  Peak 1824.03 us, loop 179.12 ms, cold 20.36 ms, warm median 13.32 ms, startup 740.8 us
+  round 3  Peak 2662.29 us, loop 436.49 ms, cold 36.89 ms, warm median 19.67 ms, startup 1109.5 us
+TAS 7: Peak 6674.24 us, reduction needed for 1 ms 85.0%
+  round 1  Peak 8979.22 us, loop 2080.42 ms, cold 149.52 ms, warm median 143.09 ms, startup 467.8 us
+  round 2  Peak 5453.91 us, loop 2800.29 ms, cold 465.06 ms, warm median 202.83 ms, startup 488.9 us
+  round 3  Peak 7393.91 us, loop 3181.23 ms, cold 353.75 ms, warm median 267.63 ms, startup 1201.8 us
+Round 1 scores {'goodbase-native': 59.1, 'goodboy-native': 55.6, 'tas-tas': 35.3}
+Round 2 scores {'goodbase-native': 55.9, 'goodboy-native': 60.8, 'tas-tas': 33.3}
+Round 3 scores {'goodbase-native': 55.1, 'goodboy-native': 59.3, 'tas-tas': 35.5}
+Published source control run, 61 pins, Peak 2824.90 us, 480 correct answers. Excluded from the three-way match.
+Complete three-way replay with the public toolchain and final PR pins
+Debian arm64, 3 local rounds. Times below in microseconds.
+workload         Goodboy 0.3       0.4.2       TAS 7
+mix                  1899.04     1972.35     2056.71
+nbody                 662.96      700.40      670.92
+matrix                132.00      128.58      397.88
+sieve                1048.79      219.58     1857.50
+sort                  176.02      170.04     1251.92
+words                 697.33      718.00     1121.96
+route                 589.17      587.75      943.38
+life                   61.96       50.52     1498.46
+trees                 114.42      105.12      402.62
+shapes               2076.90     1953.25     3034.90
+lru                   877.08      349.92      805.50
+snapshots            1030.21      490.77     1340.94
+parse                 685.79      742.81     1335.58
+vm                    821.79     1098.50     1524.94
+markdown              557.04      602.17      767.58
+squeeze               297.17      508.19      838.27
+regex                1257.92      787.96     1470.25
+bigint               1858.58      970.42     2089.08
+json                  815.21      566.42     1474.58
+digest                336.96      323.04      635.00
+job geomean           562.47      459.25     1122.42
+without life          631.72      515.83     1105.48
+under 1 ms                14          17           8
+Peak, grouped         564.87      459.26     1125.88
+11 builds (ms)        134.29      117.88      864.06
+startup (us)          170.00      174.00       73.00
+startup MiB             0.89        0.88        0.89
+tokens               6308.00     8022.00    10033.00
+change tokens         434.00      523.00      479.00
+vs Goodboy 0.3: 13/20 faster, Peak 1.230x, by job 1.225x, no life 1.225x, individual rounds 1.234x 1.246x 1.221x
+  slower: mix, nbody, words, parse, vm, markdown, squeeze
+vs TAS 7: 19/20 faster, Peak 2.452x, by job 2.444x, no life 2.143x, individual rounds 2.423x 2.474x 2.447x
+  slower: nbody
+
+goodboy-native vs goodbase-native, axis points 44.92 53.25 49.77 55.16 49.89 50.00 weighted 50.674
+goodboy-native vs tas-tas, axis points 51.61 88.00 39.36 71.03 49.91 50.00 weighted 64.316
+Local scores with unmeasured disk {'goodbase-native': 56.5, 'goodboy-native': 57.5, 'tas-tas': 36.1}
+Goodboy 0.3: Peak 564.87 us, reduction needed for 1 ms 0.0%
+  round 1  Peak 567.69 us, loop 136.85 ms, cold 15.07 ms, warm median 12.37 ms, startup 175.8 us
+  round 2  Peak 567.25 us, loop 134.29 ms, cold 11.27 ms, warm median 12.72 ms, startup 145.6 us
+  round 3  Peak 561.94 us, loop 131.63 ms, cold 13.99 ms, warm median 11.81 ms, startup 170.1 us
+0.4.2: Peak 459.26 us, reduction needed for 1 ms 0.0%
+  round 1  Peak 460.41 us, loop 121.08 ms, cold 16.93 ms, warm median 10.33 ms, startup 195.5 us
+  round 2  Peak 455.23 us, loop 110.85 ms, cold 15.52 ms, warm median 10.16 ms, startup 173.5 us
+  round 3  Peak 460.05 us, loop 117.88 ms, cold 15.29 ms, warm median 10.16 ms, startup 171.9 us
+TAS 7: Peak 1125.88 us, reduction needed for 1 ms 11.2%
+  round 1  Peak 1115.07 us, loop 868.52 ms, cold 84.01 ms, warm median 81.72 ms, startup 70.6 us
+  round 2  Peak 1126.31 us, loop 838.34 ms, cold 80.96 ms, warm median 79.86 ms, startup 73.5 us
+  round 3  Peak 1126.13 us, loop 864.06 ms, cold 61.18 ms, warm median 81.48 ms, startup 194.0 us
+Round 1 scores {'goodbase-native': 56.4, 'goodboy-native': 57.2, 'tas-tas': 36.3}
+Round 2 scores {'goodbase-native': 56.5, 'goodboy-native': 57.6, 'tas-tas': 35.9}
+Round 3 scores {'goodbase-native': 57.2, 'goodboy-native': 58.1, 'tas-tas': 34.7}
+Goodboy 0.3 LRU us 902.79 877.08 846.52
+0.4.2 LRU us 362.5 349.92 339.92
+TAS 7 LRU us 805.5 813.58 775.0

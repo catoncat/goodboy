@@ -1,0 +1,18 @@
+Replaying a lookup of the absent key 0
+389580926 4733 last visited 4b87d2f9 early exit 481ad2a0 (lookup index, version, endpoint) [(3579, 914, 135)]
+1869465083 1 last visited 000f7670 early exit 00000000 (lookup index, version, endpoint) [(0, 1, 1013360)]
+2110910666 1 last visited 000c9c2a early exit 00000000 (lookup index, version, endpoint) [(0, 1, 826410)]
+Excluded snapshots-small /tas7 snapshots 389580926 4733: 481ad2a0 vs 4b87d2f9
+Faster 37 of 39 comparable groups, geometric mean 1.946
+Slower groups [('mix-small', 0.9988), ('markdown-large', 0.9044)]
+Alternating short measurements, microseconds and paired ratios
+lru          1969.10  1315.23  2066.43  1.500x 10/10   1.563x 10/10  
+snapshots    3558.60  1839.86  8008.84  2.081x 10/10   4.596x 10/10  
+sieve        3208.07  1239.02  8999.22  2.238x 10/10   6.302x 10/10  
+json         3883.68  2498.17  6137.18  1.468x 10/10   2.310x 10/10  
+parse        5541.24  4379.51 10903.71  1.342x  9/10   2.327x 10/10  
+vm           6912.70  6450.54 10414.11  1.033x  6/10   1.482x  9/10  
+bigint       8012.32  7809.66 12506.91  0.984x  4/10   1.802x  9/10  
+mix          8939.31  8852.01  8490.12  1.023x  8/10   0.956x  4/10  
+nbody        5101.08  4908.04  5347.49  1.018x  6/10   1.168x  9/10  
+markdown     3751.45  3607.81  4533.75  0.977x  3/10   1.237x 10/10  

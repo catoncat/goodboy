@@ -1,0 +1,26 @@
+f9a6b2ca9533135afadf577ef3763b584a9e2dc2d68b9c7b830ea01e374b527c  /mixed
+/mixed: OK
+job                 finalapp        mixed         tas7
+mix                   5.3612       4.9023       4.5563
+nbody                 1.5058       1.5109       1.5310
+matrix                0.2994       0.3147       0.9642
+sieve                 2.3581       2.4204       3.6877
+sort                  0.2598       0.2771       2.1438
+words                 1.5695       1.5801       2.6665
+route                 1.1085       1.1861       1.8402
+life                  0.0989       0.1046       2.7322
+trees                 0.3001       0.2607       0.9752
+shapes                3.8819       3.8088       4.9507
+lru                   1.6644       1.1616       1.6217
+snapshots             1.9334       1.6523       2.3101
+parse                 1.2352       1.2353       2.5287
+vm                    1.9256       2.0846       3.7376
+markdown              0.8932       0.8596       1.1853
+squeeze               0.5860       0.5048       1.3593
+regex                 2.4759       2.3849       3.0320
+bigint                3.1607       3.3382       3.6596
+json                  1.8426       1.8594       3.0287
+digest                0.4764       0.5271       0.9459
+finalapp: startup 0.208 ms / 0.887 MiB, peak 1.1107 ms, extra 1.016 MiB
+mixed: startup 0.212 ms / 0.875 MiB, peak 1.0848 ms, extra 1.016 MiB
+tas7: startup 0.183 ms / 0.887 MiB, peak 2.1866 ms, extra 1.011 MiB

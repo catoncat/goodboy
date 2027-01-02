@@ -1,0 +1,4 @@
+Lowering: 5 accepted, 13 original and 6 additional fallbacks, 2 frontend diagnostics passed
+masked: 1963 independent Python answers matched
+fallback: 3078 independent Python answers matched
+Invalid dynamic shift trapped on the general path

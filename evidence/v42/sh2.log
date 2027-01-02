@@ -1,0 +1,9 @@
+shapes | first=fail | median us | paired speed ratio | wins
+  fail         5093.18 reference
+  wide         4222.34   1.034 6/8
+  pair         5510.53   0.797 1/8
+  pick2        5480.76   0.920 2/8
+  pick3        5741.72   0.842 2/8
+  roll         4333.61   1.052 5/8
+  shift        4813.53   1.057 5/8
+  split        7501.26   0.682 0/8

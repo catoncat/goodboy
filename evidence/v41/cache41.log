@@ -1,0 +1,18 @@
+384 traces checked, 768000 operations
+384 traces checked, 768000 operations
+lru | first=final | median us | paired speed ratio | wins
+  final        2298.12 reference
+  late         2267.69   1.045 12/16
+  early        2239.46   1.048 13/16
+  tas7         2312.77   0.989 6/16
+uniform          late 1.011x early 0.994x
+tiny             late 0.993x early 0.970x
+many             late 1.028x early 0.994x
+miss             late 1.064x early 0.985x
+hit              late 1.078x early 1.029x
+ttl              late 1.020x early 1.061x
+hot              late 1.171x early 1.190x
+cold             late 1.067x early 1.038x
+cycle            late 1.076x early 1.029x
+repeat           late 1.070x early 0.790x
+runs             late 1.016x early 0.986x

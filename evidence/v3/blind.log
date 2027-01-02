@@ -1,0 +1,43 @@
+mix-small               finalapp  1774.79 us  tas7  2066.75 us  1.165x
+mix-large               finalapp  4732.08 us  tas7  4727.85 us  0.999x
+nbody-small             finalapp   383.88 us  tas7   401.33 us  1.045x
+nbody-large             finalapp  1511.71 us  tas7  1714.50 us  1.134x
+matrix-small            finalapp   168.04 us  tas7   364.29 us  2.168x
+matrix-large            finalapp   494.92 us  tas7  1623.60 us  3.281x
+sieve-small             finalapp   338.65 us  tas7   946.63 us  2.795x
+sieve-large             finalapp  2331.79 us  tas7  4898.71 us  2.101x
+sort-small              finalapp    99.04 us  tas7   475.88 us  4.805x
+sort-large              finalapp   340.83 us  tas7  2510.65 us  7.366x
+words-small             finalapp   272.08 us  tas7   552.88 us  2.032x
+words-large             finalapp  2345.54 us  tas7  3562.33 us  1.519x
+route-small             finalapp   822.71 us  tas7  1320.21 us  1.605x
+route-large             finalapp  2444.96 us  tas7  3910.38 us  1.599x
+life-small              finalapp   254.19 us  tas7   837.21 us  3.294x
+life-large              finalapp  1354.06 us  tas7  5037.04 us  3.720x
+trees-small             finalapp    85.17 us  tas7   252.67 us  2.967x
+trees-large             finalapp   461.02 us  tas7  1488.44 us  3.229x
+shapes-small            finalapp  1279.25 us  tas7  1458.71 us  1.140x
+shapes-large            finalapp  7250.67 us  tas7 10332.00 us  1.425x
+lru-small               finalapp  1171.33 us  tas7  1021.85 us  0.872x
+lru-large               finalapp  2290.10 us  tas7  1961.79 us  0.857x
+snapshots-small         finalapp   662.79 us  tas7   737.92 us  1.113x
+snapshots-large         finalapp  2003.38 us  tas7  2655.08 us  1.325x
+parse-small             finalapp   343.02 us  tas7   589.33 us  1.718x
+parse-large             finalapp  2109.75 us  tas7  3622.42 us  1.717x
+vm-small                finalapp   872.96 us  tas7  1664.79 us  1.907x
+vm-large                finalapp  2558.12 us  tas7  4963.67 us  1.940x
+markdown-small          finalapp   411.42 us  tas7   545.75 us  1.327x
+markdown-large          finalapp  1021.25 us  tas7  1529.50 us  1.498x
+squeeze-small           finalapp   128.12 us  tas7   205.79 us  1.606x
+squeeze-large           finalapp  1095.52 us  tas7  2893.75 us  2.641x
+regex-small             finalapp  1446.71 us  tas7  1683.17 us  1.163x
+regex-large             finalapp  3787.21 us  tas7  4561.19 us  1.204x
+bigint-small            finalapp   455.62 us  tas7   632.96 us  1.389x
+bigint-large            finalapp  6076.31 us  tas7  7073.04 us  1.164x
+json-small              finalapp   988.50 us  tas7  1782.08 us  1.803x
+json-large              finalapp  1558.42 us  tas7  2770.48 us  1.778x
+digest-small            finalapp   311.08 us  tas7   375.85 us  1.208x
+digest-large            finalapp  1112.04 us  tas7  2149.88 us  1.933x
+small 19/20 faster, 1.676x
+large 18/20 faster, 1.827x
+combined 37/40 faster, 1.750x

@@ -1,0 +1,8 @@
+Each new chess team visits every team that registered before it for one round-robin match. A venue is row*8 + column on a zero-based 8 by 8 grid. Allocate 317 cents per match plus the cheapest inbound trip at 24 cents per horizontal or vertical block. The river between columns 3 and 4 is passable only at row 2 for 17 extra cents or row 5 for 68. Westbound crossings also pay 93 cents for entry into town. Accumulate the league budget modulo 2^32.
+random 144 proposals 0 to first exact 32 distinct decompositions 0.037 s [(16, 1024), (17, 1020)]
+guided 144 proposals 0 to first exact 33 distinct decompositions 0.042 s [(0, 0), (16, 1024)]
+selection {'random': 'random0', 'guided': 'guided0'} frozen guided0
+candidate  CPU_us  wall_us   rssKiB  buildCPU_us  bytes  hist/t CPU  hist/t wall  CPUwins
+hist         8701    10022     2256     112962    74496      1.000      1.000 0/12
+random0      7824     9059     2272     209590    91008      1.109      1.098 10/12
+guided0      6276     7579     2256     133213    74496      1.397      1.311 12/12

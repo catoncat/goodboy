@@ -1,0 +1,45 @@
+trees | first=v41 | median us | paired speed ratio | wins
+  v41           309.29 reference
+  both          297.33   1.052 4/5
+  fail          296.71   1.053 5/5
+  attr          303.69   1.054 4/5
+nbody | first=v41 | median us | paired speed ratio | wins
+  v41          1871.04 reference
+  both         1845.71   1.006 4/5
+  fail         1848.12   1.007 4/5
+  attr         1888.46   0.981 2/5
+route | first=v41 | median us | paired speed ratio | wins
+  v41          1963.46 reference
+  both         2122.23   0.893 2/5
+  fail         2138.31   1.023 3/5
+  attr         1836.00   1.094 4/5
+snapshots | first=v41 | median us | paired speed ratio | wins
+  v41          2101.35 reference
+  both         2092.58   1.083 4/5
+  fail         2123.44   1.051 3/5
+  attr         2077.62   1.047 4/5
+lru | first=v41 | median us | paired speed ratio | wins
+  v41          2091.62 reference
+  both         2175.96   0.961 1/5
+  fail         2114.15   0.960 2/5
+  attr         1732.35   1.007 4/5
+vm | first=v41 | median us | paired speed ratio | wins
+  v41          2943.21 reference
+  both         2954.02   1.003 3/5
+  fail         2958.94   1.001 3/5
+  attr         2933.96   1.003 3/5
+parse | first=v41 | median us | paired speed ratio | wins
+  v41          2817.19 reference
+  both         1926.19   1.464 5/5
+  fail         1946.31   1.452 5/5
+  attr         2938.88   0.963 1/5
+shapes | first=v41 | median us | paired speed ratio | wins
+  v41          4926.75 reference
+  both         5168.90   0.973 0/5
+  fail         5044.92   0.988 2/5
+  attr         4697.17   1.002 3/5
+words | first=v41 | median us | paired speed ratio | wins
+  v41          1906.58 reference
+  both         1958.67   0.973 0/5
+  fail         1938.44   0.985 1/5
+  attr         1897.04   1.005 3/5

@@ -1,0 +1,27 @@
+TAS 7.114.514 (aarch64-linux zero-libc)
+e854e078d9f329b39fe25e23ffe26774708b522ced5d72049362a18ffa36730a  /tas7
+Goodboy 0.4.0-dev
+job                      v03          v04         tas7
+mix                   4.9706       5.2959       5.3037
+nbody                 2.4412       2.9488       3.1661
+matrix                0.4184       0.4195       1.2714
+sieve                 2.1671       1.6447       4.6391
+sort                  0.5126       0.5130       3.0218
+words                 1.7289       1.6593       3.3177
+route                 1.7686       1.7191       5.4006
+life                  0.2058       0.2415       5.0078
+trees                 0.5002       0.5540       1.6850
+shapes                5.8112       6.8012       8.2750
+lru                   2.5344       2.6424       2.4522
+snapshots             4.4368       4.1470       4.0739
+parse                 2.8389       4.2984       6.4017
+vm                    3.3501       4.4180       4.1133
+markdown              1.0446       1.6089       1.7058
+squeeze               0.8202       0.9958       2.0916
+regex                 3.3917       3.1395       3.8105
+bigint                8.0847       7.6546       7.7527
+json                  2.4763       3.5188       5.0803
+digest                1.2264       1.1222       1.5924
+v03: startup 0.453 ms / 0.887 MiB, peak 1.7571 ms, extra 1.016 MiB
+v04: startup 0.461 ms / 0.887 MiB, peak 1.9180 ms, extra 1.020 MiB
+tas7: startup 0.359 ms / 0.887 MiB, peak 3.5173 ms, extra 1.011 MiB

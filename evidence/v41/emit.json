@@ -1,0 +1,120 @@
+{
+  "files": 25,
+  "source_sha256": "c8146b491617dd981c424e5d6bba650171bc4b462c2b65909955cf5f4084d573",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "before": {
+    "bytes": 53679,
+    "lines": 2397,
+    "frontend_sha256": "37b84a21ce065779a87afcf79daf9ed578b5f4028fd6eea54da02ae511c1696d",
+    "median_us": 2900.0
+  },
+  "after": {
+    "bytes": 37874,
+    "lines": 1651,
+    "frontend_sha256": "dee6040891843bc7879d1b0d15a7b99cc9d9cdcbfae61f2d6459b0d505180910",
+    "median_us": 1951.0
+  },
+  "wins": 20,
+  "cpu_us": [
+    {
+      "first": "before",
+      "before": 2990.0,
+      "after": 2231.0
+    },
+    {
+      "first": "after",
+      "after": 1986.0,
+      "before": 2971.0
+    },
+    {
+      "first": "after",
+      "after": 1863.0,
+      "before": 2969.0
+    },
+    {
+      "first": "after",
+      "after": 1900.0,
+      "before": 2891.0
+    },
+    {
+      "first": "before",
+      "before": 2806.0,
+      "after": 1911.0
+    },
+    {
+      "first": "before",
+      "before": 2909.0,
+      "after": 1876.0
+    },
+    {
+      "first": "after",
+      "after": 2043.0,
+      "before": 2846.0
+    },
+    {
+      "first": "after",
+      "after": 1977.0,
+      "before": 2777.0
+    },
+    {
+      "first": "after",
+      "after": 2001.0,
+      "before": 2818.0
+    },
+    {
+      "first": "before",
+      "before": 2926.0,
+      "after": 1973.0
+    },
+    {
+      "first": "after",
+      "after": 1902.0,
+      "before": 2940.0
+    },
+    {
+      "first": "after",
+      "after": 1907.0,
+      "before": 2854.0
+    },
+    {
+      "first": "before",
+      "before": 2797.0,
+      "after": 2008.0
+    },
+    {
+      "first": "after",
+      "after": 1945.0,
+      "before": 2925.0
+    },
+    {
+      "first": "before",
+      "before": 2866.0,
+      "after": 1892.0
+    },
+    {
+      "first": "after",
+      "after": 1930.0,
+      "before": 2827.0
+    },
+    {
+      "first": "before",
+      "before": 2863.0,
+      "after": 1884.0
+    },
+    {
+      "first": "before",
+      "before": 3425.0,
+      "after": 2003.0
+    },
+    {
+      "first": "before",
+      "before": 3019.0,
+      "after": 2020.0
+    },
+    {
+      "first": "before",
+      "before": 2976.0,
+      "after": 1957.0
+    }
+  ]
+}

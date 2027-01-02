@@ -1,0 +1,23 @@
+False current 1a3bc0068063aa058deff315337ab48ce4c12a81f64a5b3723addb51a6d7a927
+False lru_final 56697ea1af96680577ae0cb6dfffb545ae26cb02d83ca244ffe3765eb2a26c2c
+True current 8c3db1b6d97718357748439953e713bd1d0407380fa24dac7eb98d3320260ecd
+True lru_final fbefb131f19539354ab9cc98fc7d99151f2d0f4ddc1622fdaf73fdb8f04f78c8
+0-2-1687             current  118.53 us lru_final  125.35 us tas  129.72 us 0.946x
+0-83-23531           current 1224.07 us lru_final  863.93 us tas 1038.27 us 1.417x
+0-413-38579          current 1406.39 us lru_final  953.20 us tas 1419.77 us 1.475x
+0-1987-100013        current 2777.42 us lru_final 1821.75 us tas 3096.45 us 1.525x
+0-5573-163811        current 4455.62 us lru_final 3686.15 us tas 5300.51 us 1.209x
+0-32003-61039        current 2494.93 us lru_final 2459.38 us tas 2893.36 us 1.014x
+TTL=0: 5/6 faster, 1.243x
+1-2-1687             current   36.08 us lru_final   43.37 us 0.832x
+1-83-23531           current  930.82 us lru_final  593.91 us 1.567x
+1-413-38579          current 1493.61 us lru_final  964.35 us 1.549x
+1-1987-100013        current 2982.68 us lru_final 2133.44 us 1.398x
+1-5573-163811        current 5395.67 us lru_final 3736.31 us 1.444x
+1-32003-61039        current 2074.04 us lru_final 1741.39 us 1.191x
+TTL=1: 5/6 faster, 1.301x
+words | first=fail | median us | paired speed ratio | wins
+  fail         2368.73 reference
+  fast         1796.58   1.193 21/21
+  stream       1943.94   1.212 20/21
+  packed       1984.92   1.168 21/21

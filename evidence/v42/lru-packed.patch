@@ -1,0 +1,24 @@
+--- a/stdlib/objects.c
++++ b/stdlib/objects.c
+@@ -75,16 +75,14 @@
+         // Detach a present key. Both links are zero on a miss.
+         slots[left].newer = right;
+         slots[right].older = left;
+-        // On a miss, retire the oldest key and promote its successor.
+-        // On a hit, redirect both writes to scratch slot zero.
+-        slots[head & -(U)!present].older = slots[head & -(U)!present].newer = 0;
++        U missing = -(U)!present;
++        slots[head & missing].older = slots[head & missing].newer = 0;
++        slots[next_first & missing].older = root & missing;
++        slots[tail].newer = key + 1;
++        slots[root].older = key + 1;
+         slots[root].newer = pickup ? next_first : head;
+-        slots[next_first & -(U)!present].older = root;
+-        slots[0].older = slots[0].newer = 0;
+         slot->older = tail;
+         slot->newer = root;
+-        slots[tail].newer = key + 1;
+-        slots[root].older = key + 1;
+     } else {
+         if (present) lru_remove(cache, slot);
+         else if (cache->size == cache->capacity) lru_remove(cache, slots + slots[root].newer);

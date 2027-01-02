@@ -1,0 +1,323 @@
+--- a/fighters/goodboy/jobs/vm.boy
++++ b/fighters/goodboy/jobs/vm.boy
+@@ -6,8 +6,8 @@
+         "get 3 push 4294967295 add set 3 get 3 jump 0 halt";
+     let names = fields("get push set load store jump halt add mul xor and shr");
+     let tokens = fields(program);
+-    let ops = new u32[len(tokens)];
+-    let args = new u32[len(tokens)];
++    let ops = new u32[len(tokens)+1u];
++    let args = new u32[len(tokens)+1u];
+     var n = 0u;
+     each i in len(tokens) {
+         let t = tokens[i];
+@@ -22,77 +22,96 @@
+         }
+     }
+     if loops == 0u { return 0u; }
+-    // get and push share one operand format. The first four slots stay writable.
+-    let slots = new u32[4u+n];
++    let slots = new u32[n+4u];
+     slots[0u] = seed;
+     slots[3u] = loops;
+     let memory = new u32[256u];
+     let stack = new u32[n];
+-    // Mark every entry point before compacting. No fusion crosses a jump target.
+-    let label = new u32[n];
++    let label = new u32[n+1u];
+     each i in n {
+         if ops[i] == 5u { label[args[i]] = 1u; }
++        if (ops[i] == 0u || ops[i] == 2u) && args[i] >= 4u { panic("invalid slot"); }
+     }
+-    let dest = new u32[n];
++    let code = new u32[2u*n];
++    let a = new u32[2u*n];
++    let b = new u32[2u*n];
++    let dst = new u32[2u*n];
++    let pending = new u32[n];
++    var depth = 0u;
+     var m = 0u;
+-    var base = 0u;
+-    each i in n {
+-        if label[i] != 0u { label[i] = m; base = m; }
+-        var op = ops[i];
+-        var arg = args[i];
+-        if (op == 0u || op == 2u) && arg >= 4u { panic("invalid slot"); }
+-        if op == 1u {
+-            slots[4u + i] = arg;
+-            arg = 4u + i;
+-            op = 0u;
++    var i = 0u;
++    while i < n {
++        if label[i] != 0u { label[i] = m; }
++        let op = ops[i];
++        var target = args[i];
++        i = i + 1u;
++        if op <= 1u {
++            if op == 1u { slots[3u+i] = target; target = 3u+i; }
++            pending[depth] = target;
++            depth = depth + 1u;
++        } else {
++            var x = 0u;
++            var y = 0u;
++            if op != 6u {
++                if depth != 0u { depth = depth - 1u; y = pending[depth]; }
++                else { y = 4294967295u; }
++            }
++            if op == 4u || op >= 7u {
++                if depth != 0u { depth = depth - 1u; x = pending[depth]; }
++                else { x = 4294967295u; }
++            }
++            if op == 2u || op == 5u {
++                each j in depth {
++                    code[m] = 0u; b[m] = pending[j]; m = m + 1u;
++                }
++                depth = 0u;
++            }
++            if op == 3u || op >= 7u {
++                if depth == 0u && ops[i] == 2u && label[i] == 0u {
++                    target = args[i];
++                    i = i + 1u;
++                } else {
++                    target = 3u+i;
++                    pending[depth] = target;
++                    depth = depth + 1u;
++                }
++            }
++            code[m] = op; a[m] = x; b[m] = y; dst[m] = target;
++            m = m + 1u;
+         }
+-        // A binary result may go directly to the next set. Otherwise keep it on the stack.
+-        if op == 2u && m > base && (ops[m-1u] & 15u) >= 7u && dest[m-1u] == 0u {
+-            dest[m-1u] = arg + 1u;
+-            continue;
++        if label[i] != 0u {
++            each j in depth {
++                code[m] = 0u; b[m] = pending[j]; m = m + 1u;
++            }
++            depth = 0u;
+         }
+-        // Consume adjacent producers right to left. Zero denotes a real stack pop.
+-        var rhs = 0u;
+-        let binary = op == 4u || op >= 7u;
+-        if op != 0u && op != 6u && m > base && ops[m-1u] == 0u {
+-            m = m - 1u;
+-            rhs = args[m] + 1u;
+-            if binary && m > base && ops[m-1u] == 0u {
+-                m = m - 1u;
+-                arg = args[m] + 1u;
+-            }
+-        }
+-        ops[m] = op | (rhs << 4u);
+-        args[m] = arg;
+-        m = m + 1u;
+     }
+     var pc = 0u;
+     var sp = 0u;
+     while pc < m {
+-        let code = ops[pc];
+-        let arg = args[pc];
++        let op = code[pc];
++        let x = a[pc];
++        let y = b[pc];
++        let target = dst[pc];
+         pc = pc + 1u;
+-        let op = code & 15u;
+-        if op == 6u { return slots[1u]; }
+-        if op == 0u { stack[sp] = slots[arg]; sp = sp + 1u; continue; }
+-        var v = code >> 4u;
+-        if v != 0u { v = slots[v-1u]; }
+-        else { sp = sp - 1u; v = stack[sp]; }
+-        if op == 2u { slots[arg] = v; continue; }
+-        if op == 3u { stack[sp] = memory[v]; sp = sp + 1u; continue; }
+-        if op == 5u { if v != 0u { pc = label[arg]; } continue; }
++        var v = 0u;
+         var left = 0u;
+-        if arg != 0u { left = slots[arg-1u]; }
+-        else { sp = sp - 1u; left = stack[sp]; }
+-        if op == 4u { memory[v] = left; continue; }
+-        if op == 7u { left = left + v; }
++        if y == 4294967295u { sp = sp - 1u; v = stack[sp]; }
++        else { v = slots[y]; }
++        if x == 4294967295u { sp = sp - 1u; left = stack[sp]; }
++        else { left = slots[x]; }
++        if op == 0u { stack[sp] = v; sp = sp + 1u; continue; }
++        else if op == 2u { left = v; }
++        else if op == 3u { left = memory[v]; }
++        else if op == 4u { memory[v] = left; continue; }
++        else if op == 5u { if v != 0u { pc = label[target]; } continue; }
++        else if op == 6u { return slots[1u]; }
++        else if op == 7u { left = left + v; }
+         else if op == 8u { left = left * v; }
+         else if op == 9u { left = left ^ v; }
+         else if op == 10u { left = left & v; }
+         else if op == 11u { left = left >> v; }
+-        let target = dest[pc-1u];
+-        if target != 0u { slots[target-1u] = left; }
+-        else { stack[sp] = left; sp = sp + 1u; }
++        slots[target] = left;
+     }
+     panic("program ended without halt");
+     return 0u;
+--- a/fighters/goodboy/changes/vm.boy
++++ b/fighters/goodboy/changes/vm.boy
+@@ -6,8 +6,8 @@
+         "get 3 push 4294967295 add set 3 get 3 jump 0 halt";
+     let names = fields("get push set load store jump halt add mul xor and shr rot");
+     let tokens = fields(program);
+-    let ops = new u32[len(tokens)];
+-    let args = new u32[len(tokens)];
++    let ops = new u32[len(tokens)+1u];
++    let args = new u32[len(tokens)+1u];
+     var n = 0u;
+     each i in len(tokens) {
+         let t = tokens[i];
+@@ -22,78 +22,97 @@
+         }
+     }
+     if loops == 0u { return 0u; }
+-    // get and push share one operand format. The first four slots stay writable.
+-    let slots = new u32[4u+n];
++    let slots = new u32[n+4u];
+     slots[0u] = seed;
+     slots[3u] = loops;
+     let memory = new u32[256u];
+     let stack = new u32[n];
+-    // Mark every entry point before compacting. No fusion crosses a jump target.
+-    let label = new u32[n];
++    let label = new u32[n+1u];
+     each i in n {
+         if ops[i] == 5u { label[args[i]] = 1u; }
++        if (ops[i] == 0u || ops[i] == 2u) && args[i] >= 4u { panic("invalid slot"); }
+     }
+-    let dest = new u32[n];
++    let code = new u32[2u*n];
++    let a = new u32[2u*n];
++    let b = new u32[2u*n];
++    let dst = new u32[2u*n];
++    let pending = new u32[n];
++    var depth = 0u;
+     var m = 0u;
+-    var base = 0u;
+-    each i in n {
+-        if label[i] != 0u { label[i] = m; base = m; }
+-        var op = ops[i];
+-        var arg = args[i];
+-        if (op == 0u || op == 2u) && arg >= 4u { panic("invalid slot"); }
+-        if op == 1u {
+-            slots[4u + i] = arg;
+-            arg = 4u + i;
+-            op = 0u;
++    var i = 0u;
++    while i < n {
++        if label[i] != 0u { label[i] = m; }
++        let op = ops[i];
++        var target = args[i];
++        i = i + 1u;
++        if op <= 1u {
++            if op == 1u { slots[3u+i] = target; target = 3u+i; }
++            pending[depth] = target;
++            depth = depth + 1u;
++        } else {
++            var x = 0u;
++            var y = 0u;
++            if op != 6u {
++                if depth != 0u { depth = depth - 1u; y = pending[depth]; }
++                else { y = 4294967295u; }
++            }
++            if op == 4u || op >= 7u {
++                if depth != 0u { depth = depth - 1u; x = pending[depth]; }
++                else { x = 4294967295u; }
++            }
++            if op == 2u || op == 5u {
++                each j in depth {
++                    code[m] = 0u; b[m] = pending[j]; m = m + 1u;
++                }
++                depth = 0u;
++            }
++            if op == 3u || op >= 7u {
++                if depth == 0u && ops[i] == 2u && label[i] == 0u {
++                    target = args[i];
++                    i = i + 1u;
++                } else {
++                    target = 3u+i;
++                    pending[depth] = target;
++                    depth = depth + 1u;
++                }
++            }
++            code[m] = op; a[m] = x; b[m] = y; dst[m] = target;
++            m = m + 1u;
+         }
+-        // A binary result may go directly to the next set. Otherwise keep it on the stack.
+-        if op == 2u && m > base && (ops[m-1u] & 15u) >= 7u && dest[m-1u] == 0u {
+-            dest[m-1u] = arg + 1u;
+-            continue;
++        if label[i] != 0u {
++            each j in depth {
++                code[m] = 0u; b[m] = pending[j]; m = m + 1u;
++            }
++            depth = 0u;
+         }
+-        // Consume adjacent producers right to left. Zero denotes a real stack pop.
+-        var rhs = 0u;
+-        let binary = op == 4u || op >= 7u;
+-        if op != 0u && op != 6u && m > base && ops[m-1u] == 0u {
+-            m = m - 1u;
+-            rhs = args[m] + 1u;
+-            if binary && m > base && ops[m-1u] == 0u {
+-                m = m - 1u;
+-                arg = args[m] + 1u;
+-            }
+-        }
+-        ops[m] = op | (rhs << 4u);
+-        args[m] = arg;
+-        m = m + 1u;
+     }
+     var pc = 0u;
+     var sp = 0u;
+     while pc < m {
+-        let code = ops[pc];
+-        let arg = args[pc];
++        let op = code[pc];
++        let x = a[pc];
++        let y = b[pc];
++        let target = dst[pc];
+         pc = pc + 1u;
+-        let op = code & 15u;
+-        if op == 6u { return slots[1u]; }
+-        if op == 0u { stack[sp] = slots[arg]; sp = sp + 1u; continue; }
+-        var v = code >> 4u;
+-        if v != 0u { v = slots[v-1u]; }
+-        else { sp = sp - 1u; v = stack[sp]; }
+-        if op == 2u { slots[arg] = v; continue; }
+-        if op == 3u { stack[sp] = memory[v]; sp = sp + 1u; continue; }
+-        if op == 5u { if v != 0u { pc = label[arg]; } continue; }
++        var v = 0u;
+         var left = 0u;
+-        if arg != 0u { left = slots[arg-1u]; }
+-        else { sp = sp - 1u; left = stack[sp]; }
+-        if op == 4u { memory[v] = left; continue; }
+-        if op == 7u { left = left + v; }
++        if y == 4294967295u { sp = sp - 1u; v = stack[sp]; }
++        else { v = slots[y]; }
++        if x == 4294967295u { sp = sp - 1u; left = stack[sp]; }
++        else { left = slots[x]; }
++        if op == 0u { stack[sp] = v; sp = sp + 1u; continue; }
++        else if op == 2u { left = v; }
++        else if op == 3u { left = memory[v]; }
++        else if op == 4u { memory[v] = left; continue; }
++        else if op == 5u { if v != 0u { pc = label[target]; } continue; }
++        else if op == 6u { return slots[1u]; }
++        else if op == 7u { left = left + v; }
+         else if op == 8u { left = left * v; }
+         else if op == 9u { left = left ^ v; }
+         else if op == 10u { left = left & v; }
+         else if op == 11u { left = left >> v; }
+         else if op == 12u { left = (left << (v & 31u)) | (left >> (-v & 31u)); }
+-        let target = dest[pc-1u];
+-        if target != 0u { slots[target-1u] = left; }
+-        else { stack[sp] = left; sp = sp + 1u; }
++        slots[target] = left;
+     }
+     panic("program ended without halt");
+     return 0u;

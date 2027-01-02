@@ -1,0 +1,8 @@
+snapshots | first=fail | median us | paired speed ratio | wins
+  fail         2082.54 reference
+  tas7         4187.27   0.478 0/9
+  sn11         1521.12   1.445 9/9
+  sn6_10_14    1140.33   1.748 9/9
+  sn7_11       1288.31   1.644 9/9
+  sn8_12       1271.88   1.715 9/9
+  sn9          1377.83   1.492 9/9

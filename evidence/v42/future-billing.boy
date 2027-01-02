@@ -1,0 +1,38 @@
+
+fn main() {
+    let coef = new u32[12u];
+    coef[0u] = 1u;
+    coef[4u] = 1u;
+    coef[8u] = 1u;
+    coef[9u] = 4294967295u;
+    coef[10u] = 1u;
+    coef[11u] = 1u;
+    let delta = new u32[12u];
+    delta[0u] = 49u;
+    delta[1u] = 121u;
+    delta[2u] = 79u;
+    delta[3u] = 121u;
+    delta[4u] = 49u;
+    delta[5u] = 151u;
+    delta[6u] = 58u;
+    delta[7u] = 130u;
+    delta[8u] = 49u;
+    delta[9u] = 130u;
+    delta[10u] = 58u;
+    delta[11u] = 121u;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var paid = 0u;
+        let state = new u32[3u];
+        each i in len(line) {
+            let code = line[i];
+            if code == 33u { print(show(paid)); } else {
+                let x = code - 48u;
+                if x >= 4u { panic("bad event"); }
+                  each t in 3u { paid = paid + state[t] * coef[x * 3u + t]; state[t] = state[t] + delta[x * 3u + t]; }
+            }
+        }
+        print(show(paid));
+    }
+}

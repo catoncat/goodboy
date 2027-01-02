@@ -1,0 +1,21 @@
+task 0 (2, 6) cases 42
+named vs left estimate 1.0323 tree False search ms 7.68
+named+ vs left estimate 1.0635 tree True search ms 46.0
+raw vs left estimate 1.0296 tree False search ms 17.99
+raw+ vs left estimate 1.0572 tree True search ms 59.64
+bank vs left estimate 1.0632 tree False search ms 11.09
+bank+ vs left estimate 1.0667 tree True search ms 33.41
+task 1 (1, 6) cases 48
+named vs left estimate 1.0671 tree False search ms 7.93
+named+ vs left estimate 1.1568 tree True search ms 60.22
+raw vs left estimate 1.0798 tree False search ms 16.82
+raw+ vs left estimate 1.1566 tree True search ms 71.15
+bank vs left estimate 1.1261 tree False search ms 12.5
+bank+ vs left estimate 1.1562 tree True search ms 38.38
+task 2 (1, 2) cases 42
+named vs left estimate 2.6048 tree False search ms 8.62
+named+ vs left estimate 2.6048 tree False search ms 37.29
+raw vs left estimate 2.6048 tree False search ms 32.34
+raw+ vs left estimate 2.6048 tree False search ms 40.68
+bank vs left estimate 2.6048 tree False search ms 14.22
+bank+ vs left estimate 2.6048 tree False search ms 26.3

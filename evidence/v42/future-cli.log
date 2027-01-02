@@ -1,0 +1,48 @@
+4 records, 3 state counters plus total, append only, verified 21 histories
+{
+  "equivalent": true,
+  "proof": "same observations and all one-append responses at every reachable pop depth"
+}
+[{"total": 151}, {"total": 351}]
+[{"total": 151}, {"total": 351}]
+4 records, 4 state counters plus total, append only, verified 21 histories
+{
+  "equivalent": false,
+  "shortest": [
+    {
+      "region": 0,
+      "revision": 1
+    }
+  ],
+  "steps": 1,
+  "left": [
+    361
+  ],
+  "right": [
+    351
+  ]
+}
+[{"total": 151}, {"total": 361}]
+[{"total": 151}, {"total": 351}]
+4 records, 3 state counters plus total, undo stack verified 37 histories
+{
+  "equivalent": false,
+  "shortest": [
+    "undo",
+    {
+      "region": 0,
+      "revision": 0
+    }
+  ],
+  "steps": 2,
+  "left": [
+    49
+  ],
+  "right": [
+    121
+  ]
+}
+[{"total": 151}, {"total": 351}]
+[{"total": 151}, {"total": 351}]
+36 records, 4 state counters plus total, append only, verified 1333 histories
+[{"total": 0}, {"total": 21}]

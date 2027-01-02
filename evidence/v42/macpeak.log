@@ -1,0 +1,24 @@
+1.0 seconds per job, 3 rounds. Times in microseconds.
+mac03           grouped Peak 3058.57   per round 3236.53 3058.57 2517.30
+mac042          grouped Peak 2370.94   per round 2369.31 2578.97 2574.66
+job                  mac03      mac042
+mix               10401.50    10267.00
+nbody              7170.00     4624.00
+matrix              888.00      825.00
+sieve              6979.00     2897.00
+sort               2211.50     2105.00
+words              2115.00     3312.00
+route              4029.00     3840.00
+life                169.00      149.00
+trees              1177.00      519.00
+shapes             7327.00     6872.00
+lru                2611.00     1906.00
+snapshots          4251.00     1920.00
+parse              4533.00     5561.50
+vm                 8010.00     6341.00
+markdown           2562.00     3314.50
+squeeze            1241.00     1578.00
+regex              5461.50     4897.00
+bigint             4107.00     4340.00
+json               5385.00     3740.00
+digest             1002.00     1581.00

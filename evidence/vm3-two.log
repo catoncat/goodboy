@@ -1,0 +1,15 @@
+Release candidate two, 0.3.0-dev
+official
+50000 loops old 1433000ns 1.000x flat 1319333ns 1.086x top 1071333ns 1.338x chunk 804333ns 1.782x two 756000ns 1.896x
+50 loops old 1933ns 1.000x flat 1867ns 1.035x top 1625ns 1.189x chunk 1387ns 1.393x two 1291ns 1.497x
+997 loops old 29136ns 1.000x flat 25871ns 1.126x top 21167ns 1.377x chunk 16689ns 1.746x two 15818ns 1.842x
+deep
+50000 loops old 983667ns 1.000x flat 955667ns 1.029x top 647667ns 1.519x chunk 545667ns 1.803x two 526667ns 1.868x
+50 loops old 1276ns 1.000x flat 1211ns 1.054x top 976ns 1.308x chunk 872ns 1.464x two 858ns 1.488x
+997 loops old 19515ns 1.000x flat 18591ns 1.050x top 12932ns 1.509x chunk 10780ns 1.810x two 10644ns 1.833x
+memory
+50000 loops old 831000ns 1.000x flat 925667ns 0.898x top 703667ns 1.181x chunk 630333ns 1.318x two 564333ns 1.473x
+50 loops old 1183ns 1.000x flat 1263ns 0.937x top 1082ns 1.094x chunk 976ns 1.212x two 925ns 1.279x
+997 loops old 15955ns 1.000x flat 17583ns 0.907x top 14303ns 1.115x chunk 12576ns 1.269x two 11417ns 1.397x
+release, 8 paired runs of 31 requests each, 50000 loops, including launch and I/O
+old 1519272ns chosen 861147ns 1.764x

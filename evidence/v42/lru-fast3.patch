@@ -1,0 +1,23 @@
+--- a/stdlib/objects.c
++++ b/stdlib/objects.c
+@@ -72,15 +72,13 @@
+         U pickup = !present | (key + 1 == head);
+         U left = slot->older;
+         U right = slot->newer;
+-        // Detach a present key. Both links are zero on a miss.
++        U removed = head & -(U)!present;
+         slots[left].newer = right;
+         slots[right].older = left;
+-        // On a miss, retire the oldest key and promote its successor.
+-        // On a hit, redirect both writes to scratch slot zero.
+-        slots[head & -(U)!present].older = slots[head & -(U)!present].newer = 0;
+-        slots[root].newer = pickup ? next_first : head;
+-        slots[next_first & -(U)!present].older = root;
+-        slots[0].older = slots[0].newer = 0;
++        slots[removed].older = slots[removed].newer = 0;
++        U first = pickup ? next_first : head;
++        slots[first].older = root;
++        slots[root].newer = first;
+         slot->older = tail;
+         slot->newer = root;
+         slots[tail].newer = key + 1;

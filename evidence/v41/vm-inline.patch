@@ -1,0 +1,168 @@
+--- a/jobs/vm.boy
++++ b/jobs/vm.boy
+@@ -17,6 +17,9 @@
+             var k = 0u;
+             while k < len(names) && names[k] != t { k = k + 1u; }
+             if k == len(names) { panic("unknown instruction"); }
++            if k >= 7u && n != 0u && ops[n - 1u] <= 1u {
++                ops[n - 1u] = ops[n - 1u] | (k << 4u);
++            }
+             ops[n] = k;
+             n = n + 1u;
+         }
+@@ -30,37 +33,44 @@
+     var pc = 0u;
+     var sp = 0u;
+     var top = 0u;
+-    var below = 0u;
+-    // Every push spills the second register, including the initial padding.
+     while pc < n {
+-        let op = ops[pc];
++        var op = ops[pc];
+         let arg = args[pc];
+         pc = pc + 1u;
+-        if op <= 1u {
+-            stack[sp] = below;
+-            sp = sp + 1u;
+-            below = top;
+-            if op == 0u { top = slots[arg]; }
+-            else { top = arg; }
+-            continue;
+-        }
+-        if op == 2u { slots[arg] = top; top = below; }
+-        else if op == 3u { top = memory[top]; continue; }
+-        else if op == 4u {
+-            memory[top] = below;
++        var v = top;
++        if (op & 15u) <= 1u {
++            v = arg;
++            if (op & 15u) == 0u { v = slots[arg]; }
++            op = op >> 4u;
++            if op < 7u {
++                stack[sp] = top;
++                sp = sp + 1u;
++                top = v;
++                continue;
++            }
++            pc = pc + 1u;
++        } else {
++            if op == 6u { return slots[1u]; }
++            if op == 3u { top = memory[v]; continue; }
+             sp = sp - 1u;
+             top = stack[sp];
+-        } else if op == 5u {
+-            if top != 0u { pc = arg; }
+-            top = below;
+-        } else if op == 6u { return slots[1u]; }
+-        else if op == 7u { top = below + top; }
+-        else if op == 8u { top = below * top; }
+-        else if op == 9u { top = below ^ top; }
+-        else if op == 10u { top = below & top; }
+-        else if op == 11u { top = below >> top; }
+-        sp = sp - 1u;
+-        below = stack[sp];
++            if op == 2u { slots[arg] = v; continue; }
++            if op == 4u {
++                memory[v] = top;
++                sp = sp - 1u;
++                top = stack[sp];
++                continue;
++            }
++            if op == 5u {
++                if v != 0u { pc = arg; }
++                continue;
++            }
++        }
++        if op == 7u { top = top + v; }
++        else if op == 8u { top = top * v; }
++        else if op == 9u { top = top ^ v; }
++        else if op == 10u { top = top & v; }
++        else if op == 11u { top = top >> v; }
+     }
+     panic("program ended without halt");
+     return 0u;
+--- a/changes/vm.boy
++++ b/changes/vm.boy
+@@ -17,6 +17,9 @@
+             var k = 0u;
+             while k < len(names) && names[k] != t { k = k + 1u; }
+             if k == len(names) { panic("unknown instruction"); }
++            if k >= 7u && n != 0u && ops[n - 1u] <= 1u {
++                ops[n - 1u] = ops[n - 1u] | (k << 4u);
++            }
+             ops[n] = k;
+             n = n + 1u;
+         }
+@@ -30,38 +33,45 @@
+     var pc = 0u;
+     var sp = 0u;
+     var top = 0u;
+-    var below = 0u;
+-    // Every push spills the second register, including the initial padding.
+     while pc < n {
+-        let op = ops[pc];
++        var op = ops[pc];
+         let arg = args[pc];
+         pc = pc + 1u;
+-        if op <= 1u {
+-            stack[sp] = below;
+-            sp = sp + 1u;
+-            below = top;
+-            if op == 0u { top = slots[arg]; }
+-            else { top = arg; }
+-            continue;
+-        }
+-        if op == 2u { slots[arg] = top; top = below; }
+-        else if op == 3u { top = memory[top]; continue; }
+-        else if op == 4u {
+-            memory[top] = below;
++        var v = top;
++        if (op & 15u) <= 1u {
++            v = arg;
++            if (op & 15u) == 0u { v = slots[arg]; }
++            op = op >> 4u;
++            if op < 7u {
++                stack[sp] = top;
++                sp = sp + 1u;
++                top = v;
++                continue;
++            }
++            pc = pc + 1u;
++        } else {
++            if op == 6u { return slots[1u]; }
++            if op == 3u { top = memory[v]; continue; }
+             sp = sp - 1u;
+             top = stack[sp];
+-        } else if op == 5u {
+-            if top != 0u { pc = arg; }
+-            top = below;
+-        } else if op == 6u { return slots[1u]; }
+-        else if op == 7u { top = below + top; }
+-        else if op == 8u { top = below * top; }
+-        else if op == 9u { top = below ^ top; }
+-        else if op == 10u { top = below & top; }
+-        else if op == 11u { top = below >> top; }
+-        else if op == 12u { top = (below << (top & 31u)) | (below >> (-top & 31u)); }
+-        sp = sp - 1u;
+-        below = stack[sp];
++            if op == 2u { slots[arg] = v; continue; }
++            if op == 4u {
++                memory[v] = top;
++                sp = sp - 1u;
++                top = stack[sp];
++                continue;
++            }
++            if op == 5u {
++                if v != 0u { pc = arg; }
++                continue;
++            }
++        }
++        if op == 7u { top = top + v; }
++        else if op == 8u { top = top * v; }
++        else if op == 9u { top = top ^ v; }
++        else if op == 10u { top = top & v; }
++        else if op == 11u { top = top >> v; }
++        else if op == 12u { top = (top << (v & 31u)) | (top >> (-v & 31u)); }
+     }
+     panic("program ended without halt");
+     return 0u;

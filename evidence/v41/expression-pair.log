@@ -1,0 +1,14 @@
+base jobs release 108
+pair jobs build 108
+pair jobs release 108
+edge jobs build 108
+edge jobs release 108
+markdown {'base': [2617.3, 2630.5, 2526.7, 2261.7, 2276.7, 2919.7, 2784.0, 2491.3], 'pair': [2381.5, 2458.7, 2687.2, 2336.2, 2308.3, 2756.5, 2604.5, 2700.3], 'edge': [2564.3, 2541.5, 2545.7, 2492.0, 2383.3, 2342.8, 2547.0, 2618.0]}
+markdown {'base': 1.0, 'pair': 1.023, 'edge': 1.007}
+parse {'base': [6110.8, 6731.5, 6787.7, 6732.7, 6892.7, 5790.5, 5776.8, 5739.8], 'pair': [7220.7, 6657.0, 7079.5, 6263.0, 6725.8, 5800.2, 5767.0, 6019.3], 'edge': [6779.3, 6554.5, 7167.8, 7161.2, 5812.3, 5699.7, 5827.5, 5863.0]}
+parse {'base': 1.0, 'pair': 1.0, 'edge': 0.985}
+base changes release 117
+pair changes build 117
+pair changes release 117
+edge changes build 117
+edge changes release 117

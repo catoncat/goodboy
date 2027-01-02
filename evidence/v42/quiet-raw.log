@@ -1,0 +1,24 @@
+job                      v03    publicapp         tas7
+mix                   2.0458       1.9578       2.0230
+nbody                 0.6491       0.6924       0.6627
+matrix                0.1334       0.1243       0.3976
+sieve                 1.0450       0.2172       1.9193
+sort                  0.1725       0.1677       1.2558
+words                 0.6968       0.6968       1.0974
+route                 0.6177       0.5904       0.9453
+life                  0.0589       0.0501       1.5020
+trees                 0.1176       0.1052       0.4033
+shapes                2.0700       1.9434       2.9841
+lru                   0.8780       0.3376       0.7815
+snapshots             1.0821       0.4749       1.3268
+parse                 0.6877       0.6780       1.3224
+vm                    0.7921       1.0978       1.5855
+markdown              0.5787       0.5975       0.7576
+squeeze               0.2969       0.4421       0.8056
+regex                 1.2569       0.7868       1.4445
+bigint                1.8590       0.9533       2.1833
+json                  0.8645       0.5696       1.4599
+digest                0.3225       0.3221       0.6313
+v03: startup 0.208 ms / 0.887 MiB, peak 0.5660 ms, extra 1.016 MiB
+publicapp: startup 0.198 ms / 0.883 MiB, peak 0.4492 ms, extra 1.020 MiB
+tas7: startup 0.168 ms / 0.883 MiB, peak 1.1179 ms, extra 1.017 MiB

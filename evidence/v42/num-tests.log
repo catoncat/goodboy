@@ -1,0 +1,8 @@
+build: 1268 sieve prefixes, 258 bit counts, overflow rejected
+release: 1268 sieve prefixes, 258 bit counts, overflow rejected
+trailing_zeros(bool) rejected before execution
+Both broken sieve programs rejected
+build: 35 jobs/shapes queries matched independent oracle
+release: 35 jobs/shapes queries matched independent oracle
+build: 35 changes/shapes queries matched independent oracle
+release: 35 changes/shapes queries matched independent oracle

@@ -1,0 +1,24 @@
+{
+  "pr": "https://github.com/CompilerBench/leaderboards/pull/44",
+  "head": "c8e8361034731947fb0a5baf09113ff34cd522e0",
+  "run": "https://github.com/CompilerBench/leaderboards/actions/runs/53098878917",
+  "artifact": "https://github.com/CompilerBench/leaderboards/actions/runs/53098878917/artifacts/18384798725",
+  "filename": "tas.json",
+  "sha256": "49c525101006c20dc084054d48870d63034ab39555dc9081f74697b5bfac1473",
+  "finished": "2027-01-01T06:13:40+00:00",
+  "cpu": "Neoverse-N2",
+  "arch": "aarch64",
+  "cpus": 4,
+  "rounds": 1,
+  "answers": 480,
+  "version": "TAS 6.114.514 (aarch64-linux zero-libc)",
+  "groups": ["numbers", "data", "objects", "text-and-tools", "library"],
+  "parts": [
+    [10131, 3.491, 486],
+    [840.923],
+    [0.310, 0.500],
+    [1.280, 1.741, 1.470, 1.695, 1.662],
+    [1.000, 1.150, 1.000, 1.000, 1.000],
+    [0.658, 1.547]
+  ]
+}

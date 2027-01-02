@@ -1,0 +1,12 @@
+racce-native: unpacked in 0 s
+racce-native: release builds and right answers in 2 s
+racce-native: change requests in 2 s
+racce-native: unit tests, each with a wrong answer once in 54 s
+racce-native: a type mistake and a read past the end in 3 s
+racce-native: cold loops in 5 s
+racce-native: disk in 0 s
+racce-native: ready
+round 1 of 1
+| # | Language | Score | W-L-D | Expressiveness | Dev loop | Startup | Peak | Memory | Disk |
+|--:|---|--:|---|--:|--:|--:|--:|--:|--:|
+480 right answers.

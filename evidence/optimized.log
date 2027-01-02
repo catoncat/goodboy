@@ -1,0 +1,24 @@
+racce-native: unpacked in 0 s
+racce-native: release builds and right answers in 2 s
+racce-native: change requests in 1 s
+racce-native: unit tests, each with a wrong answer once in 53 s
+racce-native: a type mistake and a read past the end in 2 s
+racce-native: cold loops in 3 s
+racce-native: disk in 0 s
+racce-native: ready
+tas-tas: unpacked in 0 s
+tas-tas: release builds and right answers in 0 s
+tas-tas: change requests in 1 s
+tas-tas: unit tests, each with a wrong answer once in 54 s
+tas-tas: a type mistake and a read past the end in 2 s
+tas-tas: cold loops in 4 s
+tas-tas: disk in 0 s
+tas-tas: ready
+round 1 of 3
+round 2 of 3
+round 3 of 3
+| # | Language | Score | W-L-D | Expressiveness | Dev loop | Startup | Peak | Memory | Disk |
+|--:|---|--:|---|--:|--:|--:|--:|--:|--:|
+| 1 | Racce | 61.5 | 1-0-0 | **6,266** | **150 ms** | 0.21 ms | **0.67 ms** | 1.0 MiB | – |
+| 2 | TAS | 38.5 | 0-1-0 | 11,550 | 806 ms | **0.10 ms** | 1.3 ms | **1.0 MiB** | – |
+480 right answers.

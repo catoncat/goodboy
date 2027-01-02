@@ -1,0 +1,64 @@
+panorama verified 192 requests per run
+timeline verified 192 requests per run
+plan verified 160 requests per run
+dispatch verified 1 requests per run
+System darwin seed 14545058332762640196 frontend bytes 155032 155064
+panorama 192 requests per process
+policy      cpu us  wall us   rss KiB    bytes  buildCPU_us   vs base  vs proof   wins
+cascade       5124     6199      2280    91040       154720     1.280     1.060 8/8
+cycle         5147     6242      2288    91040       146808     1.267     1.065 8/8
+fixed         5112     6122      2288    91040       153377     1.276     1.062 8/8
+observed      5150     6270      2288    91040       151836     1.269     1.058 8/8
+period        5110     6192      2288    91040       150702     1.275     1.068 8/8
+proof         5489     6447      2288    91040       138909     1.186     1.000 8/8
+release       6494     7514      2272    74512       132907     1.000     0.843 0/8
+rotate        5506     6644      2288    91040       160110     1.185     0.984 8/8
+simple        5136     6238      2288    91040       163502     1.268     1.065 8/8
+threshold     5202     6196      2288    91040       155436     1.253     1.055 8/8
+timeline 192 requests per process
+policy      cpu us  wall us   rss KiB    bytes  buildCPU_us   vs base  vs proof   wins
+cascade       5006     6088      2192    74624       143154     1.404     1.285 8/8
+cycle         4908     6055      2192    74624       145036     1.398     1.319 8/8
+fixed         4883     5965      2192    74624       141312     1.434     1.315 8/8
+observed      4931     6046      2176    74624       135731     1.386     1.301 8/8
+period        4882     5922      2192    74624       166615     1.438     1.345 8/8
+proof         6430     7424      2208    74624       130142     1.076     1.000 8/8
+release       6917     8004      2208    74624       118099     1.000     0.930 0/8
+rotate        6496     7595      2208    74624       140264     1.060     0.991 7/8
+simple        4932     5970      2192    74624       143812     1.406     1.301 8/8
+threshold     5071     6327      2192    74624       147062     1.401     1.312 8/8
+plan 160 requests per process
+policy      cpu us  wall us   rss KiB    bytes  buildCPU_us   vs base  vs proof   wins
+cascade       2445     3397      2240    74528       154706     2.053     1.622 8/8
+cycle         2458     3502      2272    91040       172844     1.995     1.608 8/8
+fixed         2467     3572      2272    91040       180669     1.993     1.580 8/8
+observed      2476     3455      2272    91040       184585     1.999     1.551 8/8
+period        2516     3564      2272    91040       156583     1.953     1.577 8/8
+proof         3947     4896      2288    74528       141767     1.230     1.000 8/8
+release       4970     6008      2288    74512       119621     1.000     0.813 0/8
+rotate        2480     3508      2240    74528       154318     1.984     1.591 8/8
+simple        2402     3465      2240    74528       142765     2.046     1.608 8/8
+threshold     2482     3428      2272    91040       166968     2.028     1.569 8/8
+dispatch 1 requests per process
+policy      cpu us  wall us   rss KiB    bytes  buildCPU_us   vs base  vs proof   wins
+cascade       7448     9043      1824    91008       149902     1.014     0.993 5/8
+cycle         7406     9008      1824    91008       159558     0.996     0.982 3/8
+fixed         7442     9095      1824    91008       148596     0.994     0.997 4/8
+observed      7298     9004      1840    91008       181967     1.010     1.001 5/8
+period        7424     8997      1824    91008       157457     1.010     0.998 5/8
+proof         7330     8943      1808    91008       136425     1.014     1.000 6/8
+release       7384     8956      1824    74496       119894     1.000     0.986 0/8
+rotate        7380     8975      1824    91008       162065     1.017     1.000 5/8
+simple        7472     9206      1824    91008       140197     0.999     1.000 4/8
+threshold     7379     9017      1824    91008       177621     1.010     0.998 5/8
+Held-out programs only. Equal weight on median paired CPU ratios.
+cascade 1.34
+cycle 1.331
+fixed 1.353
+observed 1.326
+period 1.354
+proof 1.13
+release 1.0
+rotate 1.121
+simple 1.335
+threshold 1.325

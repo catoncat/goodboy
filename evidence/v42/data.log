@@ -1,0 +1,7 @@
+build: collection client and 13 runtime traps passed
+release: collection client and 13 runtime traps passed
+4 type errors rejected before execution
+build: 248 ordinary data answers matched
+release: 248 ordinary data answers matched
+build: 51 changed data answers matched
+release: 51 changed data answers matched

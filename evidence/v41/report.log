@@ -1,0 +1,85 @@
+Debian arm64, 3 local rounds. Times below in microseconds.
+workload         Goodboy 0.3   0.4.1-dev       TAS 7
+mix                  6455.71     5173.73     5380.23
+nbody                4257.83     2840.58     3549.06
+matrix                540.38      533.50     1519.96
+sieve                3417.02     2260.00     6061.44
+sort                  583.37      591.56     3239.71
+words                1859.96     1735.10     2965.52
+route                1941.58     2216.35     6818.04
+life                  167.25      138.42     4430.12
+trees                 509.81      397.71     1591.25
+shapes               5354.21     4645.17     6756.38
+lru                  2248.94     2196.04     2032.29
+snapshots            2754.67     2625.17     3879.46
+parse                2897.52     4170.98     7987.21
+vm                   5014.94     2953.65     5917.54
+markdown             1289.25     1565.69     1977.38
+squeeze               947.17     1162.58     2180.06
+regex                3148.92     2718.46     3823.77
+bigint               7780.88     3082.96     5717.25
+json                 2299.23     2797.88     4609.85
+digest                926.17      848.06     1396.75
+job geomean          1872.22     1664.03     3586.66
+without life         2126.01     1896.72     3547.01
+under 1 ms                 6           5           0
+Peak, grouped        1806.20     1596.74     3517.47
+11 builds (ms)        159.58      287.69     1539.52
+startup (us)          317.00      293.00      246.00
+startup MiB             0.88        0.89        0.89
+tokens               6308.00     8072.00    10033.00
+change tokens         434.00      518.00      479.00
+vs Goodboy 0.3: 14/20 faster, Peak 1.131x, by job 1.125x, no life 1.121x, individual rounds 0.989x 1.740x 1.104x
+  slower: sort, route, parse, markdown, squeeze, json
+vs TAS 7: 19/20 faster, Peak 2.203x, by job 2.155x, no life 1.870x, individual rounds 2.265x 1.850x 2.192x
+  slower: lru
+
+Native contest, disk unmeasured
+goodboy-native vs goodbase-native, axis points 44.88 35.68 50.87 53.08 49.89 50.00 weighted 47.624
+goodboy-native vs tas-tas, axis points 51.57 84.26 47.82 68.78 49.78 50.00 weighted 63.681
+Recomputed scores {'goodbase-native': 58.9, 'goodboy-native': 55.7, 'tas-tas': 35.4}
+Goodboy 0.3
+  round 1   job geomean 1765.1 us, loop 143.44 ms, clean 11.23 ms, warm median 12.77 ms, startup 316.5 us
+  round 2   job geomean 3082.6 us, loop 216.81 ms, clean 15.55 ms, warm median 17.45 ms, startup 486.8 us
+  round 3   job geomean 1759.1 us, loop 159.58 ms, clean 15.28 ms, warm median 13.45 ms, startup 220.8 us
+0.4.1-dev
+  round 1   job geomean 1785.3 us, loop 375.86 ms, clean 15.69 ms, warm median 13.12 ms, startup 237.2 us
+  round 2   job geomean 1772.0 us, loop 188.88 ms, clean 37.52 ms, warm median 13.86 ms, startup 292.7 us
+  round 3   job geomean 1593.7 us, loop 287.69 ms, clean 157.30 ms, warm median 12.83 ms, startup 333.1 us
+TAS 7
+  round 1   job geomean 4043.5 us, loop 1620.89 ms, clean 129.32 ms, warm median 126.14 ms, startup 230.6 us
+  round 2   job geomean 3278.4 us, loop 1409.53 ms, clean 107.01 ms, warm median 126.94 ms, startup 246.2 us
+  round 3   job geomean 3494.0 us, loop 1539.52 ms, clean 112.44 ms, warm median 135.99 ms, startup 528.1 us
+round 1 scores {'goodbase-native': 60.2, 'goodboy-native': 54.5, 'tas-tas': 35.3}
+round 2 scores {'goodbase-native': 53.7, 'goodboy-native': 58.8, 'tas-tas': 37.5}
+round 3 scores {'goodbase-native': 60.3, 'goodboy-native': 55.6, 'tas-tas': 34.2}
+
+Hypothetical only, replace just the two dev medians with nine new readings
+Dev in ms 153.449 152.915
+Scores {'goodbase-native': 58.038, 'goodboy-native': 58.011, 'tas-tas': 33.951}
+Break-even by changing only dev (ms) 152.119
+Break-even by changing only Peak (us) 1590.709
+Break-even by changing only all three source metrics (%) 99.48
+
+Goodboy 0.3 single-PR anchor, hypothetical scores only
+Axes: source, dev, start, peak, memory, disk
+Goodboy 194.3145 85.4115 0.4984 0.8024 1.0332 3.0704
+TAS     254.1031 823.9880 0.4410 1.5626 1.0283 1.0245
+Scenario                   place  Goodboy      TAS      gap
+local ratios                   1   83.288   80.540   +2.748
+Goodboy time x1.10             1   82.966   80.561   +2.405
+Goodboy time x1.25             1   82.511   80.590   +1.920
+Goodboy time x1.50             1   81.813   80.634   +1.179
+Goodboy time x2.00             2   80.597   80.707   -0.110
+
+0.4.1-dev single-PR anchor, hypothetical scores only
+Axes: source, dev, start, peak, memory, disk
+Goodboy 238.6335 153.9800 0.4813 0.7093 1.0375 3.1539
+TAS     254.1031 823.9880 0.4410 1.5626 1.0283 1.0245
+Scenario                   place  Goodboy      TAS      gap
+local ratios                   1   82.773   80.582   +2.191
+Goodboy time x1.10             1   82.456   80.605   +1.851
+Goodboy time x1.25             1   82.007   80.637   +1.369
+Goodboy time x1.50             1   81.313   80.686   +0.628
+Goodboy time x2.00             2   80.094   80.766   -0.672
+

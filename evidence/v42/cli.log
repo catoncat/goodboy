@@ -1,0 +1,15 @@
+hist paired speed vs histogram 1.0 CPU wins 0 of 8
+direct paired speed vs histogram 1.384 CPU wins 8 of 8
+Selected by calibration direct in OUTPUT/solution.boy
+hist paired speed vs histogram 1.0 CPU wins 0 of 8
+defer paired speed vs histogram 1.089 CPU wins 8 of 8
+sparse paired speed vs histogram 1.057 CPU wins 8 of 8
+Selected by calibration defer in OUTPUT/solution.boy
+hist paired speed vs histogram 1.0 CPU wins 0 of 8
+constant paired speed vs histogram 1.393 CPU wins 8 of 8
+Selected by calibration constant in OUTPUT/solution.boy
+hist paired speed vs histogram 1.0 CPU wins 0 of 8
+defer paired speed vs histogram 1.081 CPU wins 8 of 8
+scalar paired speed vs histogram 1.373 CPU wins 8 of 8
+sparse paired speed vs histogram 1.138 CPU wins 8 of 8
+Selected by calibration scalar in OUTPUT/solution.boy
