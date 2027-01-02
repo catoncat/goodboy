@@ -94,23 +94,23 @@ def run(args):
     tas_id = base["tas"][2]
     tas = field["tas"][tas_id]
     official = data["measured"]
-    print("情景投影，非官方实测。不同硬件的绝对耗时和内存不能直接用于排名。")
-    print(f"官网快照 {official['date']}  {official['cpu']}  {len(field)} 种语言  "
+    print("Scenario estimate only. Time and memory measurements from different machines cannot establish a ranking.")
+    print(f"Published snapshot {official['date']}  {official['cpu']}  {len(field)} languages  "
           f"TAS #{base['tas'][0]} {base['tas'][1]:.3f}  Peak {tas[3]:.3f} ms")
     if args.fight:
         local = json.loads(Path(args.fight).read_text(encoding="utf-8"))
         parts = aggregate(local, list(data["groups"].values()), args.skin, args.memory_scale)
-        print(f"本地输入 {args.skin}  {local['machine'].get('cpu', '?')}  {local['rounds']} 轮")
+        print(f"Local run {args.skin}  {local['machine'].get('cpu', '?')}  {local['rounds']} rounds")
         if not parts[5] and not args.disk:
             raise ValueError("no Docker disk measurements, supply --disk SHIP_MIB DEV_MIB")
     else:
         parts = next(s["parts"] for f in data["fighters"] for s in f["skins"] if s["id"] == tas_id)
         parts = [[6209, 2.68, 530], [100], *parts[2:]]
         parts[4] = [max(1, m * args.memory_scale) for m in parts[4]]
-        print("假设模式。除表达力和开发会话外，起始值取自 TAS。")
+        print("The scenario uses TAS measurements as defaults except for expressiveness and development time.")
     if args.disk:
         parts[5] = args.disk
-        print("Disk 使用手动假设。")
+        print("Disk costs use the supplied estimates.")
     if args.expression:
         parts[0] = args.expression
     parts[1] = [(args.dev_ms or parts[1][0]) * args.dev_scale]
@@ -119,14 +119,14 @@ def run(args):
     parts[3] = [ms * args.peak_scale for ms in parts[3]]
     row = costs(parts)
     ranked, duel = project(field, row)
-    print("投影输入  表达力 %g / %g / %g  开发 %.3f ms  首答 %.3f ms / %.3f MiB"
+    print("Scenario  Expressiveness %g / %g / %g  Development %.3f ms  Startup %.3f ms / %.3f MiB"
           % (*parts[0], *parts[1], *parts[2]))
-    print("          Peak %.3f ms  额外内存 %.3f MiB  Disk %.3f / %.3f MiB"
+    print("          Peak %.3f ms  Extra memory %.3f MiB  Disk %.3f / %.3f MiB"
           % (row[3], row[4], *parts[5]))
-    verdict = "平" if abs(duel - 50) < data["draw"] else "胜" if duel > 50 else "负"
-    print(f"投影榜分  Racce #{ranked['racce'][0]} {ranked['racce'][1]:.3f}  "
-          f"TAS #{ranked['tas'][0]} {ranked['tas'][1]:.3f}  单挑 {duel:.3f} {verdict}")
-    print("固定其他指标，只改首答耗时。表内为预测获胜的 Peak 耗时上限及相对 TAS 的倍数。")
+    verdict = "draw" if abs(duel - 50) < data["draw"] else "win" if duel > 50 else "loss"
+    print(f"Projected score  Racce #{ranked['racce'][0]} {ranked['racce'][1]:.3f}  "
+          f"TAS #{ranked['tas'][0]} {ranked['tas'][1]:.3f}  Head to head {duel:.3f} {verdict}")
+    print("Each row varies startup time alone and estimates the highest winning Peak time and its ratio to TAS.")
     print("Startup ms     #1 Peak ms / TAS      Duel Peak ms / TAS")
     for ms in sorted(set(args.startup_table + [parts[2][0]])):
         trial = row.copy()

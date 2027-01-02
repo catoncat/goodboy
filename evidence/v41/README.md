@@ -72,7 +72,7 @@ The [CompilerBench change](https://github.com/CompilerBench/leaderboards/pull/47
 
 ## Reproduction
 
-Run from the research archive root. Point UPSTREAM at a local PR checkout. Language tests and experiments require Python 3.11+. Follow upstream Python requirements for the match engine.
+Run these commands from the original 0.4.1 research archive. The [source manifest](sources.sha256) identifies that snapshot and will report differences in a newer checkout. Set `UPSTREAM` to a local copy of the benchmark pull request. Language tests and experiments require Python 3.11 or later. The match engine has its own Python requirements.
 
 ```sh
 make -sj1 test example NUMBERS=evidence/v3/v7.json

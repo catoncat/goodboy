@@ -95,7 +95,7 @@ def run(data, ratios):
     measured = data["measured"]
     print(f"{measured['date']}  {measured['cpu']}  {measured['rounds']} rounds  "
           f"{len(field)} languages verified  TAS #{baseline['tas'][0]} {baseline['tas'][1]:.3f}")
-    print("模拟新增 Racce。倍率作用于各维综合成本，越低越好。同分按语言 ID 排序。")
+    print("Racce simulation. Ratios scale each cost. Lower is better. Language IDs break ties.")
     print(f"{'Scenario':<25} {'Racce':>11} {'TAS':>11}   Racce vs TAS")
     cases = [("custom", ratios)] if ratios else scenarios(data, field, baseline)
     for label, factors in cases:
