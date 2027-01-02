@@ -1,0 +1,87 @@
+// A remaining literal still might force a particular reply.
+// Compare all rotations. Empty cones and saturated cones trigger fresh probes.
+struct Room { n:u32, d:u32, maybe:[u32], state:[u32] }
+fn room(n:u32,d:u32,seed:u32) -> Room {
+    let maybe = new u32[n*d];
+    each i in n*d { maybe[i] = 3u; }
+    let state = new u32[2u];
+    state[0u] = seed;
+    return Room(n,d,maybe,state);
+}
+fn next_byte(r:Room) -> u32 {
+    r.state[0u] = r.state[0u]*1664525u+1013904223u;
+    return r.state[0u]>>24u;
+}
+fn revise(r:Room,x:str,y:str) {
+    each i in r.n {
+        let rule = 1u << (y[i]-48u);
+        each j in len(x) {
+            if r.maybe[j]!=0u && x[(j+i*r.d)%len(x)]==49u {
+                r.maybe[j] = r.maybe[j] & rule;
+            }
+        }
+    }
+}
+fn draw(r:Room,t:u32) -> str {
+    let n=r.n;
+    let d=r.d;
+    let x=new u32[n*d];
+    if t%4u==0u { r.state[1u]=r.state[0u]*2398045291u; }
+    var p=128u;
+    if t%5u==1u { p=64u; }
+    if t%5u==3u { p=184u; }
+    if t%5u==4u { p=20u+next_byte(r)%200u; }
+    each j in n*d { x[j]=u32(next_byte(r)<p); }
+    if t>=4u && (t/4u)%3u==1u {
+        // Write four openings whose union with any three bits held on
+        // still visits a range of one-bit exceptions.
+        each j in n*d {
+            let v=j*(r.state[1u]|1u)+j*j*6610271u;
+            x[j]=u32((v>>30u)!=t%4u);
+        }
+    }
+    // Vary switch prevalences independently of each other.
+    if (t/4u)%3u!=1u && (t%4u==2u || t%4u==3u) {
+        each c in d {
+            let q=next_byte(r);
+            each i in n { x[i*d+c]=u32(next_byte(r)<q); }
+        }
+    }
+    // Compare nearly independent single activations with broad mixtures.
+    if t==1u || t==2u {
+        each c in d {
+            let a=next_byte(r)%n;
+            each i in n { x[i*d+c]=u32(i==a); }
+        }
+    }
+    var cover=0u;
+    each j in n*d { cover=cover+u32(r.maybe[j]!=0u); }
+    if cover>0u && t>=3u && (t==3u || t%9u==0u) {
+        // Present the most crowded scene compatible with an exception.
+        let k=1u+next_byte(r)%d;
+        let a=next_byte(r)%n;
+        each j in n*d {
+            if r.maybe[(j+n*d-a*d)%(n*d)]!=0u { x[j]=0u; }
+            else { x[j]=u32(t<6u || next_byte(r)%d<k); }
+        }
+    } else if t>=8u && t%4u==1u {
+        // Give each channel a sparse role against varying other channels.
+        let a=next_byte(r)%n;
+        let c=next_byte(r)%d;
+        each i in n { x[i*d+c]=u32(i==a); }
+    }
+    bytes bits by j in n*d { yield 48u+x[j]; }
+    return bits;
+}
+fn main(){
+    let n=u32(parse(arg(0u)));
+    let d=u32(parse(arg(1u)));
+    let r=room(n,d,u32(parse(arg(3u))));
+    each t in u32(parse(arg(2u))) {
+        let x=draw(r,t);
+        print(x);
+        let y=read_line();
+        if y=="!" { return; }
+        revise(r,x,y);
+    }
+}

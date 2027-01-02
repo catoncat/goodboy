@@ -1,0 +1,250 @@
+// Estimate candidate switch partitions from two disjoint calibration samples.
+// Reserve regular probes for coverage independent of the common answer.
+fn draw(s: [u32], m: u32) -> u32 {
+    s[0u] = s[0u] + 2654435769u;
+    var x = s[0u];
+    x = (x ^ (x >> 16u)) * 2146121005u;
+    x = (x ^ (x >> 15u)) * 2221713035u;
+    return (x ^ (x >> 16u)) % m;
+}
+
+// counts indexes (sample, word, reply). The six scale entries count blank sites,
+// bright blanks, bright sites and all sites, then store reach and gate errors.
+struct State {
+    counts: [int], scale: [u32], rng: [u32], d: u32
+}
+
+fn observe(a: State, x: [u32], y: str, split: u32) {
+    let n = len(x);
+    each i in n {
+        if split < 2u {
+            let b = (split * 256u + x[i]) * 2u + y[i] - 48u;
+            a.counts[b] = a.counts[b] + 1;
+        }
+        if x[i] == 0u {
+            var r = 0u;
+            while r < n && x[(i+r)%n] == 0u && y[(i+r)%n] == 49u { r = r + 1u; }
+            if r > 0u && r < n && y[(i+r)%n] == 49u { r = r + 1u; }
+            if r > a.scale[4u] { a.scale[4u] = r; }
+            a.scale[0u] = a.scale[0u] + 1u;
+            a.scale[1u] = a.scale[1u] + y[i] - 48u;
+        }
+        a.scale[2u] = a.scale[2u] + y[i] - 48u;
+        a.scale[3u] = a.scale[3u] + 1u;
+    }
+}
+
+// For every signed conjunction and output polarity, require support and
+// low error in both samples. Toggling either literal must weaken the fit.
+fn partition(a: State) -> u32 {
+    var best = 0;
+    var mask = 0u;
+    let bins = new int[16u];
+    each h in a.d {
+        each l in h {
+            each b in 16u { bins[b] = 0; }
+            each w in (1u << a.d) {
+                let j = ((w >> h) & 1u)*4u + ((w >> l) & 1u)*2u;
+                each f in 2u {
+                    each z in 2u {
+                        let k = 8u*f+j+z;
+                        bins[k] = bins[k] + a.counts[512u*f+2u*w+z];
+                    }
+                }
+            }
+            each c in 8u {
+                var quality = 0;
+                var errors = 0;
+                each f in 2u {
+                    let k = c+8u*f;
+                    let tp = bins[k];
+                    let fp = bins[k^1u];
+                    let fn1 = bins[k^2u];
+                    let fn2 = bins[k^4u];
+                    let fn3 = bins[k^6u];
+                    let misses = fn1+fn2+fn3+fp;
+                    errors = errors + misses;
+                    let alt = bins[k^3u]+bins[k^5u]+bins[k^7u]+fp;
+                    if tp < 2 || 6*fp > tp || misses > 2*tp || misses >= alt ||
+                       bins[k^3u]*2 <= fn1 || bins[k^5u]*2 <= fn2 {
+                        quality = 0;
+                        break;
+                    }
+                    quality = quality + 3*tp - misses - 4*fp;
+                }
+                if quality > best {
+                    best = quality;
+                    a.scale[5u] = u32(errors);
+                    mask = (1u << h) | (1u << l);
+                }
+            }
+        }
+    }
+    return mask;
+}
+
+// Only constrain the proposed axes. Leave unselected bits random even
+// in the spaces between symbols. Compare exact and perturbed repeats.
+fn cross(x: [u32], a: State, mask: u32, k: u32) {
+    let s = a.rng;
+    let n = len(x);
+    let rest = ((1u << a.d) - 1u) ^ mask;
+    let lo = mask & (0u - mask);
+    let hi = mask ^ lo;
+    let origin = draw(s,n);
+    var style = k % 5u;
+    let spans = 2u+n/12u;
+    var span = 1u;
+    if k >= 5u {
+        span = 2u + (k-5u)%(spans-1u);
+        style = ((k-5u)/(spans-1u))%5u;
+    }
+    let independent = a.scale[5u] == 0u || k >= 15u;
+    each i in n { x[i] = draw(s,256u) & rest; }
+    var j = 0u;
+    var p = 0u;
+    var bg = draw(s,256u) & rest;
+    while j < n {
+        let i = (origin+j)%n;
+        var word = lo;
+        if style == 0u {
+            if p%2u == 1u { word = hi; }
+            if !independent { x[i] = bg; }
+        } else if style <= 2u {
+            if p%3u == 1u { word = mask; }
+            if p%3u == 2u { word = hi; }
+            if style == 2u && word != mask { word = word ^ mask; }
+        } else {
+            if p%3u > 0u { word = hi; }
+            if style == 4u { word = word ^ mask; }
+            if p%6u == 0u { bg = draw(s,256u) & rest; }
+            if !independent {
+                x[i] = bg;
+                if p%6u == 1u || p%6u == 5u { x[i] = bg ^ rest; }
+            }
+        }
+        x[i] = x[i] | word;
+        j = j + span;
+        p = p + 1u;
+    }
+}
+
+// Estimate a length scale from observed stretches on unoccupied sites.
+// Probe both the interior and the edge with small packets of words.
+fn sparse(x: [u32], a: State, k: u32) {
+    let s = a.rng;
+    let n = len(x);
+    let full = (1u << a.d)-1u;
+    let origin = draw(s,n);
+    var gap = 1u + k % (3u+n/6u);
+    var width = 1u;
+    if k == 1u { gap = 5u + n/12u; }
+    if k >= 2u && a.scale[4u] >= 2u && k%5u != 0u {
+        gap = a.scale[4u];
+        if k%5u == 1u { gap = gap + 1u; }
+        if k%5u == 3u || k%5u == 4u { width = 3u + k/5u%2u; }
+    }
+    var j = 0u;
+    while j < n {
+        each p in width {
+            let i = (origin + j + p) % n;
+            x[i] = 1u << draw(s,a.d);
+            if width > 1u && p == (k%2u)*(width-1u) { x[i] = full; }
+            if width == 1u && k > 1u && draw(s,6u)==0u { x[i] = full; }
+        }
+        j = j + gap + width - 1u;
+    }
+}
+
+// Each prior question covers all four-coordinate projections on which
+// it agrees with this proposal. Minimize an upper bound on collisions.
+fn explore(x: [u32], s: [u32], size: u32, past: [u32], t: u32, pop: [int]) {
+    let n = len(x);
+    let trial = new u32[n];
+    var best = -1;
+    each choice in 7u {
+        each i in n { trial[i] = draw(s,size); }
+        var loss = 0;
+        each r in t {
+            var same = 0;
+            each i in n { same = same + pop[(size-1u) ^ trial[i] ^ past[r*n+i]]; }
+            loss = loss + same*(same-1)*(same-2)*(same-3);
+        }
+        if best < 0 || loss < best {
+            each i in n { x[i] = trial[i]; }
+            best = loss;
+        }
+    }
+}
+
+fn main() {
+    let n = u32(parse(arg(0u)));
+    let d = u32(parse(arg(1u)));
+    let budget = u32(parse(arg(2u)));
+    let s = new u32[1u];
+    s[0u] = u32(parse(arg(3u)));
+    let a = State(new int[1024u],new u32[6u],s,d);
+    let past = new u32[budget*n];
+    let pop = new int[256u];
+    each w in 256u { pop[w] = pop[w/2u] + int(w%2u); }
+    let start = draw(s,d);
+    let full = (1u << d)-1u;
+    var lane = 0u;
+    var sparseCount = 0u;
+    var guided = 0u;
+    var samples = 0u;
+    var mask = 0u;
+    each t in budget {
+        let x = new u32[n];
+        var split = 2u;
+        let diffuse = a.scale[1u]*6u > a.scale[0u] && a.scale[2u]*2u < a.scale[3u];
+        let flat = a.scale[2u] == 0u || a.scale[2u] == a.scale[3u];
+        if t == 0u || t%4u == 3u || (flat && t >= 4u && t%3u != 0u) {
+            split = samples % 2u;
+            samples = samples + 1u;
+            if t < 4u { each i in n { x[i] = draw(s,full+1u); } }
+            else { explore(x,s,full+1u,past,t,pop); }
+        } else if t == 1u || t == 2u || t%13u == 9u {
+            if t <= 2u { split = t-1u; }
+            sparse(x,a,sparseCount);
+            sparseCount = sparseCount + 1u;
+        } else if t%12u == 8u && (mask != 0u || diffuse) {
+            let width = 2u + draw(s,4u);
+            each i in n {
+                if i%width == 0u { x[i] = draw(s,full+1u); }
+                else { x[i] = x[i-1u]; }
+            }
+        } else if mask != 0u {
+            cross(x,a,mask,guided);
+            guided = guided + 1u;
+        } else if diffuse {
+            sparse(x,a,sparseCount);
+            sparseCount = sparseCount + 1u;
+        } else if lane < d && t%3u != 0u {
+            let bit = 1u << ((start+lane)%d);
+            let pivot = draw(s,n);
+            each i in n {
+                x[i] = full ^ bit;
+                if i == pivot { x[i] = full; }
+            }
+            lane = lane + 1u;
+        } else {
+            each i in n {
+                x[i] = draw(s,full+1u);
+                if t%3u == 1u { x[i] = x[i] | draw(s,full+1u); }
+            }
+        }
+        each r in t {
+            var same = true;
+            each i in n { if x[i] != past[r*n+i] { same = false; break; } }
+            if same { explore(x,s,full+1u,past,t,pop); break; }
+        }
+        each i in n { past[t*n+i] = x[i]; }
+        bytes line by j in n*d { yield 48u + ((x[j/d] >> (j%d)) & 1u); }
+        print(line);
+        let y = read_line();
+        if eof() || y == "!" { return; }
+        observe(a,x,y,split);
+        if split == 1u && t >= 3u { mask = partition(a); }
+    }
+}

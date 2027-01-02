@@ -1,0 +1,135 @@
+// Read a collection of anonymous lives. A is a gap. All other symbols
+// have the same status. A training life ends before the next one begins.
+struct Counts {
+    k:u32, pairs:[int], oldN:[int], oldY:[int], newN:[int], newY:[int],
+    total:[int], marginal:[int]
+}
+fn counts(k:u32) -> Counts {
+    let m = k*k;
+    return Counts(k, new int[m], new int[m], new int[m*k], new int[m*k],
+                  new int[m*m], new int[1u], new int[k]);
+}
+fn symbol(s:str, i:u32, k:u32) -> u32 {
+    let c = s[i] - 65u;
+    if c >= k { panic("unknown symbol"); }
+    return c;
+}
+fn learn(c:Counts, s:str) {
+    let k = c.k;
+    if len(s) < 4u { panic("short training life"); }
+    each i in (len(s)-1u) {
+        let bx = symbol(s,i,k)*k + symbol(s,i+1u,k);
+        c.pairs[bx] = c.pairs[bx] + 1;
+    }
+    each i in (len(s)-3u) {
+        let ab = symbol(s,i,k)*k + symbol(s,i+1u,k);
+        let abx = ab*k + symbol(s,i+2u,k);
+        let y = symbol(s,i+3u,k);
+        c.oldN[ab] = c.oldN[ab]+1;
+        c.oldY[ab*k+y] = c.oldY[ab*k+y]+1;
+        c.newN[abx] = c.newN[abx]+1;
+        c.newY[abx*k+y] = c.newY[abx*k+y]+1;
+        c.total[0u] = c.total[0u]+1;
+        c.marginal[y] = c.marginal[y]+1;
+    }
+}
+struct Question {
+    who:u32, x:u32, y:u32, before:int, after:int, oldHits:int, oldSize:int,
+    hits:int, size:int, rarity:int
+}
+fn change(q:Question) -> int { return q.after-q.before; }
+fn ask(c:Counts, row:u32, ab:u32, x:u32, y:u32) -> Question {
+    let k = c.k;
+    let abx = ab*k + x;
+    var n = c.oldN[ab];
+    var h = c.oldY[ab*k+y];
+    if n == 0 { n = c.total[0u]; h = c.marginal[y]; }
+    let before = 1000000*h/n;
+    let r = c.newY[abx*k+y];
+    let m = c.newN[abx];
+    let after = (1000000*r + 8*before)/(m+8);
+    return Question(row,x,y,before,after,h,n,r,m,c.pairs[(ab%k)*k+x]);
+}
+fn emit(label:str, q:Question) {
+    print(label+" "+show(q.who)+" "+show(q.x)+" "+show(q.y)+" "+
+          show(q.before)+" "+show(q.after)+" "+show(q.oldHits)+" "+show(q.oldSize)+
+          " "+show(q.hits)+" "+show(q.size)+" "+show(q.rarity));
+}
+// A nonzero xorshift state visits words 1..2^32-1. Discard the short tail.
+fn draw(r:[u32], n:u32) -> u32 {
+    let cap = 4294967295u - 4294967295u%n;
+    while true {
+        var z = r[0u];
+        z = z ^ (z << 13u);
+        z = z ^ (z >> 17u);
+        z = z ^ (z << 5u);
+        r[0u] = z;
+        if z <= cap { return (z-1u)%n; }
+    }
+    return 0u;
+}
+fn choose(c:Counts, order:str, rows:u32, rng:[u32]) {
+    let k = c.k;
+    let menu = new Question[rows*k];
+    let local = new Question[rows];
+    var nq = 0u;
+    var nr = 0u;
+    var best = 0u;
+    var rare = 0u;
+    var likely = 0u;
+    // Row order and symbol order are shuffled independently of the future.
+    // Strict comparisons leave ties with the first anonymous row or symbol.
+    each i in rows {
+        let s = read_line();
+        let d = len(s);
+        if d < 3u { panic("short prefix"); }
+        let a = symbol(s,d-3u,k);
+        let b = symbol(s,d-2u,k);
+        let x = symbol(s,d-1u,k);
+        if x == 0u { continue; }
+        let start = nq;
+        each j in len(order) {
+            let y = symbol(order,j,k);
+            if y == a || y == b || y == x { continue; }
+            let q = ask(c,i,a*k+b,x,y);
+            menu[nq] = q;
+            if nq == start || change(q) > change(local[nr]) { local[nr] = q; }
+            if nq == 0u || q.after > menu[likely].after { likely = nq; }
+            nq = nq + 1u;
+        }
+        if nq == start { continue; }
+        if nr == 0u || change(local[nr]) > change(local[best]) { best = nr; }
+        if nr == 0u || local[nr].rarity < local[rare].rarity { rare = nr; }
+        nr = nr + 1u;
+    }
+    print("menu "+show(nr)+" "+show(nq));
+    if nq == 0u { return; }
+    emit("lift",local[best]);
+    emit("uniform",menu[draw(rng,nq)]);
+    emit("random_life",local[draw(rng,nr)]);
+    emit("anomaly",local[rare]);
+    emit("likely",menu[likely]);
+}
+fn main() {
+    let k = u32(parse(read_line()));
+    if k < 2u || k > 26u { panic("alphabet size"); }
+    let c = counts(k);
+    let lives = u32(parse(read_line()));
+    if lives == 0u { panic("empty training"); }
+    each i in lives { learn(c,read_line()); }
+    let cases = u32(parse(read_line()));
+    each j in cases {
+        let rng = new u32[1u];
+        rng[0u] = u32(parse(read_line()));
+        if rng[0u] == 0u { panic("zero seed"); }
+        let order = read_line();
+        if len(order) != k-1u { panic("symbol order"); }
+        let seen = new bool[k];
+        each i in len(order) {
+            let y = symbol(order,i,k);
+            if y == 0u || seen[y] { panic("bad permutation"); }
+            seen[y] = true;
+        }
+        choose(c,order,u32(parse(read_line())),rng);
+    }
+}

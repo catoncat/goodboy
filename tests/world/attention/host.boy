@@ -1,0 +1,65 @@
+// Measurement host. Link the repository's unchanged Delta rules.
+// Six arguments stop at the cutoff. Extra arguments each buy a delayed arm.
+fn number(k:u32) -> u32 { return u32(parse(arg(k))); }
+fn journal(a:Agenda, d:u32, refresh:bool, closed:u32) {
+    if closed < 40u && (d == 25u || d == 32u) {
+        let e = turn_begin(turn_new(a.world, 1u), 40u, d);
+        turn_write(e, field(closed), u32(d == 32u));
+        if turn_commit(e, 0u) != 0u { panic("field edit"); }
+    }
+    var n = 0u;
+    if refresh { n = settle(a,d); } else { n = advance(a,d); }
+    let stats = agenda_stats(a);
+    if stats.full + stats.error != 0u { panic("agenda error"); }
+    print("T " + show(d) + " " + show(n) + " " + show(stats.extensions));
+    each k in n {
+        let r = stats.base + k + 1u;
+        let i = world_actor(a.world, r);
+        let s = a.turns[i].work[0u].search;
+        print("A " + show(i) + " " + step_name(world_cause(a.world,r)) + " " + show(s.partner));
+    }
+}
+fn main() {
+    if argc() < 6u { panic("seed credit closure offset refresh cutoff [actors]"); }
+    var seed = number(0u);
+    let tabs = number(1u);
+    let closed = number(2u);
+    let bakery = number(3u);
+    let refresh = number(4u) == 1u;
+    let cut = number(5u);
+    if cut < 3u || cut > 95u || tabs > 1u || bakery == 0u || bakery > 4u ||
+        closed > 40u || closed % 5u != 0u || number(4u) > 1u { panic("parameters"); }
+    let a = Delta(4000u, 21000u, 0u);
+    let t = turn_begin(turn_new(a.world, 80u), 40u, 0u);
+    each i in 40u {
+        seed = seed * 1664525u + 1013904223u;
+        turn_write(t, coin(i), 1u + (seed >> 16u) % 5u);
+        if i % 5u == 0u { turn_write(t, field(i), 1u); turn_write(t, grain(i), 1u); }
+        if i % 5u == bakery { turn_write(t, oven(i), 1u); turn_write(t, loaf(i), 2u); }
+    }
+    turn_write(t, credit(0u), tabs);
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    each k in (cut - 1u) { journal(a, k + 1u, refresh, closed); }
+    if argc() == 6u { journal(a, cut, refresh, closed); return; }
+    // Every copy starts just before today's opening. Shared references inside
+    // the agenda (including those in the turns) must remain shared in a copy.
+    each h in (argc() - 5u) {
+        let b = snapshot(a);
+        var subject = 40u;
+        if h != 0u {
+            subject = number(5u + h);
+            var found = 0u;
+            each j in len(b.goals) {
+                if b.goals[j].actor == subject && b.goals[j].status == 0u {
+                    if b.goals[j].ready > int(cut) { panic("already asleep"); }
+                    b.goals[j].ready = int(cut) + 1;
+                    found = found + 1u;
+                }
+            }
+            if found != 1u { panic("expected one standing intent"); }
+        }
+        print("B " + show(subject));
+        journal(b, cut, refresh, closed);
+        journal(b, cut + 1u, refresh, closed);
+    }
+}

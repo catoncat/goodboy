@@ -1,0 +1,134 @@
+fn step(s: u32) -> u32 {
+    s = s ^ (s << 13u);
+    s = s ^ (s >> 17u);
+    return s ^ (s << 5u);
+}
+
+fn shuffle(a: [u32], s: u32) -> u32 {
+    each j in len(a) {
+        s = step(s);
+        let k = s % (j+1u);
+        a[j] = a[k];
+        a[k] = j;
+    }
+    return s;
+}
+
+fn main() {
+    let n = u32(parse(arg(0u)));
+    let d = u32(parse(arg(1u)));
+    let q = u32(parse(arg(2u)));
+    let seed = scanner(arg(3u));
+    let token = seed.next_token();
+    var s = step(seed.token_value() ^ 28374627u) | 1u;
+    let order = new u32[d];
+    s = shuffle(order,s);
+    // Give every channel a different arc. Test spatial association once.
+    let center = new u32[d];
+    let span = n/6u;
+    let origin = s%n;
+    each k in d { center[order[k]] = (origin + k*n/d)%n; }
+    var focus = false;
+    // Assign distinct two-bit subsets within each residue class.
+    // Complementing successive rows in that class separates nearby sites.
+    let codes = new u32[3u*d];
+    var width = 4u;
+    if d<=3u { width = 3u; } else if d>6u { width = 5u; }
+    let pairs = new u32[width*(width-1u)/2u];
+    let perm = new u32[len(pairs)];
+    var cnt = 0u;
+    each j in width {
+        each k in j {
+            pairs[cnt] = (1u<<j) | (1u<<k);
+            cnt = cnt+1u;
+        }
+    }
+    var age = 0u;
+    var group = 2u;
+    var col = 0u;
+    var rot = 0u;
+    let history = new str[q];
+    each t in q {
+        let done = group==3u && age==group*width;
+        let pulse = (t==1u && focus) || (done && col<d) || (t==8u && col==0u);
+        let mixed = t==2u || t==6u || t==12u || t==16u || done;
+        let stripe = !pulse && !mixed && t>0u;
+        s = step(s);
+        let pos = s%n;
+        if stripe && age==0u {
+            rot = pos;
+            each j in group {
+                s = shuffle(perm,s);
+                each k in d { codes[j*d+k] = pairs[perm[k]]; }
+            }
+        }
+        // Break up the regular designs with independent openings at several densities.
+        var cut = 4u;
+        if t==12u { cut = 2u; }
+        if done { cut = 2u + s%5u; }
+        bytes candidate by i in n*d {
+            s = step(s);
+            var v = 0u;
+            if (s >> 29u) < cut { v = 1u; }
+            if t==0u {
+                v = 0u;
+                if (i/d+n+span-center[i%d])%n <= 2u*span { v = 1u; }
+            } else if pulse {
+                v = 1u;
+                if i%d == order[col] && i/d != pos { v = 0u; }
+                if done && col%2u==1u { v = 1u-v; }
+            } else if t==16u {
+                v = 0u;
+                if i%d == order[0u] && i/d != pos { v = 1u; }
+            } else if stripe {
+                v = 1u;
+                let j = (i/d+rot)%n;
+                if j%group == age%group {
+                    let code = codes[(j%group)*d+i%d];
+                    v = 1u-(((code >> (age/group)) ^ (j/group)) & 1u);
+                }
+            }
+            yield 48u + v;
+        }
+        if pulse { col = col+1u; } else if stripe { age = age+1u; }
+        var x = candidate;
+        var check = 0u;
+        while check<t {
+            if history[check]==x {
+                bytes fresh by i in n*d {
+                    s = step(s);
+                    yield 48u + (s >> 31u);
+                }
+                x = fresh;
+                check = 0u;
+            } else { check = check+1u; }
+        }
+        history[t] = x;
+        print(x);
+        let y = read_line();
+        if y == "!" || eof() { return; }
+        if t==0u {
+            // Rank channels by covariance of reply and closeness to the arc.
+            // A weak or constant reply leaves the coded probes first.
+            var weight = 0;
+            each j in n { weight = weight+int(y[j])-48; }
+            var best = 0;
+            var win = 0u;
+            each k in d {
+                var score = 0;
+                each j in n {
+                    let dist = (j+n-center[order[k]])%n;
+                    var near = dist;
+                    if dist*2u>n { near = n-dist; }
+                    score = score + (weight - int(n)*(int(y[j])-48))*int(near);
+                }
+                if score>best { best = score; win = k; }
+            }
+            focus = best*48 > int(n*n*n);
+            let chosen = order[win];
+            order[win] = order[0u];
+            order[0u] = chosen;
+        }
+        if age==group*width && group==2u { age = 0u; group = 3u; }
+    }
+}

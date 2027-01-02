@@ -40,7 +40,7 @@ def source_files():
             # These diagnostics require the full development data archive.
             if folder == 'practice43' and src.name in ('clockaudit.py','ablate.py','permutation.py'):
                 continue
-            if src.suffix in ('.boy','.py','.sh','.c','.md','.in','.tsv'):
+            if src.suffix in ('.boy','.py','.sh','.c','.md','.in','.tsv','.sha256'):
                 yield src.relative_to(ROOT).as_posix(), src
     # The harbor is entirely offline by default. Ship the small, synthetic
     # fixtures and validated receipts as well as the optional transport.

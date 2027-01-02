@@ -1,0 +1,131 @@
+// Split a shuffled set of channels by suppressing all but one site per
+// tested channel. Follow the group that could explain a saturated reply.
+// Between probes, spread exceptions to dense or sparse fields over time.
+fn random(s: [u32]) -> u32 {
+    var v = s[0u];
+    v = v ^ (v << 13u);
+    v = v ^ (v >> 17u);
+    v = v ^ (v << 5u);
+    s[0u] = v;
+    return v;
+}
+
+fn shuffle(a: [u32], s: [u32]) {
+    each j in len(a) {
+        let k = random(s)%(j+1u);
+        let b = a[j];
+        a[j] = a[k];
+        a[k] = b;
+    }
+}
+
+// Each switch gets one exception in four trials. Balance labels inside
+// sites, then rotate over short runs so nearby sites see different labels.
+fn deal(mark: [u32], row: [u32], s: [u32], n: u32, d: u32, span: u32) {
+    let start = random(s)%n;
+    each i in n {
+        if i%(4u*span) == 0u {
+            let offset = random(s)%4u;
+            each j in d { row[j] = (j+offset)%4u; }
+            shuffle(row,s);
+        }
+        each j in d { mark[((start+i)%n)*d+j] = (row[j]+i/span)%4u; }
+    }
+}
+
+fn main() {
+    let n = u32(parse(arg(0u)));
+    let d = u32(parse(arg(1u)));
+    let q = u32(parse(arg(2u)));
+    let s = new u32[1u];
+    let seed = scanner(arg(3u));
+    let token = seed.next_token();
+    s[0u] = seed.token_value() ^ 372844517u;
+    if s[0u] == 0u { s[0u] = 1u; }
+    let order = new u32[d];
+    each j in d { order[j] = j; }
+    shuffle(order,s);
+    let mark = new u32[n*d];
+    let row = new u32[d];
+    let anchor = new u32[d];
+    var lo = 0u;
+    var hi = d;
+    var phase = 0u;
+    var next = 1u;
+    var invert = false;
+    var second = false;
+    let history = new str[q];
+    each t in q {
+        // Retry the split at the opposite polarity. A reply can be
+        // saturated at either end, or provide no useful direction.
+        if !second && phase == 12u {
+            second = true;
+            invert = !invert;
+            lo = 0u;
+            hi = d;
+            shuffle(order,s);
+        }
+        let split = t >= next && lo < hi;
+        let mid = (lo+hi+1u)/2u;
+        var round = phase;
+        if phase >= 16u+d { round = phase-d; }
+        let block = round/4u;
+        let isolated = phase >= 16u && phase < 16u+d;
+        var spot = 0u;
+        if isolated { spot = random(s)%n; }
+        if split {
+            each j in d { anchor[j] = n; }
+            let origin = random(s)%n;
+            each j in mid-lo { anchor[order[lo+j]] = (origin+j)%n; }
+        } else if !isolated && round%4u == 0u {
+            deal(mark,row,s,n,d,2u-block%2u);
+        }
+        bytes proposal by k in n*d {
+            let j = k%d;
+            let i = k/d;
+            var bit = 1u;
+            if split {
+                if anchor[j] != n && anchor[j] != i { bit = 0u; }
+                if invert { bit = 1u-bit; }
+            } else if isolated {
+                // Cross every channel omission with a single occupied site.
+                bit = 0u;
+                if i == spot && j != order[phase-16u] { bit = 1u; }
+            } else if block == 3u || block%4u == 2u {
+                bit = (random(s)%8u+5u)/8u;
+            } else if block == 4u {
+                if round%4u == 0u { bit = 0u; }
+                if round%4u == 2u { bit = (random(s)%16u)/15u; }
+                if round%4u == 3u { bit = (random(s)%16u+14u)/16u; }
+            } else {
+                if mark[k] == round%4u { bit = 0u; }
+                if block%4u == 3u { bit = 1u-bit; }
+            }
+            yield 48u+bit;
+        }
+        var x = proposal;
+        each j in t {
+            if history[j] == x {
+                bytes fresh by i in n*d { yield 48u+random(s)%2u; }
+                x = fresh;
+                break;
+            }
+        }
+        history[t] = x;
+        print(x);
+        let y = read_line();
+        if eof() || y == "!" { break; }
+        var zeros = 0u;
+        each i in n { if y[i] == 48u { zeros = zeros+1u; } }
+        if split {
+            if invert { zeros = n-zeros; }
+            if mid-lo == 1u && zeros > 0u { hi = lo; }
+            else if zeros > 0u { hi = mid; }
+            else { lo = mid; }
+        } else {
+            if t == 0u && zeros == n { invert = true; }
+            if t == 0u && zeros > 0u && zeros < n { next = 4u; }
+            phase = phase+1u;
+        }
+    }
+}

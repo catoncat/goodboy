@@ -1,0 +1,21 @@
+// Measure independent fair bits and a mixture of sparse and dense openings.
+fn main() {
+    let n = u32(parse(arg(0u))) * u32(parse(arg(1u)));
+    var s = u32(parse(arg(3u)));
+    each t in u32(parse(arg(2u))) {
+        var p = 128u;
+        if argc() > 4u {
+            if t%5u == 1u { p=64u; }
+            if t%5u == 2u { p=192u; }
+            if t%5u == 3u { p=16u; }
+            if t%5u == 4u { p=240u; }
+        }
+        bytes x by i in n {
+            s = s*1664525u + 1013904223u;
+            yield 48u + u32((s>>24u) < p);
+        }
+        print(x);
+        let y = read_line();
+        if y=="!" { break; }
+    }
+}
