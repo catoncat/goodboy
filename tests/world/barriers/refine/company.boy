@@ -1,0 +1,54 @@
+// Forty stages can each run a show. An unused relationship table and
+// independent companies must not change the local exclusion. A future
+// reverse-edge permit can change it, even across the end of the ring.
+world Company(40u) {
+    private wings;
+    private lift;
+    private deck;
+    private front;
+    private picture;
+    shared paper;
+    edge unused;
+    edge permit;
+}
+intent Play for each near 1u priority 1u {
+    seek 1u limit 32u {
+        Approach: wings -> lift;
+        Return: lift -> wings;
+        Rise: 2u lift -> 2u deck;
+        Lower: 2u deck -> 2u lift;
+        Step: deck -> front;
+        Back: front -> deck;
+        Pose: wings + front -> picture worth 9u;
+        Issue when tick >= 3u && target == 0u: paper -> target.permit worth 5u;
+        Cross: permit + wings -> front worth 4u;
+    }
+}
+fn tour(loan:bool) {
+    let a = Company(256u,1024u,0u);
+    let t = turn_begin(turn_new(a.world,48u),0u,0u);
+    each i in 40u { turn_write(t,wings(i),2u); }
+    if loan { turn_write(t,paper(39u),1u); }
+    if turn_commit(t,0u) != 0u { panic("setup"); }
+    let b = barriers(a);
+    let q = refine_zero(b,picture(0u),4096u);
+    if stays_zero(b,picture(0u)) || q.proved == loan { panic("wrong scope"); }
+    var selected = 0u;
+    each c in len(q.group) { selected = selected + u32(q.group[c] < q.groups); }
+    print(q.reason+" cells "+show(selected)+"/"+show(b.map.cells)+
+          " scanned "+show(q.scanned)+" trials "+show(q.trials));
+    if !loan {
+        if selected != 5u || q.groups != 2u || q.count != 2u { panic("unrelated cells"); }
+        if q.splits[0u].cell != front(0u) || q.splits[1u].cell != deck(0u) ||
+           step_name(q.splits[0u].cause) != "Pose" { panic("lost addresses"); }
+    } else {
+        if q.group[permit(0u,39u)] >= q.groups || q.group[paper(39u)] >= q.groups { panic("dropped writer"); }
+    }
+    each d in 5u {
+        let n = advance(a,d+1u);
+        if n != u32(loan && d >= 2u) { panic("unexpected schedule"); }
+        if d == 2u && world_now(a.world,permit(0u,39u)) != u32(loan) { panic("missing permit"); }
+        if world_now(a.world,picture(0u)) != u32(loan && d == 4u) { panic("unexpected photo"); }
+    }
+}
+fn main() { tour(false); tour(true); }

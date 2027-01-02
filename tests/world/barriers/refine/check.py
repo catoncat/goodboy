@@ -50,7 +50,7 @@ def main():
     gb = Path(sys.argv[1] if len(sys.argv) > 1 else "build/goodboy").resolve()
     with tempfile.TemporaryDirectory() as d:
         exe = Path(d) / "run"
-        for file in ("wide_stock", "shared_premise", "same_bin", "chuck"):
+        for file in ("wide_stock", "shared_premise", "same_bin", "company", "chuck"):
             subprocess.run([gb, "build", exe, folder / (file + ".boy")], check=True)
             output = subprocess.check_output([exe], text=True)
             print(output, end="")

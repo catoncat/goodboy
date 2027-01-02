@@ -328,7 +328,7 @@ fn barrier_cuts(b:Barriers, cell:u32) -> [BarrierCut] {
 struct BarrierSplit { cell:u32, cause:u32, actor:u32, target:u32 }
 struct BarrierRefinement {
     proved:bool, reason:str, group:[u32], groups:u32,
-    splits:[BarrierSplit], count:u32, trials:u32, states:u32
+    splits:[BarrierSplit], count:u32, trials:u32, states:u32, scanned:u32
 }
 struct BarrierArc { rule:u32, actor:u32, target:u32, prev:u32 }
 struct BarrierScratch {
@@ -435,11 +435,18 @@ fn barrier_close(b:Barriers, goal:u32, group:[u32], bins:u32, s:BarrierScratch) 
 fn refine_zero(b:Barriers, goal:u32, limit:u32) -> BarrierRefinement {
     let m = b.map;
     let n = m.cells;
-    var out = BarrierRefinement(false,"unknown",new u32[0u],0u,new BarrierSplit[0u],0u,0u,0u);
+    var out = BarrierRefinement(false,"unknown",new u32[0u],0u,new BarrierSplit[0u],0u,0u,0u,0u);
     if goal >= n { ::panic("invalid refinement cell"); }
     if stays_zero(b,goal) { out.proved = true; out.reason = "prior"; return out; }
-    if b.opening[goal] > 0u || n > 64u { return out; }
+    if b.opening[goal] > 0u { return out; }
     each i in ::len(m.fields) { if m.fields[i].loose { return out; } }
+    if n > 64u { return barrier_slice(b,goal,limit); }
+    return barrier_partition(b,goal,limit);
+}
+
+fn barrier_partition(b:Barriers, goal:u32, limit:u32) -> BarrierRefinement {
+    let n = b.map.cells;
+    var out = BarrierRefinement(false,"unknown",new u32[0u],0u,new BarrierSplit[0u],0u,0u,0u,0u);
     let cap = 256u;
     let s = BarrierScratch(cap,new u32[n],new u32[n],new u32[n],
            new int[n*cap],new int[n],new BarrierArc[cap],new BarrierArc[cap],new u32[1u],limit);
@@ -490,4 +497,97 @@ fn refine_zero(b:Barriers, goal:u32, limit:u32) -> BarrierRefinement {
     }
     out.trials = s.spent[0u];
     return out;
+}
+
+// A different row or an unused edge table should not consume the stock
+// search. Close backwards over all possible writers, including takes.
+// Include every declared era even if it has not been entered yet.
+fn barrier_slice(b:Barriers, goal:u32, limit:u32) -> BarrierRefinement {
+    let m = b.map;
+    var stop = BarrierRefinement(false,"limit",new u32[0u],0u,new BarrierSplit[0u],0u,0u,0u,0u);
+    let slot = new u32[m.cells];
+    let original = new u32[64u];
+    slot[goal] = 1u;
+    original[0u] = goal;
+    var cells = 1u;
+    let arcs = new BarrierArc[512u];
+    var count = 0u;
+    var terms = 0u;
+    var changed = true;
+    while changed {
+        let prior = cells;
+        count = 0u;
+        terms = 0u;
+        each k in ::len(m.rules) {
+            if b.pools[k].needed > 0 { continue; }
+            let r = m.rules[k];
+            let peers = barrier_trials(r,m.rows,0u);
+            each i in m.rows {
+                each p in peers {
+                    if stop.scanned == 131072u { return stop; }
+                    stop.scanned = stop.scanned + 1u;
+                    var j = i;
+                    if r.radius > 0u { j = clock_neighbor(i,0u,p,peers,m.rows); }
+                    var relevant = false;
+                    each z in r.end - r.start {
+                        let t = m.terms[r.start+z];
+                        let c = barrier_cell(m.rows,t,i,j);
+                        if t.effect != 2u && barrier_need(b,t,c) > 0u { relevant = false; break; }
+                        if t.effect != 0u && slot[c] != 0u { relevant = true; }
+                    }
+                    if !relevant { continue; }
+                    if count == ::len(arcs) { return stop; }
+                    arcs[count] = BarrierArc(k,i,j,0u);
+                    count = count + 1u;
+                    each z in r.end - r.start {
+                        let t = m.terms[r.start+z];
+                        let c = barrier_cell(m.rows,t,i,j);
+                        // Forget output-only addresses until something reads
+                        // them. A final pass emits every selected output.
+                        if t.effect == 2u && slot[c] == 0u { continue; }
+                        if slot[c] == 0u {
+                            if cells == ::len(original) { return stop; }
+                            original[cells] = c;
+                            cells = cells + 1u;
+                            slot[c] = cells;
+                        }
+                        terms = terms + 1u;
+                        if terms > 4096u { return stop; }
+                    }
+                }
+            }
+        }
+        changed = prior != cells;
+    }
+    let opening = new u32[cells];
+    each i in cells { opening[i] = b.opening[original[i]]; }
+    let small = BarrierMap(1u,cells,new BarrierTerm[terms],new BarrierRule[count],new BarrierField[0u]);
+    var at = 0u;
+    each k in count {
+        let a = arcs[k];
+        let r = m.rules[a.rule];
+        let start = at;
+        each z in r.end - r.start {
+            let t = m.terms[r.start+z];
+            let id = slot[barrier_cell(m.rows,t,a.actor,a.target)];
+            if id == 0u { continue; }
+            small.terms[at] = BarrierTerm(0u,id-1u,0u,4294967293u,t.low,t.high,t.effect);
+            at = at + 1u;
+        }
+        small.rules[k] = BarrierRule(k,0u,start,at);
+    }
+    let compact = Barriers(small,b.revision,0u,opening,new u32[0u],new u32[0u],new BarrierPool[0u]);
+    var result = barrier_partition(compact,0u,limit);
+    result.scanned = stop.scanned;
+    each i in result.count {
+        let split = result.splits[i];
+        let a = arcs[split.cause];
+        result.splits[i] = BarrierSplit(original[split.cell],m.rules[a.rule].cause,a.actor,a.target);
+    }
+    each i in m.cells {
+        if slot[i] == 0u { slot[i] = result.groups; }
+        else { slot[i] = result.group[slot[i]-1u]; }
+    }
+    result.group = slot;
+    return result;
 }

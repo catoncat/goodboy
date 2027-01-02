@@ -689,9 +689,24 @@ final group, `groups` the number of groups and `states` the number of
 reachable group vectors. The query tries at most `limit` projected step
 instances, including merger attempts, and reports this count in `trials`.
 Replay and duplicate detection cost extra. Each pass stores at most
-256 states. Refinement declines worlds with more than 64 logical cells
-or ordinary assignments to fields. The original proof still applies in
-these cases. See [the checked examples](tests/world/barriers/transfer/README.md).
+256 states. Ordinary assignments to fields disable refinement.
+
+For worlds larger than 64 logical cells the query first works backwards
+from the goal. For every step that could change a selected address, add
+its inputs and recognized guard addresses. Include takes as well as
+outputs, both edge directions as declared and every rule era. Ignore a
+step only if the original bounds already exclude it or it cannot change
+the selected cells. Outputs outside the final set impose no constraints.
+This preserves every real transition on that set, possibly adding others.
+
+A separate discovery pass allows 131,072 rule instance visits, counted
+in `scanned`. The resulting problem must fit in 64 selected addresses,
+512 grounded steps and 4,096 terms. Exceeding any bound leaves the
+answer open. In a closed proof, `group[c] == groups` means the query
+dropped address `c` from its representation. Split records retain
+original addresses and actors. The initial analysis and the address
+index still use space proportional to the full logical address count.
+See [the checked examples](tests/world/barriers/transfer/README.md).
 
 ### Evidence and revision
 

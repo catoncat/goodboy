@@ -42,3 +42,5 @@ sh "$d/group/check.sh" "$g"
 for probe in ceiling filters ambiguity; do
     "$py" -B "$d/group/$probe.py" "$g"
 done
+"$py" -B "$d/barriers/pigments/check.py" "$g"
+"$py" -B "$d/barriers/pigments/scope.py" "$g"

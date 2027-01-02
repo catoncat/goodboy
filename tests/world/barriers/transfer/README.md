@@ -41,3 +41,25 @@ The [five-jaw chuck](../refine/chuck.boy) and its [reference graph](../refine/ch
 Every cam moves two neighboring jaws together. The ordinary bounds leave both locks open. Starting with all cells in one group also admits both. The first two projected attempts to lock solo need A up and B down respectively. Five failed paths ultimately isolate A up, B down, E down, C up and D up. The final query puts those five in one group. Its possible counts are 0, 2 and 4. Locking solo needs three of them. The other lock remains possible. The judge independently reconstructs all four projected states, including the terminal one. Total search cost is 2,954 projected step attempts with a budget of 4,096. At one attempt the query returns an inconclusive result.
 
 The [belt](../challenge/belt.boy) uses two rows, directed edges and quantity-changing steps. Refinement increases proven permanent zeros from 72 to 75 of 81. Six remain open. Other regressions cover a group total above the unsigned 32-bit range, a guard sharing its input with a take, and a payment that changes the recipient without changing total cash.
+
+
+The [paired pigments challenge](../pigments/README.md) tests a separate
+family recorded after the refinement implementation was frozen.
+
+## Does an unrelated table change the answer?
+
+Adding an unused edge table to a six-row theater increases the number of
+logical cells from 30 to 66. At f2627c9 this exceeded the 64-cell search
+limit before any projected exchange was tried.
+
+[Company](../refine/company.boy) uses 40 stages and two edge tables for
+3,440 logical cells. Each stage starts with two actors. The query about
+stage zero visits 1,080 rule instances to determine the relevant addresses.
+It keeps five, checks 84 projected exchanges and proves exclusion.
+
+Give the last stage one sheet of paper. It can issue a permit to stage
+zero only on or after tick three. The same query now retains seven
+addresses including the paper and the directed permit. It leaves the
+outcome open after 1,320 visits and 215 projected exchanges. On tick
+three the permit arrives, on tick four one actor crosses alone and on
+tick five the picture is taken. The test checks both executions.
