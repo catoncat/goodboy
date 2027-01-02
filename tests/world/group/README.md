@@ -42,3 +42,5 @@ Starting from equally spaced pulses, the only leader predicts silence at distanc
 The new policy moves 0 to 6. Taps 4 and 8 both fire despite the forecast. The remaining rule uses distance greater than three. All 3,260 predictions are correct, leaving 2,124 silences unidentified. All eight highest-scoring moves succeed, as do 40 of the 48 possible moves including the first legal move. All eight score-two moves fail and all eight score-zero moves work. Score does not order the moves reliably.
 
 When coincident pulses also set the latch, the original policy already asks a question. Both methods choose the same move and all 48 moves work. Neither experiment establishes an advantage over the first legal move.
+
+See [observation limits and controls](controls.md) for a census of moves, a second learner and counterexamples.

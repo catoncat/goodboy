@@ -39,3 +39,6 @@ sh "$d/group/check.sh" "$g"
 "$py" -B "$d/barriers/transfer/witness.py" "$g" > "$tmp/witness"
 "$py" -B "$d/barriers/refine/check.py" "$g"
 "$py" -B "$d/barriers/challenge/oracle.py" "$g" --refine
+for probe in ceiling filters ambiguity; do
+    "$py" -B "$d/group/$probe.py" "$g"
+done

@@ -1,0 +1,83 @@
+// Binary examples end with an event bit. A forecast of 1 means absence.
+struct Test { a: u32, b: u32, allowed: u32, gain: u32 }
+
+fn pattern(x: str, a: u32, b: u32) -> u32 {
+    return 1u << (2u * (x[a] - 48u) + (x[b] - 48u));
+}
+
+fn accepts(t: Test, x: str) -> bool {
+    return (pattern(x, t.a, t.b) & t.allowed) != 0u;
+}
+
+// Project the absence examples onto a candidate set of columns.
+// Measure how many still-conflicting events fall outside this projection.
+fn propose(rows: [str], live: [bool], width: u32, pair: bool) -> Test {
+    var best = Test(0u, 0u, 0u, 0u);
+    each a in width {
+        each b in width {
+            if b < a || (a != b) != pair { continue; }
+            var seen = 0u;
+            each k in len(rows) {
+                if rows[k][width] == 48u { seen = seen | pattern(rows[k], a, b); }
+            }
+            var gain = 0u;
+            each k in len(rows) {
+                if live[k] && (seen & pattern(rows[k], a, b)) == 0u { gain = gain + 1u; }
+            }
+            if gain > best.gain { best = Test(a, b, seen, gain); }
+        }
+    }
+    return best;
+}
+
+fn check_row(x: str, size: u32) {
+    if len(x) != size { panic("wrong row width"); }
+    each i in size {
+        if x[i] != 48u && x[i] != 49u { panic("expected binary input"); }
+    }
+}
+
+fn main() {
+    let count = u32(parse(read_line()));
+    if count == 0u { panic("missing examples"); }
+    let rows = new str[count];
+    let live = new bool[count];
+    var width = 0u;
+    var remaining = 0u;
+    each k in count {
+        let x = read_line();
+        if len(x) < 2u { panic("missing features or label"); }
+        if k == 0u { width = len(x) - 1u; }
+        check_row(x, width + 1u);
+        rows[k] = x;
+        live[k] = x[width] == 49u;
+        remaining = remaining + u32(live[k]);
+    }
+    if remaining == count { panic("no absence examples"); }
+    let tests = new Test[count];
+    var used = 0u;
+    while remaining > 0u {
+        var t = propose(rows, live, width, false);
+        if t.gain == 0u {
+            print("single columns exhausted " + show(remaining));
+            if argc() > 0u && arg(0u) == "single" { return; }
+            t = propose(rows, live, width, true);
+        }
+        if t.gain == 0u { print("unresolved " + show(remaining)); return; }
+        print("test " + show(t.a) + " " + show(t.b) + " mask " + show(t.allowed) + " gain " + show(t.gain));
+        tests[used] = t;
+        used = used + 1u;
+        each k in count { live[k] = live[k] && accepts(t, rows[k]); }
+        remaining = remaining - t.gain;
+    }
+    print("frozen");
+    var query = read_line();
+    while !eof() {
+        check_row(query, width);
+        var ok = true;
+        each k in used { ok = ok && accepts(tests[k], query); }
+        write(show(u32(ok)));
+        query = read_line();
+    }
+    print("");
+}
