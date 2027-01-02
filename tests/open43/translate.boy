@@ -1,0 +1,148 @@
+// A conjecture consists of simultaneous input changes and induced output changes.
+// A generator constrains its whole coset. Each new reading tests the closure.
+struct Model { shifts: [u32], change: [u32], width: u32, generators: str }
+fn build(delta: [u32], count: [u32], local: bool) -> Model {
+    let ds = new u32[256u];
+    let e = new u32[256u];
+    each i in 256u { e[i] = 4u; }
+    e[0u] = 0u;
+    var n = 1u;
+    var desc = "";
+    while n < 256u {
+        var leader = 0u;
+        var best = 0u;
+        each d in 256u {
+            if e[d] < 4u || delta[d] >= 4u { continue; }
+            if local && ((d & (d - 1u)) != 0u || delta[d] != 0u) { continue; }
+            var merit = 0u;
+            var ok = true;
+            each i in n {
+                let m = ds[i];
+                let v = d ^ m;
+                if delta[v] == 4u { continue; }
+                if delta[v] != (delta[d] ^ e[m]) { ok = false; break; }
+                merit = merit + count[v];
+            }
+            if !ok { continue; }
+            merit = 4u * merit;
+            if (d & (d - 1u)) == 0u { merit = merit + 3u; }
+            if delta[d] == 0u { merit = merit + 1u; }
+            if merit > best { best = merit; leader = d; }
+        }
+        if best == 0u { break; }
+        desc = desc + show(leader) + "/" + show(delta[leader]) + ",";
+        each i in n {
+            let d = ds[i];
+            ds[n+i] = d ^ leader;
+            e[d^leader] = e[d] ^ delta[leader];
+        }
+        n = n * 2u;
+    }
+    return Model(ds,e,n,desc);
+}
+fn fill(model: Model, ys: [u32], xs: [u32], n: u32, f: [u32]) -> u32 {
+    each x in 256u { f[x] = 4u; }
+    var gaps = 256u;
+    each i in n {
+        let x = xs[i];
+        if f[x] < 4u {
+            if f[x] != ys[x] { panic("inconsistent orbit"); }
+            continue;
+        }
+        each j in model.width {
+            let d = model.shifts[j];
+            f[x^d] = ys[x] ^ model.change[d];
+        }
+        gaps = gaps - model.width;
+    }
+    return gaps;
+}
+fn choose(ys: [u32], xs: [u32], f: [u32], count: [u32], n: u32, fixed: bool) -> u32 {
+    var best = 0u;
+    var pick = 256u;
+    each z in 256u {
+        var x = z ^ (z>>3u);
+        x = (x*173u+81u) & 255u;
+        x = x ^ ((x<<5u)&255u);
+        if ys[x]<4u { continue; }
+        if fixed { return x; }
+        var score = 1u;
+        if f[x] == 4u { score = score + 100000u; }
+        each j in n {
+            let u = x ^ xs[j];
+            if count[u] == 0u { score = score + 64u; }
+            else { score = score + 16u/(1u+count[u]); }
+        }
+        if score > best { best = score; pick = x; }
+    }
+    return pick;
+}
+fn forecast(f: [u32], xs: [u32], n: u32) -> str {
+    let votes = new u32[4u];
+    bytes table by x in 256u {
+        var a = f[x];
+        if a == 4u {
+            var best = 0u;
+            each i in 4u { votes[i] = 0u; }
+            each i in n {
+                let y = xs[i];
+                let u = f[y];
+                var r = x ^ y;
+                var v = 65536u;
+                while r != 0u { r = r & (r-1u); v = v>>2u; }
+                votes[u] = votes[u] + v;
+            }
+            each j in 4u {
+                if votes[j] > best { a = j; best = votes[j]; }
+            }
+        }
+        yield 48u+a;
+    }
+    return table;
+}
+fn main() {
+    while true {
+        let mode = read_line();
+        if eof() { return; }
+        let xs = new u32[256u];
+        let ys = new u32[256u];
+        let count = new u32[256u];
+        let delta = new u32[256u];
+        let f = new u32[256u];
+        each x in 256u { ys[x] = 4u; delta[x] = 4u; f[x] = 4u; }
+        var survived = 0u;
+        var revoked = 0u;
+        var last = "";
+        each t in 96u {
+            let x = choose(ys,xs,f,count,t,mode == "fixed");
+            print(show(x));
+            let r = read_line();
+            if len(r)!=1u || r[0u]<48u || r[0u]>51u { panic("bad reply"); }
+            let y = r[0u]-48u;
+            if f[x] < 4u && f[x] != y {
+                revoked = revoked + 1u;
+                last = show(x)+"="+show(f[x])+">"+show(y);
+            }
+            each i in t {
+                let v = xs[i];
+                let d = v ^ x;
+                let e = ys[v] ^ y;
+                count[d] = count[d]+1u;
+                if delta[d] == 4u { delta[d] = e; }
+                else if delta[d] != e { delta[d] = 5u; }
+            }
+            xs[t] = x; ys[x] = y;
+            let m = build(delta,count,mode == "local");
+            let n = t+1u;
+            let missing = fill(m,ys,xs,n,f);
+            if missing == 0u { survived = survived + 1u; } else { survived = 0u; }
+            if n==24u || n==48u || n==96u {
+                var use = "0";
+                if survived >= 9u { use = "1"; }
+                let note = "xor=" + m.generators + " free=" + show(256u/m.width) + " holes=" + show(missing) + " drop=" + show(revoked) + " last=" + last;
+                print("= "+use+" "+forecast(f,xs,n)+" "+note);
+            }
+        }
+        print(".");
+    }
+}

@@ -1,0 +1,19 @@
+discover months: domain=2048
+  first: minimum exists for all 2048 inputs, candidates 0..160
+  guess 0 (features, samples=3): (target * 14u)
+  refute target=1, tier=1 predicted=14 actual=10
+  revise 1 (residual, samples=8): ((((0u + ((target < 1u) ? 0u : 14u)) + ((tier < 1u) ? 0u : ((target == 1u) ? 4294967292u : 0u))) + ((tier < 2u) ? 0u : ((target < 1u) ? 0u : 4294967294u))) + ((target < 127u) ? 0u : 145u))
+  refute target=1, tier=3 predicted=8 actual=7
+  revise 2 (residual, samples=12): (((((0u + ((target < 1u) ? 0u : 14u)) + ((tier < 1u) ? 0u : ((target == 1u) ? 4294967292u : 0u))) + ((tier < 2u) ? 0u : ((target < 1u) ? 0u : 4294967294u))) + ((tier < 3u) ? 0u : ((4294967295u * target) * (tier - 2u)))) + ((... < ...) ? ... : ...))
+  refute target=1, tier=5 predicted=5 actual=6
+  revise 3 (residual, samples=16): ((((((0u + ((target < 1u) ? 0u : 14u)) + ((tier < 1u) ? 0u : ((target == 1u) ? 4294967292u : 0u))) + ((tier < 2u) ? 0u : ((target < 1u) ? 0u : 4294967294u))) + ((tier < 3u) ? 0u : ((4294967295u * target) * (tier - 2u)))) + (... ? ... : ...)) + ...)
+  refute target=1, tier=7 predicted=4 actual=5
+  revise 4 (residual, samples=20): ((((((((0u + ((target < 1u) ? 0u : 14u)) + ((tier < 1u) ? 0u : ((target == 1u) ? 4294967292u : 0u))) + ((tier < 2u) ? 0u : ((target < 1u) ? 0u : 4294967294u))) + ((tier < 3u) ? 0u : ((4294967295u * target) * (tier - ...)))) + ...) + ...) + ...) + ...)
+  refute target=1, tier=9 predicted=5 actual=4
+  revise 5 (residual, samples=24): ((((((((((0u + ((target < 1u) ? 0u : 14u)) + ((tier < 1u) ? 0u : ((target == 1u) ? 4294967292u : 0u))) + ((tier < 2u) ? 0u : ((target < 1u) ? 0u : 4294967294u))) + ((tier < 3u) ? 0u : ((4294967295u * target) * ...))) + ...) + ...) + ...) + ...) + ...) + ...)
+  refute target=2, tier=0 predicted=14 actual=20
+  revise 6 (residual, samples=26): (((((((((((((0u + ((target < 1u) ? 0u : 14u)) + ((tier < 1u) ? 0u : ((target == 1u) ? 4294967292u : 0u))) + ((tier < 2u) ? 0u : ((target < 1u) ? 0u : 4294967294u))) + ((tier < 3u) ? 0u : (... * ...))) + ...) + ...) + ...) + ...) + ...) + ...) + ...) + ...) + ...)
+  refute target=2, tier=4 predicted=8 actual=9
+  no verified expression, samples=28
+  propose search: predicate partitions the remaining interval
+  install search split verified=2048/2048 predicate_calls=15170/92458

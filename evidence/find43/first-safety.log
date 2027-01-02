@@ -1,0 +1,17 @@
+PASS default stop_at_success
+PASS default trap_before_true
+PASS default nested_guards
+PASS default disjoint_minima
+PASS default missing_corner
+PASS default outside_faces
+PASS default fault_priority
+PASS default trap_before_last
+PASS source stop_at_success
+PASS source trap_before_true
+PASS source nested_guards
+PASS source disjoint_minima
+PASS source missing_corner
+PASS source outside_faces
+PASS source fault_priority
+PASS source trap_before_last
+16/16 passed

@@ -1,0 +1,22 @@
+// Complete a decimal visitor badge. Read site, gate and serial number.
+discover fn check_digit(site: u32, gate: u32, serial: u32) -> u32 over (10u, 10u, 10u) {
+    first digit in 10u {
+        (site * 3u + gate * 7u + serial + digit) % 10u == 0u
+    }
+}
+
+fn number(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("expected a number"); }
+    return s.token_value();
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let digit = check_digit(number(s), number(s), number(s));
+        if s.next_token() != 257u { panic("expected three numbers"); }
+        print(show(digit));
+    }
+}

@@ -1,0 +1,221 @@
+// An instrument is a total map on eight switches with at most four relevant.
+// Any such map has at least one representation on exactly four switches.
+fn digit(d: u32) -> u32 {
+    if d >= 48u && d <= 57u { return d - 48u; }
+    if d >= 97u && d <= 102u { return d - 87u; }
+    panic("invalid setting");
+    return 0u;
+}
+// For a possible pair of relevant switches, split observed rows by the pair's value.
+// Can each block still be extended to six rows with distinct balanced columns,
+// up to bit inversion? Test available suffixes, without enumerating whole plans.
+fn feasible(mask: u32, x: u32, past: [u32], n: u32) -> bool {
+    var count = 1u;
+    let prefix = new u32[8u];
+    each t in n {
+        let diff = x ^ past[t];
+        if (diff & mask) != 0u { continue; }
+        count = count + 1u;
+        if count > 6u { return false; }
+        each j in 8u { prefix[j] = 2u*prefix[j] + ((diff>>j)&1u); }
+    }
+    if count < 2u { return true; }
+    each j in 8u {
+        if ((mask>>j)&1u) != 0u { continue; }
+        var copies = 1u;
+        each i in j {
+            if ((mask>>i)&1u) == 0u && prefix[i] == prefix[j] { copies = copies + 1u; }
+        }
+        var weight = 0u;
+        each k in 5u { weight = weight + ((prefix[j]>>k)&1u); }
+        if weight > 3u || weight + 6u - count < 3u { return false; }
+        var room = 1u;
+        each i in (3u-weight) { room = room*(6u-count-i)/(i+1u); }
+        if copies > room { return false; }
+    }
+    return true;
+}
+fn protect(past: [u32], replies: [u32], n: u32, mode: u32) -> [u32] {
+    let valid = new u32[256u];
+    if mode < 4u { return valid; }
+    let pair = new u32[256u];
+    let rows = new u32[256u];
+    var live = 0u;
+    each j in 8u {
+        each i in j {
+            let m = (1u<<i)|(1u<<j);
+            each t in n { rows[past[t]&m] = replies[t]; }
+            var ok = true;
+            each t in n {
+                if rows[past[t]&m] != replies[t] { ok = false; break; }
+            }
+            if ok {
+                pair[live] = m;
+                live = live + 1u;
+            }
+        }
+    }
+    if live == 0u || (mode != 5u && live > 1u) { return valid; }
+    each x in 256u {
+        each i in live {
+            if feasible(pair[i], x, past, n) { valid[x] = valid[x] + 1u; }
+        }
+    }
+    return valid;
+}
+fn nextPoint(allowed: [u32], cols: [u32], data: [u32], holes: [u32], used: [u32], method: u32) -> u32 {
+    var best = 0u;
+    var choice = 256u;
+    var priority = 0u;
+    let votes = new u32[5u];
+    each x in 256u {
+        if used[x] != 0u { continue; }
+        each b in 5u { votes[b] = 0u; }
+        var cost = 0u;
+        each j in len(cols) {
+            let h = holes[j];
+            if h > 16u { continue; }
+            let y = data[256u*j+(x & cols[j])];
+            var w = 1u;
+            if method == 2u { w = h + 1u; }
+            if method >= 3u { w = 1u << h; }
+            votes[y] = votes[y] + w;
+            cost = cost + w;
+        }
+        var worst = 0u;
+        each v in 4u {
+            if votes[v] > worst { worst = votes[v]; }
+        }
+        var metric = votes[4u];
+        if method > 0u {
+            metric = 4u*(cost - votes[4u] - worst) + 3u*votes[4u];
+        }
+        if allowed[x] > priority || (allowed[x] == priority && metric > best) || choice == 256u {
+            priority = allowed[x];
+            best = metric;
+            choice = x;
+        }
+    }
+    return choice;
+}
+fn certify(cols: [u32], data: [u32], holes: [u32]) -> str {
+    var a = 70u;
+    each j in len(cols) {
+        if holes[j] > 16u { continue; }
+        if holes[j] != 0u { return "?"; }
+        if a == 70u { a = j; continue; }
+        each x in 256u {
+            if data[256u*j+(x & cols[j])] != data[256u*a+(x & cols[a])] { return "?"; }
+        }
+    }
+    if a == 70u { return "!"; }
+    var out = show(cols[a]) + " ";
+    each x in 256u {
+        if (x & cols[a]) == x { out = out + chr(48u + data[256u*a+x]); }
+    }
+    return out;
+}
+// The first four measurements give each switch a different binary column.
+// While this cheap hypothesis survives, plan enough independent challenges
+// to rule out every hidden interaction of that switch with any three others.
+fn challenge(past: [u32], replies: [u32], n: u32, mode: u32) -> u32 {
+    let plan = "00aaccf0653619875ebdd36b";
+    var j = 0u;
+    if n >= 4u {
+        each i in 3u {
+            if replies[i+1u] != replies[0u] { j = j | (1u<<i); }
+        }
+        let m = 1u<<j;
+        var alt = 4u;
+        each i in n {
+            if (past[i]&m) == 0u {
+                if replies[i] != replies[0u] { return 256u; }
+            } else {
+                if alt == 4u { alt = replies[i]; }
+                if alt == replies[0u] || replies[i] != alt { return 256u; }
+            }
+        }
+    }
+    var index = n % 12u;
+    var flip = n / 12u;
+    if mode == 6u && n >= 4u {
+        if n < 8u { index = n-4u; flip = 1u; }
+        else { index = n/2u; flip = n%2u; }
+    }
+    return (digit(plan[2u*index])*16u + digit(plan[2u*index+1u])) ^ (flip<<j);
+}
+fn shortlist(allowed: [u32], used: [u32]) {
+    let plan = "00aaccf0653619875ebdd36b";
+    each x in 256u { allowed[x] = 0u; }
+    each k in 12u {
+        let x = (16u*digit(plan[2u*k])+digit(plan[2u*k+1u])) ^ 255u;
+        if used[x] == 0u { allowed[x] = 1u; }
+    }
+}
+fn main() {
+    let cols = new u32[70u];
+    var n = 0u;
+    each mask in 256u {
+        var ones = 0u;
+        each i in 8u { ones = ones + ((mask >> i) & 1u); }
+        if ones == 4u { cols[n] = mask; n = n + 1u; }
+    }
+    while true {
+        let setup = read_line();
+        if eof() { return; }
+        if len(setup) == 0u || len(setup)%2u == 0u || len(setup) > 49u { panic("bad initial plan"); }
+        let method = digit(setup[0u]);
+        if method > 9u { panic("unknown policy"); }
+        let holes = new u32[70u];
+        let data = new u32[17920u];
+        let used = new u32[256u];
+        each j in 70u { holes[j] = 16u; }
+        each i in len(data) { data[i] = 4u; }
+        let past = new u32[24u];
+        let replies = new u32[24u];
+        var answer = "?";
+        each t in 24u {
+            var x = 0u;
+            if 2u*t + 2u < len(setup) {
+                x = digit(setup[2u*t+1u])*16u + digit(setup[2u*t+2u]);
+            } else {
+                x = 256u;
+                let hint = challenge(past, replies, t, 7u);
+                if method == 7u { x = hint; }
+                if method == 8u && t < 12u { x = hint; }
+                if method == 9u && t < 12u {
+                    let plan = "00aaccf0653619875ebdd36b";
+                    x = digit(plan[2u*t])*16u + digit(plan[2u*t+1u]);
+                }
+                if x == 256u {
+                    let allowed = protect(past, replies, t, method);
+                    if method >= 8u && t >= 12u && hint != 256u {
+                        shortlist(allowed, used);
+                    }
+                    x = nextPoint(allowed, cols, data, holes, used, method);
+                }
+            }
+            if used[x] != 0u { panic("repeated setting"); }
+            used[x] = 1u;
+            print(show(x));
+            let s = read_line();
+            if len(s) != 1u || s[0u] < 48u || s[0u] > 51u { panic("bad measurement"); }
+            let y = s[0u] - 48u;
+            past[t] = x;
+            replies[t] = y;
+            each j in 70u {
+                if holes[j] > 16u { continue; }
+                let pos = 256u*j + (x & cols[j]);
+                if data[pos] == 4u {
+                    data[pos] = y;
+                    holes[j] = holes[j] - 1u;
+                } else if data[pos] != y { holes[j] = 17u; }
+            }
+            if t >= 15u {
+                answer = certify(cols, data, holes);
+                if answer != "?" { break; }
+            }
+        }
+        print("= " + answer);
+    }
+}

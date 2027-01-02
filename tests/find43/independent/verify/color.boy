@@ -1,0 +1,37 @@
+// Expand a 4-bit-per-channel palette to packed RGB888. Invalid colors are magenta.
+discover fn color(red: u32, green: u32, blue: u32) -> u32 over (16u, 16u, 16u) {
+    if red > 15u || green > 15u || blue > 15u { return 16711935u; }
+    let r = (red << 4u) | red;
+    let g = (green << 4u) | green;
+    let b = (blue << 4u) | blue;
+    return (r << 16u) | (g << 8u) | b;
+}
+
+// Pass zero rounds to print every answer. Positive rounds fold the stream.
+fn main() {
+    let rounds = u32(parse(arg(0u)));
+    let n = u32(parse(read_line()));
+    let red = new u32[n];
+    let green = new u32[n];
+    let blue = new u32[n];
+    each i in n {
+        let row = scanner(read_line());
+        if row.next_token() != 256u { panic("missing red"); }
+        red[i] = row.token_value();
+        if row.next_token() != 256u { panic("missing green"); }
+        green[i] = row.token_value();
+        if row.next_token() != 256u { panic("missing blue"); }
+        blue[i] = row.token_value();
+    }
+    if rounds == 0u {
+        each i in n { print(show(color(red[i], green[i], blue[i]))); }
+    } else {
+        var digest = 0u;
+        each pass in rounds {
+            each i in n {
+                digest = digest * 16777619u + color(red[i], green[i], blue[i]);
+            }
+        }
+        print(show(digest));
+    }
+}

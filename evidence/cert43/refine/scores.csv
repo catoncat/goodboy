@@ -1,0 +1,10 @@
+family,method,cases,unique,wrong,queries
+original,7,144,144,0,2982
+original,8,144,144,0,2982
+original,9,144,143,0,3004
+stress,7,162,114,0,3856
+stress,8,162,114,0,3856
+stress,9,162,81,0,3878
+visible,7,4480,3645,0,104252
+visible,8,4480,3744,0,104180
+visible,9,4480,3545,0,104668

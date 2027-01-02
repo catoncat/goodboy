@@ -1,0 +1,406 @@
+discover fn task0(volume: u32) -> u32 over (146u) {
+    if volume <= 24u { return volume * 2u; }
+    let middle = volume - 24u;
+    if middle <= 56u { return 48u + middle * 5u; }
+    return 48u + 56u * 5u + (middle - 56u) * 9u;
+}
+
+discover fn task1(days: u32, miles: u32) -> u32 over (9u, 113u) {
+    let rent = days * 31u;
+    let allowance = days * 9u;
+    if miles <= allowance { return rent; }
+    return rent + (miles - allowance) * 2u;
+}
+
+discover fn task2(ticks: u32) -> u32 over (101u) {
+    if ticks < 7u { return 0u; }
+    let charge = (ticks - 6u) * 3u;
+    if charge > 75u { return 75u; }
+    return charge;
+}
+
+discover fn task3(items: u32, zone: u32) -> u32 over (38u, 11u) {
+    let subtotal = items * 8u;
+    if subtotal == 0u { return 0u; }
+    if subtotal >= 120u { return subtotal; }
+    return subtotal + 5u + zone * 2u;
+}
+
+discover fn task4(adults: u32, juniors: u32) -> u32 over (23u, 17u) {
+    let party = adults + juniors;
+    if party < 18u { return adults * 12u + juniors * 7u; }
+    return adults * 10u + juniors * 5u;
+}
+
+discover fn task5(sales: u32) -> u32 over (184u) {
+    let normal = sales * 3u;
+    if normal < 40u { return 40u; }
+    if sales > 100u { return 300u + (sales - 100u) * 5u; }
+    return normal;
+}
+
+discover fn task6(hours: u32, parts: u32, credit: u32) -> u32 over (15u, 13u, 6u) {
+    let labor = hours * 9u;
+    let invoice = parts * 4u + labor;
+    let cover = credit * 12u;
+    if labor < cover { return invoice - labor; }
+    return invoice - cover;
+}
+
+discover fn task7(amount: u32) -> u32 over (281u) {
+    if amount == 0u { return 0u; }
+    let fee = (amount * 7u + 99u) / 100u;
+    if fee < 3u { return 3u; }
+    return fee;
+}
+
+discover fn task8(regular: u32, holiday: u32) -> u32 over (47u, 21u) {
+    let hours = regular + holiday;
+    let wages = regular * 6u + holiday * 10u;
+    if hours <= 40u { return wages; }
+    return wages + (hours - 40u) * 3u;
+}
+
+discover fn task9(gift: u32, donors: u32) -> u32 over (81u, 10u) {
+    let boost = donors * 2u;
+    if gift <= boost { return gift * 3u; }
+    let ceiling = donors * 5u;
+    if gift <= ceiling { return gift * 2u + boost; }
+    return gift + ceiling + boost;
+}
+
+discover fn task10(mass: u32, bulk: u32) -> u32 over (25u, 33u) {
+    let rated = (bulk + 1u) / 2u;
+    if rated > mass { return 11u + rated * 4u; }
+    if mass == 0u { return 0u; }
+    return 11u + mass * 4u;
+}
+
+discover fn task11(sponsors: u32, children: u32, guests: u32) -> u32 over (11u, 18u, 5u) {
+    let tickets = sponsors * 15u + guests * 11u;
+    if children > sponsors * 2u {
+        let extra = children - sponsors * 2u;
+        return tickets + extra * 7u;
+    }
+    return tickets;
+}
+
+discover fn task12(bottles: u32) -> u32 over (169u) {
+    let cases = bottles / 12u;
+    if bottles % 12u == 0u { return cases * 3u; }
+    return cases * 3u + 4u;
+}
+
+discover fn task13(orders: u32, returns: u32) -> u32 over (42u, 19u) {
+    let labels = orders * 2u + returns;
+    let used = labels % 15u;
+    if used == 0u { return 0u; }
+    return 15u - used;
+}
+
+discover fn task14(frames: u32, wheels: u32) -> u32 over (28u, 37u) {
+    let triples = wheels / 3u;
+    if frames * 3u <= wheels { return frames; }
+    return triples;
+}
+
+discover fn task15(pages: u32, copies: u32) -> u32 over (95u, 12u) {
+    if pages == 0u { return 0u; }
+    let extra = (pages - 1u) / 16u;
+    return copies * (extra + 2u);
+}
+
+discover fn task16(riders: u32) -> u32 over (291u) {
+    let full = riders / 36u;
+    let tail = riders % 36u;
+    if tail == 0u { return full * 9u; }
+    if tail <= 8u { return full * 9u + 4u; }
+    return (full + 1u) * 9u;
+}
+
+discover fn task17(width: u32, depth: u32) -> u32 over (32u, 34u) {
+    let along = (width / 3u) * (depth / 5u);
+    let across = (width / 5u) * (depth / 3u);
+    if across > along { return across; }
+    return along;
+}
+
+discover fn task18(stock: u32, bars: u32) -> u32 over (93u, 9u) {
+    let runs = stock / 8u;
+    if stock % 8u == 7u { return (runs + 1u) * bars; }
+    return runs * bars;
+}
+
+discover fn task19(letters: u32, loose: u32) -> u32 over (53u, 21u) {
+    if loose >= letters { return 0u; }
+    let missing = letters - loose;
+    return 1u + (missing - 1u) / 10u;
+}
+
+discover fn task20(small: u32, large: u32, reserved: u32) -> u32 over (23u, 17u, 3u) {
+    let slots = large + reserved + small / 2u;
+    if small % 2u == 1u { return (slots + 6u) / 6u; }
+    return (slots + 5u) / 6u;
+}
+
+discover fn task21(made: u32, crates: u32) -> u32 over (62u, 15u) {
+    let capacity = crates * 8u;
+    if made > capacity { return made - capacity; }
+    return made % 8u;
+}
+
+discover fn task22(standard: u32, jumbo: u32) -> u32 over (27u, 18u) {
+    let rows = (standard + 3u) / 4u + jumbo / 2u;
+    if jumbo % 2u == 0u { return rows; }
+    return rows + 1u;
+}
+
+discover fn task23(singles: u32, strips: u32) -> u32 over (33u, 22u) {
+    let whole = strips + singles / 6u;
+    if whole < 5u { return whole; }
+    return whole + whole / 5u;
+}
+
+discover fn task24(day: u32, weekday: u32) -> u32 over (84u, 7u) {
+    let today = day % 7u;
+    if today <= weekday { return weekday - today; }
+    return 7u - (today - weekday);
+}
+
+discover fn task25(start: u32, duration: u32) -> u32 over (24u, 39u) {
+    let dial = (start + duration) % 12u;
+    if dial == 0u { return 12u; }
+    return dial;
+}
+
+discover fn task26(elapsed: u32) -> u32 over (367u) {
+    let weekdays = elapsed / 7u * 5u;
+    let tail = elapsed % 7u;
+    if tail > 5u { return weekdays + 5u; }
+    return weekdays + tail;
+}
+
+discover fn task27(minute: u32, origin: u32) -> u32 over (98u, 9u) {
+    let stop = (minute + origin) % 22u;
+    if stop <= 11u { return stop; }
+    return 22u - stop;
+}
+
+discover fn task28(day: u32, hour: u32) -> u32 over (35u, 24u) {
+    let dow = day % 7u;
+    if dow >= 5u { return 7u - dow; }
+    if hour < 16u { return 0u; }
+    if dow == 4u { return 3u; }
+    return 1u;
+}
+
+discover fn task29(day: u32, offset: u32, night: u32) -> u32 over (63u, 4u, 2u) {
+    let crew = (day / 3u + offset) % 4u;
+    if night == 0u { return crew; }
+    return (crew + 2u) % 4u;
+}
+
+discover fn task30(arrival: u32, platform: u32) -> u32 over (125u, 6u) {
+    let phase = platform * 3u;
+    let slot = arrival / 20u * 20u + phase;
+    if slot > arrival { return slot; }
+    return slot + 20u;
+}
+
+discover fn task31(clockin: u32, clockout: u32) -> u32 over (24u, 24u) {
+    let nextday = clockout + 24u;
+    if clockout > clockin { return clockout - clockin; }
+    return nextday - clockin;
+}
+
+discover fn task32(months: u32, rate: u32) -> u32 over (73u, 13u) {
+    let years = months / 12u;
+    let annual = years * 7u * rate;
+    let part = months % 12u;
+    if part < 3u { return annual; }
+    return annual + part / 3u * rate;
+}
+
+discover fn task33(minutes: u32, phase: u32) -> u32 over (65u, 13u) {
+    let stop = minutes + phase;
+    let cycles = stop / 13u;
+    let tail = stop % 13u;
+    if phase >= 8u {
+        if tail >= 8u { return cycles * 8u; }
+        return cycles * 8u + tail - 8u;
+    }
+    if tail >= 8u { return cycles * 8u + 8u - phase; }
+    return cycles * 8u + tail - phase;
+}
+
+discover fn task34(hour: u32, tick: u32) -> u32 over (24u, 12u) {
+    let stamp = hour * 60u + tick * 5u;
+    if hour < 6u { return 360u - stamp; }
+    if hour >= 21u { return 1800u - stamp; }
+    return 0u;
+}
+
+discover fn task35(start: u32, span: u32, phase: u32) -> u32 over (17u, 21u, 3u) {
+    let position = (start + phase) % 9u;
+    let left = 9u - position;
+    if span < left { return 0u; }
+    return 1u + (span - left) / 9u;
+}
+
+discover fn task36(street: u32, avenue: u32) -> u32 over (31u, 29u) {
+    if street < 12u {
+        let west = 12u - street;
+        if avenue < 9u { return west + (9u - avenue); }
+        return west + (avenue - 9u);
+    }
+    let east = street - 12u;
+    if avenue < 9u { return east + (9u - avenue); }
+    return east + (avenue - 9u);
+}
+
+discover fn task37(row: u32, column: u32) -> u32 over (29u, 23u) {
+    let first = row * 23u;
+    if row % 2u == 0u { return first + column; }
+    return first + 22u - column;
+}
+
+discover fn task38(start: u32, span: u32, offset: u32) -> u32 over (25u, 17u, 2u) {
+    let edge = 6u + offset;
+    let endcap = edge + 13u;
+    let stop = start + span;
+    if stop <= edge || start >= endcap { return 0u; }
+    if start < edge {
+        if stop > endcap { return 13u; }
+        return stop - edge;
+    }
+    if stop > endcap { return endcap - start; }
+    return span;
+}
+
+discover fn task39(width: u32, height: u32, trim: u32) -> u32 over (19u, 17u, 3u) {
+    let border = trim * 2u;
+    if width <= border || height <= border { return 0u; }
+    if width < height {
+        let side = width - border;
+        return side * side;
+    }
+    let side = height - border;
+    return side * side;
+}
+
+discover fn task40(east: u32, north: u32) -> u32 over (31u, 31u) {
+    let high = east + north;
+    if east >= north {
+        if high >= 30u { return east - 15u; }
+        return 15u - north;
+    }
+    if high >= 30u { return north - 15u; }
+    return 15u - east;
+}
+
+discover fn task41(seat: u32, section: u32) -> u32 over (26u, 13u) {
+    let base = section * 13u;
+    if seat < 13u { return base + seat; }
+    return base + (25u - seat);
+}
+
+discover fn task42(columns: u32, rows: u32) -> u32 over (37u, 31u) {
+    let area = columns * rows;
+    if columns < 3u || rows < 3u { return area; }
+    return columns * 2u + (rows - 2u) * 2u;
+}
+
+discover fn task43(pickup: u32, dropoff: u32) -> u32 over (32u, 32u) {
+    let ahead = (dropoff + 32u - pickup) % 32u;
+    if ahead <= 16u { return ahead; }
+    return 32u - ahead;
+}
+
+discover fn task44(rows: u32) -> u32 over (82u) {
+    let square = rows * (rows + 1u);
+    if rows <= 24u { return square / 2u; }
+    return 300u + (rows - 24u) * 24u;
+}
+
+discover fn task45(xpos: u32, ypos: u32) -> u32 over (25u, 23u) {
+    let vertical = ypos * ypos;
+    if xpos < 4u {
+        let gap = 4u - xpos;
+        return vertical + gap * gap;
+    }
+    if xpos <= 12u {
+        let gap = xpos - 4u;
+        return vertical + gap * gap;
+    }
+    if xpos < 20u {
+        let gap = 20u - xpos;
+        return vertical + gap * gap;
+    }
+    let gap = xpos - 20u;
+    return vertical + gap * gap;
+}
+
+discover fn task46(length: u32, pan: u32) -> u32 over (41u, 27u) {
+    if pan >= length { return 0u; }
+    let available = length - pan;
+    if available > 12u { return 12u; }
+    return available;
+}
+
+discover fn task47(width: u32, height: u32) -> u32 over (33u, 33u) {
+    let across = (width + 4u) / 5u;
+    let up = (height + 4u) / 5u;
+    if width == 0u || height == 0u { return across + up + 1u; }
+    return 2u * (across + up);
+}
+
+fn main() {
+each a0 in 146u {print(show(task0(a0)));}
+each a0 in 9u {each a1 in 113u {print(show(task1(a0,a1)));}}
+each a0 in 101u {print(show(task2(a0)));}
+each a0 in 38u {each a1 in 11u {print(show(task3(a0,a1)));}}
+each a0 in 23u {each a1 in 17u {print(show(task4(a0,a1)));}}
+each a0 in 184u {print(show(task5(a0)));}
+each a0 in 15u {each a1 in 13u {each a2 in 6u {print(show(task6(a0,a1,a2)));}}}
+each a0 in 281u {print(show(task7(a0)));}
+each a0 in 47u {each a1 in 21u {print(show(task8(a0,a1)));}}
+each a0 in 81u {each a1 in 10u {print(show(task9(a0,a1)));}}
+each a0 in 25u {each a1 in 33u {print(show(task10(a0,a1)));}}
+each a0 in 11u {each a1 in 18u {each a2 in 5u {print(show(task11(a0,a1,a2)));}}}
+each a0 in 169u {print(show(task12(a0)));}
+each a0 in 42u {each a1 in 19u {print(show(task13(a0,a1)));}}
+each a0 in 28u {each a1 in 37u {print(show(task14(a0,a1)));}}
+each a0 in 95u {each a1 in 12u {print(show(task15(a0,a1)));}}
+each a0 in 291u {print(show(task16(a0)));}
+each a0 in 32u {each a1 in 34u {print(show(task17(a0,a1)));}}
+each a0 in 93u {each a1 in 9u {print(show(task18(a0,a1)));}}
+each a0 in 53u {each a1 in 21u {print(show(task19(a0,a1)));}}
+each a0 in 23u {each a1 in 17u {each a2 in 3u {print(show(task20(a0,a1,a2)));}}}
+each a0 in 62u {each a1 in 15u {print(show(task21(a0,a1)));}}
+each a0 in 27u {each a1 in 18u {print(show(task22(a0,a1)));}}
+each a0 in 33u {each a1 in 22u {print(show(task23(a0,a1)));}}
+each a0 in 84u {each a1 in 7u {print(show(task24(a0,a1)));}}
+each a0 in 24u {each a1 in 39u {print(show(task25(a0,a1)));}}
+each a0 in 367u {print(show(task26(a0)));}
+each a0 in 98u {each a1 in 9u {print(show(task27(a0,a1)));}}
+each a0 in 35u {each a1 in 24u {print(show(task28(a0,a1)));}}
+each a0 in 63u {each a1 in 4u {each a2 in 2u {print(show(task29(a0,a1,a2)));}}}
+each a0 in 125u {each a1 in 6u {print(show(task30(a0,a1)));}}
+each a0 in 24u {each a1 in 24u {print(show(task31(a0,a1)));}}
+each a0 in 73u {each a1 in 13u {print(show(task32(a0,a1)));}}
+each a0 in 65u {each a1 in 13u {print(show(task33(a0,a1)));}}
+each a0 in 24u {each a1 in 12u {print(show(task34(a0,a1)));}}
+each a0 in 17u {each a1 in 21u {each a2 in 3u {print(show(task35(a0,a1,a2)));}}}
+each a0 in 31u {each a1 in 29u {print(show(task36(a0,a1)));}}
+each a0 in 29u {each a1 in 23u {print(show(task37(a0,a1)));}}
+each a0 in 25u {each a1 in 17u {each a2 in 2u {print(show(task38(a0,a1,a2)));}}}
+each a0 in 19u {each a1 in 17u {each a2 in 3u {print(show(task39(a0,a1,a2)));}}}
+each a0 in 31u {each a1 in 31u {print(show(task40(a0,a1)));}}
+each a0 in 26u {each a1 in 13u {print(show(task41(a0,a1)));}}
+each a0 in 37u {each a1 in 31u {print(show(task42(a0,a1)));}}
+each a0 in 32u {each a1 in 32u {print(show(task43(a0,a1)));}}
+each a0 in 82u {print(show(task44(a0)));}
+each a0 in 25u {each a1 in 23u {print(show(task45(a0,a1)));}}
+each a0 in 41u {each a1 in 27u {print(show(task46(a0,a1)));}}
+each a0 in 33u {each a1 in 33u {print(show(task47(a0,a1)));}}
+}

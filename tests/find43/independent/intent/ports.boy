@@ -1,0 +1,22 @@
+// An eight-port switch. Read the occupied and maintenance masks, low bit first.
+discover fn free_port(occupied: u32, maintenance: u32) -> u32 over (128u, 32u) {
+    first port in 8u {
+        ((occupied | maintenance) & (1u << port)) == 0u
+    }
+}
+
+fn number(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("expected a mask"); }
+    return s.token_value();
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let port = free_port(number(s), number(s));
+        if s.next_token() != 257u { panic("expected two masks"); }
+        print(show(port));
+    }
+}

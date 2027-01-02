@@ -1,0 +1,17 @@
+PASS  tasks() -> list[tuple[str, bytes]], two fresh loads identical
+PASS  4 ASCII family identifiers, 24 instruments each, 96 total
+PASS  256 readings per table, all four symbols present in every table
+PASS  96 distinct byte strings, 96 distinct edge signatures
+PASS  Exhaustive switch sensitivity, 128 undirected pairs per switch
+Family       n=3  n=4  n=5  n=6  n=7  n=8
+weir          1    2    4    6    6    5
+spindle       1    2    4    6    6    5
+inlay         1    2    4    6    6    5
+crease        1    2    4    6    6    5
+Total         4    8   16   24   24   20
+PASS  5-8 essential switches: 84
+PASS  Fewer than 5: 12
+PASS  Every symbol occurs at least 8 times per table
+PASS  Complement invariance in crease: 12 yes and 12 no
+Ordered corpus SHA-256 (ASCII name, NUL, 256 bytes per entry)
+ba70f67757b4a2c5a52120a5aec03821bfa63f9ac9146a7b8e6bd608b92db3ad

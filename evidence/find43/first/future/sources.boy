@@ -1,0 +1,97 @@
+discover fn task0(pots: u32, base: u32) -> u32 over (83u, 6u) {
+    first tiers in 14u { tiers * (tiers + 2u * base + 1u) >= 2u * pots }
+}
+
+discover fn task1(books: u32, heads: u32, phase: u32) -> u32 over (47u, 5u, 3u) {
+    first ticks in 31u { ticks * (heads + 2u) >= books && (ticks + phase) / 3u * 5u >= books }
+}
+
+discover fn task2(tiles: u32, kiln: u32, age: u32) -> u32 over (73u, 4u, 3u) {
+    first hours in 61u { (hours + kiln) / 6u * 4u + (hours + age) / 10u * 7u >= tiles }
+}
+
+discover fn task3(credit: u32, shift: u32) -> u32 over (103u, 7u) {
+    first hours in 21u { (hours <= shift + 3u && hours * 4u >= credit) || (hours > shift + 3u && hours * 7u + 9u >= credit + (shift + 3u) * 3u) }
+}
+
+discover fn task4(booths: u32, extra: u32) -> u32 over (121u, 6u) {
+    first side in 57u { (side / 3u) * (side / (extra + 2u)) >= booths }
+}
+
+discover fn task5(lots: u32, rate: u32, staff: u32, reserve: u32) -> u32 over (33u, 3u, 3u, 3u) {
+    first turns in 40u { (turns - turns / 5u) * (rate + 1u) >= lots && turns * (staff + 1u) + reserve >= lots }
+}
+
+discover fn task6(train: u32, ferry: u32) -> u32 over (11u, 13u) {
+    first minute in 143u { minute % 11u == train && minute % 13u == ferry }
+}
+
+discover fn task7(clearance: u32, tide: u32, berth: u32) -> u32 over (12u, 7u, 9u) {
+    first day in 75u { day >= clearance && (day + tide) % 7u < 2u && day % 9u == berth }
+}
+
+discover fn task8(run: u32, service: u32) -> u32 over (17u, 11u) {
+    first day in 34u { (day % 17u == run || day % 17u == (run + 6u) % 17u) && (day + service) % 11u >= 3u }
+}
+
+discover fn task9(ready: u32, hub: u32, van: u32) -> u32 over (21u, 8u, 5u) {
+    first slot in 61u { slot >= ready && ((slot % 8u == hub && slot % 5u == van) || ((slot + 6u) % 7u < 2u && slot % 6u == van)) }
+}
+
+discover fn task10(pump: u32, crew: u32, meter: u32, delay: u32) -> u32 over (5u, 7u, 4u, 6u) {
+    first hour in 146u { hour >= delay && hour % 5u == pump && (hour + 7u - crew) % 7u <= 1u && hour % 4u == meter }
+}
+
+discover fn task11(arrival: u32, team: u32) -> u32 over (107u, 7u) {
+    first stamp in 191u { stamp >= arrival && (stamp / 12u) % 7u == team && stamp % 12u == (team * 5u + 2u) % 12u }
+}
+
+discover fn task12(extra: u32, stock: u32) -> u32 over (73u, 6u) {
+    first large in 13u { 11u * large <= 60u + extra && (60u + extra - 11u * large) % 7u == 0u && 11u * large + 7u * (10u + stock) >= 60u + extra }
+}
+
+discover fn task13(dry: u32, cold: u32, fleet: u32) -> u32 over (17u, 13u, 4u) {
+    first vans in 6u { (dry <= 4u * vans || (dry + 5u - 4u * vans) / 6u <= fleet) && ((dry <= 4u * vans && cold <= 3u * vans + fleet * 4u) || (dry > 4u * vans && cold + 4u * ((dry + 5u - 4u * vans) / 6u) <= 3u * vans + 4u * fleet)) }
+}
+
+discover fn task14(damage: u32, surplus: u32, gauge: u32) -> u32 over (11u, 13u, 6u) {
+    first cut in 22u { cut >= damage && (80u + surplus - cut) % (gauge + 6u) == 0u }
+}
+
+discover fn task15(teams: u32, size: u32, rooms: u32) -> u32 over (25u, 7u, 5u) {
+    first opened in 9u { opened * (31u / (size + 2u)) >= teams || (rooms > 2u && opened * (31u / (size + 2u)) + (rooms - 2u) * (19u / (size + 2u)) >= teams) }
+}
+
+discover fn task16(order: u32, pallet: u32, rack: u32) -> u32 over (41u, 5u, 4u) {
+    first loose in 71u { loose <= order + 30u && (((order + 30u - loose) % 8u == 0u && order + 30u <= loose + 8u * (pallet + 2u)) || ((order + 30u - loose) % 13u == 0u && order + 30u <= loose + 13u * (rack + 1u))) }
+}
+
+discover fn task17(order: u32) -> u32 over (211u) {
+    first columns in 212u { columns != 0u && (order + 1u) % columns == 0u && (order + 1u) / columns <= columns }
+}
+
+discover fn task18(aisle: u32, bay: u32) -> u32 over (15u, 16u) {
+    first stop in 240u { stop / 16u == aisle && ((aisle % 2u == 0u && stop % 16u == bay) || (aisle % 2u == 1u && stop % 16u + bay == 15u)) }
+}
+
+discover fn task19(col: u32, row: u32) -> u32 over (16u, 16u) {
+    first pixel in 256u { (pixel & 85u) == (col & 1u) + (col & 2u) * 2u + (col & 4u) * 4u + (col & 8u) * 8u && (pixel & 170u) == (row & 1u) * 2u + (row & 2u) * 4u + (row & 4u) * 8u + (row & 8u) * 16u }
+}
+
+discover fn task20(tray: u32, pocket: u32, pitch: u32) -> u32 over (13u, 11u, 6u) {
+    first step in 143u { (step / 11u + pitch) % 13u == tray && (step % 11u + (step / 11u) * pitch) % 11u == pocket }
+}
+
+discover fn task21(x: u32, y: u32, face: u32) -> u32 over (16u, 16u, 2u) {
+    first feed in 256u { feed / 64u == y / 4u && (feed / 16u) % 4u == x / 4u && (((feed / 16u + face) % 2u == 0u && feed % 16u == (y % 4u) * 4u + x % 4u) || ((feed / 16u + face) % 2u == 1u && feed % 16u + (y % 4u) * 4u + x % 4u == 15u)) }
+}
+
+discover fn task22(x: u32, y: u32, reach: u32) -> u32 over (15u, 12u, 5u) {
+    first point in 180u { (point % 15u) * (point % 15u) + x * x + (point / 15u) * (point / 15u) + y * y <= reach * reach + 2u * ((point % 15u) * x + (point / 15u) * y) }
+}
+
+discover fn task23(zone: u32, door: u32, backup: u32, shift: u32) -> u32 over (11u, 13u, 3u, 2u) {
+    first ticket in 143u { (ticket / 13u == zone || ticket / 13u == (zone + backup + 1u) % 11u) && (ticket + (ticket / 13u) * (ticket / 13u + shift)) % 13u == door }
+}
+
+fn main() {}

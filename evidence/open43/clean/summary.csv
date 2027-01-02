@@ -1,0 +1,4 @@
+method,step,n,exact,hidden_ok,hidden_total,adopted_ok,adopted_bad,score,refuted,fixed,lower_gt4
+ship,24,192,16,24726,44544,1,0,1,0,0,160
+ship,48,192,76,32474,39936,18,1,14,175,60,175
+ship,96,192,143,28803,30720,115,0,115,116,67,176

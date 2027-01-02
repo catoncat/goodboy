@@ -1,0 +1,4 @@
+discover fn f(x: u32) -> u32 over (1u) {
+    return x << ((32u >> 0u) + 0u);
+}
+fn main() { print(show(f(0u))); }

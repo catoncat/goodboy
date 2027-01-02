@@ -1,0 +1,6 @@
+PASS  4 families x 24 = 96 distinct tables, repeated generation identical
+PASS  256 bytes each, all four codes present, minimum frequency = 8
+PASS  essential switches -> tables {4: 8, 5: 12, 6: 20, 7: 24, 8: 32}
+PASS  96 distinct (sorted histograms, sorted flip counts)
+PASS  disagreements with simplified mechanism -> tables {8: 11, 9: 1, 11: 2, 12: 8, 13: 2, 14: 2, 16: 10, 18: 1, 20: 2, 24: 1, 28: 3, 30: 1, 32: 17, 36: 2, 40: 4, 42: 1, 44: 2, 48: 5, 52: 1, 54: 1, 56: 3, 60: 1, 62: 1, 64: 14}
+SHA256 of ordered (ASCII family + NUL + table) records 9e5c6111d060f70d803ac8353972f4acabf41d21f4741e9c4ae6d196c29253a7

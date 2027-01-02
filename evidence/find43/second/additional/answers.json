@@ -1,0 +1,25 @@
+{
+  "tasks": 12,
+  "readings": 10255,
+  "oracle": "38fe9113a6f9e4fd08f43fd1debef801ca8c1a13623275d0f42e1b8e72e4b5d4",
+  "source": "38fe9113a6f9e4fd08f43fd1debef801ca8c1a13623275d0f42e1b8e72e4b5d4",
+  "source_routes": {
+    "source": 12
+  },
+  "once": "38fe9113a6f9e4fd08f43fd1debef801ca8c1a13623275d0f42e1b8e72e4b5d4",
+  "once_routes": {
+    "source": 12
+  },
+  "basic": "38fe9113a6f9e4fd08f43fd1debef801ca8c1a13623275d0f42e1b8e72e4b5d4",
+  "basic_routes": {
+    "source": 8,
+    "formula": 4
+  },
+  "auto": "38fe9113a6f9e4fd08f43fd1debef801ca8c1a13623275d0f42e1b8e72e4b5d4",
+  "auto_routes": {
+    "source": 2,
+    "stride": 2,
+    "formula": 4,
+    "split": 4
+  }
+}

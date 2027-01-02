@@ -1,0 +1,23 @@
+// Minute of the next departure in a 16-minute window. Read arrival minute,
+// cancelled departure, idle minutes between runs and phase of the schedule.
+discover fn departure(arrival: u32, cancelled: u32, idle: u32, phase: u32) -> u32 over (8u, 8u, 4u, 4u) {
+    first minute in 16u {
+        minute >= arrival && !(minute == cancelled) && (minute + phase) % (idle + 1u) == 0u
+    }
+}
+
+fn number(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("expected a minute count"); }
+    return s.token_value();
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let when = departure(number(s), number(s), number(s), number(s));
+        if s.next_token() != 257u { panic("expected four numbers"); }
+        print(show(when));
+    }
+}

@@ -1,0 +1,79 @@
+// Which functions have not yet been refuted? Projecting onto a set of bits
+// is legal exactly when no observation pair disagrees inside one bin.
+struct Sketch { size: [u32], blocked: [u32], seen: [u32], left: [u32] }
+fn sketch() -> Sketch {
+    let s=Sketch(new u32[256u],new u32[256u],new u32[65536u],new u32[256u]);
+    each m in 256u {
+        var k=m;
+        while k!=0u { k=k&(k-1u); s.size[m]=s.size[m]+1u; }
+        s.left[m]=1u<<s.size[m];
+    }
+    return s;
+}
+fn observe(s: Sketch, x: u32, y: u32) {
+    each m in 256u {
+        let p=(m<<8u)+(x&m);
+        if s.seen[p]==0u {
+            s.seen[p]=y+1u;
+            s.left[m]=s.left[m]-1u;
+        } else if s.seen[p]!=y+1u { s.blocked[m]=1u; }
+    }
+}
+fn simplest(s: Sketch) -> u32 {
+    var a=255u;
+    each m in 256u {
+        if s.blocked[m]==0u && (s.size[m]<s.size[a] || (s.size[m]==s.size[a] && s.left[m]<s.left[a])) {
+            a=m;
+        }
+    }
+    return a;
+}
+// What is the cheapest as-yet invisible exception to the current rule?
+fn gaps(s: Sketch) -> u32 {
+    var b=9u;
+    each m in 256u {
+        if s.left[m]!=0u && s.size[m]<b { b=s.size[m]; }
+    }
+    return b;
+}
+fn pick(s: Sketch, ys: [u32], x0: u32, f: [u32], g: [u32], useG: bool, t: u32, mode: str) -> u32 {
+    let a=simplest(s);
+    let owes=s.left[a];
+    let extra=96u-t;
+    let bill=owes>0u && owes<=extra && mode!="noBill";
+    let cost=gaps(s);
+    let masks=new u32[256u];
+    var n=0u;
+    if mode!="noGap" {
+        each m in 256u {
+            if s.left[m]!=0u && s.size[m]==cost { masks[n]=m; n=n+1u; }
+        }
+    }
+    var choice=x0;
+    var best=0u;
+    each j in 256u {
+        let x=(j*193u+31u)&255u;
+        if ys[x]<4u { continue; }
+        var merit=0u;
+        if x==x0 { merit=1u; }
+        each i in n {
+            let m=masks[i];
+            if s.seen[(m<<8u)+(x&m)]==0u { merit=merit+2u; }
+        }
+        if (useG && g[x]==4u) || (!useG && f[x]==4u) { merit=merit+256u; }
+        if f[x]<4u && g[x]<4u && f[x]!=g[x] && mode!="noDuel" { merit=merit+1024u; }
+        if bill && s.seen[(a<<8u)+(x&a)]==0u {
+            if mode=="rush" || owes+8u>=extra { merit=merit+4096u; }
+            else { merit=merit+192u; }
+        }
+        if merit>best { best=merit; choice=x; }
+    }
+    return choice;
+}
+fn agrees(s: Sketch, a: u32, v: [u32]) -> bool {
+    if s.left[a]!=0u { return false; }
+    each x in 256u {
+        if s.seen[(a<<8u)+(x&a)]!=v[x]+1u { return false; }
+    }
+    return true;
+}

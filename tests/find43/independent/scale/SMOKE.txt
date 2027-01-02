@@ -1,0 +1,17 @@
+Snapshot stage/compiler on Darwin arm64, Python 3.14.7
+Frontend -O0, stdlib -O1, release -O3, serial nice -n 15.
+--manual replaces first with an ordinary each loop in both arms. A/A only.
+Real first check on this stage failed: unknown variable 'first'. No silent fallback.
+
+Replay with measure.py ABS_GOODBOY NEW_DIR --manual (see NOTES.md).
+Exit 0. Wall 3.868 s including builds, user 2.23 s, system 0.70 s.
+Per case and mode: 2048 exact answers + 1 outside success + 1 outside error passed.
+Each workload: one warm-up and six measured pairs, three in each order.
+All timed outputs matched. Each executable was 74368 bytes.
+
+case       full checksum  early checksum  full paired median  early paired median
+shipping      390586240       587833302        1.000x              0.908x
+transit      2471794432      2887732289        1.002x              0.978x
+savings      1214918272      1879034176        0.994x              0.999x
+
+A/A ratios illustrate noise only. first-specific compile rejection probes not run.

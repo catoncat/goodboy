@@ -1,0 +1,22 @@
+policy import ms 4.463000000000002
+seed 829131 sample size per random stratum 144 low cases exhaustive modulo relabeling
+family n initial policy mean_ms max_ms
+low0 1 1 1 0.23 0.23
+low1 8 8 8 0.356 0.366
+low2 336 152 336 0.281 0.363
+two3 144 4 144 1.076 2.788
+parity3 144 0 144 2.282 3.212
+binary3 144 42 143 1.92 3.681
+four3 144 112 144 2.287 3.228
+count3 144 0 144 2.254 3.07
+mux3 144 144 144 2.698 5.705
+two4 144 0 129 1.85 5.994
+parity4 144 29 133 1.115 2.529
+binary4 144 79 139 1.933 3.44
+four4 144 143 144 1.575 2.566
+count4 144 32 144 1.36 2.023
+mux4 144 71 142 1.966 3.394
+rare3 448 0 446 1.901 3.25
+rare4 1120 0 803 1.814 5.704
+total 3641 817 3288 1.701
+process cpu s 6.886021 maxrss bytes 18530304

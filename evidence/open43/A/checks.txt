@@ -1,0 +1,3 @@
+wall import ms 137.35716696828604
+48 calls across reordered cases, protocol and deterministic replay PASS
+mean CPU ms 21.739312499999997 RSS bytes 19726336

@@ -1,0 +1,2 @@
+wall import seconds 0.04021
+passed runs 248 mean/max ms 8.247 24.097 CPU s 2.045 peak RSS 20267008

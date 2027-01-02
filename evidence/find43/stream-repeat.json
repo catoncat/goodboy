@@ -1,0 +1,101 @@
+{
+  "access": {
+    "reads": 2608,
+    "expected_sha256": "3cbc4927d8b92884d2f5b900f075afe43ea50be9fa78a997ff78f8b4cd3ee3a7",
+    "basic": {
+      "compile_ms": 341.485,
+      "bytes": 74544,
+      "last": "source: batch replay",
+      "ms": [
+        16.891542,
+        14.0905,
+        11.783416,
+        12.213833,
+        12.471167,
+        12.496958
+      ],
+      "median_ms": 12.4840625
+    },
+    "default": {
+      "compile_ms": 101.6775,
+      "bytes": 91120,
+      "last": "verified 4096/4096 tuples, 39 weighted states, 959 edges",
+      "ms": [
+        8.726958,
+        4.682125,
+        4.232125,
+        4.040875,
+        3.926625,
+        4.272
+      ],
+      "median_ms": 4.2520625
+    },
+    "paired_speedup": 2.9673710117876486
+  },
+  "shuttle": {
+    "reads": 2608,
+    "expected_sha256": "92390168c47b020d824f1c5bb45c726e182b21266750e2a3181e8238a5a9ba00",
+    "basic": {
+      "compile_ms": 86.050458,
+      "bytes": 74544,
+      "last": "source: batch replay",
+      "ms": [
+        15.088375,
+        13.199375,
+        14.417709,
+        14.345042,
+        14.335417,
+        13.892166
+      ],
+      "median_ms": 14.3402295
+    },
+    "default": {
+      "compile_ms": 88.015375,
+      "bytes": 74544,
+      "last": "source: batch replay",
+      "ms": [
+        18.331416,
+        14.144875,
+        14.376958,
+        14.158791,
+        14.097542,
+        13.787625
+      ],
+      "median_ms": 14.151833
+    },
+    "paired_speedup": 1.0052083500817885
+  },
+  "chiller": {
+    "reads": 2608,
+    "expected_sha256": "f8149d977b57469aee5f9eabf627def067a206477cb98b5df3e548552073be80",
+    "basic": {
+      "compile_ms": 83.026917,
+      "bytes": 74544,
+      "last": "source: batch replay",
+      "ms": [
+        13.5915,
+        13.930083,
+        13.277875,
+        13.340625,
+        13.605333,
+        13.184708
+      ],
+      "median_ms": 13.4660625
+    },
+    "default": {
+      "compile_ms": 83.7995,
+      "bytes": 91120,
+      "last": "verified 1296/1296 tuples, 37 weighted states, 839 edges",
+      "ms": [
+        4.632458,
+        4.356625,
+        4.242209,
+        4.615458,
+        4.396,
+        4.591542
+      ],
+      "median_ms": 4.493771
+    },
+    "paired_speedup": 3.0144531340009357
+  }
+}

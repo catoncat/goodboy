@@ -1,0 +1,42 @@
+132 rank cases matched across 3 independent consumers
+stream rank: 590 cases passed (198 fused, 392 fallback)
+squeeze: 276 independent bitstream checks passed
+Regex: 1032468 single-byte and paired DFA comparisons passed
+846795 operations, 1517 traces, all active and absent links matched
+proven rank: 784 permutations and producer evaluation passed
+fold: 2852 producer checks and destination alias passed
+matrix 464 cases passed
+384 traces checked, 768000 operations
+ok  inferred formula, split, stride, counterexample, weighted state and undo
+build passed 15 input streams, 12 orders, and 6 malformed prices
+release passed 15 input streams, 12 orders, and 6 malformed prices
+calculator: 310 lines matched in both builds
+checked semantics passed both builds, 8 runtime traps each, and 24 independent frontend diagnostics
+typed rank: 12489 answers per build, 12 diagnostics, 7 affine and 5 general producers
+recurrences: 640 program results per build, including effectful and multi-variable controls
+peak KiB: baseline=1648 retained=12000 direct=1664 call=1696 void=1664 fold=1696 rank=1680 growing=2080
+both builds passed nested reuse, zeroing, early returns and escaping values
+both builds passed snapshots, self-comparisons, aliases, long arguments, large output and precedence, plus 4 located diagnostics
+build: field aliases, short circuit, decimal literals, long chains and early traps passed
+release: field aliases, short circuit, decimal literals, long chains and early traps passed
+21 rebuilds, 7 atomic rejections, 2 detached executables passed
+364 cases, 1820 decimal strings matched Python, max 32808 digits
+strict checking, decimal arithmetic, recursive effects, bytes, snapshots and method order passed
+matmul and moore: both builds, non-square and zero dimensions, aliasing, 4 traps and 2 diagnostics
+build: collection client and 13 runtime traps passed
+release: collection client and 13 runtime traps passed
+4 type errors rejected before execution
+build: text client and 12 runtime traps passed
+release: text client and 12 runtime traps passed
+build: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+release: binary, dates, CSV, big numbers, 96 temporary files and 12 traps passed
+5 type mismatches rejected by frontend
+lexer: 23 source, location, token and arena boundary cases passed
+build: scanner lanes, cursor, JSON byte quoting and 6 traps passed
+release: scanner lanes, cursor, JSON byte quoting and 6 traps passed
+order: 2048 cases passed
+stencil: 2184 cases passed
+frontend build: checked indexing, aliases, evaluation order, scope, diagnostics and atomic rebuilds
+build/arena: 24 matched
+build/changed: 24 matched
+24 wrong expectations, type error and out-of-bounds read rejected

@@ -1,0 +1,35 @@
+// Shipping: each reusable crate holds 16 units. Empty orders need no crates.
+discover fn crates(units: u32) -> u32 over (2048u) {
+    first count in 129u { count * 16u >= units }
+}
+
+// Arguments: record count and passes. One line of whitespace-separated records.
+// Zero passes prints every answer. Positive passes print one wrapping checksum.
+fn main() {
+    let n = u32(parse(arg(0u)));
+    let passes = u32(parse(arg(1u)));
+    if n == 0u { panic("empty batch"); }
+    let input = scanner(read_line());
+    let units = new u32[n];
+    each i in n {
+        if input.next_token() != 256u { panic("missing units"); }
+        units[i] = input.token_value();
+        if passes == 0u { print(show(crates(units[i]))); }
+    }
+    if input.next_token() != 257u { panic("extra input"); }
+    if passes == 0u { return; }
+
+    var checksum = 0u;
+    var start = 0u;
+    each pass in passes {
+        var j = start;
+        each i in n {
+            let answer = crates(units[j]);
+            checksum = checksum + (i + 1u) * answer;
+            j = j + 1u;
+            if j == n { j = 0u; }
+        }
+        start = (checksum + pass + 1u) % n;
+    }
+    print(show(checksum));
+}

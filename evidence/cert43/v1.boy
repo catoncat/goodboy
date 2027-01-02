@@ -1,0 +1,101 @@
+// An instrument is a total map on eight switches with at most four relevant.
+// Any such map has at least one representation on exactly four switches.
+fn digit(d: u32) -> u32 {
+    if d >= 48u && d <= 57u { return d - 48u; }
+    if d >= 97u && d <= 102u { return d - 87u; }
+    panic("invalid setting");
+    return 0u;
+}
+fn nextPoint(cols: [u32], data: [u32], holes: [u32], used: [u32], method: u32) -> u32 {
+    var best = 0u;
+    var choice = 256u;
+    let votes = new u32[5u];
+    each x in 256u {
+        if used[x] != 0u { continue; }
+        each b in 5u { votes[b] = 0u; }
+        var cost = 0u;
+        each j in len(cols) {
+            let h = holes[j];
+            if h > 16u { continue; }
+            let y = data[256u*j+(x & cols[j])];
+            var w = 1u;
+            if method == 2u { w = h + 1u; }
+            if method == 3u { w = 1u << h; }
+            votes[y] = votes[y] + w;
+            cost = cost + w;
+        }
+        var worst = 0u;
+        each v in 4u {
+            if votes[v] > worst { worst = votes[v]; }
+        }
+        var metric = votes[4u];
+        if method > 0u {
+            metric = 4u*(cost - votes[4u] - worst) + 3u*votes[4u];
+        }
+        if metric > best || choice == 256u {
+            best = metric;
+            choice = x;
+        }
+    }
+    return choice;
+}
+fn certify(cols: [u32], data: [u32], holes: [u32]) -> str {
+    var a = 70u;
+    each j in len(cols) {
+        if holes[j] > 16u { continue; }
+        if holes[j] != 0u { return "?"; }
+        if a == 70u { a = j; continue; }
+        each x in 256u {
+            if data[256u*j+(x & cols[j])] != data[256u*a+(x & cols[a])] { return "?"; }
+        }
+    }
+    if a == 70u { return "!"; }
+    var out = show(cols[a]) + " ";
+    each x in 256u {
+        if (x & cols[a]) == x { out = out + chr(48u + data[256u*a+x]); }
+    }
+    return out;
+}
+fn main() {
+    let cols = new u32[70u];
+    var n = 0u;
+    each mask in 256u {
+        var ones = 0u;
+        each i in 8u { ones = ones + ((mask >> i) & 1u); }
+        if ones == 4u { cols[n] = mask; n = n + 1u; }
+    }
+    while true {
+        let setup = read_line();
+        if eof() { return; }
+        if len(setup) == 0u || len(setup)%2u == 0u || len(setup) > 49u { panic("bad initial plan"); }
+        let method = digit(setup[0u]);
+        let holes = new u32[70u];
+        let data = new u32[17920u];
+        let used = new u32[256u];
+        each j in 70u { holes[j] = 16u; }
+        each i in len(data) { data[i] = 4u; }
+        each t in 24u {
+            var x = 0u;
+            if 2u*t + 2u < len(setup) {
+                x = digit(setup[2u*t+1u])*16u + digit(setup[2u*t+2u]);
+            } else {
+                x = nextPoint(cols, data, holes, used, method);
+            }
+            if used[x] != 0u { panic("repeated setting"); }
+            used[x] = 1u;
+            print(show(x));
+            let s = read_line();
+            if len(s) != 1u || s[0u] < 48u || s[0u] > 51u { panic("bad measurement"); }
+            let y = s[0u] - 48u;
+            each j in 70u {
+                if holes[j] > 16u { continue; }
+                let pos = 256u*j + (x & cols[j]);
+                if data[pos] == 4u {
+                    data[pos] = y;
+                    holes[j] = holes[j] - 1u;
+                } else if data[pos] != y { holes[j] = 17u; }
+            }
+        }
+        print(certify(cols, data, holes));
+    }
+}

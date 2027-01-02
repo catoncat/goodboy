@@ -1,0 +1,38 @@
+// Savings: target in hundreds. Month m deposits m times the plan's step (tier + 1).
+discover fn months(target: u32, tier: u32) -> u32 over (128u, 16u) {
+    first m in 161u { (m * (m + 1u) / 2u) * (tier + 1u) >= target * 100u }
+}
+
+// Arguments: record count and passes. One line of whitespace-separated records.
+// Zero passes prints every answer. Positive passes print one wrapping checksum.
+fn main() {
+    let n = u32(parse(arg(0u)));
+    let passes = u32(parse(arg(1u)));
+    if n == 0u { panic("empty batch"); }
+    let input = scanner(read_line());
+    let target = new u32[n];
+    let tier = new u32[n];
+    each i in n {
+        if input.next_token() != 256u { panic("missing target"); }
+        target[i] = input.token_value();
+        if input.next_token() != 256u { panic("missing tier"); }
+        tier[i] = input.token_value();
+        if passes == 0u { print(show(months(target[i], tier[i]))); }
+    }
+    if input.next_token() != 257u { panic("extra input"); }
+    if passes == 0u { return; }
+
+    var checksum = 0u;
+    var start = 0u;
+    each pass in passes {
+        var j = start;
+        each i in n {
+            let answer = months(target[j], tier[j]);
+            checksum = checksum + (i + 1u) * answer;
+            j = j + 1u;
+            if j == n { j = 0u; }
+        }
+        start = (checksum + pass + 1u) % n;
+    }
+    print(show(checksum));
+}

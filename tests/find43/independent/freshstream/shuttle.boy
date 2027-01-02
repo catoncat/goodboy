@@ -1,0 +1,48 @@
+// Four stops sampled in order on a clockwise airport loop. Quote two
+// passenger legs plus repositioning in microcredits. Through service
+// waives the second boarding charge. Crossing the depot incurs a toll.
+fn rate(a: u32, b: u32, c: u32, d: u32) -> u32 {
+    let first = (b + 7u - a) % 7u;
+    let gap = (c + 7u - b) % 7u;
+    let last = (d + 7u - c) % 7u;
+    if first == 0u || last == 0u { return 0u; }
+    let travel = (first + last) * 90000u + gap * 55000u;
+    let toll = ((first + gap + last + a) / 7u) * 76000u;
+    let quote = travel + toll + 120000u;
+    if gap == 0u {
+        if a == d { return quote - 60000u; }
+        return quote;
+    }
+    if gap > first + last { return quote + 210000u + gap * 15000u; }
+    if b == d || a == c { return quote + 85000u; }
+    return quote + 120000u;
+}
+
+fn total(xs: [u32]) -> u32 {
+    var fee = 0u;
+    each i in len(xs) {
+        each j in i {
+            each k in j {
+                each h in k {
+                    fee = fee + rate(xs[h] % 7u, xs[k] % 7u, xs[j] % 7u, xs[i] % 7u);
+                }
+            }
+        }
+    }
+    return fee;
+}
+
+// Each input line is a decimal event, "-" for undo, or "?" for a reading.
+fn main() {
+    watch bill = total with undo;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if line == "?" { print(show(bill)); }
+        else if line == "-" { undo bill; }
+        else {
+            let event = u32(parse(line));
+            append bill, event;
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "tasks": 24,
+  "readings": 15642,
+  "expected_sha256": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "source_sha256": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "product_sha256": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "verified": 2,
+  "adopted": 2,
+  "adopted_after_refutation": 2,
+  "by_family": {
+    "calendar": 1,
+    "routing": 1
+  }
+}

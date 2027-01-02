@@ -1,0 +1,25 @@
+{
+  "tasks": 24,
+  "readings": 15642,
+  "oracle": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "source": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "source_routes": {
+    "source": 24
+  },
+  "once": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "once_routes": {
+    "source": 24
+  },
+  "basic": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "basic_routes": {
+    "source": 22,
+    "formula": 2
+  },
+  "auto": "2ce3b703d4e7416f43bba5f118349c441aeefb0cf4d06888b12c8c23f6d9d464",
+  "auto_routes": {
+    "split": 6,
+    "formula": 2,
+    "stride": 5,
+    "source": 11
+  }
+}

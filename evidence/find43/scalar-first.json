@@ -1,0 +1,125 @@
+[
+  {
+    "app": "water",
+    "domain": [
+      256,
+      16
+    ],
+    "inside": 4096,
+    "outside": 81,
+    "rounds": 3831,
+    "calls": 16002087,
+    "digest": 3189131337,
+    "modes": {
+      "source": {
+        "compile_ms": 84.727333,
+        "executable_bytes": 74496,
+        "samples_ms": [
+          20.920291,
+          27.346417,
+          23.016125,
+          25.716333,
+          25.982583
+        ],
+        "median_ms": 25.716333
+      },
+      "discovery": {
+        "compile_ms": 101.799458,
+        "executable_bytes": 74496,
+        "samples_ms": [
+          20.490958,
+          53.2535,
+          27.852833,
+          30.14025,
+          37.078875
+        ],
+        "median_ms": 30.14025
+      }
+    },
+    "speedup": 0.8532222858138203,
+    "extra_compile_ms": 17.072125,
+    "extra_bytes": 0
+  },
+  {
+    "app": "transit",
+    "domain": [
+      1440
+    ],
+    "inside": 1440,
+    "outside": 26,
+    "rounds": 10915,
+    "calls": 16001390,
+    "digest": 934323556,
+    "modes": {
+      "discovery": {
+        "compile_ms": 118.084916,
+        "executable_bytes": 74496,
+        "samples_ms": [
+          18.431875,
+          18.4665,
+          18.683792,
+          18.972167,
+          19.03275
+        ],
+        "median_ms": 18.683792
+      },
+      "source": {
+        "compile_ms": 95.360625,
+        "executable_bytes": 74496,
+        "samples_ms": [
+          19.307167,
+          18.646875,
+          19.253334,
+          19.010417,
+          18.72825
+        ],
+        "median_ms": 19.010417
+      }
+    },
+    "speedup": 1.0174817296189125,
+    "extra_compile_ms": 22.724291000000008,
+    "extra_bytes": 0
+  },
+  {
+    "app": "color",
+    "domain": [
+      16,
+      16,
+      16
+    ],
+    "inside": 4096,
+    "outside": 89,
+    "rounds": 3824,
+    "calls": 16003440,
+    "digest": 3600194464,
+    "modes": {
+      "source": {
+        "compile_ms": 89.880333,
+        "executable_bytes": 74496,
+        "samples_ms": [
+          19.037708,
+          18.91625,
+          19.210417,
+          18.920792,
+          19.146166
+        ],
+        "median_ms": 19.037708
+      },
+      "discovery": {
+        "compile_ms": 114.107167,
+        "executable_bytes": 74496,
+        "samples_ms": [
+          19.089166,
+          18.973667,
+          18.74825,
+          19.199667,
+          19.18825
+        ],
+        "median_ms": 19.089166
+      }
+    },
+    "speedup": 0.997304334825314,
+    "extra_compile_ms": 24.22683400000001,
+    "extra_bytes": 0
+  }
+]

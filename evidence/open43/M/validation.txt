@@ -1,0 +1,10 @@
+PASS  96 unique tables / 96 unique invariant signatures / repeated calls equal
+PASS  4 x 24 / bytes of length 256 / each table uses all four labels
+group   N   n3  n4  n5  n6  n7  n8   n>=5   minD maxD  D<=16 D<=32
+A      24    1   1   2   4   7   9     22      8   64      7    13
+B      24    0   2   2   4   6  10     22      7   70      7    13
+C      24    1   1   2   2   6  12     22      8   72      8    18
+D      24    0   1   2   2   6  13     23      8   64     12    19
+all    96    2   5   8  12  25  44     89      7   72     34    63
+SHA256 of concatenated (ASCII family byte + table) records
+f898f2a963b98beea4fc5ba897a3e2335dc9940b5ae6a64af4d9c4b3c575405d

@@ -1,0 +1,23 @@
+// Four shifts per day rotate through nine crews. Invalid shifts have no crew.
+// The scheduling device numbers shifts with a wrapping u32 counter.
+discover fn crew_number(day: u32, shift: u32) -> u32 over (35u, 4u) {
+    if shift >= 4u { return 0u; }
+    let serial = day * 4u + shift;
+    return serial % 9u + 1u;
+}
+
+fn main() -> int {
+    if argc() == 0u {
+        print(show(crew_number(34u, 3u)));
+        print(show(crew_number(35u, 0u)));
+        print(show(crew_number(0u, 4u)));
+        return 0;
+    }
+    if argc() % 2u != 0u { return 1; }
+    each i in argc() / 2u {
+        let day = u32(parse(arg(i * 2u)));
+        let shift = u32(parse(arg(i * 2u + 1u)));
+        print(show(crew_number(day, shift)));
+    }
+    return 0;
+}

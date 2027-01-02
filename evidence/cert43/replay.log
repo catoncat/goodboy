@@ -1,0 +1,73 @@
+tests/cert43/question.boy: OK
+tests/cert43/rule.py: OK
+tests/cert43/design.py: OK
+tests/cert43/pilot.py: OK
+tests/cert43/stress.py: OK
+evidence/cert43/plan.md: OK
+evidence/cert43/prompts.md: OK
+evidence/cert43/sessions.tsv: OK
+evidence/cert43/pilot.csv: OK
+evidence/cert43/pilot2.csv: OK
+evidence/cert43/stress.csv: OK
+evidence/cert43/v1.boy: OK
+evidence/cert43/v2.boy: OK
+tests/cert43/judge.py: OK
+tests/cert43/worker.py: OK
+tests/cert43/challenge.py: OK
+evidence/cert43/challenge.md: OK
+tests/cert43/refine.py: OK
+tests/cert43/ask.boy: OK
+tests/cert43/rollout.py: OK
+tests/cert43/confirm.py: OK
+examples/instrument.boy: OK
+evidence/cert43/second.md: OK
+evidence/cert43/refine/scores.csv: OK
+policy.py: OK
+policy.py: OK
+author.py: OK
+reset answers 376 proved 7 wrong 18 of 720
+partial answers 381 proved 5 wrong 8 of 720
+full answers 429 proved 18 wrong 6 of 720
+shuffle answers 362 proved 1 wrong 10 of 720
+no_values answers 399 proved 11 wrong 10 of 720
+copy answers 374 proved 1 wrong 4 of 720
+ancestor answers 337 proved 13 wrong 106 of 720
+prior answers 391 proved 20 wrong 57 of 720
+random answers 470 proved 58 wrong 64 of 720
+plain answers 493 proved 64 wrong 33 of 720
+intervene answers 591 proved 153 wrong 57 of 720
+3 {'all1': 0, 'all2': 10, 'all3': 46, 'all4': 29, 'table': 48, 'pair': 8, 'mux': 24, 'weight': 24, 'dense': 0}
+4 {'all1': 0, 'all2': 28, 'all3': 46, 'all4': 29, 'table': 48, 'pair': 24, 'mux': 24, 'weight': 24, 'dense': 0}
+5 {'all1': 0, 'all2': 28, 'all3': 46, 'all4': 29, 'table': 48, 'pair': 24, 'mux': 24, 'weight': 24, 'dense': 0}
+6 {'all1': 8, 'all2': 19, 'all3': 41, 'all4': 10, 'table': 47, 'pair': 20, 'mux': 24, 'weight': 24, 'dense': 0}
+7 {'all1': 8, 'all2': 28, 'all3': 48, 'all4': 30, 'table': 48, 'pair': 24, 'mux': 24, 'weight': 24, 'dense': 0}
+fixed 144 53 13.032
+fill 144 51 72.646
+disagree 144 127 64.745
+weighted 144 138 72.086
+extend 144 144 77.051
+early 144 144 57.075
+combined 144 144 58.964
+mismatch 144 8 14.044
+AA 144 144 341.869
+AB 144 144 129.99
+folded 0 4480 unseen 0 369.567
+combined 3645 4480 unseen 0 1350.044
+AA 3294 4480 unseen 0 8911.972
+AB 3719 4480 unseen 0 4573.493
+original 7 144 144 0 2982 55.136
+original 8 144 144 0 2982 56.476
+original 9 144 143 0 3004 28.882
+stress 7 162 114 0 3856 79.328
+stress 8 162 114 0 3856 81.249
+stress 9 162 81 0 3878 53.728
+visible 7 4480 3645 0 104252 1343.862
+visible 8 4480 3744 0 104180 1520.437
+visible 9 4480 3545 0 104668 1117.393
+binary 7 4480 3537 0 105461 1358.291
+binary 8 4480 3642 0 105359 1520.469
+verified original 144 144
+verified stress 162 114
+verified visible 4480 3744
+verified binary 4480 3642
+Identical discovery traces, independent verdicts, interventions and standalone example

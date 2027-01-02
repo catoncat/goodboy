@@ -1,0 +1,27 @@
+// Monday = 0. Open 10:00-18:00. Wednesday's last hour is free.
+// A ticket costs 14 on weekdays and 17 on weekends.
+discover fn admission(day: u32, hour: u32, people: u32) -> u32 over (7u, 24u, 13u) {
+    if day >= 7u || hour < 10u || hour >= 18u { return 0u; }
+    if day == 2u && hour == 17u { return 0u; }
+    let base = people * 14u;
+    if day < 5u { return base; }
+    return base + people * 3u;
+}
+
+fn main() -> int {
+    if argc() == 0u {
+        print(show(admission(2u, 17u, 12u)));
+        print(show(admission(6u, 10u, 13u)));
+        print(show(admission(7u, 12u, 4u)));
+        print(show(admission(0u, 24u, 1u)));
+        return 0;
+    }
+    if argc() % 3u != 0u { return 1; }
+    each i in argc() / 3u {
+        let day = u32(parse(arg(i * 3u)));
+        let hour = u32(parse(arg(i * 3u + 1u)));
+        let people = u32(parse(arg(i * 3u + 2u)));
+        print(show(admission(day, hour, people)));
+    }
+    return 0;
+}

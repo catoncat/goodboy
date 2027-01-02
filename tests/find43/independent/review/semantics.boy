@@ -1,0 +1,27 @@
+discover fn pick(x:u32, y:u32) -> u32 over (4u, 4u) {
+    let yes:bool = x == 0u || 12u / x > 0u;
+    if !yes && false && 1u % 0u == 0u { return 0u; }
+    if x == 0u { let y = y + 1u; }
+    else if x == 1u { let x = 2u; }
+    else { if y == 1u { let p = x*y; } }
+    if y >= 4u { return 1u << x; }
+    if x >= 4u { return 5u / y; }
+    return (x - 1u) + (y + 1u);
+}
+discover fn div(x:u32) -> u32 over (8u) {
+    let unused = 3u / (7u - x);
+    return x;
+}
+discover fn shift(x:u32) -> u32 over (33u) {
+    return 4u >> x;
+}
+fn main() {
+    if len(arg(0u)) == 1u { print(show(div(7u))); return; }
+    if len(arg(0u)) == 2u { print(show(shift(32u))); return; }
+    if len(arg(0u)) == 3u { print(show(pick(4u,0u))); return; }
+    if len(arg(0u)) == 4u { print(show(pick(32u,4u))); return; }
+    each x in 4u { each y in 4u { print(show(pick(x,y))); } }
+    print(show(pick(4u,1u)));
+    print(show(pick(3u,4u)));
+    print(show(pick(4294967295u,1u)));
+}

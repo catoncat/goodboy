@@ -1,0 +1,28 @@
+// Small, medium and large posters use 15, 25 and 40 ml of ink respectively.
+// The press stores total ml in a wrapping 32-bit counter. Cans hold 250 ml.
+discover fn ink_cans(small: u32, medium: u32, large: u32) -> u32 over (16u, 16u, 16u) {
+    let ml = small * 15u + medium * 25u + large * 40u;
+    let full = ml / 250u;
+    if ml % 250u == 0u {
+        return full;
+    } else {
+        return full + 1u;
+    }
+}
+
+fn main() -> int {
+    if argc() == 0u {
+        print(show(ink_cans(0u, 10u, 0u)));
+        print(show(ink_cans(16u, 0u, 1u)));
+        print(show(ink_cans(1u, 16u, 16u)));
+        return 0;
+    }
+    if argc() % 3u != 0u { return 1; }
+    each i in argc() / 3u {
+        let small = u32(parse(arg(i * 3u)));
+        let medium = u32(parse(arg(i * 3u + 1u)));
+        let large = u32(parse(arg(i * 3u + 2u)));
+        print(show(ink_cans(small, medium, large)));
+    }
+    return 0;
+}

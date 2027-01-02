@@ -1,0 +1,25 @@
+// Each credit pays for one started quarter-hour. The daily cap is 520 cents.
+discover fn ride_cents(minutes: u32, credits: u32) -> u32 over (121u, 8u) {
+    if minutes == 0u { return 0u; }
+    let quarters = (minutes - 1u) / 15u + 1u;
+    if quarters <= credits { return 0u; }
+    let paid = quarters - credits;
+    if paid > 8u { return 520u; }
+    return paid * 65u;
+}
+
+fn main() -> int {
+    if argc() == 0u {
+        print(show(ride_cents(46u, 2u)));
+        print(show(ride_cents(121u, 0u)));
+        print(show(ride_cents(135u, 8u)));
+        return 0;
+    }
+    if argc() % 2u != 0u { return 1; }
+    each i in argc() / 2u {
+        let minutes = u32(parse(arg(i * 2u)));
+        let credits = u32(parse(arg(i * 2u + 1u)));
+        print(show(ride_cents(minutes, credits)));
+    }
+    return 0;
+}

@@ -1,0 +1,390 @@
+{
+  "kind": "first release",
+  "goodboy": "build/goodboy",
+  "system": "Darwin",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "clock": "perf_counter_ns",
+  "cases": {
+    "shipping": {
+      "sha256": "8869365a9a8f3f88abff3017cb85e76ac3dbcc328d3057cf42d0b624baa73b40",
+      "builds": [
+        {
+          "mode": "default",
+          "ns": 88752708,
+          "bytes": 74496
+        },
+        {
+          "mode": "source",
+          "ns": 85813083,
+          "bytes": 74496
+        },
+        {
+          "mode": "source",
+          "ns": 85394958,
+          "bytes": 74496
+        },
+        {
+          "mode": "default",
+          "ns": 86429125,
+          "bytes": 74496
+        }
+      ],
+      "workloads": {
+        "full": {
+          "records": 2048,
+          "passes": 384,
+          "calls": 786432,
+          "checksum": 390586240,
+          "samples": [
+            {
+              "default": 3912084,
+              "source": 21094584
+            },
+            {
+              "source": 21144542,
+              "default": 4531084
+            },
+            {
+              "default": 3811041,
+              "source": 19504792
+            },
+            {
+              "source": 20167917,
+              "default": 4103750
+            },
+            {
+              "default": 4146541,
+              "source": 19581334
+            },
+            {
+              "source": 19962750,
+              "default": 3829542
+            }
+          ],
+          "median_ms": {
+            "default": 4.007917,
+            "source": 20.0653335
+          },
+          "paired_speedup": 5.016239386536917,
+          "ratio_range": [
+            4.666552639500835,
+            5.392160291036696
+          ],
+          "default_wins": 6
+        },
+        "early": {
+          "records": 2048,
+          "passes": 192,
+          "calls": 393216,
+          "checksum": 587833302,
+          "samples": [
+            {
+              "default": 2670208,
+              "source": 2644167
+            },
+            {
+              "source": 2764000,
+              "default": 2354917
+            },
+            {
+              "default": 2926250,
+              "source": 3075792
+            },
+            {
+              "source": 2655625,
+              "default": 2522375
+            },
+            {
+              "default": 2502416,
+              "source": 2609250
+            },
+            {
+              "source": 2741709,
+              "default": 2600875
+            }
+          ],
+          "median_ms": {
+            "default": 2.561625,
+            "source": 2.698667
+          },
+          "paired_speedup": 1.0519654137587346,
+          "ratio_range": [
+            0.9902475762187815,
+            1.1737144026732151
+          ],
+          "default_wins": 5
+        }
+      },
+      "compile_ms": {
+        "default": 87.5909165,
+        "source": 85.6040205
+      },
+      "default_minus_source_bytes": 0,
+      "checked": {
+        "domain": 2048,
+        "outside_ok": [
+          2048
+        ],
+        "outside_error": [
+          2049
+        ]
+      }
+    },
+    "transit": {
+      "sha256": "601943dfb1509729ea4f6c3c1ac16789d0a6d78171806001c0e5ff5968718ab4",
+      "builds": [
+        {
+          "mode": "source",
+          "ns": 93416584,
+          "bytes": 74496
+        },
+        {
+          "mode": "default",
+          "ns": 90002750,
+          "bytes": 74496
+        },
+        {
+          "mode": "default",
+          "ns": 93907250,
+          "bytes": 74496
+        },
+        {
+          "mode": "source",
+          "ns": 130410042,
+          "bytes": 74496
+        }
+      ],
+      "workloads": {
+        "full": {
+          "records": 2048,
+          "passes": 384,
+          "calls": 786432,
+          "checksum": 2471794432,
+          "samples": [
+            {
+              "source": 40957458,
+              "default": 3823625
+            },
+            {
+              "default": 3198792,
+              "source": 39485584
+            },
+            {
+              "source": 39935291,
+              "default": 3710000
+            },
+            {
+              "default": 3202750,
+              "source": 39569584
+            },
+            {
+              "source": 39640583,
+              "default": 3425625
+            },
+            {
+              "default": 3332000,
+              "source": 39688375
+            }
+          ],
+          "median_ms": {
+            "default": 3.3788125,
+            "source": 39.664479
+          },
+          "paired_speedup": 11.741529109306558,
+          "ratio_range": [
+            10.711682761777109,
+            12.354877527125128
+          ],
+          "default_wins": 6
+        },
+        "early": {
+          "records": 2048,
+          "passes": 192,
+          "calls": 393216,
+          "checksum": 2887732289,
+          "samples": [
+            {
+              "source": 3879542,
+              "default": 2586500
+            },
+            {
+              "default": 2657000,
+              "source": 3957500
+            },
+            {
+              "source": 3820750,
+              "default": 3170583
+            },
+            {
+              "default": 2692167,
+              "source": 4119250
+            },
+            {
+              "source": 3970000,
+              "default": 2577208
+            },
+            {
+              "default": 2848708,
+              "source": 3791583
+            }
+          ],
+          "median_ms": {
+            "default": 2.6745835,
+            "source": 3.918521
+          },
+          "paired_speedup": 1.4946906907343878,
+          "ratio_range": [
+            1.2050622866520133,
+            1.5404266943141571
+          ],
+          "default_wins": 6
+        }
+      },
+      "compile_ms": {
+        "default": 91.955,
+        "source": 111.913313
+      },
+      "default_minus_source_bytes": 0,
+      "checked": {
+        "domain": 2048,
+        "outside_ok": [
+          262,
+          6
+        ],
+        "outside_error": [
+          263,
+          7
+        ]
+      }
+    },
+    "savings": {
+      "sha256": "362d485d9331e2017c7123895d2237b2ba88ca0f1bdb70a5f201f3e46c3b2261",
+      "builds": [
+        {
+          "mode": "default",
+          "ns": 92072875,
+          "bytes": 74496
+        },
+        {
+          "mode": "source",
+          "ns": 87248084,
+          "bytes": 74496
+        },
+        {
+          "mode": "source",
+          "ns": 90933709,
+          "bytes": 74496
+        },
+        {
+          "mode": "default",
+          "ns": 90185916,
+          "bytes": 74496
+        }
+      ],
+      "workloads": {
+        "full": {
+          "records": 2048,
+          "passes": 384,
+          "calls": 786432,
+          "checksum": 1214918272,
+          "samples": [
+            {
+              "default": 10677750,
+              "source": 20359875
+            },
+            {
+              "source": 20504583,
+              "default": 9279375
+            },
+            {
+              "default": 10138750,
+              "source": 19912875
+            },
+            {
+              "source": 20379583,
+              "default": 10251333
+            },
+            {
+              "default": 9837458,
+              "source": 19693292
+            },
+            {
+              "source": 20041375,
+              "default": 9600750
+            }
+          ],
+          "median_ms": {
+            "default": 9.988104,
+            "source": 20.200625
+          },
+          "paired_speedup": 1.994930713053056,
+          "ratio_range": [
+            1.9067570415115545,
+            2.209694402909679
+          ],
+          "default_wins": 6
+        },
+        "early": {
+          "records": 2048,
+          "passes": 192,
+          "calls": 393216,
+          "checksum": 1879034176,
+          "samples": [
+            {
+              "default": 6608667,
+              "source": 3329167
+            },
+            {
+              "source": 3361084,
+              "default": 6604541
+            },
+            {
+              "default": 6518917,
+              "source": 3352834
+            },
+            {
+              "source": 3301833,
+              "default": 6508708
+            },
+            {
+              "default": 6587125,
+              "source": 3535375
+            },
+            {
+              "source": 3092208,
+              "default": 6765750
+            }
+          ],
+          "median_ms": {
+            "default": 6.595833,
+            "source": 3.3410005
+          },
+          "paired_speedup": 0.5080998491735716,
+          "ratio_range": [
+            0.4570384658020175,
+            0.5367098696320474
+          ],
+          "default_wins": 0
+        }
+      },
+      "compile_ms": {
+        "default": 91.1293955,
+        "source": 89.0908965
+      },
+      "default_minus_source_bytes": 0,
+      "checked": {
+        "domain": 2048,
+        "outside_ok": [
+          128,
+          0
+        ],
+        "outside_error": [
+          129,
+          0
+        ]
+      }
+    }
+  },
+  "status": "passed"
+}

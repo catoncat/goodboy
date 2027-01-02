@@ -1,0 +1,119 @@
+discover fn langtest_bikeshare(minutes: u32, credits: u32) -> u32 over (121u, 8u) {
+    if minutes == 0u { return 0u; }
+    let quarters = (minutes - 1u) / 15u + 1u;
+    if quarters <= credits { return 0u; }
+    let paid = quarters - credits;
+    if paid > 8u { return 520u; }
+    return paid * 65u;
+}
+discover fn langtest_helpdesk(tickets: u32, agents: u32) -> u32 over (97u, 12u) {
+    if tickets == 0u { return 0u; }
+    if agents == 0u || tickets / agents >= 8u { return 3u; }
+    let load = tickets / agents;
+    if load < 4u { return 1u; }
+    return 2u;
+}
+discover fn langtest_museum(day: u32, hour: u32, people: u32) -> u32 over (7u, 24u, 13u) {
+    if day >= 7u || hour < 10u || hour >= 18u { return 0u; }
+    if day == 2u && hour == 17u { return 0u; }
+    let base = people * 14u;
+    if day < 5u { return base; }
+    return base + people * 3u;
+}
+discover fn langtest_printshop(small: u32, medium: u32, large: u32) -> u32 over (16u, 16u, 16u) {
+    let ml = small * 15u + medium * 25u + large * 40u;
+    let full = ml / 250u;
+    if ml % 250u == 0u {
+        return full;
+    } else {
+        return full + 1u;
+    }
+}
+discover fn langtest_roster(day: u32, shift: u32) -> u32 over (35u, 4u) {
+    if shift >= 4u { return 0u; }
+    let serial = day * 4u + shift;
+    return serial % 9u + 1u;
+}
+discover fn langtest_warehouse(aisle: u32, bay: u32, level: u32) -> u32 over (12u, 32u, 8u) {
+    if aisle >= 12u || bay >= 32u || level >= 8u { return 65535u; }
+    let rack = (aisle << 5u) | bay;
+    return (rack << 3u) | level;
+}
+discover fn verify_color(red: u32, green: u32, blue: u32) -> u32 over (16u, 16u, 16u) {
+    if red > 15u || green > 15u || blue > 15u { return 16711935u; }
+    let r = (red << 4u) | red;
+    let g = (green << 4u) | green;
+    let b = (blue << 4u) | blue;
+    return (r << 16u) | (g << 8u) | b;
+}
+discover fn verify_transit(minute: u32) -> u32 over (1440u) {
+    let local = minute % 1440u;
+    let hour = local / 60u;
+    if hour < 6u || hour >= 22u { return 180u; }
+    if (hour >= 7u && hour < 10u) || (hour >= 16u && hour < 19u) {
+        return 320u;
+    }
+    return 240u;
+}
+discover fn verify_water(volume: u32, meters: u32) -> u32 over (256u, 16u) {
+    let rent = meters * 85u;
+    if volume < 128u { return rent + volume * 7u; }
+    let first = 128u * 7u;
+    if volume < 256u { return rent + first + (volume - 128u) * 11u; }
+    return rent + first + 128u * 11u + (volume - 256u) * 19u;
+}
+discover fn intent_archive(pages: u32) -> u32 over (1025u) {
+    first order in 13u {
+        (1u << order) >= pages
+    }
+}
+discover fn intent_badge(site: u32, gate: u32, serial: u32) -> u32 over (10u, 10u, 10u) {
+    first digit in 10u {
+        (site * 3u + gate * 7u + serial + digit) % 10u == 0u
+    }
+}
+discover fn intent_contact_sheet(photos: u32, extra_rows: u32) -> u32 over (17u, 8u) {
+    first columns in 17u {
+        columns != 0u && photos % columns == 0u && photos / columns <= extra_rows + 1u
+    }
+}
+discover fn intent_ports(occupied: u32, maintenance: u32) -> u32 over (128u, 32u) {
+    first port in 8u {
+        ((occupied | maintenance) & (1u << port)) == 0u
+    }
+}
+discover fn intent_shuttle(arrival: u32, cancelled: u32, idle: u32, phase: u32) -> u32 over (8u, 8u, 4u, 4u) {
+    first minute in 16u {
+        minute >= arrival && !(minute == cancelled) && (minute + phase) % (idle + 1u) == 0u
+    }
+}
+discover fn scale_savings(target: u32, tier: u32) -> u32 over (128u, 16u) {
+    first m in 161u { (m * (m + 1u) / 2u) * (tier + 1u) >= target * 100u }
+}
+discover fn scale_shipping(units: u32) -> u32 over (2048u) {
+    first count in 129u { count * 16u >= units }
+}
+discover fn scale_transit(ready: u32, phase: u32) -> u32 over (256u, 8u) {
+    first minute in 263u { minute >= ready && (minute % 8u) == phase }
+}
+discover fn trial0(x:u32,y:u32) -> u32 over (43u,29u) { return x*47u+y*18u+19u; }
+discover fn trial1(x:u32,y:u32) -> u32 over (43u,29u) { return x*y+x+y+1u; }
+discover fn trial2(x:u32,y:u32) -> u32 over (43u,29u) { return (x+3u)*(x+3u)+y*9u; }
+discover fn trial3(x:u32,y:u32) -> u32 over (43u,29u) { return (x + y + 2u)/3u; }
+discover fn trial4(x:u32,y:u32) -> u32 over (43u,29u) { return (x*7u+y*11u)/6u; }
+discover fn trial5(x:u32,y:u32) -> u32 over (43u,29u) { return (x % 7u)*30u+(y % 3u); }
+discover fn trial6(x:u32,y:u32) -> u32 over (43u,29u) { return (x ^ y)*13u+42u; }
+discover fn trial7(x:u32,y:u32) -> u32 over (43u,29u) { return (x&7u) * (y&3u); }
+discover fn trial8(x:u32,y:u32) -> u32 over (43u,29u) { if x+y<24u {return x+2u*y;} return 80u; }
+discover fn trial9(x:u32,y:u32) -> u32 over (43u,29u) { if x < y {return y-x;} return x-y; }
+discover fn trial10(x:u32,y:u32) -> u32 over (43u,29u) { if x == 19u && y == 12u {return 7u;} return 0u; }
+discover fn trial11(x:u32,y:u32) -> u32 over (43u,29u) { if x >= 11u {return 34u+2u*x+7u*y;} return 3u*x+7u*y; }
+discover fn trial12(x:u32,y:u32) -> u32 over (43u,29u) { if x+2u*y>40u {return 39u;} return 14u; }
+discover fn trial13(x:u32,y:u32) -> u32 over (43u,29u) { if x*y>100u {return x*y-100u;} return 0u; }
+discover fn trial14(x:u32,y:u32) -> u32 over (43u,29u) { if (x+y)%2u == 0u {return 100u;} return 0u; }
+discover fn trial15(x:u32,y:u32) -> u32 over (43u,29u) { if x < 5u {return y;} if x < 10u {return y+10u;} return y+100u; }
+discover fn trial16(x:u32,y:u32) -> u32 over (43u,29u) { if (x&y)==0u {return 14u;} return (y^x)+13u; }
+discover fn trial17(x:u32,y:u32) -> u32 over (43u,29u) { return (x*x*x+7u*y*y) % 11u; }
+discover fn trial18(x:u32,y:u32) -> u32 over (43u,29u) { if y == 0u {return 0u;} return x/y; }
+discover fn trial19(x:u32,y:u32) -> u32 over (43u,29u) { if x*y==0u {return 0u;} return (x*y+31u)/32u; }
+fn main() {}

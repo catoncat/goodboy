@@ -1,0 +1,6 @@
+PASS bikeshare: 1000 inputs x run/release
+PASS warehouse: 3119 inputs x run/release
+PASS printshop: 4143 inputs x run/release
+PASS helpdesk: 1196 inputs x run/release
+PASS roster: 172 inputs x run/release
+PASS museum: 2231 inputs x run/release

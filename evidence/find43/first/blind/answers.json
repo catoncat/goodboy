@@ -1,0 +1,16 @@
+{
+  "tasks": 48,
+  "readings": 35411,
+  "expected_sha256": "b6f750dfeb047a8560d038a6da937da295779506f7729707f8ed9ce631f7c055",
+  "source_sha256": "b6f750dfeb047a8560d038a6da937da295779506f7729707f8ed9ce631f7c055",
+  "product_sha256": "b6f750dfeb047a8560d038a6da937da295779506f7729707f8ed9ce631f7c055",
+  "verified": 22,
+  "adopted": 15,
+  "adopted_after_refutation": 15,
+  "by_family": {
+    "tariff": 5,
+    "packing": 2,
+    "calendar": 4,
+    "layout": 4
+  }
+}

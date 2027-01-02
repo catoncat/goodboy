@@ -1,0 +1,9 @@
+Distinct recoverable AA and AB development functions 6431 matches with AC 0
+Exact switch gestures shared across a full chain [0, 0, 0, 0, 0, 0]
+original kept gained lost neither 144 0 0 0
+stress kept gained lost neither 114 0 0 48
+visible kept gained lost neither 3360 384 285 451
+binary kept gained lost neither 3253 389 284 554
+twins.json common readings 24 difference 0 3 0
+example.json common readings 23 difference 164 3 0
+Folded design on AC 98

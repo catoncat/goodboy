@@ -1,0 +1,14 @@
+clearing source SHA-256 OK, tuples = 4096
+  d=1 cut=8x512 distinct_nonzero=8 width=8 v2_counts=[(1, 8)]
+  d=2 cut=64x64 distinct_nonzero=48 width=36 v2_counts=[(1, 24), (3, 12)]
+  d=3 cut=512x8 distinct_nonzero=32 width=8 v2_counts=[(1, 8)]
+  batch checks=1152 overflow=10766250000->2176315408 full rollback OK
+  independent integer certificate OK [8, 36, 8]
+  extra u32 = 52
+event_charges source SHA-256 OK, tuples = 64
+  d=1 cut=4x16 distinct_nonzero=2 width=1 v2_counts=[(0, 1)]
+  d=2 cut=16x4 distinct_nonzero=2 width=1 v2_counts=[(0, 1)]
+  batch checks=1152 overflow=5103000000->808032704 full rollback OK
+  independent integer certificate OK [1, 1]
+  extra u32 = 2
+PASS combined = 54 of 63

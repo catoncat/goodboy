@@ -1,0 +1,7 @@
+discover crates: domain=2048
+  first: minimum exists for all 2048 inputs, candidates 0..128
+  guess 0 (features, samples=2): units
+  refute units=2 predicted=2 actual=1
+  revise 1 (interval, samples=5): ((units + 15u) / 16u)
+  verified 2048/2048, nodes=5, samples=5, revisions=1
+  install verified expression

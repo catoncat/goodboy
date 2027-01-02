@@ -1,0 +1,5 @@
+family,cases,unique,queries
+original,144,144,2982
+stress,162,114,3856
+visible,4480,3744,104180
+binary,4480,3642,105359

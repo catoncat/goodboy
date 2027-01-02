@@ -1,0 +1,3 @@
+Python 3.14.7 darwin import CPU ms 20.754
+repeat, reverse order and protocol PASS 94 runs. CPU ms/run 14.916
+RSS high water MiB 19.41

@@ -1,0 +1,6 @@
+dock --explain OK
+dock --history=batch OK
+cold --explain OK
+cold --history=batch OK
+clearing --explain OK
+clearing --history=batch OK

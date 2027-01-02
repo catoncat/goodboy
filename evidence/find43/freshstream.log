@@ -1,0 +1,59 @@
+residual total via rate, alphabet=8 arity=4
+  guess 0: 0 hidden counters
+  refute [0,1,0,1] predicted=0 actual=9 split depth=1 suffix=[1,0,1]
+  revise 1: 1 hidden counters
+  refute [0,1,0,1] predicted=0 actual=9 split depth=2 suffix=[0,1]
+  revise 2: 2 hidden counters
+  refute [0,1,0,1] predicted=0 actual=9 split depth=3 suffix=[1]
+  revise 3: 4 hidden counters
+  refute [0,2,0,2] predicted=0 actual=16 split depth=2 suffix=[0,2]
+  revise 4: 6 hidden counters
+  refute [0,2,0,2] predicted=0 actual=16 split depth=3 suffix=[2]
+  revise 5: 12 hidden counters
+  refute [0,4,0,4] predicted=0 actual=69 split depth=2 suffix=[0,4]
+  revise 6: 16 hidden counters
+  refute [0,4,0,4] predicted=0 actual=69 split depth=3 suffix=[4]
+  revise 7: 34 hidden counters
+  refute [1,0,0,1] predicted=0 actual=9 split depth=1 suffix=[0,0,1]
+  revise 8: 35 hidden counters
+  refute [1,1,0,5] predicted=31 actual=68 split depth=2 suffix=[0,5]
+  revise 9: 48 hidden counters
+  refute [1,1,0,5] predicted=31 actual=68 split depth=3 suffix=[5]
+  revise 10: 57 hidden counters
+  refute [2,0,0,2] predicted=0 actual=16 split depth=1 suffix=[0,0,2]
+  revise 11: 59 hidden counters
+  refute [2,2,0,6] predicted=45 actual=89 split depth=2 suffix=[0,6]
+  refute distinct-state representation: capacity reached; try weighted continuations
+  revise weighted depth=1: 8 rows -> 8 coordinates
+  revise weighted depth=2: 64 rows -> 24 coordinates
+  revise weighted depth=3: 192 rows -> 7 coordinates
+  verified 4096/4096 tuples, 39 weighted states, 959 edges
+residual total via rate, alphabet=7 arity=4
+  guess 0: 0 hidden counters
+  refute [0,1,0,1] predicted=0 actual=1006000 split depth=1 suffix=[1,0,1]
+  revise 1: 6 hidden counters
+  refute [0,1,0,1] predicted=0 actual=1006000 split depth=2 suffix=[0,1]
+  revise 2: 42 hidden counters
+  refute [0,1,0,1] predicted=0 actual=1006000 split depth=3 suffix=[1]
+  refute distinct-state representation: capacity reached; try weighted continuations
+  revise weighted depth=1: 7 rows -> 7 coordinates
+  revise weighted depth=2: 49 rows -> 42 coordinates
+  source: batch replay
+residual total via rate, alphabet=6 arity=4
+  guess 0: 0 hidden counters
+  refute [0,0,3,4] predicted=0 actual=85 split depth=1 suffix=[0,3,4]
+  revise 1: 6 hidden counters
+  refute [0,0,3,4] predicted=0 actual=85 split depth=2 suffix=[3,4]
+  revise 2: 26 hidden counters
+  refute [0,0,3,4] predicted=0 actual=85 split depth=3 suffix=[4]
+  refute distinct-state representation: capacity reached; try weighted continuations
+  revise weighted depth=1: 6 rows -> 6 coordinates
+  revise weighted depth=2: 36 rows -> 25 coordinates
+  revise weighted depth=3: 150 rows -> 6 coordinates
+  verified 1296/1296 tuples, 37 weighted states, 839 edges
+access --explain OK 326
+access --history=batch OK 326
+shuttle --explain OK 326
+shuttle --history=batch OK 326
+chiller --explain OK 326
+chiller --history=batch OK 326

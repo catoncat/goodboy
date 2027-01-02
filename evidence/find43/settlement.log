@@ -1,0 +1,32 @@
+discover settle: domain=744
+  first: minimum exists for all 744 inputs, candidates 0..107
+  guess 0 (features, samples=3): 3u
+  refute filed=0, notice=4 predicted=3 actual=11
+  revise 1 (features, samples=9): (((3u + filed) + ((notice / 4u) * 8u)) - (filed % 4u))
+  refute filed=1, notice=3 predicted=3 actual=11
+  revise 2 (residual, samples=12): (((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((filed < 92u) ? 0u : 92u))
+  refute filed=2, notice=2 predicted=3 actual=11
+  revise 3 (residual, samples=15): ((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((filed < 92u) ? 0u : 92u))
+  refute filed=3, notice=1 predicted=3 actual=11
+  revise 4 (residual, samples=18): (((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < 3u) ? 0u : 8u) : 0u)) + ((filed < ...) ? ... : ...))
+  refute filed=4, notice=0 predicted=3 actual=11
+  revise 5 (residual, samples=20): (((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < 3u) ? 0u : 8u) : 0u)) + (... ? ... : ...)) + ...) + ...)
+  refute filed=5, notice=7 predicted=11 actual=17
+  revise 6 (residual, samples=24): ((((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < 3u) ? 0u : 8u) : 0u)) + ...) + ...) + ...) + ...)
+  refute filed=6, notice=6 predicted=11 actual=17
+  revise 7 (residual, samples=27): (((((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < 3u) ? 0u : 8u) : ...)) + ...) + ...) + ...) + ...) + ...)
+  refute filed=7, notice=5 predicted=11 actual=17
+  revise 8 (residual, samples=30): ((((((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < 3u) ? 0u : ...) : ...)) + ...) + ...) + ...) + ...) + ...) + ...)
+  refute filed=8, notice=4 predicted=11 actual=17
+  revise 9 (residual, samples=33): (((((((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < 3u) ? ... : ...) : ...)) + ...) + ...) + ...) + ...) + ...) + ...) + ...)
+  refute filed=9, notice=3 predicted=11 actual=17
+  revise 10 (residual, samples=36): ((((((((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((filed < ...) ? ... : ...) : ...)) + ...) + ...) + ...) + ...) + ...) + ...) + ...) + ...)
+  refute filed=10, notice=2 predicted=11 actual=17
+  revise 11 (residual, samples=39): (((((((((((((3u + ((notice < 4u) ? 0u : 8u)) + ((notice == 3u) ? ((filed < 1u) ? 0u : 8u) : 0u)) + ((notice == 2u) ? ((filed < 2u) ? 0u : 8u) : 0u)) + ((notice == 1u) ? ((... < ...) ? ... : ...) : ...)) + ...) + ...) + ...) + ...) + ...) + ...) + ...) + ...) + ...)
+  refute filed=11, notice=1 predicted=11 actual=17
+  no verified expression, samples=42
+  propose search: predicate partitions the remaining interval
+  reject split at filed=0, notice=0 probe=26 first=3 hole
+  revise stride at filed=0, notice=4 error=8 step=8
+  revise stride at filed=5, notice=7 error=14 step=2
+  install search stride verified=744/744 predicate_calls=19934/39868

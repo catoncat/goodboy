@@ -1,0 +1,4 @@
+session	model	effort	cwd	role
+AA	gpt-6.3-astra	max	goodboy-discovery-0101-aa	research
+AB	gpt-6.3-astra	max	goodboy-discovery-0101-ab	research
+AC	gpt-6.3-astra	max	goodboy-discovery-0101-ac	author

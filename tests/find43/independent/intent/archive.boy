@@ -1,0 +1,14 @@
+// Smallest power-of-two extent for a file, in pages. One size per line.
+discover fn extent_order(pages: u32) -> u32 over (1025u) {
+    first order in 13u {
+        (1u << order) >= pages
+    }
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        print(show(extent_order(u32(parse(line)))));
+    }
+}

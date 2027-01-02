@@ -1,0 +1,50 @@
+// Ordered four-inspection samples. Bands 0..2 are in specification.
+// Warmth at the two middle checks carries twice the exposure weight.
+// A relapse after cooling and a hot handoff require separate interventions.
+fn rate(a: u32, b: u32, c: u32, d: u32) -> u32 {
+    let dose = a + 2u * (b + c) + d;
+    let rebound = b >= 3u && c < 3u && d >= 3u;
+    let hot = d >= 4u && c >= 3u;
+    if dose <= 12u && !rebound && !hot { return 0u; }
+    let risk = (dose * dose + 5u) / 6u;
+    if rebound {
+        let rise = d - c;
+        if a >= 3u { return risk + 29u + rise * rise * 4u; }
+        return risk + 17u + 6u * rise;
+    }
+    if hot {
+        if b >= 4u || dose >= 23u { return 170u + 3u * risk; }
+        return 65u + risk + (d - 3u) * c;
+    }
+    if d <= 2u && d < c { return (risk + 1u) / 2u; }
+    return risk;
+}
+
+fn total(xs: [u32]) -> u32 {
+    var fee = 0u;
+    each i in len(xs) {
+        each j in i {
+            each k in j {
+                each h in k {
+                    fee = fee + rate(xs[h] % 6u, xs[k] % 6u, xs[j] % 6u, xs[i] % 6u);
+                }
+            }
+        }
+    }
+    return fee;
+}
+
+// Each input line is a decimal event, "-" for undo, or "?" for a reading.
+fn main() {
+    watch bill = total with undo;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if line == "?" { print(show(bill)); }
+        else if line == "-" { undo bill; }
+        else {
+            let event = u32(parse(line));
+            append bill, event;
+        }
+    }
+}

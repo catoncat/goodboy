@@ -1,0 +1,33 @@
+// Dispatch IDs encode a loading slot within an eleven-slot wave.
+// Every inverted pair needs an extra lift and a move across the skipped slots.
+// Moving an express load forward also requires an escort. Units are microdollars.
+fn rate(a: u32, b: u32) -> u32 {
+    if a <= b { return 0u; }
+    let lift = 2750000u + (a - b) * 1250000u;
+    if b < 2u { return lift + 4000000u; }
+    return lift;
+}
+
+fn total(xs: [u32]) -> u32 {
+    var fee = 0u;
+    each i in len(xs) {
+        each j in i {
+            fee = fee + rate(xs[j] % 11u, xs[i] % 11u);
+        }
+    }
+    return fee;
+}
+
+fn main() {
+    watch bill = total with undo;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if line == "-" { undo bill; }
+        else {
+            let event = u32(parse(line));
+            append bill, event;
+        }
+        print(show(bill));
+    }
+}

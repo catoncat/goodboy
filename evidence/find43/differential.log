@@ -1,0 +1,3 @@
+release: 75 functions, 68 verified, 3 with in-domain traps; 5232 inside + 2683 outside, 16 traps included, 3 modes
+Unverified: badshift, gen29, gen30, gen46, gen6, lastcorner, late
+PASS

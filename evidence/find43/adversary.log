@@ -1,0 +1,16 @@
+PASS default/build: values=9565 traps=35
+PASS default/release: values=9565 traps=35
+EXPLAIN sample: discover lazy: domain=245
+  guess 0 (knots, samples=3): (7u - (y * 7u))
+  refute x=0, y=2 predicted=4294967289 actual=0
+  revise 1 (features, samples=8): ((x < y) ? x : 7u)
+  refute x=1, y=1 predicted=7 actual=0
+  revise 2 (knots, samples=10): ((x < y) ? x : (7u - (y * 7u)))
+  refute x=1, y=32 predicted=1 actual=4294967295
+  revise 3 (residual, sam
+PASS default/run: values=9565 traps=0
+default/check: rejected=37
+PASS source/build: values=9565 traps=35
+PASS source/release: values=9565 traps=35
+PASS source/run: values=9565 traps=0
+source/check: rejected=37

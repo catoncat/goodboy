@@ -1,0 +1,7 @@
+method,step,n,exact,hidden_ok,hidden_total,adopted_ok,adopted_bad,score,refuted,fixed,lower_gt4
+nearest,24,88,0,8959,20416,0,0,0,0,0,64
+nearest,48,88,0,8443,18304,0,0,0,88,0,70
+nearest,96,88,0,6938,14080,0,0,0,88,0,73
+subset,24,88,6,10685,20416,3,10,-37,0,0,64
+subset,48,88,9,10747,18304,9,7,-19,76,3,70
+subset,96,88,16,9200,14080,16,5,-4,75,7,73

@@ -1,0 +1,29 @@
+role,focus,model,reasoning,created_utc
+design,语言与意图,gpt-6.3-astra,max,2027-01-01T15:34:43.000Z
+parse,声明与类型检查,gpt-6.3-astra,max,2027-01-01T15:34:43.000Z
+eval,纯语义与求值器,gpt-6.3-astra,max,2027-01-01T15:34:44.000Z
+proof,验证与代码生成,gpt-6.3-astra,max,2027-01-01T15:34:44.000Z
+langtest,真实应用验收,gpt-6.3-astra,max,2027-01-01T15:34:44.000Z
+abuse,反例与语义边界,gpt-6.3-astra,max,2027-01-01T15:34:45.000Z
+inspect,独立编译器路线,gpt-6.3-astra,max,2027-01-01T15:34:46.000Z
+verify,性能与体积,gpt-6.3-astra,max,2027-01-01T15:34:47.000Z
+syntax,假设诊断设计,gpt-6.3-astra,max,2027-01-01T15:34:52.000Z
+blind,独立封存题,gpt-6.3-astra,max,2027-01-01T15:34:50.000Z
+pa,策略 A,gpt-6.3-astra,max,2027-01-01T15:34:51.000Z
+pb,策略 B,gpt-6.3-astra,max,2027-01-01T15:34:47.000Z
+pc,策略 C,gpt-6.3-astra,max,2027-01-01T15:34:45.000Z
+pd,策略 D,gpt-6.3-astra,max,2027-01-01T15:34:46.000Z
+pe,策略 E,gpt-6.3-astra,max,2027-01-01T15:34:48.000Z
+pf,策略 F,gpt-6.3-astra,max,2027-01-01T15:34:51.000Z
+diff,语义差分生成,gpt-6.3-astra,max,2027-01-01T15:38:18.000Z
+review,编译器独立审查,gpt-6.3-astra,max,2027-01-01T15:38:19.000Z
+biask,另一种重建方法,gpt-6.3-astra,max,2027-01-01T15:38:18.000Z
+stream,从规格到状态的语言对照,gpt-6.3-astra,max,2027-01-01T15:38:18.000Z
+intent,意图程序与独立判定,gpt-6.3-astra,max,2027-01-01T15:41:00.000Z
+scale,规格式测量实验,gpt-6.3-astra,max,2027-01-01T15:41:01.000Z
+future,第二批独立新题,gpt-6.3-astra,max,2027-01-01T15:41:01.000Z
+heldstream,流式规则独立复核,gpt-6.3-astra,max,2027-01-01T15:45:06.000Z
+additional,陌生约束独立复测,gpt-6.3-astra,max,2027-01-01T15:51:50.000Z
+freshstream,第二位独立流式命题人,gpt-6.3-astra,max,2027-01-01T15:51:51.000Z
+auditplan,约束搜索独立审查,gpt-6.3-astra,max,2027-01-01T15:51:52.000Z
+auditlinear,流式状态独立计算对照,gpt-6.3-astra,max,2027-01-01T15:51:51.000Z

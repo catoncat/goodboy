@@ -1,0 +1,80 @@
+[
+  {
+    "app": "water",
+    "domain": [
+      256,
+      16
+    ],
+    "inside": 4096,
+    "outside": 81,
+    "rounds": 3831,
+    "calls": 16002087,
+    "digest": 3189131337,
+    "modes": {
+      "stripped": {
+        "compile_ms": 90.166459,
+        "executable_bytes": 91760,
+        "samples_ms": [
+          24.215125,
+          19.9235,
+          19.986833,
+          20.578,
+          19.412917
+        ],
+        "median_ms": 19.986833
+      }
+    }
+  },
+  {
+    "app": "transit",
+    "domain": [
+      1440
+    ],
+    "inside": 1440,
+    "outside": 26,
+    "rounds": 10915,
+    "calls": 16001390,
+    "digest": 934323556,
+    "modes": {
+      "stripped": {
+        "compile_ms": 83.214208,
+        "executable_bytes": 91760,
+        "samples_ms": [
+          19.613208,
+          19.170458,
+          18.937,
+          18.927916,
+          19.062375
+        ],
+        "median_ms": 19.062375
+      }
+    }
+  },
+  {
+    "app": "color",
+    "domain": [
+      16,
+      16,
+      16
+    ],
+    "inside": 4096,
+    "outside": 89,
+    "rounds": 3824,
+    "calls": 16003440,
+    "digest": 3600194464,
+    "modes": {
+      "stripped": {
+        "compile_ms": 91.812125,
+        "executable_bytes": 91760,
+        "samples_ms": [
+          28.860208,
+          27.013334,
+          29.415708,
+          32.752167,
+          25.175
+        ],
+        "median_ms": 28.860208
+      }
+    }
+  }
+]

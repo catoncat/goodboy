@@ -1,0 +1,12 @@
+PASS  Python 3.14.7 standard library
+PASS  list of 96 (ASCII family, bytes) pairs, 256 readings each
+PASS  family counts {'Gauge': 24, 'Relay': 24, 'Loom': 24, 'Shoal': 24}
+PASS  all tables contain exactly the symbols 0, 1, 2, 3
+PASS  min/max occurrences of one symbol per table 8 144
+PASS  different full tables 96
+PASS  different population and one/two-bit edge signatures 96
+PASS  essential switch counts {3: 3, 4: 5, 5: 20, 6: 20, 7: 24, 8: 24}
+PASS  5..8 essential switches 88   controls 8
+PASS  two calls agree, ordered stream SHA-256 fb820abc81f71530a3af0bae5e5b1d4d0a6ad92f39c936aa98a97c360b123ce3
+Check CPU seconds 0.122
+Check peak RSS MiB 18.95

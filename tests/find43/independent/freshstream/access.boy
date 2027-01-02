@@ -1,0 +1,45 @@
+// For each ordered four-record audit sample the low bits are effective
+// rights on three ledgers. Score unbroken access and revocation failures.
+// The third record is a review, the fourth is the post-review export.
+fn rate(a: u32, b: u32, c: u32, d: u32) -> u32 {
+    let persistent = a & b & c & d;
+    let restored = (a | b) & (7u ^ c) & d;
+    let joined = (a ^ b) & c & d;
+    let impact = (restored & 1u) * 9u + (restored & 2u) * 8u + (restored & 4u) * 7u;
+    let base = impact + 3u * joined + 5u * persistent;
+    if restored != 0u && (d & 4u) != 0u {
+        if (a & b & restored) != 0u { return base * 3u + 41u; }
+        return base * 2u + 13u;
+    }
+    if persistent != 0u && a == d { return base + 19u; }
+    return base;
+}
+
+fn total(xs: [u32]) -> u32 {
+    var fee = 0u;
+    each i in len(xs) {
+        each j in i {
+            each k in j {
+                each h in k {
+                    fee = fee + rate(xs[h] % 8u, xs[k] % 8u, xs[j] % 8u, xs[i] % 8u);
+                }
+            }
+        }
+    }
+    return fee;
+}
+
+// Each input line is a decimal event, "-" for undo, or "?" for a reading.
+fn main() {
+    watch bill = total with undo;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if line == "?" { print(show(bill)); }
+        else if line == "-" { undo bill; }
+        else {
+            let event = u32(parse(line));
+            append bill, event;
+        }
+    }
+}

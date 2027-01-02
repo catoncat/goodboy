@@ -1,0 +1,9 @@
+PASS  repeated tasks() identical, 96 valid (str, bytes) tuples
+family sizes: [24, 24, 24, 24]
+table length: 256, each alphabet exactly {0, 1, 2, 3}
+per-symbol counts across all tables: min 16 max 140
+distinct tables: 96
+distinct relabeling-invariant signatures: 96
+essential inputs -> table count: {4: 8, 5: 24, 6: 20, 7: 20, 8: 24}
+5-8 essential inputs: 88
+ordered data sha256: e3236a7848b9ca5db356b8146eaaffaa29208790c4a6a440cd9ac17b35e825d9

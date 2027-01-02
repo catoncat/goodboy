@@ -1,0 +1,62 @@
+discover fn task0(filed: u32, hold: u32, late: u32) -> u32 over (46u, 7u, 2u) {
+    first day in 55u { day >= filed + hold + late && (day + 2u) % 7u < 5u }
+}
+
+discover fn task1(filed: u32, notice: u32) -> u32 over (93u, 8u) {
+    first day in 108u { day >= filed + notice && (day % 14u == 3u || day % 14u == 11u) }
+}
+
+discover fn task2(day: u32, hour: u32, review: u32) -> u32 over (5u, 24u, 6u) {
+    first slot in 130u { slot >= day * 24u + hour + review && slot % 24u >= 9u && slot % 24u <= 15u && slot % 3u == 0u }
+}
+
+discover fn task3(ready: u32, weekday: u32, cohort: u32) -> u32 over (31u, 7u, 4u) {
+    first day in 58u { day >= ready && day % 7u == weekday && day % 4u == cohort }
+}
+
+discover fn task4(labels: u32, margin: u32) -> u32 over (241u, 4u) {
+    first side in 23u { side >= 2u * margin && (side - 2u * margin) * (side - 2u * margin) >= labels }
+}
+
+discover fn task5(pages: u32, inserts: u32) -> u32 over (203u, 5u) {
+    first sheets in 57u { sheets * 4u >= pages + inserts * 2u && sheets % 4u == 0u }
+}
+
+discover fn task6(copies: u32, extra_width: u32, extra_height: u32) -> u32 over (61u, 4u, 4u) {
+    first length in 121u { length / (3u + extra_height) * (24u / (5u + extra_width)) >= copies || length / (5u + extra_width) * (24u / (3u + extra_height)) >= copies }
+}
+
+discover fn task7(copies: u32, setup: u32) -> u32 over (137u, 7u) {
+    first sheets in 157u { sheets >= setup && sheets - setup - (sheets - setup + 10u) / 11u >= copies }
+}
+
+discover fn task8(hosts: u32) -> u32 over (513u) {
+    first bits in 11u { (1u << bits) >= hosts + 5u }
+}
+
+discover fn task9(jobs: u32, spares: u32, extra_slots: u32) -> u32 over (47u, 5u, 4u) {
+    first nodes in 28u { nodes > spares && (jobs + (nodes - spares) - 1u) / (nodes - spares) <= 2u + extra_slots }
+}
+
+discover fn task10(data: u32, reserve: u32, extra_drives: u32) -> u32 over (59u, 4u, 4u) {
+    first disks in 125u { disks % (4u + extra_drives) == 0u && disks - 2u * (disks / (4u + extra_drives)) >= data + reserve }
+}
+
+discover fn task11(volume: u32, burst: u32) -> u32 over (121u, 8u) {
+    first minutes in 41u { (minutes <= burst && minutes * 9u >= volume) || (minutes > burst && burst * 9u + (minutes - burst) * 3u >= volume) }
+}
+
+fn main() {
+each a0 in 46u {each a1 in 7u {each a2 in 2u {print(show(task0(a0,a1,a2)));}}}
+each a0 in 93u {each a1 in 8u {print(show(task1(a0,a1)));}}
+each a0 in 5u {each a1 in 24u {each a2 in 6u {print(show(task2(a0,a1,a2)));}}}
+each a0 in 31u {each a1 in 7u {each a2 in 4u {print(show(task3(a0,a1,a2)));}}}
+each a0 in 241u {each a1 in 4u {print(show(task4(a0,a1)));}}
+each a0 in 203u {each a1 in 5u {print(show(task5(a0,a1)));}}
+each a0 in 61u {each a1 in 4u {each a2 in 4u {print(show(task6(a0,a1,a2)));}}}
+each a0 in 137u {each a1 in 7u {print(show(task7(a0,a1)));}}
+each a0 in 513u {print(show(task8(a0)));}
+each a0 in 47u {each a1 in 5u {each a2 in 4u {print(show(task9(a0,a1,a2)));}}}
+each a0 in 59u {each a1 in 4u {each a2 in 4u {print(show(task10(a0,a1,a2)));}}}
+each a0 in 121u {each a1 in 8u {print(show(task11(a0,a1)));}}
+}

@@ -1,0 +1,34 @@
+// Meter rental plus progressive charges for whole units of water.
+discover fn water(volume: u32, meters: u32) -> u32 over (256u, 16u) {
+    let rent = meters * 85u;
+    if volume < 128u { return rent + volume * 7u; }
+    let first = 128u * 7u;
+    if volume < 256u { return rent + first + (volume - 128u) * 11u; }
+    return rent + first + 128u * 11u + (volume - 256u) * 19u;
+}
+
+// Pass zero rounds to print every answer. Positive rounds fold the stream.
+fn main() {
+    let rounds = u32(parse(arg(0u)));
+    let n = u32(parse(read_line()));
+    let volume = new u32[n];
+    let meters = new u32[n];
+    each i in n {
+        let row = scanner(read_line());
+        if row.next_token() != 256u { panic("missing volume"); }
+        volume[i] = row.token_value();
+        if row.next_token() != 256u { panic("missing meters"); }
+        meters[i] = row.token_value();
+    }
+    if rounds == 0u {
+        each i in n { print(show(water(volume[i], meters[i]))); }
+    } else {
+        var digest = 0u;
+        each pass in rounds {
+            each i in n {
+                digest = digest * 16777619u + water(volume[i], meters[i]);
+            }
+        }
+        print(show(digest));
+    }
+}

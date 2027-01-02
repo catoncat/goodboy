@@ -1,0 +1,25 @@
+// Queue status: 0 empty, 1 normal, 2 busy, 3 urgent or unstaffed.
+discover fn queue_status(tickets: u32, agents: u32) -> u32 over (97u, 12u) {
+    if tickets == 0u { return 0u; }
+    if agents == 0u || tickets / agents >= 8u { return 3u; }
+    let load = tickets / agents;
+    if load < 4u { return 1u; }
+    return 2u;
+}
+
+fn main() -> int {
+    if argc() == 0u {
+        print(show(queue_status(1u, 0u)));
+        print(show(queue_status(44u, 11u)));
+        print(show(queue_status(97u, 12u)));
+        print(show(queue_status(8u, 4294967295u)));
+        return 0;
+    }
+    if argc() % 2u != 0u { return 1; }
+    each i in argc() / 2u {
+        let tickets = u32(parse(arg(i * 2u)));
+        let agents = u32(parse(arg(i * 2u + 1u)));
+        print(show(queue_status(tickets, agents)));
+    }
+    return 0;
+}

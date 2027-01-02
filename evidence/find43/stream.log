@@ -1,0 +1,18 @@
+residual bill via charge, alphabet=4 arity=3
+  guess 0: 0 hidden counters
+  refute [0,2,3] predicted=0 actual=7 split depth=1 suffix=[2,3]
+  revise 1: 2 hidden counters
+  refute [0,2,3] predicted=0 actual=7 split depth=2 suffix=[3]
+  revise 2: 4 hidden counters
+  verified 64/64 tuples, 2 revisions, all lengths by subsequence expansion
+  counter 1: count prefixes represented by [0]
+  counter 2: count prefixes represented by [1]
+  counter 3: count prefixes represented by [0,2]
+  counter 4: count prefixes represented by [1,2]
+  compare weighted continuations
+  revise weighted depth=1: 4 rows -> 1 coordinates
+  revise weighted depth=2: 4 rows -> 1 coordinates
+  verified 64/64 tuples, 2 weighted states, 4 edges
+  verified 81/81 tuples, 8 revisions, all lengths by subsequence expansion
+  verified 81/81 tuples, 15 weighted states, 78 edges
+OK 3128 histories, 18791 readings per variant

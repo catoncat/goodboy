@@ -1,0 +1,8 @@
+PASS  identical repeated generation, API types, names, lengths and values
+Family counts {'A': 24, 'B': 24, 'C': 24, 'D': 24}
+Distinct complete tables 96
+Distinct invariant signatures 96
+Exact support size -> count {3: 4, 4: 4, 5: 16, 6: 20, 7: 24, 8: 28}
+Support 5..8 88   smaller controls 8
+Per-table output multiplicity range 4 144
+SHA-256 of ordered rows 20b19984f73aa2c608145b9af7e21d0c0aadc1e3e9cfd509be3d8ff83ef1c38b

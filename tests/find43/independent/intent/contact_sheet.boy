@@ -1,0 +1,22 @@
+// Lay out photos in full rows. Read the photo count and extra rows beyond one.
+discover fn narrowest_sheet(photos: u32, extra_rows: u32) -> u32 over (17u, 8u) {
+    first columns in 17u {
+        columns != 0u && photos % columns == 0u && photos / columns <= extra_rows + 1u
+    }
+}
+
+fn number(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("expected a count"); }
+    return s.token_value();
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let width = narrowest_sheet(number(s), number(s));
+        if s.next_token() != 257u { panic("expected two counts"); }
+        print(show(width));
+    }
+}

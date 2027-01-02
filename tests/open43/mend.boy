@@ -1,0 +1,88 @@
+// Independent post-processor. Only queried (setting,reading) pairs enter.
+// Propose a background table plus a second, possibly different projection
+// of the residuals. An absent residual is zero. No error-count cut-off.
+struct Revision { table: str, reason: str }
+fn revise(state: Sketch, xs: [u32], ys: [u32], n: u32, allowPartial: bool) -> Revision {
+    let hist = new u32[1024u];
+    let a = new u32[256u];
+    let bg = new u32[256u];
+    var cost = 2u*n;
+    var mask = 256u;
+    var exceptions = 0u;
+    each m in 256u {
+        let base = 8u+2u*(1u<<state.size[m]);
+        if state.left[m]!=0u || base>=cost { continue; }
+        each i in n {
+            let x=xs[i];
+            let j=((x&m)<<2u)+ys[x];
+            hist[j]=hist[j]+1u;
+        }
+        var miss=0u;
+        var ok=true;
+        var p=m;
+        while true {
+            let j=p<<2u;
+            var count=0u;
+            var lead=0u;
+            each y in 4u {
+                let t=hist[j+y];
+                count=count+t;
+                if t>lead { a[p]=y; lead=t; }
+                hist[j+y]=0u;
+            }
+            if lead*2u<=count { ok=false; }
+            miss=miss+count-lead;
+            if p==0u { break; }
+            p=(p-1u)&m;
+        }
+        let price=base+10u*miss;
+        if ok && price<cost {
+            cost=price;
+            mask=m;
+            exceptions=miss;
+            each x in 256u { bg[x]=a[x&m]; }
+        }
+    }
+    if mask==256u || exceptions==0u { return Revision("",""); }
+    let log=new u32[256u];
+    let delta=new u32[256u];
+    var local=255u;
+    each i in n {
+        let x=xs[i];
+        delta[x]=ys[x]^bg[x];
+    }
+    var best=exceptions*10u;
+    if allowPartial {
+        each m in 255u {
+            let bits=state.size[m]+2u;
+            if 8u+bits>=best { continue; }
+            each u in 256u { log[u]=4u; }
+            var price=8u;
+            var ok=true;
+            each i in n {
+                let x=xs[i];
+                let p=x&m;
+                let y=bg[x]^ys[x];
+                if log[p]==4u {
+                    log[p]=y;
+                    if y!=0u { price=price+bits; }
+                } else if log[p]!=y { ok=false; break; }
+            }
+            if ok && price<best {
+                local=m;
+                best=price;
+                each x in 256u {
+                    var y=log[x&m];
+                    if y==4u { y=0u; }
+                    delta[x]=y;
+                }
+            }
+        }
+    }
+    bytes out by x in 256u { yield 48u+(bg[x]^delta[x]); }
+    each i in n {
+        let x=xs[i];
+        if out[x]!=48u+ys[x] { panic("contradicted observation"); }
+    }
+    return Revision(out,"mend="+show(mask)+"/"+show(local)+" seenErrors="+show(exceptions)+" ");
+}

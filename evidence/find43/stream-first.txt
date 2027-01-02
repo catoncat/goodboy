@@ -1,0 +1,37 @@
+dock --explain OK
+dock --history=batch OK
+cold --explain OK
+cold --history=batch OK
+clearing --explain deep timed out
+residual total via rate, alphabet=8 arity=4
+  guess 0: 0 hidden counters
+  refute [0,2,2,0] predicted=0 actual=27500 split depth=1 suffix=[2,2,0]
+  revise 1: 2 hidden counters
+  refute [0,2,2,0] predicted=0 actual=27500 split depth=2 suffix=[2,0]
+  revise 2: 6 hidden counters
+  refute [0,2,2,0] predicted=0 actual=27500 split depth=3 suffix=[0]
+  revise 3: 14 hidden counters
+  refute [0,4,4,0] predicted=0 actual=27500 split depth=2 suffix=[4,0]
+  revise 4: 18 hidden counters
+  refute [0,6,6,0] predicted=0 actual=27500 split depth=2 suffix=[6,0]
+  revise 5: 22 hidden counters
+  refute [2,0,0,2] predicted=0 actual=27500 split depth=1 suffix=[0,0,2]
+  revise 6: 24 hidden counters
+  refute [2,0,0,2] predicted=0 actual=27500 split depth=2 suffix=[0,2]
+  revise 7: 28 hidden counters
+  refute [2,0,0,2] predicted=0 actual=27500 split depth=3 suffix=[2]
+  revise 8: 36 hidden counters
+  refute [2,4,4,2] predicted=0 actual=27500 split depth=2 suffix=[4,2]
+  revise 9: 40 hidden counters
+  refute [2,6,6,2] predicted=0 actual=27500 split depth=2 suffix=[6,2]
+  revise 10: 44 hidden counters
+  refute [4,0,0,4] predicted=0 actual=27500 split depth=1 suffix=[0,0,4]
+  revise 11: 46 hidden counters
+  refute [4,0,0,4] predicted=0 actual=27500 split depth=2 suffix=[0,4]
+  revise 12: 50 hidden counters
+  refute [4,0,0,4] predicted=0 actual=27500 split depth=3 suffix=[4]
+  revise 13: 58 hidden counters
+  refute [4,2,2,4] predicted=0 actual=27500 split depth=2 suffix=[2,4]
+  revise 14: 62 hidden counters
+  refute [4,6,6,4] predicted=0 actual=27500 split depth=2 suffix=[6,4]
+  source: batch replay

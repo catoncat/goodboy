@@ -1,0 +1,2 @@
+discover fn f(x:u32)->u32 over (4096u){return x / 372u;}
+fn main(){print(show(f(4092u)));}

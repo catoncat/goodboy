@@ -1,0 +1,40 @@
+// The low three bits of a posting ID select a market and a settlement rail.
+// Review each ordered home/away/away/home quartet in one foreign market.
+// Price rail changes separately on entry, within the market and on exit.
+fn rate(a: u32, b: u32, c: u32, d: u32) -> u32 {
+    let home = a >> 1u;
+    let away = b >> 1u;
+    if home == away || (c >> 1u) != away || (d >> 1u) != home { return 0u; }
+    let entry = (a ^ b) & 1u;
+    let local = (b ^ c) & 1u;
+    let exit = (c ^ d) & 1u;
+    return 27500u + entry * 6250u + local * 12500u + exit * 3750u;
+}
+
+fn total(xs: [u32]) -> u32 {
+    var fee = 0u;
+    each i in len(xs) {
+        each j in i {
+            each k in j {
+                each l in k {
+                    fee = fee + rate(xs[l] % 8u, xs[k] % 8u, xs[j] % 8u, xs[i] % 8u);
+                }
+            }
+        }
+    }
+    return fee;
+}
+
+fn main() {
+    watch bill = total with undo;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        if line == "-" { undo bill; }
+        else {
+            let event = u32(parse(line));
+            append bill, event;
+        }
+        print(show(bill));
+    }
+}

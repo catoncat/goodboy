@@ -1,0 +1,12 @@
+default/archive: 1028 results, 2 runtime errors
+default/ports: 4100 results, 2 runtime errors
+default/contact_sheet: 140 results, 3 runtime errors
+default/badge: 1004 results, 0 runtime errors
+default/shuttle: 1028 results, 3 runtime errors
+default: 7300 results, 10 runtime errors, 3 boundaries, 24 rejections
+source/archive: 1028 results, 2 runtime errors
+source/ports: 4100 results, 2 runtime errors
+source/contact_sheet: 140 results, 3 runtime errors
+source/badge: 1004 results, 0 runtime errors
+source/shuttle: 1028 results, 3 runtime errors
+source: 7300 results, 10 runtime errors, 3 boundaries, 24 rejections

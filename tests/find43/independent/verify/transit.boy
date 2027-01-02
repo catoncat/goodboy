@@ -1,0 +1,33 @@
+// Fare in cents at a given minute since midnight, including later days.
+discover fn transit(minute: u32) -> u32 over (1440u) {
+    let local = minute % 1440u;
+    let hour = local / 60u;
+    if hour < 6u || hour >= 22u { return 180u; }
+    if (hour >= 7u && hour < 10u) || (hour >= 16u && hour < 19u) {
+        return 320u;
+    }
+    return 240u;
+}
+
+// Pass zero rounds to print every answer. Positive rounds fold the stream.
+fn main() {
+    let rounds = u32(parse(arg(0u)));
+    let n = u32(parse(read_line()));
+    let minute = new u32[n];
+    each i in n {
+        let row = scanner(read_line());
+        if row.next_token() != 256u { panic("missing minute"); }
+        minute[i] = row.token_value();
+    }
+    if rounds == 0u {
+        each i in n { print(show(transit(minute[i]))); }
+    } else {
+        var digest = 0u;
+        each pass in rounds {
+            each i in n {
+                digest = digest * 16777619u + transit(minute[i]);
+            }
+        }
+        print(show(digest));
+    }
+}

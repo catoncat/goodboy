@@ -1,0 +1,7 @@
+Dial   total=48  support(2,3,4)=(8, 16, 24)  low_bit_degree(1,2,3,4)=(48, 0, 0, 0)
+Weave  total=48  support(2,3,4)=(0, 16, 32)  low_bit_degree(1,2,3,4)=(0, 48, 0, 0)
+Patch  total=48  support(2,3,4)=(0, 12, 36)  low_bit_degree(1,2,3,4)=(0, 0, 12, 36)
+PASS 144 distinct tables, all four readings per table, 1024 edges checked per table
+PASS distinct supports within each family, structural checks and counterexamples
+PASS deterministic replay; SHA256 of concatenated name + NUL + table
+b729c6fa2393cb927998788961b0499409409533448b58e009468c2e2da993c9

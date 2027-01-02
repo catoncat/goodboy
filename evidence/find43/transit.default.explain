@@ -1,0 +1,7 @@
+discover departure: domain=2048
+  first: minimum exists for all 2048 inputs, candidates 0..262
+  guess 0 (features, samples=3): ((ready * 8u) + phase)
+  refute ready=1, phase=1 predicted=9 actual=1
+  revise 1 (period, samples=8): (ready + (((ready * 7u) + phase) % 8u))
+  verified 2048/2048, nodes=9, samples=8, revisions=1
+  install verified expression
