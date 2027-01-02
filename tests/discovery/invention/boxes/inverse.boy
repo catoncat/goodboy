@@ -1,3 +1,4 @@
+use std.screen;
 // Bit 2*x+p of a truth table is the value of its expression on (x,p).
 struct Term { table:u32, text:str }
 
@@ -15,15 +16,17 @@ fn main() {
     var before = 0u;
     while n > before {
         // For each old bit a, test exact membership in the preimage.
-        sift winner, found, failures by i in n, world in 8u {
+        let s = screen(n, 8u);
+        while screening(s) {
+            let world = question(s);
             let a = world >> 2u;
             let x = (world >> 1u) & 1u;
             let p = world & 1u;
-            let bound = (terms[i].table >> (world & 3u)) & 1u;
-            yield (a <= bound) == ((a & x) <= p);
+            let bound = (terms[candidate(s)].table >> (world & 3u)) & 1u;
+            reply(s, (a <= bound) == ((a & x) <= p));
         }
-        if found {
-            print("fn lift(x:int, p:int) -> int { return " + terms[winner].text + "; }");
+        if survived(s) {
+            print("fn lift(x:int, p:int) -> int { return " + terms[candidate(s)].text + "; }");
             return;
         }
         before = n;

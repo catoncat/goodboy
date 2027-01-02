@@ -1,3 +1,4 @@
+use std.screen;
 // Synthesize short-circuit loop trees from one-bin interventions.
 // No partition solver, optimal counts or judge are visible here.
 struct Example { g:int, x:int, tail:[int], want:bool }
@@ -146,15 +147,17 @@ fn fit(bank:[Example], max_tail:u32) -> u32 {
     var size=0u;
     while size<len(bank) && bank[size].g!=0 && len(bank[size].tail)<=max_tail { size=size+1u; }
     var calls=0;
-    sift tree, found, mistakes by p in 13824u, j in size {
-        let e=bank[j];
+    let s=screen(13824u,size);
+    while screening(s) {
+        let e=bank[question(s)];
         calls=calls+1;
-        yield run(decode(p),e,0u,0,0,0)==e.want;
+        reply(s,run(decode(candidate(s)),e,0u,0,0,0)==e.want);
     }
-    if !found { panic("unexpressible"); }
+    let tree=candidate(s);
+    if !survived(s) { panic("unexpressible"); }
     print("// Examples "+show(size)+", tried "+show(tree+1u)+", checks "+show(calls));
     write("// Exceptions");
-    each i in len(mistakes) { write(" "+show(mistakes[i])); }
+    each i in witnesses(s) { write(" "+show(s.order[i])); }
     print("");
     if argc()>0u && tree!=plain(bank,size) { panic("different program"); }
     return tree;

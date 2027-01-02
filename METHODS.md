@@ -158,7 +158,7 @@ Every partition has a unique labeling in order of first appearance. This control
 
 ### Learning when to skip alternatives
 
-The [second generator](tests/discovery/invention/invent.boy) asks when adding a row preserves **every** feasible subset of later companions in one column. It computes small labels by exhaustive subsets. A [sift block](LANGUAGE.md#searching-with-counterexamples) tests 13,824 loop trees with different loop orders, bit domains, exit conditions and leaf truth tables. The final pass needs 90,625 predicate evaluations with replay and 947,351 without it. Both produce the same program.
+The [second generator](tests/discovery/invention/invent.boy) asks when adding a row preserves **every** feasible subset of later companions in one column. It computes small labels by exhaustive subsets. A [counterexample loop](LANGUAGE.md#searching-with-counterexamples) tests 13,824 loop trees with different loop orders, bit domains, exit conditions and leaf truth tables. The final pass needs 90,625 predicate evaluations with replay and 947,351 without it. Both produce the same program.
 
 * Program 331 passes all 296 one-row and empty continuations. With masks `7 14 5 3 8`, it permits keeping 7 and 14 together. Rows 5 and 3 fit separately but lose their only common bit. The search returns three groups instead of two.
 * Program 6557 passes 14,800 three-bit cases. It asks for a single replacement for all lost bits. For old answers 15, incoming 5 and future rows 12 and 3, each lost bit has a replacement but no single bit serves both.

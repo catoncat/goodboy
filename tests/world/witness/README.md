@@ -28,7 +28,7 @@ equals the candidate count.
 fixed set of candidates. `cover.boy` keeps a cheapest witness per union of
 exclusions because future additions depend only on that union.
 
-On the same rows, `control.boy` restarts `sift` after each hit and uses
+On the same rows, `control.boy` starts a fresh `std.screen` search after each hit and uses
 `shrink` to preserve the full survivor set without consulting prices.
 The verifier reorders record-price pairs after prediction. Even with masks
 `7 3 5 6` priced in descending order `6 5 4 3`, deletion keeps the last two

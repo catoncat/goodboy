@@ -1,0 +1,17 @@
+use std.screen;
+
+// Only test 0 passes. A copied cursor over a shared permutation could
+// repeat test 0 after a rejection, letting this impossible row survive.
+fn main() {
+    let live=screen(1u,2u);
+    reply(live,question(live)==0u);
+    var other=live;
+    if argc()>0u { other=snapshot(live); }
+    reply(other,question(other)==0u);
+    if screening(live) {
+        if argc()==0u || question(live)!=1u { panic("stale cursor"); }
+        reply(live,false);
+    } else if argc()>0u { panic("branches share state"); }
+    if survived(live) || survived(other) { panic("false survivor"); }
+    print("exhausted");
+}

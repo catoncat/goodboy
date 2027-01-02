@@ -1,0 +1,42 @@
+// The cursor and permutation must travel together, even through aliases.
+// A rejected row has a witness. A survivor must pass the whole permutation.
+struct ScreenHead { row:u32, pos:u32, known:u32 }
+struct Screen { limit:u32, order:[u32], head:[ScreenHead] }
+
+fn screen(rows:u32, tests:u32) -> Screen {
+    if rows==0u { tests=0u; }
+    let order=new u32[tests];
+    each i in tests { order[i]=i; }
+    return Screen(rows,order,new ScreenHead[1u]);
+}
+
+fn candidate(s:Screen) -> u32 { return s.head[0u].row; }
+fn witnesses(s:Screen) -> u32 { return s.head[0u].known; }
+fn screening(s:Screen) -> bool {
+    return candidate(s)<s.limit && s.head[0u].pos<::len(s.order);
+}
+fn question(s:Screen) -> u32 {
+    if !screening(s) { ::panic("screen already finished"); }
+    return s.order[s.head[0u].pos];
+}
+fn survived(s:Screen) -> bool {
+    return candidate(s)<s.limit && s.head[0u].pos==::len(s.order);
+}
+
+// Only a rejection changes the permutation. Any requested rank is safe.
+// Bring its witness into the prefix without moving another witness out.
+fn reply_at(s:Screen,ok:bool,rank_at:u32) {
+    if !screening(s) { ::panic("screen already finished"); }
+    let h=s.head[0u];
+    if ok { s.head[0u].pos=h.pos+1u; return; }
+    if rank_at>h.known { rank_at=h.known; }
+    var i=h.pos;
+    let q=s.order[i];
+    while i>rank_at {
+        s.order[i]=s.order[i-1u];
+        i=i-1u;
+    }
+    s.order[i]=q;
+    s.head[0u]=ScreenHead(h.row+1u,0u,h.known+::u32(h.pos>=h.known));
+}
+fn reply(s:Screen,ok:bool) { reply_at(s,ok,witnesses(s)); }

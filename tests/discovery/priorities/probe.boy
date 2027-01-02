@@ -1,0 +1,30 @@
+use std.screen;
+
+// Two input lines start a screen (rows, tests). Each pending question
+// consumes two more (truth bit, then a rank or "-" for reply).
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = screen(u32(parse(line)), u32(parse(read_line())));
+        while true {
+            let active = screening(s);
+            write(show(s.limit) + " " + show(candidate(s)) + " " + show(s.head[0u].pos) + " " + show(witnesses(s)));
+            if survived(s) { write(" 1 "); } else { write(" 0 "); }
+            if active { write(show(question(s))); } else { write("-1"); }
+            each i in len(s.order) { write(" " + show(s.order[i])); }
+            print("");
+            if !active { break; }
+            let ok = read_line() == "1";
+            let placement = read_line();
+            if placement == "-" { reply(s, ok); }
+            else { reply_at(s, ok, u32(parse(placement))); }
+        }
+        // Optional, deliberately invalid operation on the terminal state.
+        if argc() > 0u {
+            if arg(0u) == "ask" { print(show(question(s))); }
+            else if arg(0u) == "pass" { reply(s, true); }
+            else { reply_at(s, false, 4294967295u); }
+        }
+    }
+}

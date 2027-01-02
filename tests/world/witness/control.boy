@@ -1,15 +1,18 @@
+use std.screen;
 use "cover.boy";
 
-// Restart sift after each hit to recover the whole survivor set.
+// Restart the screen after each hit to recover the whole survivor set.
 fn survivors(n: u32, rows: [u32], ids: [u32]) -> u32 {
     var start = 0u;
     var live = 0u;
     while start < n {
-        sift offset, found, failures by c in (n-start), j in len(ids) {
-            yield (rows[ids[j]] & (1u << (start+c))) == 0u;
+        let s = screen(n-start, len(ids));
+        while screening(s) {
+            let mask = 1u << (start+candidate(s));
+            reply(s, (rows[ids[question(s)]] & mask) == 0u);
         }
-        if !found { break; }
-        start = start + offset;
+        if !survived(s) { break; }
+        start = start + candidate(s);
         live = live | (1u << start);
         start = start + 1u;
     }

@@ -1,3 +1,4 @@
+use std.screen;
 // Teacher: each concrete answer tuple buys a set of rows. Find the least
 // number of purchases covering every row. No group, prefix or sensor query.
 fn price(r:Relation) -> u32 {
@@ -52,13 +53,15 @@ fn agrees(m:Machine,t:Task) -> bool {
 }
 fn learn(train:[Task]) -> Machine {
     var calls = 0u;
-    sift id, found, failures by p in 32768u, i in len(train) {
+    let s = screen(32768u, len(train));
+    while screening(s) {
         calls = calls+1u;
-        yield agrees(decode(p),train[i]);
+        reply(s, agrees(decode(candidate(s)),train[question(s)]));
     }
-    if !found { panic("no machine"); }
+    let id = candidate(s);
+    if !survived(s) { panic("no machine"); }
     if argc()>0u { return decode(id); }
-    print("winner "+show(id)+", trials "+show(calls)+", replay "+show(len(failures)));
+    print("winner "+show(id)+", trials "+show(calls)+", replay "+show(witnesses(s)));
     var survivors = 0u;
     var stateless = 0u;
     each p in 32768u {

@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 gb=build/goodboy
-dir=$(mktemp -d "${TMPDIR:-/tmp}/gb-sift.XXXXXXXX")
+dir=$(mktemp -d "${TMPDIR:-/tmp}/gb-screen.XXXXXXXX")
 trap 'rm -r "$dir"' EXIT
-"$gb" run tests/discovery/invention/sift.boy
+"$gb" run tests/discovery/invention/priorities.boy
 reject() {
-    printf 'fn main() { %s }\n' "$1" > "$dir/bad.boy"
+    printf 'use std.screen; fn main() { %s }\n' "$1" > "$dir/bad.boy"
     if "$gb" check "$dir/bad.boy" 2>"$dir/log"; then
         echo "unexpected acceptance of $1" >&2
         exit 1
@@ -13,9 +13,7 @@ reject() {
     grep -Fq "$2" "$dir/log" || { cat "$dir/log"; exit 1; }
 }
 reject 'let clock=cpu_us(1u);' 'cpu_us'
-reject 'sift w, ok, ex by p in 3, t in 2u { yield true; }' 'expected u32'
-reject 'sift w, ok, ex by p in 3u, t in 2 { yield true; }' 'expected u32'
-reject 'sift w, ok, ex by p in 3u, t in 2u { yield p; }' 'expected bool'
-reject 'sift w, ok, ex by p in 3u, t in 2u { return; yield true; }' 'cannot return'
-reject 'sift w, ok, ex by p in 3u, t in 2u { break; yield true; }' 'outside a loop'
-reject 'sift w, ok, ex by p in 3u, t in 2u { shrink a, b by i in p { yield true; } yield b; }' 'nested'
+reject 'let s=screen(3,2u);' 'expected u32'
+reject 'let s=screen(3u,2);' 'expected u32'
+reject 'reply(screen(1u,1u),1u);' 'expected bool'
+reject 'reply_at(screen(1u,1u),true,0);' 'expected u32'
