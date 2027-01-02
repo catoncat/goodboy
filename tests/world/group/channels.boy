@@ -1,0 +1,65 @@
+// The adapter exposes six opening switches and one observation per row.
+// A 1 means the native proof left the possibility open, not that it happened.
+fn readout(s:[u32]) -> str {
+    let a = Delta(4u,256u,0u);
+    let t = turn_begin(turn_new(a.world,240u),0u,0u);
+    each i in 40u {
+        let m = s[i];
+        if (m & 1u) != 0u { turn_write(t,coin(i),2u); }
+        if (m & 2u) != 0u { turn_write(t,field(i),1u); }
+        if (m & 4u) != 0u { turn_write(t,oven(i),1u); }
+        if (m & 8u) != 0u { turn_write(t,grain(i),1u); }
+        if (m & 16u) != 0u { turn_write(t,loaf(i),2u); }
+        if (m & 32u) != 0u { turn_write(t,credit(i),1u); }
+    }
+    if turn_commit(t,0u) != 0u { panic("setup"); }
+    let b = barriers(a);
+    bytes result by i in 40u { yield 48u + u32(!stays_zero(b,skill(i))); }
+    return result;
+}
+
+fn run_probe(s:[u32]) -> str {
+    let result = readout(s);
+    each i in len(s) { write(show(s[i])+" "); }
+    print(result);
+    return result;
+}
+
+fn main() {
+    let x = new u32[40u];
+    if argc() > 0u {
+        // Independent mixtures at multiple places. No decisions use these.
+        var seed = 871u;
+        var cases = 24u;
+        if arg(0u) == "check" { seed = 11276317u; cases = 4u; }
+        each k in cases {
+            each i in len(x) {
+                seed = seed * 1664525u + 1013904223u;
+                x[i] = (seed >> 18u) & (seed >> 26u);
+            }
+            let observed = run_probe(x);
+        }
+        return;
+    }
+    let empty = run_probe(x);
+    let predicted = new bool[len(x)];
+    each j in len(x) { predicted[j] = empty[j] == 49u; }
+    each c in 6u {
+        x[0u] = 1u << c;
+        let response = run_probe(x);
+        each j in len(x) { predicted[j] = predicted[j] || response[j] == 49u; }
+    }
+    x[0u] = 63u;
+    let joint = run_probe(x);
+    each j in len(x) {
+        if (joint[j] == 49u) == predicted[j] { continue; }
+        // The union of individual effects failed. Interrogate pairs.
+        each c in 6u {
+            each d in c {
+                x[0u] = (1u << c) | (1u << d);
+                let pair = run_probe(x);
+            }
+        }
+        break;
+    }
+}

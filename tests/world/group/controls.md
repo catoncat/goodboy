@@ -92,7 +92,9 @@ predictions on rings of 16 positions only.
 An independent [well placement task](wells.py) asks which vacant plots can
 host one of two wells in a minimum-walk assignment of four homes. The same
 learner stops with 201 conflicting event rows on the 45 training layouts.
-It issues no forecasts on the 1,320 remaining layouts. A three-bit parity
+It issues no forecasts on the 1,320 remaining layouts. Of these, 630 are
+rotations of training layouts. The other 690 form 46 new rotation classes.
+A three-bit parity
 control also defeats the representation.
 
 ## Limits of local town observations
@@ -103,3 +105,42 @@ complete six-bit rows at every distance. Both runs end with 28 skilled
 people. Row 32 learns only in the second. A local description that
 forgets orientation cannot predict everyone's exact outcome in these
 runs. This leaves the narrower four-place proof of exclusion intact.
+
+## Can the pulse learner recover the town rule?
+
+Run `python3 -B tests/world/group/channels.py build/goodboy`. The same
+[learner](../../../examples/filters.boy) receives 240 bits at a time.
+For each of six switches, the driver supplies the whole 40-place ring
+starting at the person being queried. It supplies no distances or names.
+The question is whether the native rule analysis proves the skill cell
+stays zero. An open result counts as open regardless of what eventually
+happens on day 96.
+
+The [probe](channels.boy) starts from empty holdings and switches on
+each input separately at one position. Positive coin and loaf mean two
+units, the other switches one. Compare all switches together with the
+union of the separate responses. If they disagree, try all 15 pairs at
+the same position. These synthetic worlds test the analyzer. They are
+outside the ordinary distribution of starting holdings.
+
+On the original rules it selects positions 41–44 and 76–79. Decoding
+afterward, these are the four field positions on either side. At radius
+five it adds 45 and 75. With the split harvest removed it selects eight
+pairs of field and coin bits at matching positions. The probe designs,
+channel mapping, rotation and class of tests were supplied. The learner
+chooses which bits to read and which combinations to keep.
+
+| Rules | Probes | Unsupported claims before joint test | After joint test | Missed proofs |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 8 | 0 | 0 | 0 |
+| Radius five | 8 | 0 | 0 | 0 |
+| No split harvest | 23 | 763 | 398 | 0 |
+| Repeat orders | 8 | 43 | 43 | 0 |
+
+Each score counts 960 row queries across the same 24 additional synthetic
+layouts. Each layout mixes inputs at multiple positions. A separate four
+layouts also show both failures, with 61 and 11 unsupported claims after
+the joint test. These are disagreements with the analyzer. They need
+not all correspond to eventual skill acquisition. In particular, testing
+all switches at one place cannot expose every dependency between two
+different places. These predictions never substitute for a proof.

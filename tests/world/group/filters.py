@@ -98,6 +98,22 @@ def transfer():
     layouts = [seed] + ["".join(str(1-int(v)) if k in (i,j) else v for k,v in enumerate(seed))
                         for i,a in enumerate(seed) for j,b in enumerate(seed) if a+b=="10"]
     rows = [x[i:]+x[:i]+label for x in layouts for i,label in enumerate(respond(x))]
+    def orbit(x):
+        return min(x[i:]+x[:i] for i in range(len(x)))
+    known = {orbit(x) for x in layouts}
+    shifted = novel = 0
+    classes = set()
+    for places in combinations(range(len(seed)), 4):
+        x = ''.join(str(int(i in places)) for i in range(len(seed)))
+        if x in layouts:
+            continue
+        canonical = orbit(x)
+        if canonical in known:
+            shifted += 1
+        else:
+            novel += 1
+            classes.add(canonical)
+    assert (shifted, novel, len(classes)) == (630, 690, 46)
     result = learn(rows, [])
     assert len(layouts) == 45 and result.endswith("unresolved 201\n")
     print("wells", result.strip().splitlines()[-1], "no forecasts")
