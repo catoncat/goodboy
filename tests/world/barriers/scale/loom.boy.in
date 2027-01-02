@@ -1,0 +1,34 @@
+world Loom(1u) {
+    shared yarn;
+    shared warp;
+    shared weft;
+    shared cloth;
+}
+
+intent Weave for each priority 1u {
+    seek 5u limit 1024u {
+        Dress: ${y}u yarn -> ${w}u warp;
+        Wind: ${y}u yarn -> ${f}u weft;
+        // Leave one bundle of warp on the loom after the cut.
+        Cut when warp[self] >= ${two_w}u: ${w}u warp + ${two_f}u weft -> cloth worth 1u;
+    }
+}
+
+fn inspect(raw: u32, beam: u32, spool: u32) {
+    let a = Loom(8u, 24u, 0u);
+    let t = turn_begin(turn_new(a.world, 3u), 0u, 0u);
+    turn_write(t, yarn(0u), raw * ${y}u);
+    turn_write(t, warp(0u), beam * ${w}u);
+    turn_write(t, weft(0u), spool * ${f}u);
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    let b = barriers(a);
+    if stays_zero(b, cloth(0u)) { print("1"); } else { print("0"); }
+}
+
+fn main() {
+    each i in 5u {
+        each j in 3u {
+            each k in 3u { inspect(i, j, k); }
+        }
+    }
+}

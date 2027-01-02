@@ -1,5 +1,4 @@
 world Rail(2u) { shared barriers; }
 fn widening(i:u32) -> u32 { return i; }
-fn main() {
-    if barriers(widening(1u)) != 1u { panic("name collision"); }
-}
+job barrier_analyze(n:u32) -> u32 { return barriers(widening(n)); }
+job route(n:u32) -> u32 { return barrier_analyze(n); }

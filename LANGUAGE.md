@@ -649,9 +649,13 @@ together. Whenever an exchange could grow their total, add its input
 columns and try again. If a rule can still increase the sum, raise the
 weight of a column it depletes just enough to pay for the excess. The
 search allows 256 such corrections per pool and weights up to 4,096.
-Accept a bound only after checking every exchange
-and excluding arbitrary assignments to the pool. A step that consumes more
-than the entire opening pool cannot run. This heuristic can miss useful
+If those weights give a bound too loose to use, try the common increment
+of each active column as one unit. The alternative proposal uses a common
+denominator that must fit in a `u32`. A lower guard bound and consumption
+of the same column can overlap. Charge only their maximum. Check every
+candidate against the original quantities in every exchange and exclude
+arbitrary assignments to the pool. A step that needs more than the entire
+opening pool cannot run. This heuristic can miss useful
 pools and cannot account for every correlation. Use
 `barrier_analyze(a, k, false)` to measure individual cells alone or
 `barrier_analyze(a, k, true)` for pools with unit weights. The ordinary

@@ -62,6 +62,86 @@ fn barrier_reprice(m:BarrierMap, r:BarrierRule, weights:[u32], excess:int) -> bo
     return false;
 }
 
+// One column can be tested and consumed by the same step. Charge the
+// greater requirement, never their sum. Distinct addresses in a column may
+// need still more, so this is only a necessary condition.
+fn barrier_charge(m:BarrierMap, r:BarrierRule, weights:[u32]) -> int {
+    var need = 0;
+    each k in ::len(weights) {
+        if weights[k] == 0u { continue; }
+        var taken = 0;
+        var tested = 0;
+        each p in r.end - r.start {
+            let t = m.terms[r.start+p];
+            if t.column != k { continue; }
+            if t.effect == 1u { taken = taken + ::int(t.low); }
+            if t.effect == 0u && ::int(t.low) > tested { tested = ::int(t.low); }
+        }
+        if tested > taken { taken = tested; }
+        need = need + taken * ::int(weights[k]);
+    }
+    return need;
+}
+
+fn barrier_gcd(x:u32, y:u32) -> u32 {
+    var a = x;
+    var b = y;
+    while b > 0u {
+        let c = a % b;
+        a = b;
+        b = c;
+    }
+    return a;
+}
+
+// A feasible price vector may be too loose to exclude the goal. Try
+// treating the common increment of each active column as one whole unit.
+// This is a proposal only. The verifier still uses the original amounts.
+fn barrier_rebase(m:BarrierMap, weights:[u32]) -> bool {
+    let ticks = new u32[::len(weights)];
+    each p in ::len(m.terms) {
+        let t = m.terms[p];
+        if t.effect > 0u { ticks[t.column] = barrier_gcd(ticks[t.column], t.low); }
+    }
+    var unit = 1;
+    each k in ::len(weights) {
+        if weights[k] == 0u { continue; }
+        if ticks[k] == 0u { return false; }
+        unit = unit / ::int(barrier_gcd(::u32(unit),ticks[k]));
+        if unit > 4294967295 / ::int(ticks[k]) { return false; }
+        unit = unit * ::int(ticks[k]);
+    }
+    each k in ::len(weights) {
+        if weights[k] == 0u { continue; }
+        let w = unit / ::int(ticks[k]);
+        if w > 4096 { return false; }
+        weights[k] = ::u32(w);
+    }
+    return true;
+}
+
+fn barrier_verify(m:BarrierMap, totals:[int], r:BarrierRule, weights:[u32]) -> BarrierPool {
+    let none = BarrierPool(weights,0,0);
+    // Check the certificate from scratch. At most 2^18 source tokens,
+    // u32 quantities and weights <= 4096 keep both sides below 2^62.
+    let need = barrier_charge(m,r,weights);
+    var sum = 0;
+    each k in ::len(weights) {
+        let w = ::int(weights[k]);
+        if w != 0 {
+            // A full logical column may be much larger. Reject before multiplying.
+            if m.fields[k].loose || totals[k] > (need - 1 - sum) / w { return none; }
+            sum = sum + totals[k] * w;
+        }
+    }
+    if sum >= need { return none; }
+    each k in ::len(m.rules) {
+        let p = m.rules[k];
+        if barrier_units(m,p,weights,2u) > barrier_units(m,p,weights,1u) { return none; }
+    }
+    return BarrierPool(weights, need, sum);
+}
+
 fn barrier_pool(m:BarrierMap, totals:[int], r:BarrierRule, scaled:bool) -> BarrierPool {
     let weights = new u32[::len(m.fields)];
     let none = BarrierPool(weights, 0, 0);
@@ -82,24 +162,10 @@ fn barrier_pool(m:BarrierMap, totals:[int], r:BarrierRule, scaled:bool) -> Barri
             }
         }
     }
-    // Check the certificate from scratch. At most 2^18 source tokens,
-    // u32 quantities and weights <= 4096 keep both sides below 2^62.
-    let need = barrier_units(m,r,weights,1u);
-    var sum = 0;
-    each k in ::len(weights) {
-        let w = ::int(weights[k]);
-        if w != 0 {
-            // A full logical column may be much larger. Reject before multiplying.
-            if m.fields[k].loose || totals[k] > (need - 1 - sum) / w { return none; }
-            sum = sum + totals[k] * w;
-        }
-    }
-    if sum >= need { return none; }
-    each k in ::len(m.rules) {
-        let p = m.rules[k];
-        if barrier_units(m,p,weights,2u) > barrier_units(m,p,weights,1u) { return none; }
-    }
-    return BarrierPool(weights, need, sum);
+    let first = barrier_verify(m,totals,r,weights);
+    if first.needed > 0 || !scaled { return first; }
+    if !barrier_rebase(m,weights) { return none; }
+    return barrier_verify(m,totals,r,weights);
 }
 
 fn barrier_index(x:u32, i:u32, j:u32) -> u32 {
@@ -142,7 +208,8 @@ fn barrier_spread(b:Barriers) -> bool {
                 var gap = 0u;
                 if r.radius > 0u {
                     j = clock_neighbor(i, 0u, trial, count, m.rows);
-                    let d = (i + trial) % count / 2u + 1u;
+                    var d = (i + m.rows - j) % m.rows;
+                    if d > m.rows / 2u { d = m.rows - d; }
                     if d > r.radius { gap = d - r.radius; }
                 }
                 each p in r.end - r.start {
