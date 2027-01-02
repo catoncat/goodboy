@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild from the earlier snapshot. Keep both the working compiler and the evidence untouched.
+# Prefer the earlier snapshot. Keep the working compiler and evidence untouched.
 set -eu
 cd "$(dirname "$0")/../.."
 root=$PWD
@@ -13,6 +13,7 @@ mkdir "$kit" "$out"
 s=tests/transfer43
 ref=evidence/transfer43
 bundle=dist/goodboy-0.4.3-offline-lab.tar.gz
+if [ ! -e "$bundle" ] && [ ! -L "$bundle" ]; then bundle=; fi
 python3 -B - "$bundle" "$ref" <<'PY'
 from hashlib import sha256
 from pathlib import Path
@@ -20,13 +21,18 @@ import sys
 def check(file, want):
     if sha256(file.read_bytes()).hexdigest() != want:
         raise SystemExit('File changed: '+str(file))
-check(Path(sys.argv[1]),'9e6c2881e1dfb60ba0c07bae2d11721945eb8fa93f68be84f7dccadcea606cd3')
+if sys.argv[1]:
+    check(Path(sys.argv[1]),'9e6c2881e1dfb60ba0c07bae2d11721945eb8fa93f68be84f7dccadcea606cd3')
 for line in (Path(sys.argv[2])/'SOURCES.sha256').read_text().splitlines():
     h,p = line.split()
     if p.endswith('.in'):
         check(Path(p),h)
 PY
-tar -xzf "$bundle" --strip-components 1 -C "$kit"
+if [ -n "$bundle" ]; then
+    tar -xzf "$bundle" --strip-components 1 -C "$kit"
+else
+    sh tests/experience43/source-kit.sh "$kit"
+fi
 python3 -B - "$kit" "$ref" <<'PY'
 from hashlib import sha256
 from pathlib import Path

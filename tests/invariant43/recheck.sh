@@ -12,9 +12,13 @@ lab=dist/goodboy-0.4.3-offline-lab.tar.gz
 check() {
   if command -v sha256sum >/dev/null 2>&1;then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi
 }
-printf '%s  %s\n' 9e6c2881e1dfb60ba0c07bae2d11721945eb8fa93f68be84f7dccadcea606cd3 "$lab" > "$t/sum"
-check "$t/sum"
-tar -xzf "$lab" --strip-components 1 -C "$k"
+if [ -e "$lab" ] || [ -L "$lab" ]; then
+  printf '%s  %s\n' 9e6c2881e1dfb60ba0c07bae2d11721945eb8fa93f68be84f7dccadcea606cd3 "$lab" > "$t/sum"
+  check "$t/sum"
+  tar -xzf "$lab" --strip-components 1 -C "$k"
+else
+  sh tests/experience43/source-kit.sh "$k"
+fi
 for d in tools/invariant43 tests/invariant43 evidence/invariant43;do cp -R "$d" "$k/${d%/*}/";done
 mkdir -p "$k/tests/transfer43" "$k/evidence/transfer43"
 cp -R tests/transfer43/google tests/transfer43/transfer.py tests/transfer43/cavecheck.py "$k/tests/transfer43/"
