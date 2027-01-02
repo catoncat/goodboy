@@ -1,0 +1,5 @@
+world Rail(2u) { shared barriers; }
+fn widening(i:u32) -> u32 { return i; }
+fn main() {
+    if barriers(widening(1u)) != 1u { panic("name collision"); }
+}

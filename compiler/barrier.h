@@ -1,3 +1,29 @@
+// An ordinary declaration or generated field locator with the same name
+// must not accidentally import the analysis library.
+static int br_requested(WorldSyntax *s) {
+    const char *names[]={"barriers","widening","barrier_analyze","barrier_model"};
+    for (int k=0;k<4;++k) {
+        const char *id=names[k];
+        int used=0, declared=equal(s->name.s,id);
+        for (int i=0;i<s->nf;++i) declared |= equal(s->fields[i].name.s,id);
+        for (int i=0;i<s->ni;++i) declared |= equal(s->intents[i][1].s,id);
+        for (int m=0;m<nmodule && !declared;++m) {
+            Module *mod=&modules[m];
+            int depth=0;
+            for (int i=0;i+1<mod->count;++i) {
+                Word *q=mod->data+i;
+                depth+=equal(q->s,"{")-equal(q->s,"}");
+                if (!equal(q->s,id)) continue;
+                if (!depth && i && (equal(q[-1].s,"fn") || equal(q[-1].s,"struct") ||
+                                   equal(q[-1].s,"decide"))) declared=1;
+                if (depth && equal(q[1].s,"(")) used=1;
+            }
+        }
+        if (used && !declared) return 1;
+    }
+    return 0;
+}
+
 // Extract necessary conditions while lowering the real steps. The analysis
 // can forget a condition, but must never add one. Rows below 2^24 are literal.
 #define BR_SELF UINT32_MAX

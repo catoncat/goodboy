@@ -1,0 +1,44 @@
+// The press sits at row 0. Row 1 holds the return well of the same belt.
+// Uncomment named upgrades independently to change the rules, keeping the stock.
+world Belt(2u) {
+    shared folds = 2u * (1u - self);
+    shared slack;
+    private stop = 1u - self;
+    edge seam;
+}
+intent Lace for each near 1u priority 1u {
+    seek 5u limit 16384u {
+        Inlet: folds -> 2u slack;
+        ReturnWell: folds -> 2u target.slack;
+        // Unlock: stop -> slack;
+        // Recoil when self == 0u: 4u target.slack -> 3u target.slack + slack;
+        // LowJaw when self == 0u: 2u slack + 2u target.slack -> seam worth 1u;
+        Crimp when self == 0u: 2u slack + 3u target.slack -> seam worth 1u;
+    }
+}
+
+fn main() {
+    let a = Belt(16u, 48u, 0u);
+    each t in 6u {
+        if t > 0u && advance(a, t) == 0u { break; }
+        each i in 2u {
+            write(show(world_now(a.world, folds(i))));
+            write(show(world_now(a.world, slack(i))));
+            write(show(world_now(a.world, stop(i))));
+            each j in 2u { write(show(world_now(a.world, seam(i, j)))); }
+        }
+        write(" ");
+        // BEGIN QUERY
+        let b = barriers(a);
+        each i in 2u {
+            if stays_zero(b, folds(i)) { write("1"); } else { write("0"); }
+            if stays_zero(b, slack(i)) { write("1"); } else { write("0"); }
+            if stays_zero(b, stop(i)) { write("1"); } else { write("0"); }
+            each j in 2u {
+                if stays_zero(b, seam(i, j)) { write("1"); } else { write("0"); }
+            }
+        }
+        // END QUERY
+        print("");
+    }
+}

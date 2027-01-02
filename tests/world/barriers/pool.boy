@@ -24,8 +24,8 @@ fn main() {
         let cuts = barrier_cuts(b,coat(i));
         let c = cuts[0u];
         if len(cuts) != 1u || c.cell != b.map.cells || c.pool.needed != 2 ||
-           c.pool.available != 1 || !c.pool.member[0u] || !c.pool.member[1u] ||
-           !c.pool.member[2u] || c.pool.member[3u] { panic("certificate"); }
+           c.pool.available != 1 || c.pool.weights[0u] != 1u || c.pool.weights[1u] != 1u ||
+           c.pool.weights[2u] != 1u || c.pool.weights[3u] != 0u { panic("certificate"); }
     }
     let t = turn_begin(turn_new(a.world,1u), 0u, 0u);
     turn_write(t,liquid(1u),1u);

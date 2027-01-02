@@ -61,6 +61,7 @@ static int town_field(WorldSyntax *s,Word w) {
 static int town_binding(Word w) {
     return equal(w.s,"target") || equal(w.s,"self") || equal(w.s,"phase") || equal(w.s,"tick");
 }
+static int br_requested(WorldSyntax *s);
 static void town_fields(WorldSyntax *s) {
     at=s->schema+1;
     s->name=identifier(); expect("(");
@@ -107,6 +108,7 @@ static void town_fields(WorldSyntax *s) {
         town_text(s,w,"+"); town_u(s,w,offset); town_text(s,w,"; }");
     }
     if (!s->nf) problem(s->name,"empty world");
+    s->analyze=br_requested(s);
 }
 static void town_cell(WorldSyntax *s,Word field,int features,int owner_only) {
     int column=town_field(s,field);
@@ -229,10 +231,6 @@ static int town_collect(WorldSyntax *s) {
                 dst+=p-start;
             }
         }
-        // Pay for the extra rule representation only in programs that query it.
-        for (Word *q=mod->data;q<dst;++q)
-            if (equal(q->s,"barriers") || equal(q->s,"widening") ||
-                equal(q->s,"barrier_analyze")) s->analyze=1;
         *dst=*p; mod->count=(int)(dst-mod->data)+1;
     }
     if (!s->schema && (s->ni || s->model))

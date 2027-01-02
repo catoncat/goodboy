@@ -1,0 +1,24 @@
+// A balance may be held in either column, in different denominations.
+world Booth(1u) { shared coupon = 1u; shared cash; private admission; }
+intent Box for each priority 1u {
+    seek 2u limit 16u {
+        Redeem: coupon -> 10u cash;
+        Exchange: 10u cash -> coupon;
+        Enter: coupon + 10u cash -> admission worth 1u;
+    }
+}
+fn main() {
+    let a = Booth(8u,12u,0u);
+    if stays_zero(barrier_analyze(a,0u,true),admission(0u)) { panic("unexpected unit proof"); }
+    let b = barriers(a);
+    let c = barrier_cuts(b,admission(0u))[0u];
+    if c.pool.needed != 20 || c.pool.available != 10 ||
+       c.pool.weights[0u] != 10u || c.pool.weights[1u] != 1u { panic("wrong price"); }
+    let t = turn_begin(turn_new(a.world,1u),0u,0u);
+    turn_write(t,coupon(0u),2u);
+    if turn_commit(t,0u) != 0u || stays_zero(barriers(a),admission(0u)) { panic("extra unit"); }
+    let first = settle(a,1u);
+    let second = settle(a,2u);
+    if world_now(a.world,admission(0u)) != 1u { panic("witness"); }
+    print("ok  ten units and one coupon share a bound");
+}

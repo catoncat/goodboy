@@ -12,60 +12,94 @@ struct Barriers {
 }
 struct BarrierCut { rule:u32, actor:u32, target:u32, cell:u32, low:u32, high:u32, pool:BarrierPool }
 
-// A rule that combines individually available inputs may still be impossible.
-// Start with their columns. When some other rule can grow the candidate sum,
-// try adding all the columns it spends. Failure only discards this conjecture.
-struct BarrierPool { member:[bool], needed:int, available:int }
-fn barrier_units(m:BarrierMap, r:BarrierRule, member:[bool], effect:u32) -> int {
+// A rule may need two holdings that can exist separately but not together.
+// Seek a nonnegative price for each column that makes every exchange lose
+// or preserve total value. A rule priced above the opening stock is excluded.
+struct BarrierPool { weights:[u32], needed:int, available:int }
+fn barrier_units(m:BarrierMap, r:BarrierRule, weights:[u32], effect:u32) -> int {
     var n = 0;
     each p in r.end - r.start {
         let t = m.terms[r.start+p];
-        if t.effect == effect && member[t.column] { n = n + ::int(t.low); }
+        if t.effect == effect { n = n + ::int(t.low) * ::int(weights[t.column]); }
     }
     return n;
 }
-fn barrier_inputs(m:BarrierMap, r:BarrierRule, member:[bool]) -> bool {
+fn barrier_inputs(m:BarrierMap, r:BarrierRule, weights:[u32]) -> bool {
     var changed = false;
     each p in r.end - r.start {
         let t = m.terms[r.start+p];
-        if t.effect == 1u && !member[t.column] {
-            member[t.column] = true;
+        if t.effect == 1u && weights[t.column] == 0u {
+            weights[t.column] = 1u;
             changed = true;
         }
     }
     return changed;
 }
-fn barrier_pool(m:BarrierMap, totals:[int], r:BarrierRule) -> BarrierPool {
-    let member = new bool[::len(m.fields)];
-    let none = BarrierPool(member, 0, 0);
-    if !barrier_inputs(m,r,member) { return none; }
-    let need = barrier_units(m,r,member,1u);
+
+// A failed inequality supplies its own next proposal. Raise the price of
+// an input this rule actually depletes by just enough to cover its excess.
+// The search may give up. No failed or unchecked conjecture is used.
+fn barrier_reprice(m:BarrierMap, r:BarrierRule, weights:[u32], excess:int) -> bool {
+    each p in r.end - r.start {
+        let t = m.terms[r.start+p];
+        if t.effect != 1u { continue; }
+        var net = 0;
+        each q in r.end - r.start {
+            let u = m.terms[r.start+q];
+            if u.column == t.column {
+                if u.effect == 1u { net = net + ::int(u.low); }
+                if u.effect == 2u { net = net - ::int(u.low); }
+            }
+        }
+        if net > 0 {
+            let w = ::int(weights[t.column]) + 1 + (excess - 1) / net;
+            if w <= 4096 {
+                weights[t.column] = ::u32(w);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+fn barrier_pool(m:BarrierMap, totals:[int], r:BarrierRule, scaled:bool) -> BarrierPool {
+    let weights = new u32[::len(m.fields)];
+    let none = BarrierPool(weights, 0, 0);
+    if !barrier_inputs(m,r,weights) { return none; }
+    var fuel = 256u;
     var changed = true;
     while changed {
         changed = false;
         each k in ::len(m.rules) {
             let p = m.rules[k];
-            if barrier_units(m,p,member,2u) > barrier_units(m,p,member,1u) {
-                if !barrier_inputs(m,p,member) { return none; }
+            let excess = barrier_units(m,p,weights,2u) - barrier_units(m,p,weights,1u);
+            if excess > 0 {
+                if !barrier_inputs(m,p,weights) {
+                    if !scaled || fuel == 0u || !barrier_reprice(m,p,weights,excess) { return none; }
+                    fuel = fuel - 1u;
+                }
                 changed = true;
             }
         }
     }
-    // Verify from scratch. Every column must be insulated from arbitrary
-    // assignments and every declared exchange must preserve or reduce the sum.
+    // Check the certificate from scratch. At most 2^18 source tokens,
+    // u32 quantities and weights <= 4096 keep both sides below 2^62.
+    let need = barrier_units(m,r,weights,1u);
     var sum = 0;
-    each k in ::len(member) {
-        if member[k] {
-            if m.fields[k].loose { return none; }
-            sum = sum + totals[k];
+    each k in ::len(weights) {
+        let w = ::int(weights[k]);
+        if w != 0 {
+            // A full logical column may be much larger. Reject before multiplying.
+            if m.fields[k].loose || totals[k] > (need - 1 - sum) / w { return none; }
+            sum = sum + totals[k] * w;
         }
     }
     if sum >= need { return none; }
     each k in ::len(m.rules) {
         let p = m.rules[k];
-        if barrier_units(m,p,member,2u) > barrier_units(m,p,member,1u) { return none; }
+        if barrier_units(m,p,weights,2u) > barrier_units(m,p,weights,1u) { return none; }
     }
-    return BarrierPool(member, need, sum);
+    return BarrierPool(weights, need, sum);
 }
 
 fn barrier_index(x:u32, i:u32, j:u32) -> u32 {
@@ -138,7 +172,7 @@ fn barrier_spread(b:Barriers) -> bool {
     return changed;
 }
 
-fn barrier_analyze(a:Agenda, extra:u32, pools:bool) -> Barriers {
+fn barrier_model(a:Agenda, extra:u32, pools:bool, scaled:bool) -> Barriers {
     let m = gb_barrier_map();
     if extra > m.rows / 2u { ::panic("invalid barrier radius extension"); }
     if a.world.cells != m.cells { ::panic("barrier schema mismatch"); }
@@ -159,13 +193,16 @@ fn barrier_analyze(a:Agenda, extra:u32, pools:bool) -> Barriers {
         }
     }
     if pools {
-        each k in ::len(m.rules) { b.pools[k] = barrier_pool(m, totals, m.rules[k]); }
+        each k in ::len(m.rules) { b.pools[k] = barrier_pool(m, totals, m.rules[k], scaled); }
     }
     while barrier_spread(b) {}
     return b;
 }
 
-fn widening(a:Agenda, extra:u32) -> Barriers { return barrier_analyze(a, extra, true); }
+fn barrier_analyze(a:Agenda, extra:u32, pools:bool) -> Barriers {
+    return barrier_model(a, extra, pools, false);
+}
+fn widening(a:Agenda, extra:u32) -> Barriers { return barrier_model(a, extra, true, true); }
 fn barriers(a:Agenda) -> Barriers { return widening(a, 0u); }
 
 fn barrier_gap(b:Barriers, cell:u32) -> u32 {

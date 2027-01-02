@@ -599,7 +599,7 @@ if stays_zero(b, score(2u)) {
   `rule`, `actor`, `target`, `cell` and the required inclusive `low..high`.
   A cell with no producer gives an empty list. Explanations can be cyclic.
   When `cell == b.map.cells`, the premise is a resource pool. Inspect
-  `pool.needed`, `pool.available` and the bits in `pool.member`, indexed
+  `pool.needed`, `pool.available` and `pool.weights`, indexed
   by `b.map.fields`. The fields expose their name, base cell and size.
 
 The compiler extracts inputs, outputs, directed addresses and simple field
@@ -614,11 +614,16 @@ costs, scheduling and search limits impose no restrictions in this analysis.
 Any column written by an ordinary guarded intent is open in both directions.
 A second check looks for resource pools. Start with the columns consumed
 together. Whenever an exchange could grow their total, add its input
-columns and try again. Accept a bound only after checking every exchange
+columns and try again. If a rule can still increase the sum, raise the
+weight of a column it depletes just enough to pay for the excess. The
+search allows 256 such corrections per pool and weights up to 4,096.
+Accept a bound only after checking every exchange
 and excluding arbitrary assignments to the pool. A step that consumes more
 than the entire opening pool cannot run. This heuristic can miss useful
 pools and cannot account for every correlation. Use
-`barrier_analyze(a, k, false)` to measure the first check alone.
+`barrier_analyze(a, k, false)` to measure individual cells alone or
+`barrier_analyze(a, k, true)` for pools with unit weights. The ordinary
+`barriers` and `widening` queries include repricing.
 
 The host pays for dense arrays over the logical cells, including edge squares,
 and repeated passes over the candidate interactions only when it asks.

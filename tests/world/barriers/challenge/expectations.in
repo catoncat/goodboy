@@ -1,0 +1,18 @@
+# Independent expectations before the first build. Zero means no possible seam.
+# A punched loom belt has two folded pairs of pitches. Each pair opens into
+# either slack well. The jaws need two pitches at the inlet and three at return.
+# Unlocking one inlet pitch alone leaves return even. Recoil alone leaves only
+# four pitches. Together they need both pairs at return, then the fourth pitch
+# rebounds to the inlet. Capping return at its required three loses this path.
+# A low jaw needs only two at return and works with the original stock.
+# Enabled rule additions        Reachable states    First seam tick
+stock                           6                   0
+Unlock                         12                   0
+Recoil                          7                   0
+Unlock+Recoil                  15                   5
+LowJaw                          7                   3
+# With --unit the initial unweighted analysis proves 68 of 81 permanent
+# zeros across all visited snapshots. Pricing a fold at two slack units
+# raises this to 72. Unlock alone remains unknown. The slack sum can reach
+# five, but the return well can only receive pairs, so three at return and
+# two at the inlet cannot coexist. This missing proof is intentional.
