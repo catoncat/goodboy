@@ -1,0 +1,223 @@
+// Generate sparse equations, without assigning meanings to sensor symbols.
+fn digit(i:u32) -> int {
+    if i%3u==2u { return -1; }
+    return int(i%3u);
+}
+fn weight(f:Offset) -> u32 {
+    return u32(f.bias!=0)+u32(f.head!=0)+u32(f.label!=0)+u32(f.motion!=0);
+}
+fn offsets() -> [Offset] {
+    let a=new Offset[33u];
+    var n=0u;
+    each cost in 3u {
+        each i in 81u {
+            let f=Offset(digit(i),digit(i/3u),digit(i/9u),digit(i/27u));
+            if weight(f)==cost { a[n]=f; n=n+1u; }
+        }
+    }
+    if n!=len(a) { panic("offset count"); }
+    return a;
+}
+struct Choice { rule:Rule, cost:u32 }
+fn catalog(a:[Offset]) -> [Choice] {
+    let bank=new Choice[98u];
+    var n=0u;
+    each cost in 4u {
+        each i in 7u {
+            each j in 7u {
+                each port in 2u {
+                    if weight(a[i])+weight(a[j])+port==cost {
+                        bank[n]=Choice(Rule(a[i],a[j],port==1u),cost);
+                        n=n+1u;
+                    }
+                }
+            }
+        }
+    }
+    return bank;
+}
+
+struct Case { m:Machine, key:u32 }
+struct Lab {
+    examples:[Case], size:u32, records:[u32], bank:[Choice], forms:[Offset],
+    stats:[int], answers:[Model], mask:u32, isolated:bool
+}
+
+// A branch that fails before requesting any further choice cannot be
+// repaired by filling in unused equations. Reuse the successful prefix
+// of the lesson list, but always restart the current machine from zero.
+fn fit(lab:Lab,p:Model,budget:u32,known:u32,start:u32) {
+    let stats=lab.stats;
+    stats[0u]=stats[0u]+1;
+    if stats[0u]>65000000 { panic("search limit"); }
+    var i=start;
+    while i<lab.size {
+        let e=lab.examples[i];
+        var mask=known;
+        if budget==0u { mask=127u; }
+        let r=run_until(e.m,p,96u,mask);
+        stats[1u]=stats[1u]+int(r.steps);
+        if r.status<5u {
+            let old=p.rules[r.status];
+            each j in len(lab.bank) {
+                let c=lab.bank[j];
+                if c.cost>budget { break; }
+                p.rules[r.status]=c.rule;
+                fit(lab,p,budget-c.cost,known | (1u << r.status),i);
+            }
+            p.rules[r.status]=old;
+            return;
+        }
+        if r.status>=8u {
+            each j in len(lab.forms) {
+                let f=lab.forms[j];
+                let cost=weight(f);
+                if cost>budget { break; }
+                if r.status==8u {
+                    fit(lab,Model(f,p.operand,p.rules),budget-cost,known | 32u,i);
+                } else {
+                    fit(lab,Model(p.target,f,p.rules),budget-cost,known | 64u,i);
+                }
+            }
+            return;
+        }
+        if r.status!=5u || r.cost>lab.records[e.key] { return; }
+        i=i+1u;
+    }
+    if budget!=0u { panic("missed shorter program"); }
+    if stats[2u]>=int(len(lab.answers)) { panic("tie limit"); }
+    lab.answers[u32(stats[2u])]=snapshot(p);
+    stats[2u]=stats[2u]+1;
+}
+
+fn search(lab:Lab) -> bool {
+    let zero=lab.forms[0u];
+    let p=Model(zero,zero,new Rule[5u]);
+    lab.stats[2u]=0;
+    each k in 9u {
+        fit(lab,p,k,lab.mask,0u);
+        if lab.stats[2u]!=0 {
+            print("// Weight "+show(k)+", minimum fits "+show(lab.stats[2u])+", cumulative branches "+show(lab.stats[0u]));
+            return true;
+        }
+    }
+    return false;
+}
+
+fn tiny(n:u32,z:u32,key:u32) -> Case {
+    let a=new int[n];
+    each i in n {
+        a[i]=int(z%7u)+1;
+        z=z/7u;
+    }
+    return Case(machine(Relation(n,1u,3u,a)),key);
+}
+
+fn source(f:Offset) -> str {
+    return "Offset("+show(f.bias)+","+show(f.head)+","+show(f.label)+","+show(f.motion)+")";
+}
+fn emit(p:Model,name:str) {
+    print("fn "+name+"() -> Model {");
+    print("    let a=new Rule[5u];");
+    each i in 5u {
+        let r=p.rules[i];
+        var out="false";
+        if r.publish { out="true"; }
+        print("    a["+show(i)+"u]=Rule("+source(r.move)+","+source(r.change)+","+out+");");
+    }
+    print("    return Model("+source(p.target)+","+source(p.operand)+",a);\n}");
+}
+
+// A fit to the accumulated failures may violate another cost the learner
+// has already achieved. Audit every tie with that ledger alone.
+fn audit_ties(lab:Lab,safe:[bool]) {
+    let tied=u32(lab.stats[2u]);
+    let mistakes=new u32[tied];
+    var count=1u;
+    var base=0u;
+    each length in 4u {
+        let n=length+1u;
+        count=count*7u;
+        let accounts=lessons(7u,n,safe);
+        each z in count {
+            let e=tiny(n,z,base+accounts[z]);
+            each i in tied {
+                let run=evolve(e.m,lab.answers[i],96u);
+                if run.status!=5u || run.cost>lab.records[e.key] {
+                    mistakes[i]=mistakes[i]+1u;
+                }
+            }
+        }
+        base=base+count;
+    }
+    write("// Misses against the full cost ledger:");
+    each i in tied { write(" "+show(mistakes[i])); }
+    print("");
+    if mistakes[0u]!=0u { panic("selected program missed a previous cost"); }
+}
+
+fn main() -> int {
+    let a=offsets();
+    var lab=Lab(new Case[32u],0u,new u32[2800u],catalog(a),a,new int[3u],new Model[64u],0u,false);
+    var name="model";
+    if argc()>1u { panic("one control at a time"); }
+    if argc()==1u {
+        let mode=arg(0u);
+        if mode=="isolated" { lab.isolated=true; name="isolated_model"; }
+        else if mode=="local" { lab.mask=96u; }
+        else if mode=="read" { lab.mask=64u; }
+        else if mode=="write" { lab.mask=32u; }
+        else { panic("unknown control"); }
+    }
+    var p=Model(a[0u],a[0u],new Rule[5u]);
+    let derivation=derive_actions(workshop(false),128u);
+    if !derivation.complete { panic("no action product"); }
+    let safe=swappable(derivation.product);
+    var base=0u;
+    var count=1u;
+    each length in 4u {
+        let n=length+1u;
+        count=count*7u;
+        let account=lessons(7u,n,safe);
+        var done=false;
+        each pass in 32u {
+            var changed=false;
+            each z in count {
+                var key=account[z];
+                if lab.isolated { key=z; }
+                let e=tiny(n,z,base+key);
+                let r=evolve(e.m,p,96u);
+                if lab.records[e.key]==0u { lab.records[e.key]=n; }
+                if r.status==5u && r.cost<=lab.records[e.key] {
+                    if r.cost<lab.records[e.key] {
+                        lab.records[e.key]=r.cost;
+                        changed=true;
+                    }
+                    continue;
+                }
+                write("// Miss");
+                each j in n { write(" "+show(e.m.view.input.mask[j])); }
+                print(" ceiling "+show(lab.records[e.key]));
+                lab.examples[lab.size]=e;
+                lab.size=lab.size+1u;
+                if !search(lab) {
+                    print("// No fit through weight 8. Branches "+show(lab.stats[0u])+", steps "+show(lab.stats[1u]));
+                    return 1;
+                }
+                p=lab.answers[0u];
+                changed=true;
+            }
+            if !changed { done=true; break; }
+        }
+        if !done { panic("unstable records"); }
+        if n==3u && argc()==0u { emit(p,"short_model"); }
+        base=base+count;
+    }
+    print("// Revisions "+show(lab.size)+", branches "+show(lab.stats[0u])+", steps "+show(lab.stats[1u]));
+    if argc()==0u { audit_ties(lab,safe); }
+    emit(p,name);
+    if argc()==0u {
+        each i in u32(lab.stats[2u])-1u { emit(lab.answers[i+1u],"alternative_"+show(i+1u)); }
+    }
+    return 0;
+}

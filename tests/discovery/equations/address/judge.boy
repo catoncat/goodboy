@@ -1,0 +1,103 @@
+// Only this executable has access to the independent subset oracle.
+// Check each witness by intersecting masks directly, without the sensor.
+fn groups(r:Relation,y:[u32]) -> u32 {
+    if len(y)!=r.rows { panic("label count"); }
+    let seen=new bool[r.rows];
+    let joint=new int[len(r.mask)];
+    each j in len(joint) { joint[j]=-1; }
+    var total=0u;
+    each i in r.rows {
+        let g=y[i];
+        if g>=r.rows { panic("label range"); }
+        if !seen[g] { seen[g]=true; total=total+1u; }
+        each j in r.cols {
+            let k=g*r.cols+j;
+            joint[k]=joint[k] & r.mask[i*r.cols+j];
+            if joint[k]==0 { panic("empty intersection"); }
+        }
+    }
+    return total;
+}
+
+fn compare(r:Relation,models:[Model],totals:[int]) {
+    if r.rows==0u || r.rows>12u { panic("expected 1..12 rows"); }
+    let optimum=minimum(r);
+    let m=machine(r);
+    totals[0u]=totals[0u]+1;
+    each j in len(models) {
+        let a=evolve(m,models[j],200000u);
+        if a.status!=5u {
+            if j==0u { panic("selected program did not finish"); }
+            totals[10u]=totals[10u]+1;
+            continue;
+        }
+        let cost=groups(r,m.view.answer);
+        if cost!=a.cost || cost<optimum { panic("invalid certificate"); }
+        if cost==optimum { totals[1u+j]=totals[1u+j]+1; }
+        if j==0u {
+            if cost!=optimum { panic("selected program missed optimum"); }
+            totals[9u]=totals[9u]+int(a.steps);
+            let exported=propose(r);
+            each i in r.rows {
+                if exported[i]!=m.view.answer[i] { panic("public solver mismatch"); }
+            }
+        }
+    }
+}
+
+fn main() {
+    geometry();
+    let models=new Model[8u];
+    models[0u]=model();
+    models[1u]=alternative_1();
+    models[2u]=alternative_2();
+    models[3u]=alternative_3();
+    models[4u]=alternative_4();
+    models[5u]=alternative_5();
+    models[6u]=short_model();
+    models[7u]=isolated_model();
+    let totals=new int[11u];
+    var name="tiny";
+    if argc()==0u {
+        var count=1u;
+        each length in 4u {
+            count=count*7u;
+            each z in count {
+                let masks=new int[length+1u];
+                var code=z;
+                each j in len(masks) { masks[j]=int(code%7u)+1; code=code/7u; }
+                compare(Relation(len(masks),1u,3u,masks),models,totals);
+            }
+        }
+        if totals[0u]!=2800 { panic("incomplete course"); }
+    } else {
+        name=arg(0u);
+        each i in 100u { compare(read_relation(),models,totals); }
+        if read_relation().rows!=0u { panic("long family"); }
+    }
+    write(name);
+    each j in len(totals) { write(","+show(totals[j])); }
+    print("");
+}
+// An artificial two-tick operation, unrelated to a grouping solution.
+// Change cell 2 using cell 1, stay at 1, then try illegal addresses.
+fn geometry() {
+    let masks=new int[2u];
+    masks[0u]=1;
+    masks[1u]=1;
+    let m=machine(Relation(2u,1u,1u,masks));
+    let z=Offset(0,0,0,0);
+    let one=Offset(1,0,0,0);
+    let rules=new Rule[5u];
+    rules[1u]=Rule(z,one,false);
+    rules[3u]=Rule(z,Offset(0,0,1,0),false);
+    // After the first tick the head label is 1, hence out of range.
+    // Address h+x now refers to cell 2 while the operand is still at h.
+    let x=Offset(0,0,1,0);
+    let a=evolve(m,Model(x,z,rules),2u);
+    if a.status!=7u || m.view.cell[1u]!=1u || m.view.cell[2u]!=1u { panic("cross-cell update"); }
+    let outside=Offset(-1,-1,0,0);
+    if evolve(m,Model(x,outside,rules),1u).status!=7u { panic("unused operand"); }
+    if evolve(m,Model(x,outside,rules),2u).status!=6u { panic("operand bounds"); }
+    if evolve(m,Model(Offset(1,1,0,0),z,rules),1u).status!=6u { panic("target bounds"); }
+}

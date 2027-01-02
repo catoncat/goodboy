@@ -1,0 +1,77 @@
+// Miss 1 ceiling 1
+// Weight 1, minimum fits 1, cumulative branches 16
+// Miss 1 1 ceiling 2
+// Weight 2, minimum fits 2, cumulative branches 251
+// Miss 2 1 ceiling 2
+// Weight 3, minimum fits 2, cumulative branches 2769
+fn short_model() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,0,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),true);
+    return Model(Offset(0,0,0,0),Offset(0,0,0,0),a);
+}
+// Miss 6 3 4 1 ceiling 2
+// Weight 5, minimum fits 2, cumulative branches 152689
+// Miss 1 4 4 1 ceiling 2
+// Weight 6, minimum fits 2, cumulative branches 1090528
+// Miss 2 4 4 1 ceiling 3
+// Weight 8, minimum fits 6, cumulative branches 23781719
+// Revisions 6, branches 23781719, steps 217890908
+// Misses against the full cost ledger: 0 0 6 6 6 6
+fn model() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,-1,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(-1,0,0,0),Offset(1,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),true);
+    return Model(Offset(0,0,0,1),Offset(1,0,0,0),a);
+}
+fn alternative_1() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,-1,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(-1,0,0,0),Offset(1,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),true);
+    return Model(Offset(0,0,0,1),Offset(0,0,0,1),a);
+}
+fn alternative_2() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,-1,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(0,0,-1,0),Offset(1,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),true);
+    return Model(Offset(0,0,0,1),Offset(1,0,0,0),a);
+}
+fn alternative_3() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,-1,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(0,0,-1,0),Offset(1,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),true);
+    return Model(Offset(0,0,0,1),Offset(0,0,0,1),a);
+}
+fn alternative_4() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,-1,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,-1,0),Offset(1,0,0,0),true);
+    return Model(Offset(0,0,0,1),Offset(1,0,0,0),a);
+}
+fn alternative_5() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,-1,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,-1,0),Offset(1,0,0,0),true);
+    return Model(Offset(0,0,0,1),Offset(0,0,0,1),a);
+}

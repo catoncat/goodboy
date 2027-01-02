@@ -1,0 +1,16 @@
+// Miss 1 ceiling 1
+// Weight 1, minimum fits 1, cumulative branches 16
+// Miss 1 1 ceiling 2
+// Weight 2, minimum fits 2, cumulative branches 251
+// Miss 2 1 ceiling 2
+// Weight 3, minimum fits 2, cumulative branches 2769
+// Revisions 3, branches 2769, steps 26478
+fn isolated_model() -> Model {
+    let a=new Rule[5u];
+    a[0u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[1u]=Rule(Offset(1,0,0,0),Offset(0,0,0,0),false);
+    a[2u]=Rule(Offset(0,0,0,0),Offset(1,0,0,0),false);
+    a[3u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),false);
+    a[4u]=Rule(Offset(0,0,0,0),Offset(0,0,0,0),true);
+    return Model(Offset(0,0,0,0),Offset(0,0,0,0),a);
+}

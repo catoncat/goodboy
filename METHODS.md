@@ -288,6 +288,14 @@ sh tests/discovery/equations/check.sh
 sh tests/discovery/equations/run.sh tests/discovery/inquiry/ash.boy
 ```
 
+### Learning where to read and write
+
+The need for a changed readout depends on the write restriction. A [second learner](tests/discovery/equations/address/learn.boy) keeps literal labels and searches for two address expressions. The move is zero or one signed term from 1, the head position h and the current value x. The write and read offsets can each add up to two signed terms from 1, h, x and the chosen displacement d. An update may now use a different cell as its operand. The same grouping sensor and checked output remain.
+
+The [first minimum fit](tests/discovery/equations/address/frozen.boy) writes at h + d and reads at h + 1 when a cell operand is needed. Advancing clears the cell being entered by subtracting its own value. Retreating increments the parent in the same step. These uses explain why a second fit reading at h + d works too. Fixing either address to h failed within the eight-term budget. These bounds apply to different machines, so the weights cannot be compared as running costs.
+
+Six programs tied on the six accumulated failures. The first was selected by enumeration order. Replaying the learner's own 2,800 cost records subsequently exposed six misses for each of the last four programs. The [independent judge](tests/discovery/equations/address/expected.csv) gives the six fits 600, 600, 446, 446, 378 and 378 optima on the same 600 test inputs. No exact judge is linked during synthesis. Run `sh tests/discovery/equations/address/check.sh` to repeat the search.
+
 ### When can a result teach another ordering?
 
 The [first experiment](https://github.com/catoncat/goodboy/commit/075d16df03033a729900e2a449c453ef27022227) assumed a permutation preserves the cost. The current trainer instead asks which adjacent exchanges preserve every feasible grouping. It learns the effect of a sequence on one group, then tests whether two effects commute. If two adjacent jobs go to different groups, their local sequences stay unchanged. If they go to the same group, the test covers every earlier and later job in that group. These are sufficient conditions. The experiment designer supplied the proposal to try swaps.

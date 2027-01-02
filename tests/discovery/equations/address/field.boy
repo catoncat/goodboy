@@ -1,0 +1,71 @@
+// A displacement is a linear combination of 1, head, old label and motion.
+// The store and its operand have separate, shared addressing equations.
+struct Offset { bias:int, head:int, label:int, motion:int }
+struct Rule { move:Offset, change:Offset, publish:bool }
+struct Model { target:Offset, operand:Offset, rules:[Rule] }
+struct Machine { view:Tape }
+struct Result { status:u32, cost:u32, steps:u32 }
+
+fn machine(r:Relation) -> Machine { return Machine(make_tape(r)); }
+fn covered(r:Relation,t:Tape,h:u32,g:u32) -> bool { return false; }
+
+fn displacement(f:Offset,h:int,x:int,d:int) -> int {
+    return f.bias+f.head*h+f.label*x+f.motion*d;
+}
+
+// Unknown rows ask for bits 0..4. A store demands bit 5, a variable
+// operand bit 6. These requests are for the synthesizer only.
+fn run_until(m:Machine,p:Model,fuel:u32,known:u32) -> Result {
+    let t=m.view;
+    let n=t.input.rows;
+    each i in n+1u { t.cell[i]=0u; }
+    each i in n { t.answer[i]=i; }
+    var best=n+1u;
+    var h=1u;
+    each tick in fuel {
+        let s=sense(t,h,best);
+        if (known & (1u << s))==0u { return Result(s,best,tick); }
+        let a=p.rules[s];
+        let x=int(t.cell[h]);
+        let d=displacement(a.move,int(h),x,0);
+        let next=int(h)+d;
+        if next<0 || next>int(n) { return Result(6u,best,tick+1u); }
+        var k=0u;
+        if a.publish {
+            if h!=n { return Result(6u,best,tick+1u); }
+            k=checked_width(t,best);
+            if k==0u { return Result(6u,best,tick+1u); }
+        }
+        var w=h;
+        var change=0;
+        if a.change.bias!=0 || a.change.head!=0 || a.change.label!=0 {
+            if (known & 32u)==0u { return Result(8u,best,tick); }
+            let address=int(h)+displacement(p.target,int(h),x,d);
+            if address<0 || address>int(n) { return Result(6u,best,tick+1u); }
+            w=u32(address);
+            var value=0;
+            if a.change.label!=0 {
+                if (known & 64u)==0u { return Result(9u,best,tick); }
+                let r=int(h)+displacement(p.operand,int(h),x,d);
+                if r<0 || r>int(n) { return Result(6u,best,tick+1u); }
+                value=int(t.cell[u32(r)]);
+            }
+            change=displacement(a.change,int(h),value,0);
+        }
+        let y=int(t.cell[w])+change;
+        if y<0 || y>1023 { return Result(6u,best,tick+1u); }
+        if a.publish {
+            best=k;
+            each i in n { t.answer[i]=t.cell[i+1u]; }
+        } else if d==0 && change==0 {
+            return Result(5u,best,tick+1u);
+        }
+        t.cell[w]=u32(y);
+        h=u32(next);
+    }
+    return Result(7u,best,fuel);
+}
+
+fn evolve(m:Machine,p:Model,fuel:u32) -> Result {
+    return run_until(m,p,fuel,127u);
+}

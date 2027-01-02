@@ -51,6 +51,7 @@ derive: kit
 	sh tests/discovery/algebra/language.sh
 	sh tests/discovery/algebra/check.sh
 	sh tests/discovery/equations/check.sh
+	sh tests/discovery/equations/address/check.sh
 	sh tests/discovery/trees/check.sh
 invent-extended: kit
 	sh tests/discovery/invention/extended.sh
