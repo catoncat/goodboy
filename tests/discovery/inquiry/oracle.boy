@@ -1,0 +1,37 @@
+// Exact subset DP. Time O(cols * 2^rows + 3^rows), space O(2^rows).
+fn minimum(r: Relation) -> u32 {
+    if r.rows == 0u || r.rows > 12u { return 0u; }
+    let size = 1u << r.rows;
+    let invalid = new bool[size];
+    let joint = new int[size];
+    joint[0u] = -1;
+    each col in r.cols {
+        // Add the highest row of each subset to its intersection in this column.
+        each row in r.rows {
+            let bit = 1u << row;
+            let mask = r.mask[row * r.cols + col];
+            each prefix in bit {
+                let s = bit | prefix;
+                joint[s] = joint[prefix] & mask;
+                if joint[s] == 0 { invalid[s] = true; }
+            }
+        }
+    }
+
+    let best = new u32[size];
+    each i in size - 1u {
+        let s = i + 1u;
+        if !invalid[s] { best[s] = 1u; continue; }
+        // Remove a valid group containing the lowest row. Every remainder is smaller.
+        let others = s & (s - 1u);
+        var rest = others;
+        best[s] = r.rows;
+        while rest != 0u {
+            if !invalid[s ^ rest] && best[rest] + 1u < best[s] {
+                best[s] = best[rest] + 1u;
+            }
+            rest = (rest - 1u) & others;
+        }
+    }
+    return best[size - 1u];
+}

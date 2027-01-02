@@ -160,4 +160,5 @@ grep -q '^books 30 0 0 10 10 10$' "$tmp/quay"
 grep -q '^shelter 1$' "$tmp/quay"
 grep -q '^books 30 5 5 1 0 0$' "$tmp/quay"
 echo 'ok  reopened accounts, new law and resident action'
+sh tests/discovery/inquiry/check.sh
 printf 'Offline source-kit tests passed\n'

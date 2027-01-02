@@ -1,0 +1,36 @@
+// Baseline and treatment perform the same conflict reduction.
+// Only the treatment lets it affect which branch runs first.
+fn check_groups(r:Relation, answer:[u32]) -> u32 {
+    let shared = new int[len(r.mask)];
+    let used = new bool[r.rows];
+    var n = 0u;
+    each i in r.rows {
+        let g = answer[i];
+        each j in r.cols {
+            let k = g*r.cols+j;
+            var x = r.mask[i*r.cols+j];
+            if used[g] { x = shared[k] & x; }
+            if x == 0 { panic("invalid branch"); }
+            shared[k] = x;
+        }
+        if !used[g] { used[g]=true; n=n+1u; }
+    }
+    return n;
+}
+fn main() {
+    var n = 0u;
+    var base = 0u;
+    var guided = 0u;
+    print("case,ignore,prioritize");
+    while true {
+        let r = read_relation();
+        if r.rows == 0u { break; }
+        let a = check_groups(r,search(r,false));
+        let b = check_groups(r,propose(r));
+        n=n+1u;
+        print(show(n)+","+show(a)+","+show(b));
+        base = base+a;
+        guided = guided+b;
+    }
+    print("total,"+show(base)+","+show(guided));
+}

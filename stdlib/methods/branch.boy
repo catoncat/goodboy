@@ -1,0 +1,88 @@
+// A group is its remaining answers, one intersection per column.
+fn fits(r: Relation, a: [int], i: u32) -> bool {
+    each j in r.cols { if (a[j] & r.mask[i * r.cols + j]) == 0 { return false; } }
+    return true;
+}
+
+fn extend(r: Relation, a: [int], i: u32) {
+    each j in r.cols { a[j] = a[j] & r.mask[i * r.cols + j]; }
+}
+
+struct Budget { bound: u32, nodes: u32, offset: u32 }
+struct Search { at: [u32], live: [[int]], weight: [u32], best: [u32], run: [Budget] }
+
+// Branch only on distinct choices. A new label represents all unused labels.
+fn visit(r: Relation, s: Search, left: u32, used: u32) {
+    if left == 0u {
+        s.run[0u].bound = used;
+        each i in r.rows { s.best[i] = s.at[i]; }
+        return;
+    }
+    if s.run[0u].nodes == 0u { return; }
+    s.run[0u].nodes = s.run[0u].nodes - 1u;
+    // Prefer the fewest placements, then rows implicated in earlier failures.
+    var x = r.rows;
+    var blocked = 0u;
+    each k in r.rows {
+        let i = (k + s.run[0u].offset) % r.rows;
+        if s.at[i] != r.rows { continue; }
+        var b = 0u;
+        each g in used { if !fits(r, s.live[g], i) { b = b + 1u; } }
+        if x == r.rows || b > blocked || (b == blocked && s.weight[i] > s.weight[x]) {
+            x = i;
+            blocked = b;
+        }
+    }
+    // A blocked label can never regain answers. This row needs a different one.
+    if blocked + 1u >= s.run[0u].bound { s.weight[x] = s.weight[x] + 1u; return; }
+    each g in used + 1u {
+        var n = used;
+        if g == used { n = n + 1u; }
+        if n >= s.run[0u].bound || s.run[0u].nodes == 0u { return; }
+        let a = s.live[g];
+        if !fits(r, a, x) { continue; }
+        s.at[x] = g;
+        s.live[g] = snapshot(a);
+        extend(r, s.live[g], x);
+        visit(r, s, left - 1u, n);
+        s.live[g] = a;
+        s.at[x] = r.rows;
+    }
+}
+
+fn search(r: Relation, priority: bool) -> [u32] {
+    let n = r.rows;
+    let all = new int[r.cols];
+    each j in r.cols { all[j] = -1; }
+    let s = Search(new u32[n], new [int][n], new u32[n], new u32[n], new Budget[1u]);
+    // A minimal failed join is a set whose every proper subset fits.
+    shrink core, split by ids in n {
+        let a = snapshot(all);
+        each k in len(ids) { extend(r, a, ids[k]); }
+        var empty = false;
+        each j in r.cols { if a[j] == 0 { empty = true; break; } }
+        yield empty;
+    }
+    if !split { return s.best; }
+    if priority { each k in len(core) { s.weight[core[k]] = 1u; } }
+    each i in n {
+        s.at[i] = n;
+        s.live[i] = all;
+    }
+    // A failed join proves two labels necessary. Try that bound first.
+    s.run[0u].bound = 3u;
+    s.run[0u].nodes = n * 4u;
+    visit(r, s, n, 0u);
+    if s.run[0u].bound == 2u { return s.best; }
+    s.run[0u].bound = n + 1u;
+    // Keep the incumbent and failure counts. Rotate only the remaining ties.
+    each pass in 8u {
+        s.run[0u].offset = pass * n / 8u;
+        s.run[0u].nodes = n * 16u;
+        visit(r, s, n, 0u);
+        if s.run[0u].nodes != 0u { break; }
+    }
+    return s.best;
+}
+
+fn propose(r: Relation) -> [u32] { return search(r,true); }

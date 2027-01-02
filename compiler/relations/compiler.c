@@ -237,14 +237,59 @@ bad:
     exit(2);
 }
 
+// The method sees the semantics, with no names, guess annotations or scores.
+// Decimal signed words cover all bit sets, including the 64th answer.
+static int observe(const Model *m) {
+    const Program *p=&m->p;
+    printf("%d\n%d\n%d\n",p->rows,p->cols,p->answers);
+    for (int i=0;i<p->rows*p->cols;++i)
+        printf("%" PRId64 "\n",(int64_t)m->allowed[i]);
+    return fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+// A proposal is data. Check the exact shape, normalize arbitrary label
+// names, then reconstruct every decision and replay the original predicates.
+static int read_labels(Model *m, const char *path, Partition *plan) {
+    FILE *in=fopen(path,"rb");
+    if (!in) { perror(path); return 2; }
+    int64_t labels[MAX_ROWS];
+    int rows=m->p.rows;
+    for (int r=0;r<rows;++r) {
+        int c=fgetc(in), count=0, v=0;
+        while (c>='0' && c<='9') {
+            if (++count>3) goto malformed;
+            v=v*10+(c-'0'); c=fgetc(in);
+        }
+        if (!count || v>=rows || c!='\n') goto malformed;
+        labels[r]=v;
+    }
+    if (fgetc(in)!=EOF || ferror(in)) goto malformed;
+    fclose(in);
+    partition(labels,rows,plan);
+    Conflict why;
+    if (verify(m,plan,&why)) return 0;
+    explain_conflict(m,&why);
+    return 3;
+malformed:
+    fclose(in);
+    fprintf(stderr,"expected %d labels in 0..%d, one per line\n",rows,rows-1);
+    return 2;
+}
+
 int main(int argc, char **argv) {
     static Model m;
     Program *p = &m.p;
-    const char *using = NULL, *path = NULL, *ideas = NULL;
+    const char *using = NULL, *path = NULL, *ideas = NULL, *labels = NULL;
     uint64_t budget = 50000;
     int terms = 14000, feedback = 1;
     int show = 0, method = 0, side = 0, limit = MAX_ROWS, methods = 0, sides = 0;
     if (argc < 3) goto usage;
+    if (!strcmp(argv[1],"observe")) {
+        if (argc!=3 || argv[2][0]=='-') goto usage;
+        read_program(p,argv[2],NULL);
+        compile_relation(&m);
+        return observe(&m);
+    }
     for (int i = 2; i < argc; ++i) {
         const char *a = argv[i];
         methods += !strcmp(a,"--refine") || !strcmp(a,"--identity") || !strcmp(a,"--greedy") || !strncmp(a,"--using=",8);
@@ -254,6 +299,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(a,"--no-feedback") && !strcmp(argv[1],"derive")) feedback = 0;
         else if (!strncmp(a,"--terms=",8) && !strcmp(argv[1],"derive"))
             terms = (int)number(a+8,14000);
+        else if (!strncmp(a,"--labels=",9) && a[9] && strcmp(argv[1],"derive")) {
+            labels=a+9; ++methods; method=5;
+        }
         else if (!strcmp(a,"--refine")) method = 4;
         else if (!strcmp(a,"--identity")) method = 1;
         else if (!strcmp(a,"--greedy")) method = 2;
@@ -312,7 +360,10 @@ int main(int argc, char **argv) {
             winner = "refinement";
         }
     }
-    if (method == 4) plan = split;
+    if (labels) {
+        int status=read_labels(&m,labels,&plan);
+        if (status) return status;
+    } else if (method == 4) plan = split;
     else if (method == 3) {
         if (!matched) { fprintf(stderr,"unknown guess '%s'\n",using); return 2; }
         if (!plan.count) { fputs("guess refuted\n",stderr); return 3; }
@@ -350,6 +401,6 @@ int main(int argc, char **argv) {
     return fflush(stdout) || ferror(stdout) ? 2 : 0;
 usage:
     fputs("usage: goodboy check|emit|derive [--explain] [--limit=N] [--budget=N] "
-          "[--ideas=FILE] [--using=NAME|--identity|--greedy|--refine] [--sender|--receiver] [--terms=N|--no-feedback] FILE.boy\n",stderr);
+          "[--ideas=FILE] [--using=NAME|--identity|--greedy|--refine|--labels=FILE] [--sender|--receiver] [--terms=N|--no-feedback] FILE.boy\n",stderr);
     return 2;
 }

@@ -1,0 +1,14 @@
+// Deliberate stress case. Every pair overlaps. A third history can remove
+// the sole remaining answer, defeating binary conflict scores.
+fn generate(i:u32) -> Relation {
+    let w = 3u+i%7u;
+    let a = new int[32u*w];
+    var x = (i+1u)*2654435761u;
+    each t in len(a) {
+        x = x ^ (x << 13u);
+        x = x ^ (x >> 17u);
+        x = x ^ (x << 5u);
+        a[t] = 7 ^ int(1u << (x%3u));
+    }
+    return Relation(32u,w,3u,a);
+}

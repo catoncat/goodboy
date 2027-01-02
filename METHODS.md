@@ -45,6 +45,46 @@ Declare one or more `early` integers, optional `late` integers, then one `answer
 
 The search minimizes symbol count. `--budget=N` limits attempted assignments to groups (default 50,000), excluding preprocessing and verification. When interrupted, a verified solution may have an unknown minimum. With `--limit=N` the compiler must fit the channel. Exit 2 means invalid input, 3 means inconsistency, a refuted requirement or a proven impossible limit, and 4 means inconclusive. A failed search never proves impossibility.
 
+## Write a method in Goodboy
+
+A finite specification fixes which answers are allowed. Its author need not choose how histories are grouped. A second programmer can replace the search entirely with a typed function. For example, save this deliberately wasteful method as `build/separate.boy`.
+
+```text
+fn propose(r: Relation) -> [u32] {
+    let labels = new u32[r.rows];
+    each i in r.rows { labels[i] = i; }
+    return labels;
+}
+```
+
+```sh
+build/goodboy check --explain --method=build/separate.boy examples/rotations.boy
+build/goodboy build build/shift --method=stdlib/methods/branch.boy --limit=2 examples/rotations.boy
+printf '0 0\n2 1\n' | build/shift
+```
+
+`--method=FILE` explicitly compiles and runs a trusted program during compilation, including during `check`. The compiler provides [Relation](stdlib/methods/relation.boy) and the entry point. It passes no filenames or reference labels. Each `mask[i * cols + j]` is a signed 64-bit word whose set bits name acceptable answers. Bit zero corresponds to the lowest possible answer. Illegal input pairs accept every answer for the purposes of grouping. The proposal must return one label from zero through `rows - 1` per history. Label names need not be consecutive.
+
+The compiler reconstructs possible answers from the original rules, intersects them across **every** history in each class, and replays the resulting decisions against all legal inputs. A method that writes to its own masks cannot weaken verification. A legal proposal proves feasibility. The verifier makes no general claim of optimality.
+
+- [Voting](stdlib/methods/vote.boy) chooses answers, groups the histories that could use them, then discards the choices to see who else can join.
+- [Branching](stdlib/methods/branch.boy) starts by trying to group everyone. When that fails, `shrink` isolates a conflict. The search prioritizes those histories and uses `snapshot` to explore alternatives without sharing changes across branches. Its node budget can leave a better solution undiscovered.
+
+### Run a controlled experiment
+
+```sh
+sh tests/discovery/inquiry/build.sh build/study
+build/goodboy observe examples/rotations.boy examples/fare.boy > build/study/cases
+build/study/experiment < build/study/cases
+build/study/compare < build/study/cases
+build/study/experiment retest < build/study/cases > build/study/labels
+build/goodboy check --labels=build/study/labels examples/rotations.boy
+```
+
+`observe` writes the row count, column count, answer count and row-major masks as decimal integers, one per line, for each source in order. `read_relation()` returns a zero-row sentinel at EOF. A saved proposal contains one decimal label per line, including a final newline. Use it only for the matching specification. The verifier repeats the same checks as for a live method.
+
+[The experiment](tests/discovery/inquiry/experiment.boy) generates 100 exercises, tries candidate orderings and tests them on new input. A separate [subset solver](tests/discovery/inquiry/oracle.boy) finds the minimum for at most twelve rows. A zero in the minimum column means unknown. The [branch comparison](tests/discovery/inquiry/compare.boy) computes the same conflict twice and lets it affect priorities in just one run. These experiments need no Python interpreter.
+
 ## Carry a conjecture into another program
 
 ```sh

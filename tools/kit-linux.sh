@@ -18,7 +18,7 @@ sdk=$({
 cc -std=c11 -O2 -Wall -Wextra -Werror -s -DGOODBOY_NATIVE -DGOODBOY_SDK_ID="\"$sdk\"" \
     compiler/frontend.c compiler/native.c -ltcc -ldl -lm -o "$dst/goodboy-cc"
 cc -std=c11 -O3 -Wall -Wextra -Werror -s compiler/relations/*.c -o "$dst/goodboy-relations"
-cp compiler/series.py compiler/emitter.py stdlib/methods/count.boy "$dst/"
+cp compiler/series.py compiler/emitter.py compiler/apply.boy stdlib/methods/count.boy stdlib/methods/relation.boy "$dst/"
 cc -std=c11 -O3 -s compiler/search.c -o "$dst/goodboy-search"
 cp stdlib/*.h runtime/*.h "$dst/include/"
 for src in stdlib/*.c runtime/order.c; do

@@ -1,0 +1,107 @@
+// A program is a Boolean operation on two answer sets, an accumulator and
+// a direction. Bit 0 selects left-only, bit 1 right-only, bit 2 both.
+// False on (0,0) keeps unused answer bits out of the representation.
+fn key(r:Relation, i:u32, code:u32) -> u32 {
+    let op = 1u + code % 7u;
+    let foldKind = (code / 7u) % 4u;
+    var score = 0u;
+    each j in r.cols {
+        let a = r.mask[i * r.cols+j];
+        each k in r.rows {
+            let b = r.mask[k * r.cols+j];
+            var bits = 0;
+            if (op & 1u) != 0u { bits = a & ~b; }
+            if (op & 2u) != 0u { bits = bits | (b & ~a); }
+            if (op & 4u) != 0u { bits = bits | (a & b); }
+            var n = 0u;
+            while bits != 0 { n = n+1u; bits = bits & (bits-1); }
+            if foldKind == 0u { score = score + n; }
+            if foldKind == 1u { score = score + u32(n == 0u); }
+            if foldKind == 2u { score = score + u32(n == 1u); }
+            if foldKind == 3u { score = score + n*n; }
+        }
+    }
+    if code >= 28u { return ~score; }
+    return score;
+}
+
+fn try_code(r:Relation, code:u32) -> [u32] {
+    rank score, p by i in r.rows { yield key(r,i,code); }
+    return trial(r,p);
+}
+
+fn select_rule(gains:[int], ids:[u32]) -> u32 {
+    var best = 0u;
+    var top = -1;
+    each code in 56u {
+        var gain = 0;
+        each j in len(ids) { gain = gain+gains[ids[j]*56u+code]; }
+        if gain > top { top = gain; best = code; }
+    }
+    return best;
+}
+
+fn invent() -> u32 {
+    let gains = new int[100u*56u];
+    let full = new u32[100u];
+    each t in 100u {
+        full[t] = t;
+        let r = lesson(71237u+t*7919u,t%2u);
+        let base = measure(r,propose(r));
+        if base == int(minimum(r)) { continue; }
+        each code in 56u {
+            let n = measure(r,try_code(r,code));
+            if n < base { gains[t*56u+code] = base-n; }
+        }
+    }
+    let best = select_rule(gains,full);
+    // A small teaching set that still selects the winner. Testing this
+    // condition depends only on the frozen trial outcomes.
+    shrink core, found by sample in 100u {
+        yield select_rule(gains,sample) == best;
+    }
+    if !found { panic("unstable selection"); }
+    if argc() == 0u {
+        write("rule," + show(best) + ",lesson_ids");
+        each i in len(core) { write(","+show(core[i])); }
+        print("");
+    }
+    return best;
+}
+
+// If a ranking cannot distinguish any rows, test its implied single class.
+// A minimal conflict supplies new contexts. Each one omits a different
+// member, so we can ask which other histories would restore the conflict.
+fn residual_order(r:Relation) -> [u32] {
+    shrink core, split by ids in r.rows {
+        var fails = false;
+        each j in r.cols {
+            var common = -1;
+            each k in len(ids) { common = common & r.mask[ids[k]*r.cols+j]; }
+            if common == 0 { fails = true; break; }
+        }
+        yield fails;
+    }
+    let cost = new u32[r.rows];
+    if split {
+        each omit in len(core) {
+            each j in r.cols {
+                var common = -1;
+                each k in len(core) {
+                    if k != omit { common = common & r.mask[core[k]*r.cols+j]; }
+                }
+                each i in r.rows {
+                    if (common & r.mask[i*r.cols+j]) == 0 { cost[i] = cost[i]+1u; }
+                }
+            }
+        }
+    }
+    rank score, p reverse by i in r.rows { yield cost[i]; }
+    return p;
+}
+
+fn retest(r:Relation, code:u32) -> [u32] {
+    rank score, p by i in r.rows { yield key(r,i,code); }
+    if score[p[0u]] == score[p[r.rows-1u]] { return trial(r,residual_order(r)); }
+    return trial(r,p);
+}

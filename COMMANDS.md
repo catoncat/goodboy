@@ -18,6 +18,8 @@ For ordinary programs a successful check is silent. Both runs print `42`. For a 
 | Command | Behavior |
 |---|---|
 | `goodboy check FILE.boy …` | Type-check a program or verify a specification without building an executable. |
+| `goodboy observe SPEC.boy …` | Stream finite relations as input for a typed research program. |
+| `goodboy check --method=METHOD.boy SPEC.boy` | Compile and execute a trusted [search method](METHODS.md#write-a-method-in-goodboy) and verify its proposed grouping. Also available with `build`, `release`, `run` and `emit`. Use `--labels=FILE` to verify a saved result instead. |
 | `goodboy derive [OPTIONS] FILE.boy` | Write reusable hypotheses for an `early` or `start` specification to standard output. See [discovery methods](METHODS.md) for search, verification and transfer options. |
 | `goodboy run FILE.boy … [-- ARGS …]` | Make a development build in a temporary directory, run it with standard input and clean up on exit. |
 | `goodboy emit FILE.boy …` | Print generated C for inspection of bounds checks and type diagnostics. |

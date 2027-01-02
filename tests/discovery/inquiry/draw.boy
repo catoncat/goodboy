@@ -1,0 +1,4 @@
+// Same generator as the curriculum with new seeds.
+fn generate(i:u32) -> Relation {
+    return lesson(10299031u+7919u*i,i%2u);
+}

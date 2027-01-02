@@ -1,0 +1,11 @@
+// The independent problem generator runs in its own process.
+fn main() {
+    each i in 100u {
+        let r = generate(i);
+        if len(r.mask) != r.rows*r.cols { panic("invalid table"); }
+        print(show(r.rows));
+        print(show(r.cols));
+        print(show(r.answers));
+        each j in len(r.mask) { print(show(r.mask[j])); }
+    }
+}

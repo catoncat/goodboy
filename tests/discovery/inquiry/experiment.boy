@@ -1,0 +1,95 @@
+// An independent checker. It never uses the voting procedure or its scores.
+fn measure(r: Relation, labels: [u32]) -> int {
+    if len(labels) != r.rows { panic("label count"); }
+    let joint = new int[len(r.mask)];
+    let seen = new bool[r.rows];
+    var n = 0;
+    each i in r.rows {
+        let g = labels[i];
+        each j in r.cols {
+            let k = g*r.cols + j;
+            var bit = r.mask[i*r.cols + j];
+            if seen[g] { bit = joint[k] & bit; }
+            if bit == 0 { panic("incompatible group"); }
+            joint[k] = bit;
+        }
+        if !seen[g] { n = n+1; seen[g] = true; }
+    }
+    return n;
+}
+
+// Controls all receive the original vote plus at most one more vote.
+fn probe(r: Relation, memory: Memory, code:u32) -> [int] {
+    let y = propose(snapshot(r));
+    let base = measure(r,y);
+    let scores = new int[12u];
+    scores[0u] = measure(r,policies(r,0u,true).labels);
+    scores[1u] = measure(r,policies(r,1u,false).labels);
+    scores[2u] = measure(r,policies(r,1u,true).labels);
+    scores[3u] = base;
+    each i in 7u { scores[4u+i] = base; }
+    if base > 2 {
+        let q = ranks(r);
+        let order = new u32[r.rows];
+        each i in len(order) { order[i] = r.rows-1u-i; }
+        let fixed = new int[4u];
+        each i in 4u { fixed[i] = int(i); }
+        scores[4u] = measure(r,trial(r,order));
+        scores[5u] = measure(r,response(r,q,fixed,0u));
+        scores[6u] = measure(r,response(r,q,memory.risk,1u-memory.action));
+        scores[7u] = measure(r,response(r,q,memory.risk,memory.action));
+        scores[8u] = measure(r,try_code(r,code));
+        scores[10u] = measure(r,retest(r,code));
+        // A second ordering with the same machinery, but zero lessons.
+        scores[9u] = measure(r,try_code(r,0u));
+        each i in 7u { if scores[4u+i] > base { scores[4u+i] = base; } }
+    }
+    if scores[7u] != measure(r,apply(r,memory)) { panic("selection mismatch"); }
+    let lower = int(minimum(r));
+    scores[11u] = lower;
+    each j in len(scores) { if scores[j] < lower { panic("below exact minimum"); } }
+    return scores;
+}
+
+fn row(name:str, values:[int]) {
+    write(name);
+    each j in len(values) { write("," + show(values[j])); }
+    print("");
+}
+
+fn main() {
+    let memory = train();
+    let code = invent();
+    if argc() > 0u {
+        if arg(0u) != "retest" && arg(0u) != "learned" { panic("expected retest or learned"); }
+        let r = read_relation();
+        var labels = apply(r,memory);
+        if arg(0u) == "retest" {
+            labels = propose(r);
+            if groups(labels) > 2 {
+                let z = retest(r,code);
+                if measure(r,z) < groups(labels) { labels = z; }
+            }
+        }
+        each i in len(labels) { print(show(labels[i])); }
+        return;
+    }
+    row("risk",memory.risk);
+    row("loss",memory.loss);
+    print("order," + show(memory.action));
+    print("case,greedy,vote,reopen,best,reverse,rare,opposite,learned,rule,empty,retest,minimum");
+    let totals = new int[12u];
+    var n = 0u;
+    var complete = true;
+    while true {
+        let r = read_relation();
+        if r.rows == 0u { break; }
+        n = n+1u;
+        let scores = probe(r,memory,code);
+        if scores[11u] == 0 { complete = false; }
+        each j in len(totals) { totals[j] = totals[j] + scores[j]; }
+        row(show(n),scores);
+    }
+    if !complete { totals[11u] = 0; }
+    row("total",totals);
+}

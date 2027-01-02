@@ -7,7 +7,7 @@ HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 .PHONY: all kit test
 all: kit
 RELATIONS = $(wildcard compiler/relations/*.c)
-kit: build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
+kit: build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
 .PHONY: dual-test practice-test docs-test
 docs-test: kit
 	$(PYTHON) -B tests/documentation.py
@@ -19,11 +19,11 @@ build/goodboy-relations: $(RELATIONS) $(wildcard compiler/relations/*.h) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(RELATIONS) -o $@
 build/%.py: compiler/%.py | build
 	cp $< $@
-build/count.boy: stdlib/methods/count.boy | build
+build/count.boy build/relation.boy: build/%.boy: stdlib/methods/%.boy | build
 	cp $< $@
 build/goodboy-search: compiler/search.c | build
 	$(CC) -std=c11 -O3 $< -o $@
-build/action.boy build/experience.boy build/remember.boy: build/%.boy: compiler/%.boy | build
+build/apply.boy build/action.boy build/experience.boy build/remember.boy: build/%.boy: compiler/%.boy | build
 	cp $< $@
 build/goodboy: compiler/goodboy | build
 	cp $< $@
@@ -52,6 +52,7 @@ build/test-partition: compiler/relations/synth.c compiler/relations/synth.h test
 discovery-test: kit build/test-partition
 	./build/test-partition
 	sh tests/discovery/experiments.sh
+	sh tests/discovery/inquiry/check.sh
 	$(PYTHON) -B tests/discovery/differential.py build/goodboy
 	$(PYTHON) -B tests/discovery/check.py build/goodboy
 	$(PYTHON) -B tests/discovery/series_cases.py build/goodboy

@@ -37,10 +37,44 @@ source_kind() {
     fi
 }
 
+# Only an explicit method runs user code at compile time. Keep the input and
+# output separate so a failed process cannot supply a partial solution.
+apply_method() (
+    operation=$1; shift
+    method= source=
+    for arg do
+        shift
+        case "$arg" in
+            --method=?*)
+                [ -z "$method" ] || { echo 'expected one method' >&2; exit 2; }
+                method=${arg#--method=}; continue ;;
+            --sender|--receiver|--explain|--limit=*) ;;
+            --*) echo "option not available with --method: $arg" >&2; exit 2 ;;
+            *) [ -z "$source" ] || { echo 'expected one specification' >&2; exit 2; }
+               source=$arg ;;
+        esac
+        set -- "$@" "$arg"
+    done
+    [ "$operation" != derive ] && [ -n "$source" ] && [ -f "$method" ] ||
+        { echo 'expected --method=FILE and one finite specification' >&2; exit 2; }
+    case "$method" in -*) method=./$method ;; esac
+    stage=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-method.XXXXXXXX")
+    trap 'rm -r "$stage"' EXIT
+    trap 'exit 1' HUP INT TERM
+    "$dir/goodboy-relations" observe "$source" > "$stage/problem"
+    "$dir/goodboy" release "$stage/solve" "$dir/relation.boy" "$dir/apply.boy" "$method"
+    "$stage/solve" < "$stage/problem" > "$stage/labels"
+    "$dir/goodboy-relations" "$operation" --labels="$stage/labels" "$@"
+)
+
 translate() {
     verb=$1; shift
     case "$kind" in
-        relation) "$dir/goodboy-relations" "$verb" "$@" ;;
+        relation)
+            for arg do
+                case "$arg" in --method=*) apply_method "$verb" "$@"; return ;; esac
+            done
+            "$dir/goodboy-relations" "$verb" "$@" ;;
         series) "${PYTHON:-python3}" -B "$dir/series.py" "$verb" "$@" ;;
         program)
             case "$verb" in
@@ -191,6 +225,11 @@ case "${1:-}" in
         cmd=$1; shift
         [ "$#" -eq 2 ] || { echo "expected two arguments" >&2; exit 2; }
         exec "$dir/goodboy-cc" "--$cmd" "$@" ;;
+    observe)
+        shift
+        [ "$#" -gt 0 ] || { echo 'expected one or more finite specifications' >&2; exit 2; }
+        for file do "$dir/goodboy-relations" observe "$file"; done
+        exit ;;
     emit|check|derive)
         command_name=$1; shift
         if [ "$command_name" = emit ] && [ "$#" -eq 2 ] && [ "$1" = --read-experience ]; then
@@ -226,7 +265,7 @@ case "${1:-}" in
         "$tmp/app" "$@"
         exit $? ;;
     build|release) mode=$1; shift ;;
-    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | derive [OPTIONS] FILE | fit OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | plan [--memory FILE] OUT.boy SOURCE... [-- ARGS...] | controller [--memory FILE] OUTPUT SOURCE... | practice [--size|--behavior] [--report] OUTPUT SOURCE... | remember | observe FILE... | derive [OPTIONS] FILE | fit OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
 esac
 [ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
 out=$1

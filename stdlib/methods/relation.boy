@@ -1,0 +1,19 @@
+// Rows are possible pasts. Columns are possible futures. Each bit names
+// an acceptable answer, with the least significant bit at the lower bound.
+struct Relation { rows:u32, cols:u32, answers:u32, mask:[int] }
+
+fn read_relation() -> Relation {
+    let first = read_line();
+    if eof() { return Relation(0u, 0u, 0u, new int[0u]); }
+    let rows = parse(first);
+    let cols = parse(read_line());
+    let answers = parse(read_line());
+    if rows < 1 || rows > 128 || cols < 1 || cols > 4096 || rows * cols > 65536
+        || answers < 1 || answers > 64 { panic("invalid relation shape"); }
+    let mask = new int[u32(rows * cols)];
+    each i in len(mask) {
+        mask[i] = parse(read_line());
+        if mask[i] == 0 { panic("no acceptable answer"); }
+    }
+    return Relation(u32(rows), u32(cols), u32(answers), mask);
+}

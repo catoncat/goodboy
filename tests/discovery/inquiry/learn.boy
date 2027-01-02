@@ -1,0 +1,106 @@
+// Copying a row preserves the optimum. Measure how much it distorts the vote.
+struct Memory { risk:[int], loss:[int], action:u32 }
+
+fn lesson(seed:u32, kind:u32) -> Relation {
+    let a = new int[40u];
+    each i in 40u {
+        seed = seed * 1664525u + 1013904223u;
+        let x = seed >> 8u;
+        var v = 1u + x % 31u;
+        if kind == 1u {
+            // Four latent policies with independently added alternatives.
+            v = (x & 31u) | (1u << ((i / 4u % 4u + i % 4u) % 5u));
+        }
+        a[i] = int(v);
+    }
+    return Relation(10u,4u,5u,a);
+}
+
+fn groups(y:[u32]) -> int {
+    var n = 0;
+    each i in len(y) { if int(y[i]) >= n { n = int(y[i]) + 1; } }
+    return n;
+}
+
+// Sum per-answer support, then bucket by relative rank with ties intact.
+fn ranks(r:Relation) -> [u32] {
+    let s = new u32[r.rows];
+    each j in r.cols {
+        var bits = 0;
+        each i in r.rows { bits = bits | r.mask[i*r.cols+j]; }
+        while bits != 0 {
+            let bit = bits & -bits;
+            var n = 0u;
+            each i in r.rows { if (r.mask[i*r.cols+j] & bit) != 0 { n = n+1u; } }
+            each i in r.rows { if (r.mask[i*r.cols+j] & bit) != 0 { s[i] = s[i]+n; } }
+            bits = bits ^ bit;
+        }
+    }
+    rank key, p by i in r.rows { yield s[i]; }
+    var first = 0u;
+    each i in r.rows {
+        if key[p[i]] != key[p[first]] { first = i; }
+        s[p[i]] = first * 4u / r.rows;
+    }
+    return s;
+}
+fn trial(r:Relation, p:[u32]) -> [u32] {
+    let a = new int[len(p)*r.cols];
+    each i in len(p) {
+        each j in r.cols { a[i*r.cols+j] = r.mask[p[i]*r.cols+j]; }
+    }
+    let y = propose(Relation(len(p),r.cols,r.answers,a));
+    let z = new u32[r.rows];
+    each i in r.rows { z[p[i]] = y[i]; }
+    return z;
+}
+
+fn response(r:Relation, b:[u32], risk:[int], action:u32) -> [u32] {
+    rank key, p by i in r.rows {
+        yield u32(10000 + (1 - 2*int(action))*risk[b[i]]);
+    }
+    return trial(r,p);
+}
+fn train() -> Memory {
+    let risk = new int[4u];
+    let seen = new int[4u];
+    let loss = new int[2u];
+    each t in 100u {
+        let r = lesson(71237u + t*7919u,t%2u);
+        let opt = int(minimum(r));
+        let base = groups(propose(r));
+        let b = ranks(r);
+        if t < 60u {
+            // Score lost optima minus recovered optima per bucket.
+            let p = new u32[r.rows+5u];
+            each i in r.rows { p[i] = i; }
+            each i in r.rows {
+                each k in 5u { p[r.rows+k] = i; }
+                let n = groups(trial(r,p));
+                let h = b[i];
+                seen[h] = seen[h]+1;
+                if n > base && base == opt { risk[h] = risk[h]+1; }
+                if n < base && n == opt { risk[h] = risk[h]-1; }
+            }
+            if t == 59u {
+                each h in 4u { risk[h] = 10000*risk[h]/(seen[h]+1); }
+            }
+        } else {
+            each a in 2u {
+                let n = groups(response(r,b,risk,a));
+                if n < base { loss[a] = loss[a]+n-opt; } else { loss[a] = loss[a]+base-opt; }
+            }
+        }
+    }
+    var action = 0u;
+    if loss[1u] < loss[0u] { action = 1u; }
+    return Memory(risk,loss,action);
+}
+
+fn apply(r:Relation, m:Memory) -> [u32] {
+    let y = propose(r);
+    if groups(y) <= 2 { return y; }
+    let z = response(r,ranks(r),m.risk,m.action);
+    if groups(z) < groups(y) { return z; }
+    return y;
+}

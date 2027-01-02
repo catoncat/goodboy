@@ -1,0 +1,109 @@
+// A policy picks one answer in every column. Extract its whole support at once.
+// Binary counters are bit-sliced: one independent counter per answer.
+fn policyVote(r: Relation, pool: [u32], n: u32, j: u32, digits: [int], protect: bool) -> int {
+    var forced = 0;
+    var used = 0u;
+    each k in n {
+        let m = r.mask[pool[k] * r.cols + j];
+        if (m & (m - 1)) == 0 { forced = forced | m; }
+        var carry = m;
+        var b = 0u;
+        while carry != 0 {
+            if b == used { digits[b] = 0; used = used + 1u; }
+            let old = digits[b];
+            digits[b] = old ^ carry;
+            carry = old & carry;
+            b = b + 1u;
+        }
+    }
+    var tied = -1;
+    if protect && forced != 0 { tied = forced; }
+    while used != 0u {
+        used = used - 1u;
+        let better = tied & digits[used];
+        if better != 0 { tied = better; }
+    }
+    // Among tied leaders, prefer one uniquely needed on some ballot.
+    if protect && (tied & (tied - 1)) != 0 {
+        var unique = 0;
+        each k in n {
+            let vote = tied & r.mask[pool[k] * r.cols + j];
+            if (vote & (vote - 1)) == 0 { unique = unique | vote; }
+        }
+        if unique != 0 { tied = unique; }
+    }
+    return tied & -tied;
+}
+
+struct PolicyCover { labels: [u32], size: u32 }
+
+// Mode zero starts with one row, giving exactly first-fit by successive scans.
+// Other modes start with every uncovered row and narrow by answer support.
+fn policies(r: Relation, mode: u32, expand: bool) -> PolicyCover {
+    let labels = new u32[r.rows];
+    let pool = new u32[r.rows];
+    let digits = new int[r.rows];
+    let joint = new int[r.cols];
+    each i in r.rows { labels[i] = r.rows; }
+    var group = 0u;
+    while true {
+        var n = 0u;
+        each i in r.rows {
+            if labels[i] == r.rows { pool[n] = i; n = n + 1u; }
+        }
+        if n == 0u { break; }
+        if mode == 0u { n = 1u; }
+        each j in r.cols {
+            if n == 1u { break; }
+            var common = -1;
+            each k in n {
+                common = common & r.mask[pool[k] * r.cols + j];
+                if common == 0 { break; }
+            }
+            if common != 0 { continue; }
+            let bit = policyVote(r, pool, n, j, digits, mode == 2u);
+            var kept = 0u;
+            each k in n {
+                if (r.mask[pool[k] * r.cols + j] & bit) != 0 {
+                    pool[kept] = pool[k];
+                    kept = kept + 1u;
+                }
+            }
+            n = kept;
+        }
+        each k in n { labels[pool[k]] = group; }
+        if expand {
+            // Forget the particular answers. Survivors may share more choices.
+            each j in r.cols { joint[j] = -1; }
+            each k in n {
+                each j in r.cols { joint[j] = joint[j] & r.mask[pool[k]*r.cols+j]; }
+            }
+            each i in r.rows {
+                if labels[i] != r.rows { continue; }
+                var ok = true;
+                each j in r.cols {
+                    if (joint[j] & r.mask[i*r.cols+j]) == 0 { ok = false; break; }
+                }
+                if ok {
+                    labels[i] = group;
+                    each j in r.cols { joint[j] = joint[j] & r.mask[i*r.cols+j]; }
+                }
+            }
+        }
+        group = group + 1u;
+    }
+    return PolicyCover(labels,group);
+}
+
+fn propose(r: Relation) -> [u32] {
+    var best = policies(r,0u,true);
+    if best.size > 2u {
+        let popular = policies(r,1u,true);
+        if popular.size < best.size { best = popular; }
+    }
+    if best.size > 2u {
+        let protected = policies(r,2u,true);
+        if protected.size < best.size { best = protected; }
+    }
+    return best.labels;
+}

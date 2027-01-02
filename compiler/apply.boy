@@ -1,0 +1,7 @@
+// The verifier owns the specification. Only labels cross back to it.
+fn main() {
+    let r = read_relation();
+    let labels = propose(r);
+    if len(labels) != r.rows { panic("one label per history required"); }
+    each i in len(labels) { print(show(labels[i])); }
+}
