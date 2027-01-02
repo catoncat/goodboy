@@ -4,6 +4,7 @@ case "$0" in
     */*) dir=${0%/*} ;;
     *) dir=. ;;
 esac
+export GOODBOY_WORLD_LIBRARY="$dir/world.boy"
 # Source kind is determined by the first declaration, before any code runs.
 # Only explicit run arguments follow --. Internal compiler flags have no source.
 source_kind() {

@@ -4,6 +4,8 @@
 
 Goodboy is an experimental, statically typed language with a native toolchain. Write a typed program or define the results it must produce. [Discovery methods](../METHODS.md) control how the compiler proposes and tests implementations. The compiler lowers the result to C11.
 
+[Worlds, intents and beliefs](../LANGUAGE.md#worlds-intents-and-beliefs) let a program keep revision history, suspend work across ticks and revise predictions from observed outcomes.
+
 ## Build and run
 
 From the unpacked directory, use a POSIX shell, Make and a C11 compiler with 128-bit integer support.

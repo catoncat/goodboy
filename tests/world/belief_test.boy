@@ -1,0 +1,283 @@
+// Native regression tests. Every input array is reused across teaching steps.
+fn bt_require(ok: bool, why: str) {
+    if !ok { panic(why); }
+}
+
+fn bt_edges() {
+    let empty = new u32[0u];
+    let off = belief_new(2u, 0u);
+    belief_teach(off, empty, 1u);
+    bt_require(belief_predict(off, empty) == 0u && belief_size(off) == 0u, "disabled");
+    let tiny = belief_new(1u, 1u);
+    each i in 10u { belief_teach(tiny, empty, 2u); }
+    bt_require(belief_size(tiny) == 1u && belief_predict(tiny, empty) == 0u, "singleton");
+    let c = belief_new(0u, 8u);
+    each i in 8u { belief_teach(c, empty, 2u); }
+    bt_require(belief_predict(c, empty) == 2u && belief_arity(c) == 0u, "empty constant");
+    belief_teach(c, empty, 0u);
+    belief_teach(c, empty, 3u);
+    bt_require(belief_errors(c) == 0u && belief_changes(c) == 1u, "invalid labels");
+    let shared = c;
+    belief_teach(shared, empty, 1u);
+    bt_require(belief_errors(c) == 1u && belief_resets(c) == 0u, "isolated miss");
+    bt_require(belief_witness_len(c) == 0u && belief_witness_guess(c) == 2u, "empty witness");
+    bt_require(belief_witness_label(c) == 1u && belief_witness_at(c, 0u) == 0u, "correction");
+
+    let b = belief_new(2u, 16u);
+    let x = new u32[3u];
+    let short = new u32[1u];
+    each i in 32u {
+        x[0u] = i;
+        x[1u] = 0u - (i & 1u);
+        x[2u] = i & 1u;
+        belief_teach(b, x, 1u + (i & 1u));
+    }
+    bt_require(belief_arity(b) == 1u && belief_feature(b, 0u) == 1u, "categorical factor");
+    bt_require(belief_feature(b, 1u) == 2u && belief_feature(b, 9u) == 2u, "column sentinel");
+    bt_require(belief_predict(b, short) == 0u, "missing is distinct from zero");
+    belief_teach(b, short, 2u);
+    x[1u] = 17u;
+    bt_require(belief_predict(b, x) == 0u, "unseen category");
+    x[1u] = 4294967295u;
+    x[0u] = 97u;
+    x[2u] = 0u;
+    bt_require(belief_predict(b, x) == 2u, "maximum unsigned value");
+    belief_teach(b, x, 1u);
+    x[0u] = 9u;
+    x[1u] = 0u;
+    bt_require(belief_witness_len(b) == 2u && belief_witness_at(b, 0u) == 97u, "copied row");
+    bt_require(belief_witness_at(b, 1u) == 4294967295u && belief_witness_at(b, 2u) == 0u, "width cap");
+    bt_require(belief_predict(b, x) == 1u && belief_resets(b) == 0u, "zero value");
+    let clash = belief_new(3u, 17u);
+    each i in 256u { belief_teach(clash, x, 1u + (i & 1u)); }
+    bt_require(belief_predict(clash, x) == 0u && belief_size(clash) == 17u, "conflicting labels");
+    print("PASS   bounds, copied evidence, empty and partial vectors, conflicting labels");
+}
+
+fn bt_counterfactual() {
+    let b = belief_new(3u, 32u);
+    let x = new u32[3u];
+    each i in 16u {
+        x[0u] = i & 1u;
+        x[1u] = x[0u];
+        x[2u] = i;
+        belief_teach(b, x, 1u + x[1u]);
+    }
+    bt_require(belief_rule_count(b) == 2u && belief_rule_feature(b, 1u, 0u) == 1u, "coincident signals");
+    bt_require(belief_predict(b, x) == 2u, "agreement");
+    x[0u] = 0u;
+    bt_require(belief_predict(b, x) == 0u, "counterfactual disagreement");
+    belief_teach(b, x, 2u);
+    bt_require(belief_feature(b, 0u) == 1u && belief_rule_count(b) == 1u, "separating observation");
+    x[0u] = 1u;
+    x[1u] = 0u;
+    bt_require(belief_predict(b, x) == 1u && belief_errors(b) == 0u, "reverse intervention");
+    print("PASS   coincident columns 0 and 1 disagree, abstain, then retain only 1");
+}
+
+fn bt_parity() {
+    let x = new u32[3u];
+    let short = new u32[2u];
+    let b = belief_new(3u, 32u);
+    each i in 32u {
+        x[0u] = (i >> 2u) & 1u;
+        x[1u] = (i >> 1u) & 1u;
+        x[2u] = i & 1u;
+        belief_teach(b, x, 1u + (x[1u] ^ x[2u]));
+    }
+    bt_require(belief_arity(b) == 2u && belief_feature(b, 0u) == 1u &&
+               belief_feature(b, 1u) == 2u, "pure interaction");
+    bt_require(belief_predict(b, short) == 0u, "missing second factor");
+    let before = belief_changes(b);
+    each i in 8u {
+        x[0u] = 100u + i;
+        x[1u] = (i >> 1u) & 1u;
+        x[2u] = i & 1u;
+        let y = belief_predict(b, x);
+        bt_require(y == 1u + (x[1u] ^ x[2u]), "unseen nuisance");
+        x[2u] = 1u - x[2u];
+        bt_require(belief_predict(b, x) == 3u - y, "flip one bit");
+    }
+    bt_require(belief_changes(b) == before && belief_size(b) == 32u, "pure query");
+    write("PASS   columns " + show(belief_feature(b, 0u)) + " and " + show(belief_feature(b, 1u)));
+    each i in 4u {
+        x[1u] = i >> 1u;
+        x[2u] = i & 1u;
+        write("    " + show(x[1u]) + show(x[2u]) + " -> " + show(belief_predict(b, x)));
+    }
+    print("");
+}
+
+// One shuffled full factorial per 32 rows, with a fresh serial every time.
+// No learner receives the phase number. The oracle is used only for scoring
+// predictions, teaching the learners, and checking exhaustive held-out rows.
+fn bt_context(x: [u32], t: u32) {
+    let p = (13u * t + 7u * (t / 32u) + 3u) % 32u;
+    x[0u] = p & 1u;
+    x[1u] = (p >> 3u) & 1u;
+    x[2u] = 1000u + t;
+    x[3u] = (p >> 2u) & 1u;
+    x[4u] = (p >> 1u) & 1u;
+    x[5u] = (p >> 4u) & 1u;
+}
+fn bt_open(x: [u32], phase: u32) -> u32 {
+    if phase == 0u { return 1u + x[1u]; }
+    if phase == 1u { return 1u + (x[3u] ^ x[5u]); }
+    if phase == 2u { return 2u - (x[3u] ^ x[5u]); }
+    return 1u + (x[0u] & x[4u]);
+}
+struct BtScore { right: u32, wrong: u32, skip: u32 }
+fn bt_score(s: BtScore, guess: u32, y: u32) -> BtScore {
+    if guess == 0u { s.skip = s.skip + 1u; }
+    else if guess == y { s.right = s.right + 1u; }
+    else { s.wrong = s.wrong + 1u; }
+    return s;
+}
+fn bt_show(s: BtScore) -> str {
+    return show(s.right) + "/" + show(s.wrong) + "/" + show(s.skip);
+}
+fn bt_trace(b: Belief, t: u32, x: [u32], guess: u32, y: u32) {
+    bt_require(belief_witness_guess(b) == guess && belief_witness_label(b) == y, "wrong witness labels");
+    bt_require(belief_witness_len(b) == len(x), "wrong witness width");
+    write("first miss    t " + show(t) + "    [");
+    each j in len(x) {
+        bt_require(belief_witness_at(b, j) == x[j], "wrong witness vector");
+        if j > 0u { write(","); }
+        write(show(x[j]));
+    }
+    print("]    guess " + show(guess) + "    observed " + show(y));
+}
+
+fn bt_routes() {
+    let live = belief_new(6u, 64u);
+    let window = belief_new(6u, 64u);
+    let frozen = belief_new(6u, 64u);
+    let x = new u32[6u];
+    var total = BtScore(0u, 0u, 0u);
+    var slow = total;
+    var fixed = total;
+    print("route stream    correct/wrong/abstain    live    no reset    frozen");
+    each phase in 4u {
+        var a = BtScore(0u, 0u, 0u);
+        var w = a;
+        var f = a;
+        let resets = belief_resets(live);
+        each i in 96u {
+            let t = 96u * phase + i;
+            bt_context(x, t);
+            let y = bt_open(x, phase);
+            let p = belief_predict(live, x);
+            let q = belief_predict(window, x);
+            let r = belief_predict(frozen, x);
+            a = bt_score(a, p, y);
+            w = bt_score(w, q, y);
+            f = bt_score(f, r, y);
+            total = bt_score(total, p, y);
+            slow = bt_score(slow, q, y);
+            fixed = bt_score(fixed, r, y);
+            belief_teach(live, x, y);
+            // Isolate one mechanism by clearing the drift evidence before teach.
+            window.state[0u].misses = 0u;
+            belief_teach(window, x, y);
+            if phase == 0u { belief_teach(frozen, x, y); }
+            if p != 0u && p != y && a.wrong == 1u { bt_trace(live, t, x, p, y); }
+            bt_require(belief_size(live) <= 64u && belief_errors(live) == total.wrong, "lifetime accounting");
+        }
+        print("phase " + show(phase) + "    " + bt_show(a) + "    " + bt_show(w) + "    " + bt_show(f) +
+              "    resets " + show(belief_resets(live) - resets) + "    arity " + show(belief_arity(live)) +
+              "    columns " + show(belief_feature(live, 0u)) + " " + show(belief_feature(live, 1u)));
+        each i in 32u {
+            bt_context(x, 3200u + i);
+            bt_require(belief_predict(live, x) == bt_open(x, phase), "held-out route truth table");
+        }
+    }
+    print("total      " + bt_show(total) + "    " + bt_show(slow) + "    " + bt_show(fixed));
+    print("live changes " + show(belief_changes(live)) + "    live resets " + show(belief_resets(live)));
+    bt_require(belief_resets(live) > 0u && belief_resets(window) == 0u, "isolate rebuilds");
+    bt_require(total.right > slow.right && total.right > fixed.right, "adaptation advantage");
+    bt_require(total.wrong < slow.wrong && total.wrong < fixed.wrong, "error advantage");
+    print("PASS   all 128 held-out routes and prequential comparison");
+}
+// Enumerate every two-input Boolean function in every pair of four columns.
+// The truth table, input positions and number of essential variables are
+// computed independently of the learner and of the route stream generator.
+fn bt_tables() {
+    let x = new u32[5u];
+    var probes = 0u;
+    each high in 4u {
+        each low in high {
+            each table in 16u {
+                let b = belief_new(5u, 32u);
+                each i in 64u {
+                    let bits = (5u * i + 3u) & 15u;
+                    each k in 4u { x[k] = (bits >> k) & 1u; }
+                    x[4u] = i + 77u;
+                    let key = x[low] + 2u * x[high];
+                    belief_teach(b, x, 1u + ((table >> key) & 1u));
+                }
+                var arity = 0u;
+                if ((table ^ (table >> 1u)) & 5u) != 0u { arity = arity + 1u; }
+                if ((table ^ (table >> 2u)) & 3u) != 0u { arity = arity + 1u; }
+                bt_require(belief_arity(b) == arity, "essential variable count");
+                each bits in 16u {
+                    each k in 4u { x[k] = (bits >> k) & 1u; }
+                    x[4u] = 9999u + bits;
+                    let y = 1u + ((table >> (x[low] + 2u * x[high])) & 1u);
+                    bt_require(belief_predict(b, x) == y, "enumerated function");
+                    bt_require(belief_support(b, x, y) == (32u >> arity), "support");
+                    bt_require(belief_support(b, x, 3u - y) == 0u, "opposition");
+                    probes = probes + 1u;
+                }
+            }
+        }
+    }
+    print("PASS   16 Boolean functions in 6 column pairs    " + show(probes) + " probes");
+}
+
+fn bt_storage() {
+    let b = belief_new(6u, 4u);
+    let x = new u32[6u];
+    each i in 4u {
+        each k in 6u { x[k] = i & 1u; }
+        belief_teach(b, x, 1u + x[0u]);
+    }
+    bt_require(belief_ready(b) == 0u && belief_predict(b, x) == 0u, "tie overflow");
+    each i in 4u {
+        each k in 6u { x[k] = i + 2u; }
+        x[5u] = i & 1u;
+        belief_teach(b, x, 1u + x[5u]);
+    }
+    bt_require(belief_feature(b, 0u) == 5u && belief_predict(b, x) == 2u, "tie recovery");
+    // Novel categories may separate the labels. They need not be a reversal.
+    let novel = belief_new(1u, 9u);
+    let row = new u32[1u];
+    each i in 9u { belief_teach(novel, row, 1u); }
+    each i in 3u {
+        row[0u] = 70u + i;
+        belief_teach(novel, row, 2u);
+    }
+    bt_require(belief_errors(novel) == 1u && belief_resets(novel) == 0u, "novel categories");
+    bt_require(belief_arity(novel) == 1u && belief_predict(novel, row) == 0u, "novel singleton");
+    // Repeat the reversal while holding the observed context fixed.
+    let c = belief_new(1u, 9u);
+    each i in 9u { belief_teach(c, row, 1u); }
+    each i in 3u { belief_teach(c, row, 2u); }
+    bt_require(belief_resets(c) == 1u && belief_size(c) == 3u, "retain contradictory suffix");
+    bt_require(belief_support(c, row, 2u) == 3u && belief_support(c, row, 1u) == 0u, "old prefix gone");
+    each i in 10000u {
+        row[0u] = i;
+        belief_teach(c, row, 2u);
+    }
+    bt_require(belief_witness_at(c, 0u) == 72u && belief_errors(c) == 3u, "witness survived wraps");
+    bt_require(belief_size(c) == 9u && belief_support(c, row, 2u) == 9u, "bounded ring");
+    print("PASS   tied-rule overflow and recovery, suffix rebuild, 10000 more updates");
+}
+
+fn main() {
+    bt_edges();
+    bt_counterfactual();
+    bt_parity();
+    bt_tables();
+    bt_storage();
+    bt_routes();
+}

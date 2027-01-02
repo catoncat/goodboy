@@ -1,0 +1,118 @@
+world Observatory(11u) {
+    shared band;
+    signal clarity;
+    private echo;
+    private outlook;
+    shared frames;
+    private slot;
+}
+
+belief Quiet for clarity keep 16u { band[target] }
+
+intent Retune {
+    when true {
+        band[target] = 9u;
+        finish;
+    }
+}
+
+intent Observe {
+    when phase == 0u && band[target] != 0u {
+        probe Quiet into echo[self] resume 1u after 1u;
+    }
+    when phase == 1u && echo[self] != 2u { cancel; }
+    when phase == 1u && tick >= 3u {
+        frames[0u] = frames[0u] + 1u;
+        slot[self] = frames[0u];
+        finish;
+    }
+}
+
+intent Forecast {
+    when Quiet == 2u { outlook[self] = 2u; finish; }
+    when Quiet == 1u { outlook[self] = 1u; finish; }
+    when true { outlook[self] = 0u; finish; }
+}
+
+fn snapshot(night: Agenda, epoch: u32) -> u32 {
+    let committed = advance(night, epoch);
+    let revision = world_head(night.world);
+    print("tick " + show(epoch) + " commits " + show(committed)
+        + " band " + show(world_at(night.world, revision, band(1u)))
+        + " frames " + show(world_at(night.world, revision, frames(0u))));
+    print("learning " + show(belief_errors(night.mind)) + " "
+        + show(belief_changes(night.mind)) + " " + show(belief_size(night.mind)));
+    return revision;
+}
+
+fn report_scan(night: Agenda, observer: u32, handle: u32) {
+    if handle == 0u { panic("scan was not admitted"); }
+    let revision = world_head(night.world);
+    print("scan " + show(observer) + " " + show(intent_status(night, handle))
+        + " " + show(intent_phase(night, handle)) + " " + show(intent_conflicts(night, handle))
+        + " " + show(world_at(night.world, revision, echo(observer)))
+        + " " + show(world_at(night.world, revision, slot(observer))));
+}
+
+fn report_forecast(night: Agenda, observer: u32, handle: u32) {
+    if handle == 0u { panic("forecast was not admitted"); }
+    print("forecast " + show(observer) + " " + show(intent_status(night, handle))
+        + " " + show(world_at(night.world, world_head(night.world), outlook(observer))));
+}
+
+fn main() {
+    let deferred = argc() == 1u && arg(0u) == "defer";
+    if argc() != 0u && !deferred { panic("expected no arguments or defer"); }
+    let night = Observatory(32u, 64u, 12u);
+    let setup = turn_begin(turn_new(night.world, 8u), 0u, 0u);
+    each index in 4u { turn_write(setup, band(index + 1u), 7u); }
+    turn_write(setup, clarity(1u), 1u);
+    turn_write(setup, clarity(2u), 2u);
+    turn_write(setup, clarity(3u), 1u);
+    if turn_commit(setup, 0u) != 0u { panic("receiver setup failed"); }
+
+    let tuning = Retune(night, 5u, 1u, 90u, 1u);
+    var changing = 0u;
+    if !deferred { changing = Observe(night, 6u, 1u, 80u, 3u); }
+    let clear = Observe(night, 7u, 2u, 70u, 4u);
+    let calibration = Observe(night, 10u, 2u, 65u, 1u);
+    let silent = Observe(night, 8u, 4u, 60u, 2u);
+    let cold = Forecast(night, 9u, 3u, 10u, 1u);
+    let first = snapshot(night, 1u);
+    print("retune " + show(intent_status(night, tuning)));
+    if !deferred { report_scan(night, 6u, changing); }
+    report_scan(night, 7u, clear);
+    report_scan(night, 8u, silent);
+    report_scan(night, 10u, calibration);
+    report_forecast(night, 9u, cold);
+
+    let instrument = turn_begin(turn_new(night.world, 1u), 0u, 2u);
+    turn_write(instrument, clarity(1u), 2u);
+    if turn_commit(instrument, 0u) != 0u { panic("receiver refresh failed"); }
+    if deferred { changing = Observe(night, 6u, 1u, 80u, 3u); }
+    let noisy = Observe(night, 9u, 3u, 50u, 3u);
+    let warm = Forecast(night, 7u, 3u, 10u, 2u);
+    let second = snapshot(night, 2u);
+    report_scan(night, 6u, changing);
+    report_scan(night, 7u, clear);
+    report_scan(night, 8u, silent);
+    report_scan(night, 9u, noisy);
+    report_scan(night, 10u, calibration);
+    report_forecast(night, 7u, warm);
+
+    let left = Forecast(night, 5u, 2u, 20u, 3u);
+    let right = Forecast(night, 8u, 3u, 10u, 3u);
+    let third = snapshot(night, 3u);
+    report_scan(night, 6u, changing);
+    report_scan(night, 7u, clear);
+    report_scan(night, 9u, noisy);
+    report_forecast(night, 5u, left);
+    report_forecast(night, 8u, right);
+
+    let fourth = snapshot(night, 4u);
+    report_scan(night, 7u, clear);
+    print("history " + show(world_at(night.world, first, frames(0u)))
+        + " " + show(world_at(night.world, second, frames(0u)))
+        + " " + show(world_at(night.world, third, frames(0u)))
+        + " " + show(world_at(night.world, fourth, frames(0u))));
+}

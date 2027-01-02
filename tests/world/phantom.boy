@@ -1,0 +1,13 @@
+world Farm(2u) { shared feed; signal hungry; }
+belief when for hungry keep 4u { feed[0u] }
+intent Serve {
+    when true { feed[self] = 1u; finish; }
+}
+fn main() {
+    let a = Farm(4u, 4u, 2u);
+    each i in 2u {
+        if Serve(a, i, i, 1u, 0u) == 0u { panic("queue"); }
+    }
+    print("commits " + show(advance(a, 1u)) + " conflicts " + show(agenda_stats(a).conflicts));
+    print("feed " + show(world_now(a.world, feed(0u))) + " " + show(world_now(a.world, feed(1u))));
+}

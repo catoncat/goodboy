@@ -7,7 +7,7 @@ HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 .PHONY: all kit test
 all: kit
 RELATIONS = $(wildcard compiler/relations/*.c)
-kit: build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
+kit: build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
 .PHONY: dual-test practice-test docs-test
 docs-test: kit
 	$(PYTHON) -B tests/documentation.py
@@ -17,6 +17,8 @@ dual-test: kit
 	sh tests/dual43.sh
 build/goodboy-relations: $(RELATIONS) $(wildcard compiler/relations/*.h) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(RELATIONS) -o $@
+build/world.boy: stdlib/world.boy stdlib/belief.boy stdlib/clock.boy | build
+	cat $^ > $@
 build/%.py: compiler/%.py | build
 	cp $< $@
 build/count.boy build/relation.boy: build/%.boy: stdlib/methods/%.boy | build
@@ -113,6 +115,10 @@ decide-test: kit
 	$(PYTHON) -B tests/decide43/compare.py
 	$(CC) $(CFLAGS) tests/decide43/kernel/stub.c -o build/decide-kernel
 	$(PYTHON) -B tests/decide43/kernel/reference.py ./build/decide-kernel
+
+.PHONY: world-test
+world-test: kit
+	sh tests/world/check.sh
 
 .PHONY: quay quay-test
 quay: kit

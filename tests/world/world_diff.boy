@@ -1,0 +1,189 @@
+// The oracle stores full rows and per-cell revision numbers. It uses direct
+// indexing for staged values and records first touches in a separate list.
+struct WorldDenseRow {
+    values:[u32], stamps:[u32], previous:u32, actor:u32, tick:u32, cause:u32,
+    written:[u32], count:u32
+}
+struct WorldDense {
+    rows:[WorldDenseRow], heads:[u32], latest:u32, spent:u32, budget:u32
+}
+
+fn world_diff_random(state:[u32], bound:u32) -> u32 {
+    var n = state[0u];
+    n = n ^ (n << 13u);
+    n = n ^ (n >> 17u);
+    n = n ^ (n << 5u);
+    state[0u] = n;
+    return n % bound;
+}
+
+fn world_diff_equal(step:u32, name:str, actual:u32, expected:u32) {
+    if actual != expected {
+        panic("step " + show(step) + " " + name + " expected " + show(expected) +
+              " got " + show(actual));
+    }
+}
+
+fn world_diff_inspect(step:u32, w:World, revision:u32, row:WorldDenseRow) {
+    world_diff_equal(step, "previous", world_previous(w, revision), row.previous);
+    world_diff_equal(step, "actor", world_actor(w, revision), row.actor);
+    world_diff_equal(step, "tick", world_tick(w, revision), row.tick);
+    world_diff_equal(step, "cause", world_cause(w, revision), row.cause);
+    world_diff_equal(step, "write count", world_write_count(w, revision), row.count);
+    each j in row.count {
+        let cell = row.written[j];
+        world_diff_equal(step, "write cell", world_write_cell(w, revision, j), cell);
+        world_diff_equal(step, "write value", world_write_value(w, revision, j), row.values[cell]);
+    }
+    each cell in len(row.values) {
+        world_diff_equal(step, "history", world_at(w, revision, cell), row.values[cell]);
+    }
+}
+
+fn world_diff_attempt(d:WorldDense, t:Turn, branch:u32, base:u32, capacity:u32,
+                      step:u32, seed:[u32], totals:[u32]) -> WorldDense {
+    let begin = d.rows[base];
+    let parent = d.heads[branch];
+    let current = d.rows[parent];
+    let n = len(begin.values);
+    let seen = new bool[n];
+    let dirty = new bool[n];
+    let pending = new u32[n];
+    let order = new u32[n];
+    var used = 0u;
+    var writes = 0u;
+    let operations = world_diff_random(seed, 14u);
+    each op in operations {
+        let cell = world_diff_random(seed, n);
+        if !seen[cell] {
+            seen[cell] = true;
+            order[used] = cell;
+            used = used + 1u;
+        }
+        if world_diff_random(seed, 5u) < 2u {
+            var expected = begin.values[cell];
+            if dirty[cell] { expected = pending[cell]; }
+            world_diff_equal(step, "read", turn_read(t, cell), expected);
+        } else {
+            if !dirty[cell] { writes = writes + 1u; }
+            dirty[cell] = true;
+            pending[cell] = world_diff_random(seed, 4u);
+            turn_write(t, cell, pending[cell]);
+        }
+        if used > capacity { break; }
+    }
+
+    var status = 0u;
+    var witness = 0u;
+    if used > capacity { status = 2u; }
+    else {
+        each k in used {
+            let cell = order[k];
+            if begin.stamps[cell] != current.stamps[cell] {
+                status = 1u;
+                witness = cell;
+                break;
+            }
+        }
+        if status == 0u && (d.latest + 1u >= len(d.rows) || d.spent + writes > d.budget) {
+            status = 2u;
+        }
+    }
+    let cause = world_diff_random(seed, 100000u);
+    world_diff_equal(step, "commit", turn_commit(t, cause), status);
+    totals[status] = totals[status] + 1u;
+    if status == 1u { world_diff_equal(step, "conflict", turn_conflict(t), witness); }
+    if status != 0u { return d; }
+
+    let revision = d.latest + 1u;
+    let values = new u32[n];
+    let stamps = new u32[n];
+    each cell in n {
+        values[cell] = current.values[cell];
+        stamps[cell] = current.stamps[cell];
+        if dirty[cell] {
+            values[cell] = pending[cell];
+            stamps[cell] = revision;
+        }
+    }
+    let written = new u32[writes];
+    var j = 0u;
+    each k in used {
+        let cell = order[k];
+        if dirty[cell] { written[j] = cell; j = j + 1u; }
+    }
+    d.rows[revision] = WorldDenseRow(values, stamps, parent, step + 500u, step / 3u,
+                                     cause, written, writes);
+    d.latest = revision;
+    d.spent = d.spent + writes;
+    d.heads[branch] = revision;
+    return d;
+}
+
+fn world_diff_case(start:u32, cells:u32, revisions:u32, changes:u32, totals:[u32]) {
+    let random = new u32[1u];
+    random[0u] = start;
+    let worlds = new World[4u];
+    let w = world_new(cells, revisions, changes);
+    each b in 4u { worlds[b] = world_fork(w, 0u); }
+    var d = WorldDense(new WorldDenseRow[revisions + 1u], new u32[4u], 0u, 0u, changes);
+    d.rows[0u] = WorldDenseRow(new u32[cells], new u32[cells], 0u, 0u, 0u, 0u, new u32[0u], 0u);
+    let turns = new Turn[3u];
+    let branches = new u32[3u];
+    let bases = new u32[3u];
+    let caps = new u32[3u];
+    each round in 120u {
+        let target = world_diff_random(random, 4u);
+        if round % 5u == 0u {
+            let source = world_diff_random(random, d.latest + 1u);
+            worlds[target] = world_fork(w, source);
+            d.heads[target] = source;
+        }
+        // Open all turns first. Even a turn first accessed after a competing
+        // commit must read the old row and validate it before publication.
+        each lane in 3u {
+            let step = start * 1000u + round * 3u + lane;
+            var b = target;
+            if lane == 2u && round % 2u == 0u { b = world_diff_random(random, 4u); }
+            branches[lane] = b;
+            bases[lane] = d.heads[b];
+            caps[lane] = world_diff_random(random, 16u);
+            turns[lane] = turn_begin(turn_new(worlds[b], caps[lane]), step + 500u, step / 3u);
+            world_diff_equal(step, "base", turns[lane].base, bases[lane]);
+        }
+        each lane in 3u {
+            let step = start * 1000u + round * 3u + lane;
+            d = world_diff_attempt(d, turns[lane], branches[lane], bases[lane], caps[lane],
+                                   step, random, totals);
+            each b in 4u {
+                world_diff_equal(step, "branch head", world_head(worlds[b]), d.heads[b]);
+            }
+            world_diff_equal(step, "original head", world_head(w), 0u);
+            let rev = d.heads[branches[lane]];
+            world_diff_inspect(step, w, rev, d.rows[rev]);
+        }
+    }
+    each revision in d.latest + 1u {
+        world_diff_inspect(start * 1000u + 360u + revision, worlds[2u], revision, d.rows[revision]);
+        if revision % 19u == 0u {
+            let c = world_checkpoint(w, revision, 0u, 0u);
+            each cell in cells {
+                world_diff_equal(start * 1000u + 360u + revision, "checkpoint",
+                                 world_at(c, 0u, cell), d.rows[revision].values[cell]);
+            }
+        }
+    }
+}
+
+fn main() {
+    let totals = new u32[3u];
+    world_diff_case(117u, 1u, 360u, 360u, totals);
+    world_diff_case(239u, 2u, 360u, 1u, totals);
+    world_diff_case(461u, 5u, 360u, 2000u, totals);
+    world_diff_case(583u, 16u, 40u, 2000u, totals);
+    world_diff_case(719u, 17u, 360u, 2000u, totals);
+    world_diff_case(821u, 33u, 360u, 115u, totals);
+    world_diff_case(937u, 65u, 360u, 2000u, totals);
+    print("world differential passed " + show(totals[0u]) + " successful " +
+          show(totals[1u]) + " stale " + show(totals[2u]) + " capacity");
+}

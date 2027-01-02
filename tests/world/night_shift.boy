@@ -1,0 +1,144 @@
+// An interferometer array runs two observing windows on one night.
+world Observatory(16u) {
+    shared cloudy;
+    shared radio;
+    shared guide;
+    shared sector;
+    signal fringe;
+    private sample;
+    private gain;
+    private result;
+    private forecast;
+}
+
+belief Coherent for fringe keep 3u { sector[target] }
+
+intent Observe {
+    // An optical exposure depends on its sky cell even when this guard fails.
+    when phase == 0u && radio[self] == 0u && cloudy[target] != 0u {
+        result[self] = 1u;
+        cancel;
+    }
+    when phase == 0u {
+        probe Coherent into sample[self] resume 1u after 2u;
+    }
+    when sample[self] == 2u {
+        gain[self] = gain[self] + 1u;
+        result[self] = gain[self] * target;
+        finish;
+    }
+    when sample[self] == 1u { result[self] = 2u; cancel; }
+    when true { result[self] = 3u; cancel; }
+}
+
+intent CloudFront {
+    when true { cloudy[target] = 1u; finish; }
+}
+
+intent Point {
+    when true { guide[target] = self; finish; }
+}
+
+intent Calibrate {
+    when tick >= 3u { gain[self] = 4u; finish; }
+}
+
+intent Forecast {
+    when Coherent == 0u { forecast[self] = 10u; finish; }
+    when Coherent == 1u { forecast[self] = 11u; finish; }
+    when true { forecast[self] = 12u; finish; }
+}
+
+fn number(x: u32) -> str { return " " + show(int(x)); }
+
+fn cells(a: Agenda, rev: u32) -> str {
+    var line = number(world_at(a.world, rev, cloudy(9u)))
+        + number(world_at(a.world, rev, cloudy(10u)))
+        + number(world_at(a.world, rev, guide(10u)))
+        + number(world_at(a.world, rev, guide(11u)))
+        + number(world_at(a.world, rev, forecast(8u)));
+    each i in 4u {
+        let s = i + 1u;
+        line = line + number(world_at(a.world, rev, sample(s)))
+            + number(world_at(a.world, rev, gain(s)))
+            + number(world_at(a.world, rev, result(s)));
+    }
+    return line;
+}
+
+fn step(a: Agenda, jobs: [u32], now: u32) -> u32 {
+    let count = advance(a, now);
+    let rev = world_head(a.world);
+    print("tick" + number(now) + number(count) + number(belief_size(a.mind))
+        + cells(a, rev));
+    var line = "jobs";
+    each i in len(jobs) {
+        let id = jobs[i];
+        if id == 0u { panic("missing goal"); }
+        line = line + number(intent_status(a, id)) + number(intent_phase(a, id))
+            + number(intent_conflicts(a, id));
+    }
+    print(line);
+    return rev;
+}
+
+fn night(mode: u32) {
+    print("night" + number(mode));
+    let a = Observatory(32u, 64u, 10u);
+    let init = turn_begin(turn_new(a.world, 16u), 0u, 0u);
+    turn_write(init, radio(1u), 1u);
+    if mode == 2u { turn_write(init, radio(2u), 1u); }
+    each i in 6u { turn_write(init, sector(10u + i), 10u + i); }
+    turn_write(init, fringe(10u), 2u);
+    turn_write(init, fringe(11u), 1u);
+    turn_write(init, fringe(13u), 2u);
+    turn_write(init, fringe(14u), 1u);
+    turn_write(init, fringe(15u), 2u);
+    if turn_commit(init, 0u) != 0u { panic("setup failed"); }
+    let start = world_head(a.world);
+
+    // The front is scheduled late but has first priority.
+    var sky = 10u;
+    if mode == 1u { sky = 9u; }
+    let jobs = new u32[10u];
+    jobs[0u] = Observe(a, 1u, 10u, 80u, 4u);
+    jobs[1u] = Observe(a, 2u, 10u, 70u, 3u);
+    jobs[2u] = Observe(a, 3u, 11u, 60u, 3u);
+    jobs[3u] = Observe(a, 4u, 12u, 50u, 3u);
+    jobs[4u] = Point(a, 5u, 10u, 40u, 1u);
+    jobs[5u] = Point(a, 6u, 10u, 40u, 2u);
+    jobs[6u] = CloudFront(a, 7u, sky, 100u, 1u);
+    jobs[7u] = Forecast(a, 8u, 10u, 10u, 1u);
+    jobs[8u] = Calibrate(a, 1u, 10u, 90u, 3u);
+    jobs[9u] = Point(a, 1u, 11u, 1u, 1u);
+    let first = step(a, jobs, 1u);
+    let second = step(a, jobs, 2u);
+    let third = step(a, jobs, 3u);
+    let fourth = step(a, jobs, 4u);
+
+    // Reuse the same four stations and their private state.
+    each i in 3u { let freed = forget(a, jobs[i + 1u]); }
+    let released = forget(a, jobs[7u]);
+    jobs[1u] = Observe(a, 2u, 13u, 70u, 7u);
+    jobs[2u] = Observe(a, 3u, 14u, 60u, 7u);
+    jobs[3u] = Observe(a, 4u, 15u, 50u, 7u);
+    jobs[7u] = Forecast(a, 8u, 10u, 10u, 5u);
+    let fifth = step(a, jobs, 5u);
+    let sixth = step(a, jobs, 6u);
+    var rev = step(a, jobs, 7u);
+
+    print("old 1" + cells(a, first));
+    print("old 4" + cells(a, fourth));
+    var depth = 0u;
+    while rev != start {
+        if depth >= 31u { panic("broken revision chain"); }
+        print("commit" + number(world_tick(a.world, rev))
+            + number(world_actor(a.world, rev)) + cells(a, rev));
+        rev = world_previous(a.world, rev);
+        depth = depth + 1u;
+    }
+}
+
+fn main() {
+    each mode in 3u { night(mode); }
+}

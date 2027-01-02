@@ -1,0 +1,10 @@
+world Farm(2u) { shared feed; signal hungry; }
+belief appetite for hungry keep 4u { 1u / feed[target] }
+intent Serve {
+    when feed[target] == 0u || appetite == 1u { feed[self] = 1u; finish; }
+}
+fn main() {
+    let a = Farm(4u, 4u, 1u);
+    if Serve(a, 0u, 0u, 1u, 0u) == 0u { panic("queue"); }
+    print("commits " + show(advance(a, 1u)));
+}

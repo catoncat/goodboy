@@ -1,0 +1,19 @@
+world Spool(4u) {
+    shared pages = self % 2u * 3u;
+    signal online = 2u;
+    private reply;
+}
+
+belief Ready for online keep 2u { target }
+
+intent Scan for each near 1u priority 1u {
+    when phase == 0u && Ready == 0u && pages[target] > 0u {
+        probe Ready into reply[self] resume 1u after 1u;
+    }
+    when pages[target] > 0u && (phase == 0u && Ready == 2u ||
+                                phase == 1u && reply[self] == 2u) {
+        pages[target] = pages[target] - 1u;
+        again;
+    }
+    when phase == 1u { again; }
+}

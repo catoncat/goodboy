@@ -1,0 +1,22 @@
+Written before compiling. Four positions alternate scanners 0 and 2 with document
+trays 1 and 3. Each tray starts with three pages and answers yes. In the second
+case the host empties tray 3 before tick 1. Both scanners probe on tick 1, even
+when sharing a tray. Two positive lessons suffice for future direct scans.
+Only one scan can win a race for a tray. A failed scan keeps its phase and tray.
+An empty reserved tray releases a resumed scanner without taking a page.
+
+Per tick through tick 6, P means probe, S means scan and R means release.
+A pair gives the actor and tray. X marks a rejected scan, a dash means idle.
+
+normal, two trays       P03 P21 | S03 S21 | S03 S21 | S01 S23 | - | -
+normal, one tray        P01 P21 | S01 X21 | S01 X21 | S01 X21 | R21 | -
+slow probe, two trays   P03 P21 | - | S03 S21 | S01 S23 | S03 S21 | -
+slow probe, one tray    P01 P21 | - | S01 X21 | S01 X21 | S01 X21 | R21
+audit, two trays        P03 P21 | S03 S21 | - | S01 S23 | - | S01 S23
+audit, one tray         P01 P21 | S01 X21 | S21 | S01 | - | -
+
+Slow probe changes the reply delay from one tick to two. Audit starts from
+normal, records the last scanned tray privately and waits two ticks after
+success. Every run should finish with no pages left, two lessons, no capacity
+errors and no expired goals. In audit the last trays for 0 and 2 are 1 and 3
+in the two-tray case and 1 and 1 in the one-tray case.

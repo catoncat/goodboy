@@ -1,0 +1,40 @@
+fn run(single:bool) {
+    let a = Spool(32u, 32u, 0u);
+    let w = a.world;
+    if single {
+        let t = turn_begin(turn_new(w, 1u), 0u, 0u);
+        turn_write(t, 3u, 0u);
+        if turn_commit(t, 0u) != 0u { panic("setup"); }
+    }
+    each i in 6u {
+        let n = advance(a, i + 1u);
+        let s = agenda_stats(a);
+        if s.full + s.expired + s.error != 0u || world_head(w) != s.base + n {
+            panic("bad tick");
+        }
+        write(show(s.tick) + " " + show(s.conflicts) + " " + show(s.taught));
+        write(" " + show(belief_size(a.mind)) + " " + show(s.waiting));
+        each k in n {
+            let r = s.base + k + 1u;
+            let actor = world_actor(w, r);
+            if world_tick(w, r) != s.tick || world_previous(w, r) != r - 1u { panic("history"); }
+            write(" " + show(world_cause(w, r)) + show(actor) + show(a.goals[actor].target));
+            each j in world_write_count(w, r) {
+                let e = world_entry(w, r, j);
+                write("/" + show(e.cell) + "=" + show(e.value));
+            }
+        }
+        if s.conflicts > 0u {
+            let g = a.goals[2u];
+            if g.cell != 1u || g.phase != 1u || g.target != 1u || a.plans[2u].rule != 2u {
+                panic("unexpected conflict");
+            }
+        }
+        print(" " + show(world_now(w, 1u)) + " " + show(world_now(w, 3u)));
+    }
+}
+
+fn main() {
+    run(false);
+    run(true);
+}

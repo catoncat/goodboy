@@ -1,0 +1,27 @@
+# World regression tests
+
+Run `make world-test` from the repository root. The compiler, scheduler, and predictor run offline. The Python judges reconstruct expected behavior independently. Use `make kit && sh tests/world/native.sh` for the subset that needs only the native toolchain.
+
+## What the declarations remove
+
+[Scan](notation/scan.boy) and its [procedural control](notation/plain.boy) use the same scheduler, store, and predictor. Each runs two queue configurations and three policies. [Expected events](notation/expected.in) cover 36 ticks per implementation, including three attempts to take a page from a busy tray. The compiler rejects an edit that reads another scanner's private reply. A raw cell offset in the procedural control provides no such check.
+
+| Source measured by [the checker](notation/check.py) | Initial lexical tokens | Change delay | Save tray and pause |
+| --- | ---: | ---: | ---: |
+| Declarations | 124 | 1 | 14 |
+| Direct library calls | 391 | 1 | 13 |
+
+The last two columns measure token edit distance from the original source. Counts exclude the common driver and shared library. The declarations shorten the initial program. Neither edit gets cheaper under this measure. These counts say nothing about authoring time.
+
+## When to seek evidence
+
+[Radio](radio/radio.boy) follows a hidden signal. One actor samples it and a second acts on the prediction available at the beginning of the tick. The [test](radio/check.py) runs 566 streams and checks all 85,134 ticks. On 112 permanent switches in either direction, both policies take 20 samples and abstain twice. Sampling every seventh tick averages 18 wrong actions. Sampling every eighth tick and checking again after a disagreement averages 6.5.
+
+Both policies have blind spots. In the eight-tick schedule, a signal that returns to normal precisely on sampling ticks causes 56 mistakes and zero observed errors. Rotating the sample time exposes this pattern but admits another one. The application chooses the schedule. The learner only revises a prediction from committed observations.
+
+## History and contention
+
+- [Relay](relay.boy) changes a depot value to itself. Only a write to the chosen depot invalidates pickup. An invalidated attempt leaves no lesson, reply or phase change.
+- [Witness](witness.boy) obtains 12 simultaneous replies. All actors originally abstained. Comparing those replies to a predictor already updated by earlier commits used to create three fictitious mistakes.
+- [Endurance](endurance.py) checks 1,000 indexed actors and 2,000 pending intents through 1,800 ticks with explicit pruning every 30 ticks. Without pruning, the full journal rejects 1,000 updates. They succeed on retry after compaction. This measures a small, regular workload with bounded history.
+- [Kilns](kilns.py) reconstructs four histories of 97 snapshots each from the rules. Under strict shift matching, closing one kiln for one opening leaves output unchanged at 280 batches while changing 19 final supplier relationships. The aggregate alone cannot detect the difference.

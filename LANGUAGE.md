@@ -464,6 +464,84 @@ printf '132?-?1\n' | build/replay
 
 In these examples `?` queries the current value and `-` undoes the last append. Each line also produces a final reading. All three programs print `16`, `4` and `12` in order.
 
+## Worlds, intents and beliefs
+
+A `world` gives changes a history. An `intent` describes an operation that can wait, yield to another operation, and resume. A `belief` makes a fallible prediction from observations. All three are ordinary source declarations. The compiler checks who can see a field and translates rules into typed Goodboy functions. There is one world schema and at most one shared belief per program. A program may instantiate the schema many times.
+
+```text
+world Lab(8u) {
+    shared band = self % 2u;
+    signal clear;
+    private reply;
+    shared exposure;
+}
+belief Sky for clear keep 32u { band[target] }
+
+intent Observe {
+    when phase == 0u {
+        probe Sky into reply[self] resume 1u after 1u;
+    }
+    when reply[self] == 2u {
+        exposure[target] = exposure[target] + 1u;
+        finish;
+    }
+    when true { cancel; }
+}
+fn main() {
+    let a = Lab(40u, 64u, 8u);
+    let t = turn_begin(turn_new(a.world, 1u), 0u, 0u);
+    turn_write(t, clear(4u), 2u);
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    let id = Observe(a, 1u, 4u, 5u, 2u);
+    let first = advance(a, 1u);
+    let second = advance(a, 2u);
+    print(show(intent_status(a, id)));             // 1
+    print(show(world_now(a.world, exposure(4u)))); // 1
+}
+```
+
+### State and effects
+
+`Lab(40u, 64u, 8u)` creates an `Agenda` with space for 40 committed revisions, 64 changed cells and eight manually submitted goals. The constructor reserves additional space for initializers and standing intents. A field is a column of `u32` cells indexed from zero. It defaults to zero. Initializers may use scalar operations on literals and the row index `self`. A schema admits 1–64 fields and 1–16,777,216 rows, subject to available memory.
+
+| Field | Effect allowed inside an intent |
+| --- | --- |
+| `shared` | Read and write at `self`, `target` or an in-range literal row |
+| `private` | Read and write at `self` only |
+| `signal` | Sample the target through a probe. Zero means no reply, 1 means no and 2 means yes |
+
+Rules may use scalar arithmetic, comparisons, Boolean operations, fields and the `u32` values `self`, `target`, `phase` and `tick`. Calls to arbitrary functions and external I/O are excluded. Each intent tries its guards in order. Failed guards contribute the reads they performed. Short-circuited expressions make no reads. Writes are staged in source order and subsequent expressions see them. The trusted host can inspect and initialize any column using its generated cell locator, such as `clear(4u)`. These restrictions on rules provide no sandbox for host code.
+
+### Time and contention
+
+`Observe(a, actor, target, priority, deadline)` returns a nonzero handle on success and zero on invalid IDs or exhausted slots. Deadlines are inclusive. Zero disables the deadline. The first phase is zero. A rule ends with `finish;`, `cancel;`, `resume 2u after 3u;` or `again;` (phase zero one tick later). A cancellation can commit cleanup writes. Phases and delays are literals. Delays must be positive.
+
+`advance(a, tick)` visits pending intents by descending priority, oldest first on ties. A sleeping intent or one without a matching guard yields to another intent of the same actor. At most one proposal per actor proceeds. All proposals use the same entry revision and predictions. Validation then runs in that order on a single thread. A change to any cell read or written by an earlier proposal invalidates a later proposal that relied on its old stamp. Even a value restored to its old value has a new stamp. Disjoint writes can both commit. This is a check of the current proposals. Future proposals can have different dependencies.
+
+Only a successful commit advances a phase or teaches a lesson. A rejected proposal remains pending for a later tick. The return value counts commits. Inspect `agenda_stats(a)` for conflicts, full storage, expiration, lessons and errors. Duplicate or decreasing ticks set error 1. The scheduler visits only the tick supplied. It does not fill gaps. A full store can reject part of a batch. Each accepted proposal is atomic. No fairness guarantee prevents starvation by a higher priority.
+
+`intent_status(a, id)` returns 0 pending, 1 finished, 2 cancelled, 3 expired or 4 invalid. Query `intent_phase`, `intent_conflicts` and `intent_cell` with the same arguments. `forget(a, id)` releases a terminal slot and invalidates its handle.
+
+### Repeated interactions
+
+`intent Share for each near 3u priority 2u` starts one intent per row. Omitting `near` targets the row itself. A neighborhood is a ring with a radius from one through half the population. Phase zero tries distinct neighbors in rotating order and takes the first with an enabled rule. Eligibility is required only for the chosen partner. Rejected candidates contribute no reads to the transaction. A nonzero phase keeps the partner. Returning to phase zero reopens the search. A probe inside a neighborhood intent must resume at a nonzero phase to keep the reply paired with its source. The [kiln example](examples/kilns.boy) uses three guarded rules for reservation, completion and shift changes.
+
+### Evidence and revision
+
+A belief projects one through 32 public expressions onto a categorical predictor. It keeps a bounded window of 1–4,096 verified labels. Referencing its name yields 0 for abstention, 1 for a negative prediction or 2 for a positive prediction. It evaluates the features lazily on the entry state, even if a previous assignment staged new values. The rule author decides when to seek evidence. A probe occupies the entire action, writes the reply to a private field and resumes after an explicit delay. A zero reply teaches nothing. A positive prediction alone never certifies a fact.
+
+The [learner](stdlib/belief.boy) fits a constant, one feature or a pair. It rewards repeat observations and penalizes disagreements and extra columns. Tied candidates must agree. Unsupported or ambiguous cases can abstain. Three wrong predictions within six labeled updates can shorten the window to the suffix starting at the oldest of the three errors. The model then refits. Error accounting uses the actual proposal-time prediction. The learner cannot detect an unobserved change. Check `belief_feature`, `belief_arity`, `belief_changes`, `belief_errors`, `belief_resets` and `belief_witness_guess` on the agenda's `mind`.
+
+### History and lifetime
+
+`world_head(w)` returns the current revision. Read a value with `world_at(w, revision, cell)`. Inspect a revision with `world_actor`, `world_tick`, `world_cause`, `world_previous` and `world_write_count`. The cause is a source-order rule number. Use `--explain` for its location. Cause zero is reserved by convention for host changes. The [store](stdlib/world.boy) copies one tree path per distinct written cell and shares the remaining paths. Reads take at most 32 tree steps.
+
+`world_fork(w, revision)` creates a separate head sharing history and storage budgets. It forks field values only. Use `snapshot(a)` for an independent copy including the queue and beliefs. `world_close(branch)` releases the history pin. `world_prune(w)` on the owner returns false while any branch remains pinned. On success it compacts live values in place, advances the revision floor and retires **all** prior revisions and outstanding turns. Check `world_retained(w, revision)` before reading old handles. Pruning cannot recover discarded history if a future rule requires it. `world_checkpoint` instead allocates a fresh store with the copied values and a new revision namespace.
+
+For host changes, reuse a `turn_new(w, capacity)` scratch area. Begin each attempt with `turn_begin`. This invalidates previous uses of the same scratch area. Give overlapping attempts separate storage. `turn_commit` returns 0 on success, 1 on stale or superseded work and 2 on exhausted capacity. Rejected writes never become visible. Recycle goal slots explicitly. A full world log is never silently truncated.
+
+Run `make world-test` for the language checks and independent judges. Run `sh tests/world/native.sh` for the subset without Python.
+
 ## Decisions under uncertainty
 
 A `decide` declaration defines a function that chooses the next step from the evidence available now. Declare facts, the cost of asking about them and the conditions that allow each action. The compiler enumerates possible worlds and builds a question policy for each budget. A call looks up the result in a table.

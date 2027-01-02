@@ -20,6 +20,8 @@ discover fn cartons(units: u32) -> u32 over (257u) {
 
 The first guess, one box per item, fails at two items. The compiler tries `(units + 11u) / 12u` and checks it against the original search for every input from 0 through 256. Outside that range, the program runs the original search.
 
+[Worlds, intents and beliefs](LANGUAGE.md#worlds-intents-and-beliefs) let a program keep revision history, suspend work across ticks and revise predictions from observed outcomes.
+
 ## Build and run
 
 You need a POSIX shell, Make and a C11 compiler with 128-bit integer support. The symbolic compiler for branching histories also uses Python 3.11 or later. Compilation and execution work offline.

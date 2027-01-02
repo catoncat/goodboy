@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+unset PYTHONOPTIMIZE
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/gb-town.XXXXXXXX")
+trap 'rm -r "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+g=build/goodboy
+d=tests/world
+py=${PYTHON:-python3}
+sh "$d/native.sh"
+"$g" release "$tmp/night" "$d/night_shift.boy"
+"$tmp/night" > "$tmp/night.trace"
+"$py" -B "$d/night_shift.py" < "$tmp/night.trace"
+"$g" release "$tmp/radio" "$d/interferometry.boy"
+"$py" -B "$d/interferometry.py" "$tmp/radio"
+"$g" release "$tmp/kilns" examples/kilns.boy
+"$tmp/kilns" trace > "$tmp/chart"
+"$g" run examples/kilns.boy -- trace > "$tmp/other"
+cmp "$tmp/chart" "$tmp/other"
+"$py" -B "$d/kilns.py" < "$tmp/chart"
+(cd "$d" && "$py" -B endurance.py ../../build/goodboy)
+"$py" -B "$d/notation/check.py" "$g"
+"$py" -B "$d/radio/check.py"

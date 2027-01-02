@@ -35,7 +35,7 @@ def source_files():
                  'final/final1.log', 'final/final2.log'):
         yield f'evidence/practice43/{name}', ROOT/'evidence/practice43'/name
     yield 'tests/dual43.sh', ROOT/'tests/dual43.sh'
-    for folder in ('action43', 'edits43', 'practice43', 'decide43'):
+    for folder in ('action43', 'edits43', 'practice43', 'decide43', 'world'):
         for src in sorted((ROOT/'tests'/folder).rglob('*')):
             # These diagnostics require the full development data archive.
             if folder == 'practice43' and src.name in ('clockaudit.py','ablate.py','permutation.py'):

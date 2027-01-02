@@ -29,6 +29,7 @@ Run the targets that cover your change from the repository root.
 | `make decide-test` | Action selection and questions under partial information |
 | `make dual-test` | Editable histories and conditional plans |
 | `make practice-test` | Learning from prior planning problems |
+| `make world-test` | Versioned state, concurrent proposals, prediction feedback and long runs |
 | `make quay-test` | Offline application tests and recorded interactions |
 | `make bundle` | Build the portable source archive under `dist/` |
 

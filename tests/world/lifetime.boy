@@ -1,0 +1,17 @@
+world Depot(2u) { shared goods; }
+fn main() {
+    let w = world_new(2u, 6u, 6u);
+    let first = turn_begin(turn_new(w, 1u), 1u, 1u);
+    let next = turn_begin(first, 2u, 2u);
+    turn_write(next, 0u, 17u);
+    print("stale commit " + show(turn_commit(first, 91u)));
+    let h = world_head(w);
+    print("value " + show(world_now(w, 0u)) + " actor " + show(world_actor(w, h)) + " tick " + show(world_tick(w, h)));
+    let old = turn_begin(next, 3u, 3u);
+    if !world_prune(w) { panic("prune"); }
+    let fresh = turn_begin(old, 4u, 4u);
+    turn_write(fresh, 1u, 8u);
+    turn_write(old, 1u, 42u);
+    print("old commit " + show(turn_commit(old, 92u)) + " fresh commit " + show(turn_commit(fresh, 93u)));
+    print("value after prune " + show(world_now(w, 1u)));
+}

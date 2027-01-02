@@ -1,0 +1,242 @@
+// Online categorical induction. A column equal to the configured width is absent.
+// All mutable state is owned by the arrays allocated in belief_new.
+struct BeliefRule { first: u32, second: u32 }
+struct BeliefVotes { no: u32, yes: u32 }
+struct BeliefCell { key1: u32, key2: u32, no: u32, yes: u32 }
+struct BeliefState {
+    size: u32, next: u32, score: int, ties: u32,
+    changes: u32, errors: u32, resets: u32, misses: u32,
+    width: u32, guess: u32, label: u32
+}
+struct Belief {
+    features: u32, capacity: u32,
+    data: [u32], widths: [u32], labels: [u32],
+    witness: [u32], state: [BeliefState],
+    rules: [BeliefRule], cells: [BeliefCell]
+}
+
+fn belief_new(features: u32, capacity: u32) -> Belief {
+    if capacity > 2147483647u || (capacity > 0u && features > 4294967295u / capacity) {
+        ::panic("belief dimensions exceed array index range");
+    }
+    return Belief(features, capacity, new u32[features * capacity],
+        new u32[capacity], new u32[capacity], new u32[features],
+        new BeliefState[1u], new BeliefRule[capacity + 1u],
+        new BeliefCell[2u * capacity + 1u]);
+}
+
+fn belief_size(b: Belief) -> u32 { return b.state[0u].size; }
+fn belief_errors(b: Belief) -> u32 { return b.state[0u].errors; }
+fn belief_changes(b: Belief) -> u32 { return b.state[0u].changes; }
+fn belief_resets(b: Belief) -> u32 { return b.state[0u].resets; }
+fn belief_witness_len(b: Belief) -> u32 { return b.state[0u].width; }
+fn belief_witness_guess(b: Belief) -> u32 { return b.state[0u].guess; }
+fn belief_witness_label(b: Belief) -> u32 { return b.state[0u].label; }
+fn belief_witness_at(b: Belief, i: u32) -> u32 {
+    if i < belief_witness_len(b) { return b.witness[i]; }
+    return 0u;
+}
+fn belief_ready(b: Belief) -> u32 {
+    let n = b.state[0u].ties;
+    if n == 0u || n > ::len(b.rules) { return 0u; }
+    return 1u;
+}
+fn belief_arity(b: Belief) -> u32 {
+    if belief_ready(b) == 0u || b.rules[0u].first == b.features { return 0u; }
+    if b.rules[0u].second == b.features { return 1u; }
+    return 2u;
+}
+fn belief_rule_count(b: Belief) -> u32 {
+    if belief_ready(b) == 0u { return 0u; }
+    return b.state[0u].ties;
+}
+fn belief_feature(b: Belief, k: u32) -> u32 {
+    return belief_rule_feature(b, 0u, k);
+}
+fn belief_rule_feature(b: Belief, r: u32, k: u32) -> u32 {
+    if r < belief_rule_count(b) {
+        if k == 0u { return b.rules[r].first; }
+        if k == 1u { return b.rules[r].second; }
+    }
+    return b.features;
+}
+
+// Walk backwards from the next free position, even after discarding a prefix.
+fn belief_slot(b: Belief, age: u32) -> u32 {
+    let p = b.state[0u].next;
+    if p > age { return p - age - 1u; }
+    return b.capacity - 1u - (age - p);
+}
+
+fn belief_tally(b: Belief, x: [u32], rule: BeliefRule) -> BeliefVotes {
+    let a = rule.first;
+    let d = rule.second;
+    if (a < b.features && a >= ::len(x)) || (d < b.features && d >= ::len(x)) { return BeliefVotes(0u, 0u); }
+    var yes = 0u;
+    var no = 0u;
+    each age in belief_size(b) {
+        let i = belief_slot(b, age);
+        let offset = b.features * i;
+        if a < b.features && (a >= b.widths[i] || x[a] != b.data[offset + a]) { continue; }
+        if d < b.features && (d >= b.widths[i] || x[d] != b.data[offset + d]) { continue; }
+        if b.labels[i] == 2u { yes = yes + 1u; }
+        else { no = no + 1u; }
+    }
+    return BeliefVotes(no, yes);
+}
+
+fn belief_support(b: Belief, x: [u32], y: u32) -> u32 {
+    if belief_ready(b) == 0u { return 0u; }
+    let v = belief_tally(b, x, b.rules[0u]);
+    if y == 1u { return v.no; }
+    if y == 2u { return v.yes; }
+    return 0u;
+}
+
+fn belief_vote(b: Belief, x: [u32], rule: BeliefRule) -> u32 {
+    let v = belief_tally(b, x, rule);
+    if v.yes >= 2u && v.yes > 2u * v.no { return 2u; }
+    if v.no >= 2u && v.no > 2u * v.yes { return 1u; }
+    return 0u;
+}
+
+fn belief_predict(b: Belief, x: [u32]) -> u32 {
+    if belief_ready(b) == 0u { return 0u; }
+    let guess = belief_vote(b, x, b.rules[0u]);
+    if guess == 0u { return 0u; }
+    each k in (b.state[0u].ties - 1u) {
+        if belief_vote(b, x, b.rules[k + 1u]) != guess { return 0u; }
+    }
+    return guess;
+}
+
+// A repeated observation earns one point. Charge three per minority label
+// and one per selected column. A unique identifier cannot earn any points.
+// Hashes only locate buckets. Equality always compares both entire keys.
+fn belief_score(b: Belief, a: u32, d: u32, cost: int) -> int {
+    let n = belief_size(b);
+    let slots = 2u * n + 1u;
+    each i in slots { b.cells[i] = BeliefCell(0u, 0u, 0u, 0u); }
+    var score = 0 - cost;
+    each age in n {
+        let i = belief_slot(b, age);
+        let offset = b.features * i;
+        var v = 0u;
+        var w = 0u;
+        if a < b.features {
+            if a >= b.widths[i] { continue; }
+            v = b.data[offset + a];
+        }
+        if d < b.features {
+            if d >= b.widths[i] { continue; }
+            w = b.data[offset + d];
+        }
+        var j = ((v * 2654435761u) ^ (w * 2246822519u)) % slots;
+        while true {
+            let c = b.cells[j];
+            if c.no + c.yes == 0u {
+                b.cells[j].key1 = v;
+                b.cells[j].key2 = w;
+                break;
+            }
+            if c.key1 == v && c.key2 == w {
+                score = score + 1;
+                break;
+            }
+            j = (j + 1u) % slots;
+        }
+        let old = b.cells[j];
+        if b.labels[i] == 2u {
+            if old.yes < old.no { score = score - 3; }
+            b.cells[j].yes = old.yes + 1u;
+        } else {
+            if old.no < old.yes { score = score - 3; }
+            b.cells[j].no = old.no + 1u;
+        }
+    }
+    return score;
+}
+
+// Enumerate in order of increasing arity. On equal scores prefer fewer columns.
+// Preserve same-arity rivals so a counterfactual can expose disagreement.
+fn belief_consider(b: Belief, a: u32, d: u32, cost: int) {
+    let score = belief_score(b, a, d, cost);
+    if score <= 0 || score < b.state[0u].score { return; }
+    if score > b.state[0u].score {
+        b.state[0u].score = score;
+        b.state[0u].ties = 0u;
+    } else {
+        let old = b.rules[0u];
+        if (a == b.features) != (old.first == b.features) ||
+           (d == b.features) != (old.second == b.features) { return; }
+    }
+    let k = b.state[0u].ties;
+    if k < ::len(b.rules) { b.rules[k] = BeliefRule(a, d); }
+    if k <= ::len(b.rules) { b.state[0u].ties = k + 1u; }
+}
+
+fn belief_fit(b: Belief, rebuilt: bool) {
+    let old = b.rules[0u];
+    let ready = belief_ready(b);
+    b.state[0u].score = 0;
+    b.state[0u].ties = 0u;
+    let f = b.features;
+    belief_consider(b, f, f, 0);
+    each a in f { belief_consider(b, a, f, 1); }
+    each d in f {
+        each a in d { belief_consider(b, a, d, 2); }
+    }
+    let now = b.rules[0u];
+    if rebuilt || ready != belief_ready(b) ||
+       (ready == 1u && (old.first != now.first || old.second != now.second)) {
+        b.state[0u].changes = b.state[0u].changes + 1u;
+    }
+}
+
+// Three wrong predictions among six labeled rows are evidence for a new
+// regime. Keep the suffix starting with the oldest of those counterexamples.
+fn belief_suffix(mask: u32) -> u32 {
+    var count = 0u;
+    each i in 6u {
+        if ((mask >> i) & 1u) != 0u { count = count + 1u; }
+        if count == 3u { return i + 1u; }
+    }
+    return 0u;
+}
+
+fn belief_teach(b: Belief, x: [u32], y: u32) {
+    belief_feedback(b,x,y,belief_predict(b,x));
+}
+
+// Only score a prediction that was actually available to its author. A
+// subsequent commit from the same batch must not rewrite that prediction.
+fn belief_feedback(b:Belief, x:[u32], y:u32, guess:u32) {
+    if b.capacity == 0u || (y != 1u && y != 2u) { return; }
+    var width = ::len(x);
+    if width > b.features { width = b.features; }
+    var s = b.state[0u];
+    s.misses = (s.misses << 1u) & 63u;
+    if guess != 0u && guess != y {
+        s.errors = s.errors + 1u;
+        s.misses = s.misses | 1u;
+        s.width = width;
+        s.guess = guess;
+        s.label = y;
+        each i in width { b.witness[i] = x[i]; }
+    }
+    let p = s.next;
+    each i in width { b.data[p * b.features + i] = x[i]; }
+    b.widths[p] = width;
+    b.labels[p] = y;
+    s.next = (p + 1u) % b.capacity;
+    if s.size < b.capacity { s.size = s.size + 1u; }
+    let keep = belief_suffix(s.misses);
+    let rebuilt = keep > 0u && keep < s.size;
+    if rebuilt {
+        s.size = keep;
+        s.resets = s.resets + 1u;
+        s.misses = 0u;
+    }
+    b.state[0u] = s;
+    belief_fit(b, rebuilt);
+}

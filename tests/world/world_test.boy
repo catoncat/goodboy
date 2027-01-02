@@ -1,0 +1,200 @@
+fn world_expect(actual:u32, expected:u32, label:str) {
+    if actual != expected {
+        panic(label + " expected " + show(expected) + " got " + show(actual));
+    }
+}
+
+fn world_test_tracer() {
+    let w = world_new(5u, 4u, 6u);
+    var a = turn_begin(turn_new(w, 3u), 7u, 45u);
+    let b = turn_begin(turn_new(w, 2u), 8u, 46u);
+    world_expect(turn_read(a, 0u), 0u, "initial");
+    turn_write(a, 4u, 17u);
+    turn_write(a, 0u, 20u);
+    turn_write(a, 4u, 19u);
+    world_expect(turn_read(a, 4u), 19u, "read own latest write");
+    world_expect(turn_commit(a, 13u), 0u, "first commit");
+    world_expect(world_write_count(w, 1u), 2u, "coalesced count");
+    world_expect(world_write_cell(w, 1u, 0u), 0u, "first touch");
+    world_expect(world_write_value(w, 1u, 1u), 19u, "last value");
+    world_expect(turn_read(b, 4u), 0u, "first read after advance");
+    turn_write(b, 1u, 88u);
+    world_expect(turn_commit(b, 14u), 1u, "stale predicate");
+    world_expect(turn_conflict(b), 4u, "predicate witness");
+    world_expect(world_at(w, 1u, 1u), 0u, "stale write discarded");
+    let fork = world_fork(w, 1u);
+    a = turn_begin(a, 9u, 47u);
+    turn_write(a, 0u, 21u);
+    world_expect(turn_commit(a, 15u), 0u, "advance original");
+    let c = turn_begin(turn_new(fork, 1u), 10u, 48u);
+    turn_write(c, 4u, 25u);
+    world_expect(turn_commit(c, 16u), 0u, "advance fork");
+    world_expect(world_head(fork), 3u, "fork global ID");
+    world_expect(world_head(w), 2u, "independent head");
+    world_expect(world_previous(w, 3u), 1u, "fork parent");
+    world_expect(world_actor(w, 3u), 10u, "actor");
+    world_expect(world_tick(w, 3u), 48u, "tick");
+    world_expect(world_cause(w, 3u), 16u, "cause");
+    world_expect(world_at(w, 3u, 0u), 20u, "fork sibling path");
+    world_expect(world_at(w, 2u, 4u), 19u, "original sibling path");
+    world_expect(world_at(w, 0u, 4u), 0u, "genesis immutable");
+}
+
+fn world_test_commit(w:World, cell:u32, value:u32) {
+    let t = turn_begin(turn_new(w, 1u), 2u, 3u);
+    turn_write(t, cell, value);
+    world_expect(turn_commit(t, 4u), 0u, "fixture commit");
+}
+
+fn world_test_conflicts() {
+    let w = world_new(8u, 10u, 10u);
+    let alias = w;
+    var slow = turn_begin(turn_new(w, 3u), 101u, 1001u);
+    world_expect(turn_read(slow, 5u), 0u, "predicate starts false");
+    turn_write(slow, 1u, 29u);
+    world_test_commit(w, 5u, 9u);
+    world_test_commit(w, 5u, 0u);
+    world_expect(world_head(alias), 2u, "alias sees both commits");
+    world_expect(turn_read(slow, 5u), 0u, "repeatable read");
+    world_expect(turn_commit(slow, 9u), 1u, "ABA predicate");
+    world_expect(turn_conflict(slow), 5u, "ABA witness");
+    world_expect(world_head(w), 2u, "ABA consumed no revision");
+
+    slow = turn_begin(slow, 102u, 1002u);
+    world_expect(slow.base, 2u, "reset base");
+    world_expect(slow.actor, 102u, "reset actor");
+    world_expect(slow.tick, 1002u, "reset tick");
+    world_test_commit(w, 0u, 0u);
+    turn_write(slow, 0u, 27u);
+    world_expect(turn_commit(slow, 10u), 1u, "late blind write versus same value");
+    world_expect(turn_conflict(slow), 0u, "cell zero witness");
+
+    slow = turn_begin(slow, 103u, 1003u);
+    turn_write(slow, 1u, 33u);
+    world_expect(turn_read(slow, 5u), 0u, "predicate after retry");
+    world_test_commit(w, 7u, 44u);
+    world_expect(turn_commit(slow, 11u), 0u, "disjoint rebase");
+    world_expect(world_previous(w, 5u), 4u, "rebase parent");
+    world_expect(world_at(w, 5u, 7u), 44u, "preserve intervening write");
+    world_expect(world_at(w, 5u, 1u), 33u, "publish staged write");
+    world_expect(world_at(w, 4u, 1u), 0u, "failed writes never published");
+
+    slow = turn_begin(slow, 104u, 1004u);
+    world_expect(turn_read(slow, 7u), 44u, "first predicate");
+    world_expect(turn_read(slow, 1u), 33u, "second predicate");
+    world_test_commit(w, 1u, 9u);
+    world_test_commit(w, 7u, 4u);
+    world_expect(turn_commit(slow, 12u), 1u, "read-only stale");
+    world_expect(turn_conflict(slow), 7u, "touch order witness");
+}
+
+fn world_test_limits() {
+    let w = world_new(3u, 3u, 2u);
+    var t = turn_begin(turn_new(w, 1u), 1u, 1u);
+    turn_write(t, 1u, 7u);
+    world_expect(turn_read(t, 2u), 0u, "overflow read uses base");
+    world_expect(turn_commit(t, 1u), 2u, "read union overflow");
+    world_expect(world_head(w), 0u, "overflow head");
+    t = turn_begin(t, 2u, 2u);
+    each i in 9u {
+        turn_write(t, 1u, i);
+        world_expect(turn_read(t, 1u), i, "one slot reuse");
+    }
+    world_expect(turn_commit(t, 2u), 0u, "exact turn capacity");
+    let b = world_fork(w, 0u);
+    let over = turn_begin(turn_new(b, 2u), 3u, 3u);
+    turn_write(over, 0u, 31u);
+    turn_write(over, 1u, 32u);
+    world_expect(turn_commit(over, 3u), 2u, "shared log too small");
+    world_expect(world_head(b), 0u, "no partial fork commit");
+    world_test_commit(b, 2u, 77u);
+    world_expect(world_head(b), 2u, "last slot still available");
+    world_expect(world_at(w, 2u, 0u), 0u, "no partial leaf");
+    world_expect(world_at(w, 2u, 1u), 0u, "sibling branch isolation");
+    t = turn_begin(t, 4u, 4u);
+    turn_write(t, 1u, 8u);
+    world_expect(turn_commit(t, 4u), 2u, "same value needs a stamp");
+    t = turn_begin(t, 5u, 5u);
+    world_expect(turn_read(t, 1u), 8u, "old value remains");
+    world_expect(turn_commit(t, 5u), 0u, "read-only at full log");
+    world_expect(world_head(w), 3u, "last revision");
+    world_expect(world_previous(w, 3u), 1u, "skip foreign revision");
+    world_expect(world_write_count(w, 3u), 0u, "empty log range");
+    world_expect(world_at(w, 3u, 1u), 8u, "read-only root");
+    let empty = turn_begin(turn_new(b, 0u), 6u, 6u);
+    world_expect(turn_commit(empty, 6u), 2u, "shared revision budget");
+    world_expect(world_head(b), 2u, "failed empty head");
+    let tiny = world_new(0u, 1u, 0u);
+    let zero = turn_begin(turn_new(tiny, 0u), 7u, 7u);
+    world_expect(turn_commit(zero, 7u), 0u, "empty world commit");
+    world_expect(world_actor(tiny, 1u), 7u, "empty metadata");
+    let no = world_new(1u, 0u, 2u);
+    let none = turn_begin(turn_new(no, 1u), 1u, 2u);
+    turn_write(none, 0u, 13u);
+    world_expect(turn_commit(none, 3u), 2u, "zero revision budget");
+    world_expect(world_at(no, 0u, 0u), 0u, "zero revision remains");
+}
+
+fn world_test_checkpoint() {
+    let w = world_new(4294967295u, 8u, 8u);
+    world_test_commit(w, 0u, 4294967295u);
+    world_test_commit(w, 2147483648u, 7u);
+    world_test_commit(w, 4294967294u, 9u);
+    world_test_commit(w, 8u, 42u);
+    world_test_commit(w, 8u, 0u);
+    world_test_commit(w, 0u, 6u);
+    let c = world_checkpoint(w, 5u, 2u, 1u);
+    world_expect(world_head(c), 0u, "checkpoint genesis");
+    world_expect(world_write_count(c, 0u), 0u, "no inherited log");
+    world_expect(world_actor(c, 0u), 0u, "no inherited actor");
+    world_expect(world_at(c, 0u, 0u), 4294967295u, "snapshot past");
+    world_expect(world_at(c, 0u, 2147483648u), 7u, "top bit");
+    world_expect(world_at(c, 0u, 4294967294u), 9u, "last valid cell");
+    world_expect(world_at(c, 0u, 8u), 0u, "cleared cell");
+    world_expect(len(c.log), 5u, "only three live leaves plus budget and sentinel");
+    world_test_commit(c, 0u, 99u);
+    world_expect(world_at(w, 6u, 0u), 6u, "checkpoint isolation");
+    let full = turn_begin(turn_new(c, 1u), 8u, 9u);
+    turn_write(full, 8u, 112u);
+    world_expect(turn_commit(full, 1u), 2u, "checkpoint exact log budget");
+    let single = world_new(1u, 2u, 2u);
+    world_test_commit(single, 0u, 20u);
+    let one = world_checkpoint(single, 1u, 1u, 1u);
+    world_expect(world_at(one, 0u, 0u), 20u, "depth zero checkpoint");
+    world_test_commit(one, 0u, 0u);
+    world_expect(world_at(one, 1u, 0u), 0u, "depth zero clear");
+}
+
+// Successively longer runs of low zero bits force a full-depth search.
+fn world_test_deep_turn() {
+    let w = world_new(4294967295u, 2u, 34u);
+    var t = turn_begin(turn_new(w, 33u), 1u, 2u);
+    each bit in 32u {
+        turn_write(t, 1u << bit, bit + 1u);
+    }
+    turn_write(t, 0u, 99u);
+    each bit in 32u {
+        world_expect(turn_read(t, 1u << bit), bit + 1u, "deep staged path");
+    }
+    world_expect(turn_read(t, 0u), 99u, "deepest staged path");
+    world_expect(turn_commit(t, 3u), 0u, "full-depth turn");
+    each bit in 32u {
+        world_expect(world_at(w, 1u, 1u << bit), bit + 1u, "deep committed path");
+    }
+    t = turn_begin(t, 4u, 5u);
+    turn_write(t, 0u, 100u);
+    world_expect(turn_commit(t, 6u), 0u, "reuse deep turn");
+    world_expect(world_write_count(w, 2u), 1u, "old touches cleared");
+    world_expect(world_at(w, 1u, 0u), 99u, "old deepest leaf");
+    world_expect(world_at(w, 2u, 0u), 100u, "new deepest leaf");
+    world_expect(world_at(w, 2u, 2147483648u), 32u, "deepest sibling survives");
+}
+
+fn main() {
+    world_test_tracer();
+    world_test_conflicts();
+    world_test_limits();
+    world_test_checkpoint();
+    world_test_deep_turn();
+    print("world directed tests passed");
+}

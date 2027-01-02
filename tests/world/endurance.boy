@@ -1,0 +1,153 @@
+world Series(1000u) {
+    shared code;
+    signal truth;
+    private reply;
+    private total;
+    private score;
+}
+
+belief hint for truth keep 16u { code[target] }
+
+intent sample {
+    when phase == 0u { probe hint into reply[self] resume 1u after 1u; }
+    when phase == 1u { total[self] = total[self] + reply[self]; resume 0u after 2u; }
+}
+
+intent predict {
+    when hint == 1u { score[self] = score[self] + 3u; resume 0u after 3u; }
+    when hint == 2u { score[self] = score[self] + 7u; resume 0u after 3u; }
+}
+
+// Keep one agenda for the entire trial. Each probe samples the next actor.
+fn start_run(deadline:u32) -> Agenda {
+    // Leave spare revision slots so exhaustion can only come from writes.
+    let a = Series(36000u, 35000u, 2000u);
+    let t = turn_begin(turn_new(a.world, 2000u), 0u, 0u);
+    each i in 1000u {
+        turn_write(t, code(i), 11u + i % 2u);
+        turn_write(t, truth(i), 2u - i % 2u);
+        if sample(a, i, (i + 1u) % 1000u, 2u, deadline) != 2u*i + 1u { panic("sample id"); }
+        if predict(a, i, i, 1u, deadline) != 2u*i + 2u { panic("prediction id"); }
+    }
+    if turn_commit(t, 0u) != 0u || sample(a, 0u, 0u, 0u, 0u) != 0u { panic("seed or slots"); }
+    return a;
+}
+
+// Closed forms use actor parity and elapsed actions, independent of the learner.
+fn verify_day(a:Agenda, day:u32, tick:u32) -> int {
+    let w = a.world;
+    let base = world_head(w);
+    let step = (day - 1u) % 3u;
+    let cycle = (day + 2u) / 3u;
+    let n = advance(a, tick);
+    let s = agenda_stats(a);
+    var taught = 0u;
+    if step == 0u { taught = 1000u; }
+    if n != 1000u || s.committed != n || s.proposed != n || s.taught != taught ||
+       s.base != base || s.tick != tick || world_head(w) != base + n ||
+       s.conflicts + s.error + s.waiting + s.expired + s.full != 0u {
+        panic("tick " + show(tick) + " committed " + show(n) + " full " + show(s.full));
+    }
+    var audit = 0;
+    each i in 1000u {
+        let r = base + i + 1u;
+        let bit = i % 2u;
+        var value = 1u + bit;
+        var rule = 1u;
+        if step == 1u { value = cycle * (1u + bit); rule = 2u; }
+        if step == 2u { value = cycle * (7u - 4u * bit); rule = 4u - bit; }
+        let entry = world_entry(w,r,0u);
+        audit = audit + int(entry.cell + 1u) * int(entry.value);
+        if world_previous(w,r) != r - 1u || world_actor(w,r) != i || world_tick(w,r) != tick ||
+           world_cause(w,r) != rule || world_write_count(w,r) != 1u ||
+           entry.cell != (step + 2u)*1000u + i || entry.value != value {
+            panic("action mismatch on tick " + show(tick) + " actor " + show(i));
+        }
+    }
+    return audit;
+}
+
+fn boundary(a:Agenda, cycles:u32) {
+    let w = a.world;
+    each i in 1000u {
+        let b = i % 2u;
+        if world_now(w,code(i)) != 11u + b || world_now(w,truth(i)) != 2u - b ||
+           world_now(w,reply(i)) != 1u + b || world_now(w,total(i)) != cycles * (1u + b) ||
+           world_now(w,score(i)) != cycles * (7u - 4u*b) { panic("snapshot mismatch"); }
+    }
+    each i in 2000u {
+        if intent_status(a,i+1u) != 0u || intent_phase(a,i+1u) != 0u { panic("goal state"); }
+    }
+    if belief_size(a.mind) != 16u || belief_errors(a.mind) != 0u { panic("evidence"); }
+}
+
+fn compact(a:Agenda, stale:Turn, cycles:u32) {
+    let w = a.world;
+    let old = world_head(w);
+    boundary(a, cycles);
+    let t = turn_begin(stale, 0u, 0u);
+    turn_write(t, code(0u), 99u);
+    if !world_prune(w) || world_head(w) != old + 1u || world_floor(w) != old + 1u ||
+       world_retained(w, old) || world_record(w,old+1u).offset != 5000u { panic("bad prune"); }
+    if turn_commit(t,0u) != 1u || turn_conflict(t) != w.cells || world_head(w) != old + 1u {
+        panic("accepted retired turn");
+    }
+    boundary(a, cycles);
+}
+
+fn full_control(a:Agenda, stale:Turn) {
+    let w = a.world;
+    var audit = 0;
+    each d in 33u { audit = audit + verify_day(a,d+1u,d+1u); }
+    let head = world_head(w);
+    // 1000 leaked lessons would move this 16-slot cursor by eight.
+    let next = a.mind.state[0u].next;
+    if head != 33001u || world_record(w,head).offset + world_write_count(w,head) != 35000u ||
+       advance(a,34u) != 0u { panic("expected log exhaustion"); }
+    let s = agenda_stats(a);
+    if s.full != 1000u || s.proposed != 1000u || s.taught + s.committed + s.error + s.conflicts + s.expired + s.waiting != 0u ||
+       world_head(w) != head || a.mind.state[0u].next != next { panic("failed probe leaked"); }
+    compact(a, stale, 11u);
+    audit = audit + verify_day(a,34u,35u);
+    print("full " + show(head) + " " + show(s.full) + " " + show(s.taught) + " " +
+          show(agenda_stats(a).taught) + " " + show(world_head(w)) + " " + show(audit));
+}
+
+fn main() {
+    if argc() > 1u { panic("expected months or full"); }
+    var months = 6u;
+    let full = argc() == 1u && arg(0u) == "full";
+    if !full && argc() == 1u {
+        let count = parse(arg(0u));
+        if count < 1 || count > 60 { panic("expected 1 to 60 months"); }
+        months = u32(count);
+    }
+    let a = start_run(months * 30u);
+    let w = a.world;
+    let stale = turn_new(w,1u);
+    if full { full_control(a,stale); return; }
+    var peak = 0u;
+    var lessons = 0u;
+    var audit = 0;
+    each m in months {
+        each d in 30u {
+            let day = m*30u + d + 1u;
+            audit = audit + verify_day(a, day, day);
+            lessons = lessons + agenda_stats(a).taught;
+        }
+        let tail = world_record(w,world_head(w));
+        peak = tail.offset + tail.count;
+        if (peak != 32000u && m == 0u) || (peak != 35000u && m > 0u) { panic("write budget"); }
+        compact(a,stale,(m+1u)*10u);
+    }
+    if advance(a,months*30u+1u) != 0u || agenda_stats(a).expired != 2000u { panic("deadline"); }
+    // Old handles must stay invalid after every physical slot is reused.
+    each i in 2000u {
+        let id = i + 1u;
+        if intent_status(a,id) != 3u || forget(a,id) != 1u ||
+           predict(a,i%1000u,0u,1u,0u) != id + 2000u || intent_status(a,id) != 4u ||
+           forget(a,id) != 0u || intent_status(a,id+2000u) != 0u { panic("slot reuse"); }
+    }
+    print("windows " + show(months) + " " + show(world_head(w)) + " " + show(lessons) +
+          " " + show(peak) + " " + show(agenda_stats(a).expired) + " " + show(audit));
+}

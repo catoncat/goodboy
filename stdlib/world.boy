@@ -1,0 +1,331 @@
+// Every write owns the same slot number at every level of a sparse binary
+// tree. Slot zero is an all-zero subtree. At the bottom a slot names a log
+// entry, so its identity is also a unique stamp, even for same-value writes.
+struct WorldPair { low:u32, high:u32 }
+struct WorldWrite { cell:u32, value:u32 }
+struct WorldRevision {
+    root:u32, previous:u32, actor:u32, tick:u32, cause:u32,
+    offset:u32, count:u32
+}
+struct World {
+    cells:u32, head:[u32], latest:[u32], history:[WorldRevision],
+    levels:[[WorldPair]], log:[WorldWrite]
+}
+
+fn world_new(cells:u32, revisions:u32, changes:u32) -> World {
+    if revisions == 4294967295u || changes == 4294967295u {
+        ::panic("world needs room for the zero slot");
+    }
+    var depth = 0u;
+    if cells > 0u {
+        var last = cells - 1u;
+        while last > 0u { depth = depth + 1u; last = last >> 1u; }
+    }
+    let levels = new [WorldPair][depth];
+    each i in depth { levels[i] = new WorldPair[changes + 1u]; }
+    // A head stores its absolute revision and role (owner, branch or closed).
+    // The shared counters are latest revision, floor and open branch count.
+    return World(cells, new u32[2u], new u32[3u],
+                 new WorldRevision[revisions + 1u], levels, new WorldWrite[changes + 1u]);
+}
+
+fn world_head(w:World) -> u32 {
+    if w.head[1u] == 2u { ::panic("closed world branch"); }
+    return w.head[0u];
+}
+
+fn world_floor(w:World) -> u32 { return w.latest[1u]; }
+fn world_retained(w:World, revision:u32) -> bool {
+    return w.head[1u] != 2u && revision >= world_floor(w) && revision <= w.latest[0u];
+}
+
+fn world_record(w:World, revision:u32) -> WorldRevision {
+    if !world_retained(w, revision) { ::panic("unknown or retired world revision"); }
+    return w.history[revision - world_floor(w)];
+}
+
+fn world_fork(w:World, revision:u32) -> World {
+    if !world_retained(w, revision) { ::panic("unknown fork revision"); }
+    if w.latest[2u] == 4294967295u { ::panic("too many branches"); }
+    let h = new u32[2u];
+    h[1u] = 1u;
+    w.latest[2u] = w.latest[2u] + 1u;
+    h[0u] = revision;
+    return World(w.cells, h, w.latest, w.history, w.levels, w.log);
+}
+
+fn world_close(w:World) -> bool {
+    if w.head[1u] != 1u { return false; }
+    w.head[1u] = 2u;
+    w.latest[2u] = w.latest[2u] - 1u;
+    return true;
+}
+
+fn world_leaf(w:World, revision:u32, cell:u32) -> u32 {
+    if cell >= w.cells { ::panic("cell outside world"); }
+    var slot = world_record(w, revision).root;
+    var bits = cell;
+    each i in ::len(w.levels) {
+        if slot == 0u { return 0u; }
+        let pair = w.levels[i][slot];
+        if (bits & 1u) == 0u { slot = pair.low; } else { slot = pair.high; }
+        bits = bits >> 1u;
+    }
+    return slot;
+}
+
+fn world_at(w:World, revision:u32, cell:u32) -> u32 {
+    return w.log[world_leaf(w, revision, cell)].value;
+}
+
+// Copy just the selected path. The sibling at every level stays shared.
+fn world_put(w:World, root:u32, slot:u32, cell:u32, value:u32) {
+    var old = root;
+    var bits = cell;
+    each i in ::len(w.levels) {
+        let level = w.levels[i];
+        let pair = level[old];
+        if (bits & 1u) == 0u {
+            level[slot] = WorldPair(slot, pair.high);
+            old = pair.low;
+        } else {
+            level[slot] = WorldPair(pair.low, slot);
+            old = pair.high;
+        }
+        bits = bits >> 1u;
+    }
+    w.log[slot] = WorldWrite(cell, value);
+}
+
+fn world_previous(w:World, revision:u32) -> u32 { return world_record(w, revision).previous; }
+fn world_actor(w:World, revision:u32) -> u32 { return world_record(w, revision).actor; }
+fn world_tick(w:World, revision:u32) -> u32 { return world_record(w, revision).tick; }
+fn world_cause(w:World, revision:u32) -> u32 { return world_record(w, revision).cause; }
+fn world_write_count(w:World, revision:u32) -> u32 { return world_record(w, revision).count; }
+
+fn world_entry(w:World, revision:u32, index:u32) -> WorldWrite {
+    let r = world_record(w, revision);
+    if index >= r.count { ::panic("write index outside revision"); }
+    return w.log[r.offset + index + 1u];
+}
+fn world_write_cell(w:World, revision:u32, index:u32) -> u32 {
+    return world_entry(w, revision, index).cell;
+}
+fn world_write_value(w:World, revision:u32, index:u32) -> u32 {
+    return world_entry(w, revision, index).value;
+}
+
+// Touch order doubles as a digital search tree. At depth d all descendants
+// share d low bits. One slot per distinct cell suffices, with no table clear.
+struct WorldTouch {
+    cell:u32, stamp:u32, value:u32, dirty:bool, low:u32, high:u32
+}
+struct WorldWork { used:u32, writes:u32, full:bool, conflict:u32, stamp:int, hint:u32, closed:bool }
+struct Turn {
+    actor:u32, tick:u32, base:u32, world:World,
+    touches:[WorldTouch], work:[WorldWork], stamp:int
+}
+
+fn turn_new(w:World, capacity:u32) -> Turn {
+    if capacity == 4294967295u { ::panic("turn needs room for the zero slot"); }
+    return Turn(0u, 0u, world_head(w), w, new WorldTouch[capacity + 1u], new WorldWork[1u], 0);
+}
+
+fn turn_begin(t:Turn, actor:u32, tick:u32) -> Turn {
+    let stamp = t.work[0u].stamp + 1;
+    if stamp <= 0 { ::panic("turn generation exhausted"); }
+    t.work[0u] = WorldWork(0u, 0u, false, 0u, stamp, 3u, false);
+    return Turn(actor, tick, world_head(t.world), t.world, t.touches, t.work, stamp);
+}
+
+fn turn_live(t:Turn) -> bool {
+    return t.stamp > 0 && t.stamp == t.work[0u].stamp && !t.work[0u].closed &&
+           world_retained(t.world, t.base);
+}
+
+// A rejected partner is a scratch attempt within the same transaction.
+fn turn_retry(t:Turn) {
+    if !turn_live(t) { ::panic("obsolete turn"); }
+    t.work[0u] = WorldWork(0u, 0u, false, 0u, t.stamp, 3u, false);
+}
+
+// A blind write also obtains its stamp from the begin revision. A different
+// commit may already have advanced the branch before this first access.
+fn world_touch(t:Turn, cell:u32) -> u32 {
+    if !turn_live(t) { ::panic("obsolete turn"); }
+    if cell >= t.world.cells { ::panic("cell outside turn"); }
+    let work = t.work;
+    let entries = t.touches;
+    let next = work[0u].used + 1u;
+    var parent = 0u;
+    var high = false;
+    var bits = cell;
+    if next > 1u {
+        var at = 1u;
+        while at != 0u {
+            let e = entries[at];
+            if e.cell == cell { return at; }
+            parent = at;
+            high = (bits & 1u) != 0u;
+            if high { at = e.high; } else { at = e.low; }
+            bits = bits >> 1u;
+        }
+    }
+    if next == ::len(entries) {
+        work[0u].full = true;
+        return 0u;
+    }
+    let stamp = world_leaf(t.world, t.base, cell);
+    entries[next] = WorldTouch(cell, stamp, t.world.log[stamp].value, false, 0u, 0u);
+    if parent != 0u {
+        if high { entries[parent].high = next; } else { entries[parent].low = next; }
+    }
+    work[0u].used = next;
+    return next;
+}
+
+fn turn_read(t:Turn, cell:u32) -> u32 {
+    let slot = world_touch(t, cell);
+    if slot == 0u { return world_at(t.world, t.base, cell); }
+    return t.touches[slot].value;
+}
+
+fn turn_prior(t:Turn, cell:u32) -> u32 {
+    let slot = world_touch(t, cell);
+    if slot == 0u { return world_at(t.world, t.base, cell); }
+    return t.world.log[t.touches[slot].stamp].value;
+}
+
+fn turn_write(t:Turn, cell:u32, value:u32) {
+    if !turn_live(t) { return; }
+    let slot = world_touch(t, cell);
+    if slot == 0u { return; }
+    if !t.touches[slot].dirty {
+        t.work[0u].writes = t.work[0u].writes + 1u;
+        t.touches[slot].dirty = true;
+    }
+    t.touches[slot].value = value;
+}
+
+fn turn_conflict(t:Turn) -> u32 {
+    if t.stamp != t.work[0u].stamp { return t.world.cells; }
+    return t.work[0u].conflict;
+}
+
+fn turn_commit(t:Turn, cause:u32) -> u32 {
+    if t.stamp == 0 || t.stamp != t.work[0u].stamp || t.work[0u].closed { return 1u; }
+    t.work[0u].closed = true;
+    let work = t.work[0u];
+    if work.full { return 2u; }
+    let w = t.world;
+    let parent = world_head(w);
+    if t.base < world_floor(w) {
+        t.work[0u].conflict = w.cells;
+        return 1u;
+    }
+    if parent != t.base {
+        each i in work.used {
+            let e = t.touches[i + 1u];
+            if world_leaf(w, parent, e.cell) != e.stamp {
+                t.work[0u].conflict = e.cell;
+                return 1u;
+            }
+        }
+    }
+
+    // Budget is global across forks. Parentage and unchanged cells come
+    // from this branch's current head, even after a disjoint intervening turn.
+    let latest = w.latest[0u];
+    let prior = world_record(w, latest);
+    let offset = prior.offset + prior.count;
+    let revision = latest + 1u;
+    if revision == 0u || revision - world_floor(w) == ::len(w.history) || work.writes > ::len(w.log) - 1u - offset {
+        return 2u;
+    }
+
+    var root = world_record(w, parent).root;
+    var slot = offset;
+    each i in work.used {
+        let e = t.touches[i + 1u];
+        if e.dirty {
+            slot = slot + 1u;
+            world_put(w, root, slot, e.cell, e.value);
+            root = slot;
+        }
+    }
+    w.history[revision - world_floor(w)] = WorldRevision(root, parent, t.actor, t.tick, cause, offset, work.writes);
+    w.latest[0u] = revision;
+    w.head[0u] = revision;
+    return 0u;
+}
+
+// Traverse only the tree reachable from the selected revision. The counting
+// pass sizes a fresh store. The copying pass omits cells restored to zero.
+fn world_copy_live(src:World, depth:u32, slot:u32, dst:World, copy:bool, used:u32) -> u32 {
+    if slot == 0u { return used; }
+    if depth == ::len(src.levels) {
+        let entry = src.log[slot];
+        if entry.value == 0u { return used; }
+        if copy { world_put(dst, used, used + 1u, entry.cell, entry.value); }
+        return used + 1u;
+    }
+    let pair = src.levels[depth][slot];
+    let left = world_copy_live(src, depth + 1u, pair.low, dst, copy, used);
+    return world_copy_live(src, depth + 1u, pair.high, dst, copy, left);
+}
+
+// Revision zero in the new namespace contains the snapshot. Both supplied
+// budgets are available in full for subsequent commits.
+fn world_checkpoint(w:World, revision:u32, revisions:u32, changes:u32) -> World {
+    let root = world_record(w, revision).root;
+    let live = world_copy_live(w, 0u, root, w, false, 0u);
+    if changes >= 4294967295u - live { ::panic("checkpoint log too large"); }
+    let out = world_new(w.cells, revisions, live + changes);
+    let used = world_copy_live(w, 0u, root, out, true, 0u);
+    out.history[0u] = WorldRevision(used, 0u, 0u, 0u, 0u, used, 0u);
+    return out;
+}
+
+// Retire all preceding revisions at an explicit safe point. Surviving leaves
+// compact towards lower offsets. Scan against the old links first, then
+// rebuild those links in the same space. No heap work or new root array.
+fn world_prune(w:World) -> bool {
+    if w.head[1u] != 0u || w.latest[2u] != 0u || w.latest[0u] == 4294967295u { return false; }
+    let rev = world_head(w);
+    let tail = world_record(w, w.latest[0u]);
+    var live = 0u;
+    each i in tail.offset + tail.count {
+        let e = w.log[i + 1u];
+        if e.value != 0u && world_leaf(w, rev, e.cell) == i + 1u {
+            live = live + 1u;
+            w.log[live] = e;
+        }
+    }
+    each i in live {
+        let e = w.log[i + 1u];
+        world_put(w, i, i + 1u, e.cell, e.value);
+    }
+    // The new revision invalidates every outstanding pre-prune turn.
+    let next = w.latest[0u] + 1u;
+    w.history[0u] = WorldRevision(live, 0u, 0u, 0u, 0u, live, 0u);
+    w.latest[1u] = next;
+    w.latest[0u] = next;
+    w.head[0u] = next;
+    return true;
+}
+
+fn world_now(w:World, cell:u32) -> u32 {
+    return world_at(w, world_head(w), cell);
+}
+
+// Called only while constructing revision zero of a fresh world.
+fn world_seed(w:World, cell:u32, value:u32, signal:bool) {
+    if signal && value > 2u { ::panic("invalid signal value"); }
+    if value == 0u { return; }
+    if w.latest[0u] != 0u || w.latest[2u] != 0u || cell >= w.cells { ::panic("invalid seed"); }
+    let used = w.history[0u].root;
+    if used + 1u >= ::len(w.log) { ::panic("seed budget exhausted"); }
+    world_put(w, used, used + 1u, cell, value);
+    w.history[0u].root = used + 1u;
+    w.history[0u].offset = used + 1u;
+}

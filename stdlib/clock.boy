@@ -1,0 +1,229 @@
+// One agenda shares its world and belief across every turn.
+struct Proposal { mode: u32, phase: u32, delay: u32, rule: u32, truth: u32, partner: u32 }
+
+struct ClockStats {
+    tick: u32, base: u32, proposed: u32, waiting: u32, committed: u32,
+    conflicts: u32, full: u32, expired: u32, taught: u32, error: u32
+}
+
+struct ClockGoal {
+    id: u32, kind: u32, actor: u32, target: u32, priority: u32, deadline: u32,
+    status: u32, phase: u32, ready: int, conflicts: u32, cell: u32,
+    prev: u32, next: u32
+}
+
+// The slot count is the null link in both lists. Free slots form a FIFO.
+struct ClockQueue {
+    first: u32, last: u32, free: u32, tail: u32, started: bool, tick: u32
+}
+
+struct Agenda {
+    world: World, mind: Belief, goals: [ClockGoal], queue: [ClockQueue],
+    turns: [Turn], features: [[u32]], plans: [Proposal], taken: [bool],
+    order: [u32], stats: [ClockStats]
+}
+
+fn agenda_new(w: World, mind: Belief, features: u32, actors: u32,
+              slots: u32, footprint: u32) -> Agenda {
+    let goals = new ClockGoal[slots];
+    let queue = new ClockQueue[1u];
+    queue[0u] = ClockQueue(slots, slots, 0u, slots, false, 0u);
+    each i in slots {
+        goals[i].id = i + 1u;
+        goals[i].status = 4u;
+        goals[i].next = i + 1u;
+        queue[0u].tail = i;
+    }
+    let turns = new Turn[actors];
+    let x = new [u32][actors];
+    each actor in actors {
+        turns[actor] = turn_new(w, footprint);
+        x[actor] = new u32[features];
+    }
+    return Agenda(w, mind, goals, queue, turns, x, new Proposal[actors],
+                  new bool[actors], new u32[actors], new ClockStats[1u]);
+}
+
+fn agenda_stats(a: Agenda) -> ClockStats { return a.stats[0u]; }
+
+fn clock_slot(a: Agenda, id: u32) -> u32 {
+    let n = ::len(a.goals);
+    if id == 0u || n == 0u { return n; }
+    let i = (id - 1u) % n;
+    if a.goals[i].id != id || a.goals[i].status == 4u { return n; }
+    return i;
+}
+
+fn intent_status(a: Agenda, id: u32) -> u32 {
+    let i = clock_slot(a, id);
+    if i == ::len(a.goals) { return 4u; }
+    return a.goals[i].status;
+}
+
+fn intent_phase(a: Agenda, id: u32) -> u32 {
+    let i = clock_slot(a, id);
+    if i == ::len(a.goals) { return 0u; }
+    return a.goals[i].phase;
+}
+
+fn intent_conflicts(a: Agenda, id: u32) -> u32 {
+    let i = clock_slot(a, id);
+    if i == ::len(a.goals) { return 0u; }
+    return a.goals[i].conflicts;
+}
+
+fn intent_cell(a: Agenda, id: u32) -> u32 {
+    let i = clock_slot(a, id);
+    if i == ::len(a.goals) { return 0u; }
+    return a.goals[i].cell;
+}
+
+fn pursue(a: Agenda, kind: u32, actor: u32, target: u32,
+          priority: u32, deadline: u32) -> u32 {
+    let n = ::len(a.goals);
+    let q = a.queue;
+    let g = a.goals;
+    let i = q[0u].free;
+    if actor >= ::len(a.turns) || i == n { return 0u; }
+    q[0u].free = g[i].next;
+    if q[0u].free == n { q[0u].tail = n; }
+
+    // Insert after existing ties. Equal priorities append in constant time.
+    var left = q[0u].last;
+    if left != n && priority > g[q[0u].first].priority { left = n; }
+    while left != n && g[left].priority < priority { left = g[left].prev; }
+    var right = q[0u].first;
+    if left != n { right = g[left].next; }
+    let id = g[i].id;
+    g[i] = ClockGoal(id, kind, actor, target, priority, deadline, 0u, 0u,
+                     0, 0u, 0u, left, right);
+    if left == n { q[0u].first = i; } else { g[left].next = i; }
+    if right == n { q[0u].last = i; } else { g[right].prev = i; }
+    return id;
+}
+
+fn clock_finish(a: Agenda, i: u32, status: u32) {
+    let g = a.goals;
+    let n = ::len(g);
+    let left = g[i].prev;
+    let right = g[i].next;
+    if left == n { a.queue[0u].first = right; } else { g[left].next = right; }
+    if right == n { a.queue[0u].last = left; } else { g[right].prev = left; }
+    g[i].status = status;
+}
+
+fn forget(a: Agenda, id: u32) -> u32 {
+    let i = clock_slot(a, id);
+    let n = ::len(a.goals);
+    if i == n || a.goals[i].status == 0u { return 0u; }
+    a.goals[i].status = 4u;
+    // Each slot owns a disjoint progression of handles. Never wrap it.
+    if id <= 4294967295u - n {
+        a.goals[i].id = id + n;
+        a.goals[i].next = n;
+        let tail = a.queue[0u].tail;
+        if tail == n { a.queue[0u].free = i; } else { a.goals[tail].next = i; }
+        a.queue[0u].tail = i;
+    }
+    return 1u;
+}
+
+fn clock_wake(tick: u32, delay: u32) -> int {
+    if delay == 0u { return ::int(tick) + 1; }
+    return ::int(tick) + ::int(delay);
+}
+
+fn advance(a: Agenda, tick: u32) -> u32 {
+    var s = ClockStats(tick, world_head(a.world), 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u);
+    if a.queue[0u].started && tick <= a.queue[0u].tick {
+        s.error = 1u;
+        a.stats[0u] = s;
+        return 0u;
+    }
+    a.queue[0u].started = true;
+    a.queue[0u].tick = tick;
+
+    // No world or belief mutation until every actor has had its chance.
+    let g = a.goals;
+    var count = 0u;
+    var cursor = a.queue[0u].first;
+    while cursor != ::len(g) {
+        let i = cursor;
+        cursor = g[i].next;
+        let who = g[i].actor;
+        if g[i].deadline != 0u && tick > g[i].deadline {
+            clock_finish(a, i, 3u);
+            s.expired = s.expired + 1u;
+            continue;
+        }
+        if a.taken[who] || ::int(tick) < g[i].ready { continue; }
+        let t = turn_begin(a.turns[who], who, tick);
+        let x = a.features[who];
+        each k in ::len(x) { x[k] = 0u; }
+        let p = gb_propose(t, g[i].kind, g[i].target, g[i].phase, a.mind, x);
+        s.proposed = s.proposed + 1u;
+        if p.mode > 3u || p.truth > 2u {
+            s.error = 2u;
+            continue;
+        }
+        if p.mode == 0u {
+            g[i].ready = clock_wake(tick, p.delay);
+            s.waiting = s.waiting + 1u;
+            continue;
+        }
+        a.turns[who] = t;
+        a.plans[who] = p;
+        a.taken[who] = true;
+        a.order[count] = i;
+        count = count + 1u;
+    }
+
+    // Preserve proposal order. A failed validation consumes this actor's turn.
+    each k in count {
+        let i = a.order[k];
+        let who = g[i].actor;
+        a.taken[who] = false;
+        let t = a.turns[who];
+        let p = a.plans[who];
+        let result = turn_commit(t, p.rule);
+        if result == 1u {
+            if g[i].conflicts < 4294967295u { g[i].conflicts = g[i].conflicts + 1u; }
+            g[i].cell = turn_conflict(t);
+            s.conflicts = s.conflicts + 1u;
+        } else if result == 2u {
+            s.full = s.full + 1u;
+        } else if result != 0u {
+            s.error = 3u;
+        } else {
+            s.committed = s.committed + 1u;
+            g[i].phase = p.phase;
+            g[i].target = p.partner;
+            if p.mode == 1u { g[i].ready = clock_wake(tick, p.delay); }
+            else { clock_finish(a, i, p.mode - 1u); }
+            if p.truth != 0u {
+                belief_feedback(a.mind, a.features[who], p.truth, t.work[0u].hint);
+                s.taught = s.taught + 1u;
+            }
+        }
+    }
+    a.stats[0u] = s;
+    return s.committed;
+}
+
+fn clock_start(cells:u32, revisions:u32, changes:u32, slots:u32, features:u32,
+               keep:u32, rows:u32, footprint:u32, standing:u32, seeds:u32) -> Agenda {
+    if changes >= 4294967295u - seeds || slots > 4294967295u - standing {
+        ::panic("world capacity overflow");
+    }
+    return agenda_new(world_new(cells, revisions, changes + seeds),
+        belief_new(features, keep), features, rows, slots + standing, footprint);
+}
+
+// Alternate right and left in rings of increasing radius. Cast before the
+// rotation so the wrap of tick cannot repeat a candidate in a single turn.
+fn clock_neighbor(actor:u32, tick:u32, trial:u32, count:u32, rows:u32) -> u32 {
+    let slot = (tick % count + actor + trial) % count;
+    let step = slot / 2u + 1u;
+    if slot % 2u == 0u { return (actor + step) % rows; }
+    return (actor + rows - step) % rows;
+}

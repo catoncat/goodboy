@@ -1,0 +1,36 @@
+fn Spool(revs:u32, writes:u32, slots:u32) -> Agenda {
+    let a = clock_start(12u, revs, writes, slots, 1u, 2u, 4u, 4u, 4u, 8u);
+    each i in 4u {
+        world_seed(a.world, i, i % 2u * 3u, false);
+        world_seed(a.world, 4u + i, 2u, true);
+        let id = pursue(a, 1u, i, i, 1u, 0u);
+    }
+    return a;
+}
+
+fn gb_propose(t:Turn, kind:u32, target:u32, phase:u32, mind:Belief, x:[u32]) -> Proposal {
+    let self = t.actor;
+    var trials = 1u;
+    if phase == 0u { trials = 2u; }
+    each i in trials {
+        if phase == 0u { target = clock_neighbor(self, t.tick, i, 2u, 4u); }
+        turn_retry(t);
+        x[0u] = target;
+        let ready = belief_predict(mind, x);
+        t.work[0u].hint = ready;
+        let pages = turn_read(t, target);
+        if phase == 0u && ready == 0u && pages > 0u {
+            let reply = turn_read(t, 4u + target);
+            if reply > 2u { panic("invalid signal"); }
+            turn_write(t, 8u + self, reply);
+            return Proposal(1u, 1u, 1u, 1u, reply, target);
+        }
+        if pages > 0u && (phase == 0u && ready == 2u ||
+                          phase == 1u && turn_read(t, 8u + self) == 2u) {
+            turn_write(t, target, pages - 1u);
+            return Proposal(1u, 0u, 1u, 2u, 0u, target);
+        }
+        if phase == 1u { return Proposal(1u, 0u, 1u, 3u, 0u, target); }
+    }
+    return Proposal(0u, phase, 1u, 0u, 0u, target);
+}

@@ -14,6 +14,7 @@ static Symbol jobs[MAX_NAMES];
 
 #include "checked.h"
 #include "action_shape.h"
+#include "world.h"
 #include "observer.h"
 #include "concept.h"
 #include "concept_emit.h"
@@ -159,6 +160,20 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
     }
     if (!nmodule) { fputs("goodboy: no source declarations\n",stderr); return 1; }
     if(shape)return action_shape(support ? 2 : live);
+    WorldSyntax syntax={0};
+    if (town_collect(&syntax)) {
+        town_generate(&syntax);
+        file=getenv("GOODBOY_WORLD_LIBRARY");
+        if (!file || !*file) problem(syntax.name,"use the goodboy driver to load the world library");
+        FILE *lib=fopen(file,"rb");
+        if (!lib) { perror(file); return 1; }
+        size_t n=fread(source,1,MAX_SOURCE+1,lib);
+        int invalid=ferror(lib) || n>MAX_SOURCE || memchr(source,0,n);
+        fclose(lib);
+        if (invalid) problem(syntax.name,"invalid world library");
+        source[n]=0;
+        tokenize();
+    }
     checked_module();
     if (check) return 0;
     if (!njobs && !entry) { fputs("goodboy: no main or jobs\n",stderr); return 1; }

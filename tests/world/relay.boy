@@ -1,0 +1,55 @@
+// An inspector stamps a depot while a courier chooses a pickup.
+world Strip(3u) {
+    shared depot = self;
+    signal tag = self;
+    private slip;
+    shared box;
+}
+belief Route for tag keep 4u { depot[target] }
+intent Carry for each near 1u priority 1u {
+    when self == 0u && phase == 0u && Route == 0u && depot[target] == 2u {
+        probe Route into slip[self] resume 1u after 2u;
+    }
+    when self == 0u && phase == 1u {
+        box[target] = slip[self];
+        box[target] = box[target] + 10u;
+        finish;
+    }
+}
+intent Stamp {
+    when true { depot[target] = depot[target]; finish; }
+}
+
+fn trial(stamped: u32) {
+    let a = Strip(3u, 3u, 1u);
+    let w = a.world;
+    if Stamp(a, 1u, stamped, 2u, 0u) == 0u { panic("queue"); }
+    let count = advance(a, 0u);
+    var picked = 0u;
+    if stamped == 1u {
+        if count != 2u || agenda_stats(a).conflicts != 0u { panic("rejected read leaked"); }
+    } else {
+        if count != 1u || agenda_stats(a).conflicts != 1u || intent_cell(a, 1u) != depot(2u) {
+            panic("lost validation");
+        }
+        if world_now(w, slip(0u)) != 0u || belief_size(a.mind) != 0u ||
+           intent_phase(a, 1u) != 0u || agenda_stats(a).taught != 0u { panic("failed probe escaped"); }
+        picked = 1u;
+        if advance(a, picked) != 1u { panic("retry"); }
+    }
+    if world_head(w) != 2u || world_cause(w, 1u) != 3u || world_cause(w, 2u) != 1u ||
+       world_tick(w, 2u) != picked || world_actor(w, 2u) != 0u { panic("provenance"); }
+    if belief_size(a.mind) != 1u || a.mind.data[0u] != 2u || a.mind.labels[0u] != 2u ||
+       agenda_stats(a).taught != 1u || intent_phase(a, 1u) != 1u { panic("wrong observation"); }
+    if advance(a, picked + 1u) != 0u || advance(a, picked + 2u) != 1u { panic("delay"); }
+    if world_now(w, box(1u)) != 0u || world_now(w, box(2u)) != 12u ||
+       world_at(w, 2u, box(2u)) != 0u || world_write_count(w, 3u) != 1u ||
+       world_write_cell(w, 3u, 0u) != box(2u) || world_write_value(w, 3u, 0u) != 12u ||
+       world_cause(w, 3u) != 2u || intent_status(a, 1u) != 1u { panic("wrong delivery"); }
+    print("stamp " + show(stamped) + " pickup " + show(picked) + " box2 12");
+}
+
+fn main() {
+    trial(1u);
+    trial(2u);
+}

@@ -1,0 +1,96 @@
+// Kiln Club. Each firing ties up two potters for two nights.
+// A customer may cross shifts for a familiar kiln, then unloads on the next shift.
+world Kilns(24u) {
+    shared credit = (self + 2u) % 3u;
+    shared shift = self % 2u;
+    shared kiln;
+    private regular;
+    private batches;
+    shared strict;
+}
+
+intent Fire for each near 3u priority 2u {
+    when phase == 1u {
+        regular[self] = target + 1u;
+        shift[self] = (shift[target] + 1u) % 3u;
+        batches[self] = batches[self] + 1u;
+        kiln[self] = 0u;
+        kiln[target] = 0u;
+        again;
+    }
+    when kiln[self] == 0u && kiln[target] == 0u && credit[self] > 0u &&
+         (shift[self] == shift[target] || (strict[0u] == 0u && regular[self] == target + 1u)) {
+        credit[self] = credit[self] - 1u;
+        credit[target] = credit[target] + 1u;
+        kiln[self] = target + 1u;
+        kiln[target] = target + 1u;
+        resume 1u after 2u;
+    }
+}
+
+intent Reschedule for each priority 1u {
+    when kiln[self] == 0u { shift[self] = (shift[self] + 1u) % 3u; again; }
+}
+
+fn letter(n: u32) -> str {
+    if n == 0u { return "."; }
+    return chr(64u + n);
+}
+
+fn season(name: str, repair: bool, matching: bool) -> str {
+    let a = Kilns(3000u, 14000u, 0u);
+    var previous = "";
+    var path = "";
+    each day in 97u {
+        // One occupied kiln marks A working alone on repairs for one opening.
+        if (repair && (day == 1u || day == 2u)) || (matching && day == 0u) {
+            let t = turn_begin(turn_new(a.world, 3u), 0u, day);
+            if day > 0u { turn_write(t, kiln(0u), 2u - day); }
+            else { turn_write(t, strict(0u), 1u); }
+            if turn_commit(t, 0u) != 0u { panic("opening"); }
+        }
+        var actions = 0u;
+        if day > 0u { actions = advance(a, day); }
+        var partners = "";
+        var hours = "";
+        var bookings = "";
+        var purse = "";
+        var total = 0u;
+        var fired = 0u;
+        each i in 24u {
+            let coins = world_now(a.world, credit(i));
+            total = total + coins;
+            fired = fired + world_now(a.world, batches(i));
+            partners = partners + letter(world_now(a.world, regular(i)));
+            bookings = bookings + letter(world_now(a.world, kiln(i)));
+            hours = hours + show(int(world_now(a.world, shift(i))));
+            purse = purse + chr(65u + coins);
+        }
+        if total != 24u || agenda_stats(a).full != 0u { panic("ledger"); }
+        if day > 0u && previous[12u] != partners[12u] {
+            path = path + " " + show(int(day)) + "-" + chr(partners[12u]);
+        }
+        previous = partners;
+        if argc() > 0u {
+            print(name + " " + show(int(day)) + " " + partners + " " + hours + " " +
+                  bookings + " " + purse + " " + show(int(fired)) + " " + show(int(actions)));
+        } else if day == 96u {
+            print(name + "  " + partners + "  " + hours + "  " + show(int(fired)) + "    " + path);
+        }
+    }
+    return previous;
+}
+
+fn main() {
+    if argc() > 0u { print("run night regular-hosts shifts occupied-kilns credits(A=0) batches actions"); }
+    else {
+        print("Kiln Club after 96 nights  |  miss = A repairs on night 1  |  rule = matching shifts only");
+        print("      Regular hosts by potter   Shifts by potter          Batches M's new hosts by night");
+        print("      ABCDEFGHIJKLMNOPQRSTUVWX  ABCDEFGHIJKLMNOPQRSTUVWX");
+    }
+    let normal = season("open", false, false);
+    let outage = season("miss", true, false);
+    let strict_run = season("rule", false, true);
+    let both = season("both", true, true);
+    if normal == outage || normal == strict_run || strict_run == both { panic("unchanged partners"); }
+}

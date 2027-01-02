@@ -1,0 +1,35 @@
+fn main() {
+    if argc() != 3u && argc() != 4u { panic("expected PERIOD BURST STREAM [ROTATE]"); }
+    let gap = parse(arg(0u));
+    let burst = parse(arg(1u));
+    let stream = arg(2u);
+    var drift = 0;
+    if argc() == 4u { drift = parse(arg(3u)); }
+    if drift < 0 || drift > 1 || gap < 0 || gap > 4294967295 || burst < 0 || burst > 1 || len(stream) > 4096u {
+        panic("invalid policy or stream length");
+    }
+    let n = len(stream);
+    let a = Radio(3u * n + 1u, 3u * n + 3u, 0u);
+    let env = turn_new(a.world, 3u);
+    let setup = turn_begin(env, 2u, 0u);
+    // Leave the native defaults intact in the main retry experiment.
+    if gap != 8 { turn_write(setup, period(0u), u32(gap)); }
+    if burst != 1 { turn_write(setup, retry(0u), u32(burst)); }
+    if drift != 0 { turn_write(setup, rotate(0u), u32(drift)); }
+    if turn_commit(setup, 0u) != 0u { panic("setup failed"); }
+    each i in n {
+        let y = stream[i] - 48u;
+        if y < 1u || y > 2u { panic("expected band 1 or 2"); }
+        let t = turn_begin(env, 2u, i + 1u);
+        turn_write(t, carrier(0u), y);
+        if turn_commit(t, 0u) != 0u { panic("transmitter failed"); }
+        let count = advance(a, i + 1u);
+        let s = agenda_stats(a);
+        if s.full + s.conflicts + s.error != 0u || count != 1u + s.taught || s.taught > 1u {
+            panic("unexpected agenda outcome");
+        }
+        print(show(world_at(a.world, world_head(a.world), dial(1u))) + " " +
+              show(s.taught) + " " + show(belief_errors(a.mind)) + " " +
+              show(belief_resets(a.mind)) + " " + show(belief_size(a.mind)));
+    }
+}

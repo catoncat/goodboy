@@ -1,0 +1,17 @@
+world Radio(2u) {
+    signal carrier;
+    private dial;
+    private heard;
+    private period = 8u;
+    private rotate;
+    private retry = 1u;
+}
+belief Band for carrier keep 8u { 0u }
+intent Tune for each priority 5u {
+    when self == 1u { dial[self] = Band; again; }
+    when Band == 0u || (period[self] != 0u &&
+         (tick % period[self] == (tick / period[self] * rotate[self]) % period[self] ||
+          (retry[self] != 0u && heard[self] != Band))) {
+        probe Band into heard[self] resume 0u after 1u;
+    }
+}

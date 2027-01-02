@@ -1,0 +1,17 @@
+world Clinic(12u) { signal result; private answer; }
+belief risk for result keep 16u { 0u }
+intent Test {
+    when risk == 0u { probe risk into answer[self] resume 1u after 1u; }
+}
+fn main() {
+    let a = Clinic(16u, 24u, 12u);
+    let setup = turn_begin(turn_new(a.world, 12u), 0u, 0u);
+    each i in 12u {
+        turn_write(setup, result(i), 1u + i / 9u);
+        if Test(a, i, i, 1u, 0u) == 0u { panic("queue"); }
+    }
+    if turn_commit(setup, 0u) != 0u { panic("setup"); }
+    print("committed " + show(advance(a, 1u)) + " taught " + show(agenda_stats(a).taught));
+    print("errors " + show(belief_errors(a.mind)) + " guess " + show(belief_witness_guess(a.mind)) + " label " + show(belief_witness_label(a.mind)));
+    print("resets " + show(belief_resets(a.mind)) + " retained " + show(belief_size(a.mind)) + " prediction " + show(belief_predict(a.mind, new u32[1u])));
+}
