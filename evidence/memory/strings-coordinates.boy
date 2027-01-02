@@ -1,0 +1,121 @@
+fn higher(a: int, b: int) -> int { if a > b { return a; } return b; }
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var r0 = 0;
+        var r1 = 0 - 1152921504606846976;
+        var r2 = 0 - 1152921504606846976;
+        var r3 = 0 - 1152921504606846976;
+        var r4 = 0 - 1152921504606846976;
+        var r5 = 0 - 1152921504606846976;
+        var r6 = 0 - 1152921504606846976;
+        var r7 = 0 - 1152921504606846976;
+        var r8 = 0 - 1152921504606846976;
+        var r9 = 0 - 1152921504606846976;
+        var r10 = 0 - 1152921504606846976;
+        var r11 = 0 - 1152921504606846976;
+        var r12 = 0 - 1152921504606846976;
+        var r13 = 0 - 1152921504606846976;
+        var r14 = 0 - 1152921504606846976;
+        each i in len(line) {
+            let x = line[i] - 48u;
+            if x >= 3u { panic("bad symbol"); }
+            if x == 0u {
+                let t0 = higher(higher(higher(r0, r10 + 18), r12 + 9), r14 + 4);
+                let t1 = higher(higher(higher(r0, r10 + 18), r12 + 9), r14 + 4);
+                let t2 = higher(higher(higher(r0 - 10, r10 + 8), r12 - 1), r14 - 6);
+                let t3 = higher(higher(higher(r0 - 28, r10 - 10), r12 - 19), r14 - 24);
+                let t4 = higher(higher(r0 - 10, r10 + 18), r12 + 9);
+                let t5 = higher(higher(r0 - 26, r3 + 2), r10 + 18);
+                let t6 = higher(higher(higher(r0 - 35, r10 - 17), r12 - 26), r14 - 31);
+                let t7 = higher(higher(higher(r0 - 51, r10 - 33), r12 - 42), r14 - 47);
+                let t8 = higher(higher(r0 - 33, r6 + 2), r10 + 18);
+                let t9 = higher(r0 - 44, r10 + 18);
+                let t10 = higher(higher(higher(r0 - 62, r10 - 44), r12 - 53), r14 - 58);
+                let t11 = higher(higher(higher(higher(r0 - 7, r3 + 2), r10 + 18), r12 + 5), r14 - 3);
+                let t12 = higher(higher(higher(r0 - 19, r10 - 1), r12 - 10), r14 - 15);
+                let t13 = higher(higher(higher(r0 - 4, r10 + 14), r12 + 5), r14);
+                let t14 = higher(higher(higher(r0 - 4, r10 + 14), r12 + 5), r14);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+                r7 = t7;
+                r8 = t8;
+                r9 = t9;
+                r10 = t10;
+                r11 = t11;
+                r12 = t12;
+                r13 = t13;
+                r14 = t14;
+            } else if x == 1u {
+                let t0 = higher(higher(r0, r4 + 3), r8 + 10);
+                let t1 = higher(higher(r0 - 18, r4 - 15), r8 - 8);
+                let t2 = higher(higher(r0, r4 + 3), r8 + 10);
+                let t3 = higher(higher(higher(r0 - 18, r1), r4 + 3), r8 + 10);
+                let t4 = higher(higher(r0 - 28, r4 - 25), r8 - 18);
+                let t5 = higher(higher(r0 - 44, r4 - 41), r8 - 34);
+                let t6 = higher(higher(r0 - 25, r4 + 3), r8 + 10);
+                let t7 = higher(r0 - 41, r8 + 10);
+                let t8 = higher(higher(r0 - 51, r4 - 48), r8 - 41);
+                let t9 = higher(higher(r0 - 62, r4 - 59), r8 - 52);
+                let t10 = higher(r0 - 52, r9 + 10);
+                let t11 = higher(higher(r0 - 9, r4 - 6), r8 + 1);
+                let t12 = higher(higher(higher(r0 - 9, r8 + 8), r9 + 10), r11);
+                let t13 = higher(higher(r0 - 4, r4 - 1), r8 + 6);
+                let t14 = higher(higher(higher(higher(r0 - 4, r1 - 2), r4 + 1), r8 + 10), r11);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+                r7 = t7;
+                r8 = t8;
+                r9 = t9;
+                r10 = t10;
+                r11 = t11;
+                r12 = t12;
+                r13 = t13;
+                r14 = t14;
+            } else {
+                let t0 = r0;
+                let t1 = higher(r0 - 18, r3 - 9);
+                let t2 = higher(r0 - 10, r13 - 6);
+                let t3 = higher(r0 - 28, r13 - 24);
+                let t4 = higher(r0 - 28, r3 - 19);
+                let t5 = higher(r0 - 44, r3 - 35);
+                let t6 = higher(r0 - 35, r13 - 31);
+                let t7 = higher(r0 - 51, r13 - 47);
+                let t8 = higher(r0 - 51, r3 - 42);
+                let t9 = higher(r0 - 62, r3 - 53);
+                let t10 = higher(r0 - 62, r13 - 58);
+                let t11 = higher(r0 - 9, r3);
+                let t12 = higher(r0 - 19, r13 - 15);
+                let t13 = higher(r0 - 4, r1);
+                let t14 = higher(r0 - 4, r13);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+                r7 = t7;
+                r8 = t8;
+                r9 = t9;
+                r10 = t10;
+                r11 = t11;
+                r12 = t12;
+                r13 = t13;
+                r14 = t14;
+            }
+        }
+        print(show(u32(higher(higher(higher(higher(higher(higher(higher(higher(higher(higher(higher(higher(higher(higher(r0, r1), r2), r3), r4), r5), r6), r7), r8), r9), r10), r11), r12), r13), r14))));
+    }
+}

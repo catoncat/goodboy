@@ -1,0 +1,14 @@
+32 opaque roots; probes 83 84 80 90 68 114
+hypothesis 0.0 collision y=83/1 x=84 gives 499/6 or 416/5
+sibling experiments 96 x 7, rank 2, 5 nonconstant directions
+direction 0/1 -1/1 1/1 0/1 0/1 0/1 0/1
+hypothesis 4.0 exact on 128 transitions, cost 15
+direction 0/1 -1/1 0/1 1/1 0/1 0/1 0/1
+hypothesis 4.1 exact on 128 transitions, cost 21
+direction 0/1 -1/1 0/1 0/1 1/1 0/1 0/1
+hypothesis 4.2 exact on 128 transitions, cost 25
+direction 0/1 -1/1 0/1 0/1 0/1 1/1 0/1
+hypothesis 4.3 exact on 128 transitions, cost 29
+direction 0/1 -1/1 0/1 0/1 0/1 0/1 1/1
+hypothesis 4.4 exact on 128 transitions, cost 33
+selected 4.0 cost 15

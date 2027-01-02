@@ -1,0 +1,17 @@
+{
+  "key": "a_min",
+  "start_ns": 1798819605792372000,
+  "observed_ns": 1798819618777527000,
+  "compile_start_ns": 1798819618777846000,
+  "compiled_ns": 1798819618938235000,
+  "first_effect_ns": 1798819619199292000,
+  "verified_ns": 1798819619275618000,
+  "body": "n == b || d <= 5u + 7u * p + 5u * n * (1u + r)",
+  "source_bytes": 142,
+  "trace": "discover charge: domain=1408\n  first: minimum exists for all 1408 inputs, candidates 0..10\n  guess 0 (features, samples=5): 0u\n  refute b=1, d=6, p=0, r=0 predicted=0 actual=1\n  revise 1 (knots, samples=14): (((b * d) < 6u) ? 0u : (1u - p))\n  refute b=1, d=13, p=1, r=0 predicted=0 actual=1\n  revise 2 (residual, samples=21): (((0u + ((d < 6u) ? 0u : ((b < 1u) ? 0u : 1u))) + ((p < 1u) ? 0u : ((d < 6u) ? 0u : ((b < 1u) ? 0u : 4294967295u)))) + ((p < 1u) ? 0u : ((d < 13u) ? 0u : ((b < 1u) ? 0u : 1u))))\n  refute b=2, d=11, p=0, r=0 predicted=1 actual=2\n  revise 3 (residual, samples=28): ((((((0u + ((d < 6u) ? 0u : ((b < 1u) ? 0u : 1u))) + ((p < 1u) ? 0u : ((d < 6u) ? 0u : ((b < 1u) ? 0u : 4294967295u)))) + ((p < 1u) ? 0u : ((d < 13u) ? 0u : ((b < 1u) ? ... : ...)))) + ...) + ...) + ...)\n  refute b=2, d=11, p=1, r=1 predicted=4294967295 actual=0\n  revise 4 (residual, samples=33): (((((((0u + ((d < 6u) ? 0u : ((b < 1u) ? 0u : 1u))) + ((p < 1u) ? 0u : ((d < 6u) ? 0u : ((b < 1u) ? 0u : 4294967295u)))) + ((p < 1u) ? 0u : ((d < 13u) ? 0u : ((b < ...) ? ... : ...)))) + ...) + ...) + ...) + ...)\n  refute b=2, d=16, p=0, r=1 predicted=1 actual=2\n  no verified expression, samples=40\n  propose search: predicate partitions the remaining interval\n  reject split at b=0, d=11, p=0, r=0 probe=1 first=0 hole\n  revise stride at b=1, d=6, p=0, r=0 error=1 step=1\n  retain source implementation\n",
+  "out": "books 30 0 0 10 10 10\nbill 0 5 0 1\nbill 1 0 4 0\nbill 2 4 0 0\noven 6 5\npetition 1 flood shelter\nbooks 30 6 5 1 0 0\n",
+  "input_rows": 1408,
+  "changed_rows": 900,
+  "journals": 24,
+  "written_ns": 1798819618326300803
+}

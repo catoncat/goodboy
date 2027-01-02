@@ -1,0 +1,7 @@
+stream invoice(revision: 0..3, country: 0..3, tier: 1..4)
+let testing = 40 + 9 * a.tier * b.tier
+let steps = gap(a.revision, b.revision)
+let upgrade = 30 * a.tier * steps if a.revision < b.revision else 0
+let legacy = 9 * b.tier * steps if a.revision > b.revision else 0
+let border = 36 * (a.tier + b.tier) if a.country != b.country else 0
+total = sum testing + upgrade + legacy + border for a,b in invoice where a before b

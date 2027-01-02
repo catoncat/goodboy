@@ -1,0 +1,7 @@
+stream members(region: 0..1, revision: 0..1)
+allow append
+observe total
+let upgrade = 30 if a.revision < b.revision else 0
+let legacy = 9 if a.revision > b.revision else 0
+let border = 72 if a.region != b.region else 0
+total = sum 49 + upgrade + legacy + border for a,b in members where a before b

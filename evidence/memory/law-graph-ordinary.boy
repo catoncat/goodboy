@@ -1,0 +1,56 @@
+fn clockwise(bits: u32) -> u32 {
+    return ((bits << 1u) & 15u) | (bits >> 3u);
+}
+
+fn counter(bits: u32) -> u32 {
+    return (bits >> 1u) | ((bits & 1u) << 3u);
+}
+
+fn safe(links: u32) -> u32 {
+    let rim = links & 15u;
+    let spokes = links >> 4u;
+    if rim == 15u {
+        if (spokes & (spokes - 1u)) != 0u { return 10u; }
+        return 6u;
+    }
+    if (spokes & (spokes - 1u)) == 0u { return 0u; }
+    // The broken rim consists of paths. Find every vertex strictly
+    // reached from a spoke in each direction, through active rim edges.
+    var left = clockwise(spokes & rim);
+    var right = counter(spokes) & rim;
+    each i in 2u {
+        left = left | clockwise(left & rim);
+        right = right | (counter(right) & rim);
+    }
+    // All cycles contain the hub. Each protected outpost lies on a
+    // path between two distinct spokes, possibly as an endpoint.
+    let members = (left & right) | ((left | right) & spokes);
+    let halves = members - ((members >> 1u) & 5u);
+    let count = (halves & 3u) + (halves >> 2u);
+    return (count * (count + 1u)) >> 1u;
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var links = 0u;
+        var current = 0u;
+        var score = 0u;
+        each i in len(line) {
+            let report = line[i] - 48u;
+            if report == 8u {
+                links = 0u;
+                current = 0u;
+            } else if current != 10u {
+                let updated = links | (1u << report);
+                if updated != links {
+                    links = updated;
+                    current = safe(links);
+                }
+            }
+            score = score + current;
+        }
+        print(show(score));
+    }
+}

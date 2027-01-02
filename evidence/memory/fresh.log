@@ -1,0 +1,6 @@
+last tree single CPU [1.2904, 1.244, 1.1852, 1.2391, 24] wall [1.2187, 1.1879, 1.1322, 1.1791, 24] CPU us 7074 5703 wall us 8421 7113 CLI ms 1279 RSS KiB 2176 2176 bytes 91008
+application tree shared CPU [0.998, 1.0063, 0.9984, 1.0009, 14] wall [0.9541, 0.9838, 1.0017, 0.9797, 9] CPU us 5523 5459 wall us 7019 6893 CLI ms 1089 RSS KiB 2168 2224 bytes 107584
+strings tree shared CPU [0.9935, 1.031, 1.0282, 1.0174, 13] wall [0.9728, 1.1091, 1.0526, 1.0433, 12] CPU us 5374 5183 wall us 6901 6695 CLI ms 679 RSS KiB 2176 2192 bytes 91008
+graph tree single CPU [1.0111, 1.0814, 0.9399, 1.0092, 13] wall [1.0008, 1.1259, 0.9585, 1.026, 12] CPU us 5779 5763 wall us 7146 7226 CLI ms 1029 RSS KiB 2160 2176 bytes 91008
+optimum runs single CPU [0.8252, 1.0013, 0.9284, 0.9154, 5] wall [0.8209, 0.9572, 0.9722, 0.9142, 6] CPU us 5532 6203 wall us 7034 7571 CLI ms 896 RSS KiB 2176 2176 bytes 74480
+transfer tree shared CPU [1.0534, 1.0556, 1.0224, 1.0437, 17] wall [1.0618, 1.0585, 1.0136, 1.0444, 15] CPU us 5477 5294 wall us 6933 6811 CLI ms 870 RSS KiB 2176 2208 bytes 107568

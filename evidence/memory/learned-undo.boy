@@ -1,0 +1,30 @@
+fn main() {
+    
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var paid = 0u;
+        var m0 = 0u;
+        var depth = 0u;
+        let stack = new u32[len(line)];
+        each i in len(line) {
+            let code = line[i];
+            if code == 33u { print(show(paid)); } else if code == 45u {
+                if depth > 0u {
+                    depth = depth - 1u;
+                    let x = stack[depth];
+                    m0 = m0 - (x + 1u);
+                    paid = paid - m0 * (x + 2u);
+                }
+            } else {
+                let x = code - 48u;
+                if x >= 4u { panic("bad event"); }
+                stack[depth] = x;
+                depth = depth + 1u;
+                paid = paid + m0 * (x + 2u);
+                m0 = m0 + (x + 1u);
+            }
+        }
+        print(show(paid));
+    }
+}

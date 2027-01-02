@@ -1,0 +1,16 @@
+// All 3249 integer pairs of the bounded contract were checked.
+fn predict(x: int, y: int) -> int {
+    if x < -28 || x > 28 || y < -28 || y > 28 { panic("outside checked domain"); }
+    let h = (1) * x + (1) * y + (0);
+    if h < 0 { return (h - 1) / 2; }
+    return h / 2;
+}
+fn main() {
+    while true {
+        let a = read_line();
+        if eof() { break; }
+        let b = read_line();
+        if eof() { panic("missing y"); }
+        print(show(predict(parse(a), parse(b))));
+    }
+}

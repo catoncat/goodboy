@@ -1,0 +1,3509 @@
+{
+ "compiler": "Goodboy 0.4.2",
+ "system": "macOS-27.3-arm64-arm-64bit-Mach-O",
+ "nice": 12,
+ "rounds": 8,
+ "files": {
+  "tools/remember/coordinate_bench.py": "6388dad3de9aa02e907b068ee287aeccb5d1c814789495ecf8c0432e096b83a7",
+  "tests/parcels.future": "833bf19ebdd859ed08bbe562944486dc4555dbf8c29cb560a49a8b5a1ec0808e",
+  "tools/remember/coordinates.py": "adf26c07233d00303c31f4f9d52b4f6bb1d68ce17869b9c670940dbde8d399a1",
+  "tools/remember/stability.py": "803af0c77883de1fc582cb9d3e67422e6879d13b1b46cd0c2220450819559420",
+  "tools/remember/parcels.py": "e13333075d51d41cd2d18ddc3b298dfd0650817d391171c9575341eb3b7ff800",
+  "tools/intent42/future.py": "e3b2183f4f45e0d0916980bebb6aae91d115a475f3204bc01fb13fe7767b60ab",
+  "tools/intent42/front.py": "f7c2bd48fb936de2efd2d31dc3260d27693fbc179ce1e9276832ca544c8849a9",
+  "tools/raw42/discover.py": "124144c515e00cb408206f72f120bc4a2381207334681af0c45293ad4790b011",
+  "tools/mag42/compare.py": "f4c5a18d13f1cdacc94208e64c5a84f9aaca6c828f0fddb1bfdb54c4fea6e2a6",
+  "build/goodboy": "b4f45dec47a164f441b7a985a9772a56bd0e149266961da1686d6a4c266d40aa",
+  "build/goodboy-cc": "12f28460f5053d28ea0936bb965128c5763e0f91f77a6c3ffdd52852d923bfa8"
+ },
+ "cases": {
+  "append": {
+   "plans": {
+    "natural": {
+     "add": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "read": [
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "project": [
+      [
+       -1,
+       1,
+       0,
+       0
+      ]
+     ],
+     "changes": 6,
+     "score": [
+      1,
+      8,
+      18
+     ]
+    },
+    "old": {
+     "kept": [
+      0,
+      1,
+      3
+     ],
+     "read": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "add": [
+      [
+       2,
+       3,
+       5
+      ],
+      [
+       4,
+       6,
+       10
+      ],
+      [
+       6,
+       9,
+       15
+      ],
+      [
+       8,
+       12,
+       20
+      ]
+     ],
+     "cost": [
+      3,
+      4,
+      5
+     ],
+     "refinements": [
+      {
+       "left": [],
+       "right": [
+        0
+       ],
+       "append": 3,
+       "previous": [
+        0
+       ],
+       "results": [
+        0,
+        5
+       ]
+      }
+     ],
+     "trials": [
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       3,
+       4,
+       5
+      ]
+     ],
+     "cpu_s": 0.00032300000000000384,
+     "equivalent_label": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "stack_classes": 4,
+     "dimension": 4,
+     "undo": false,
+     "length": false,
+     "source": "stream parcels(weight: 1..4)\nallow append\nobserve total\ntotal = sum a.weight * (b.weight + 1) for a,b in parcels where a before b\n"
+    },
+    "gcd": {
+     "add": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "read": [
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "project": [
+      [
+       -1,
+       1,
+       0,
+       0
+      ]
+     ]
+    },
+    "learned": {
+     "add": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "read": [
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "project": [
+      [
+       -1,
+       1,
+       0,
+       0
+      ]
+     ],
+     "changes": 6,
+     "score": [
+      1,
+      8,
+      18
+     ],
+     "costs": [
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ]
+     ],
+     "work_s": 8.099999999999774e-05
+    }
+   },
+   "synthesis": {
+    "natural": {
+     "cpu_ns": 36000,
+     "wall_ns": 34209
+    },
+    "old": {
+     "cpu_ns": 331000,
+     "wall_ns": 330042
+    },
+    "gcd": {
+     "cpu_ns": 12000,
+     "wall_ns": 12625
+    },
+    "learned": {
+     "cpu_ns": 85000,
+     "wall_ns": 84833
+    }
+   },
+   "counters": {
+    "natural": 1,
+    "old": 3,
+    "gcd": 1,
+    "learned": 1,
+    "hist": 4,
+    "hand": 1,
+    "table": 1
+   },
+   "matrix": [
+    [
+     2,
+     3,
+     4,
+     5
+    ],
+    [
+     4,
+     6,
+     8,
+     10
+    ],
+    [
+     6,
+     9,
+     12,
+     15
+    ],
+    [
+     8,
+     12,
+     16,
+     20
+    ]
+   ],
+   "source": "stream parcels(weight: 1..4)\nallow append\nobserve total\ntotal = sum a.weight * (b.weight + 1) for a,b in parcels where a before b\n",
+   "builds": {
+    "natural": {
+     "build": {
+      "wall_ns": 80159667,
+      "cpu_us": 100704,
+      "rss_bytes": 46858240
+     },
+     "bytes": 74480,
+     "source": "2392db25a2f0e6a5c26a93eda6ff887c41812bae517829bec675f5d50d508d7b",
+     "binary": "632190f56e80dc29e8c901721be238eaf98e90c945fa788b956a4935814b351c",
+     "text": "fn main() {\n    \n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var m0 = 0u;\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                paid = paid + m0 * (x + 2u);\n                m0 = m0 + (x + 1u);\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "old": {
+     "build": {
+      "wall_ns": 73677917,
+      "cpu_us": 100172,
+      "rss_bytes": 46481408
+     },
+     "bytes": 74480,
+     "source": "cef5d622d17d86b6bb59e4070aed782f5674ed07f2d02c7e2a64bca0ad069968",
+     "binary": "88309c65e147f46ccb44a5ea76ab7feceac63ce5f65c8b0aed0c97de8295355c",
+     "text": "\nfn main() {\n    let coef = new u32[12u];\n    coef[0u] = 1u;\n    coef[4u] = 1u;\n    coef[6u] = 2u;\n    coef[11u] = 1u;\n    let delta = new u32[12u];\n    delta[0u] = 2u;\n    delta[1u] = 3u;\n    delta[2u] = 5u;\n    delta[3u] = 4u;\n    delta[4u] = 6u;\n    delta[5u] = 10u;\n    delta[6u] = 6u;\n    delta[7u] = 9u;\n    delta[8u] = 15u;\n    delta[9u] = 8u;\n    delta[10u] = 12u;\n    delta[11u] = 20u;\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        let state = new u32[3u];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                  each t in 3u { paid = paid + state[t] * coef[x * 3u + t]; state[t] = state[t] + delta[x * 3u + t]; }\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "hist": {
+     "build": {
+      "wall_ns": 70289875,
+      "cpu_us": 90683,
+      "rss_bytes": 46366720
+     },
+     "bytes": 74480,
+     "source": "4ea8ce21134c5a7fa7bf79b9b5c27ee83fd752a0524a2df0270794acd2ab7606",
+     "binary": "e4e247eac041d4df784296ecb1178f9d18a2abb65031e769f3b3baadc323207c",
+     "text": "fn main() {\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        let counts = new u32[4u];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u {\n                print(show(paid));\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                let weight = x + 1u;\n                each j in 4u {\n                    paid = paid + counts[j] * (j + 1u) * (weight + 1u);\n                }\n                counts[x] = counts[x] + 1u;\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "hand": {
+     "build": {
+      "wall_ns": 114564125,
+      "cpu_us": 115697,
+      "rss_bytes": 46465024
+     },
+     "bytes": 74480,
+     "source": "17b34262d9b7fbd4be8092b7f6f590ae43e2b2f01ca887c23a25fa8618f347a0",
+     "binary": "632190f56e80dc29e8c901721be238eaf98e90c945fa788b956a4935814b351c",
+     "text": "fn main() {\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var mass = 0u;\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u {\n                print(show(paid));\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                let weight = x + 1u;\n                paid = paid + mass * (weight + 1u);\n                mass = mass + weight;\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "gcd": {
+     "build": {
+      "wall_ns": 99377042,
+      "cpu_us": 124634,
+      "rss_bytes": 46530560
+     },
+     "bytes": 74480,
+     "source": "2392db25a2f0e6a5c26a93eda6ff887c41812bae517829bec675f5d50d508d7b",
+     "binary": "632190f56e80dc29e8c901721be238eaf98e90c945fa788b956a4935814b351c",
+     "text": "fn main() {\n    \n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var m0 = 0u;\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                paid = paid + m0 * (x + 2u);\n                m0 = m0 + (x + 1u);\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "learned": {
+     "build": {
+      "wall_ns": 95792667,
+      "cpu_us": 112123,
+      "rss_bytes": 46235648
+     },
+     "bytes": 74480,
+     "source": "2392db25a2f0e6a5c26a93eda6ff887c41812bae517829bec675f5d50d508d7b",
+     "binary": "632190f56e80dc29e8c901721be238eaf98e90c945fa788b956a4935814b351c",
+     "text": "fn main() {\n    \n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var m0 = 0u;\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                paid = paid + m0 * (x + 2u);\n                m0 = m0 + (x + 1u);\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "table": {
+     "build": {
+      "wall_ns": 81103125,
+      "cpu_us": 97276,
+      "rss_bytes": 46563328
+     },
+     "bytes": 74480,
+     "source": "849d01e5bcee33203986e914ddefa6630dc6d21c38baadb3a39ccffc70173b6c",
+     "binary": "9dafe65b9f888dd9be1f83a589ae6b1228e47a461d4ea4506ecee179080207f2",
+     "text": "\nfn main() {\n    let coef = new u32[4u];\n    coef[0u] = 2u;\n    coef[1u] = 3u;\n    coef[2u] = 4u;\n    coef[3u] = 5u;\n    let delta = new u32[4u];\n    delta[0u] = 1u;\n    delta[1u] = 2u;\n    delta[2u] = 3u;\n    delta[3u] = 4u;\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        let state = new u32[1u];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                  each t in 1u { paid = paid + state[t] * coef[x * 1u + t]; state[t] = state[t] + delta[x * 1u + t]; }\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    }
+   },
+   "same_source": [
+    [
+     "natural",
+     "gcd",
+     "learned"
+    ]
+   ],
+   "verified": {
+    "short": {
+     "lines": 6242,
+     "pushes": 33292,
+     "pops": 0,
+     "queries": 586,
+     "stdin": "521e08dea38f54ac699433441aa9b3987f6cea1ed7b47bdb66658f542d0c6793",
+     "answer": "6962a7a7d38c8547a13c6997ed0c9150e07b7eb0a67e57c47ccb00359c2aaa90",
+     "input_bytes": 40120,
+     "outputs": 6828,
+     "append_histories": 5461,
+     "mixed_histories": 781
+    },
+    "overflow": {
+     "lines": 1,
+     "pushes": 22000,
+     "pops": 0,
+     "queries": 1,
+     "stdin": "b710e27c21a06c8cd944648d95c29b55640a7fdbdb8f996f0d687b317654f5e3",
+     "answer": "5389a65aeab2da0296e5f209695f654971527fec592789d845364280eb566bdb",
+     "input_bytes": 22002,
+     "outputs": 2,
+     "answers": [
+      "544812704",
+      "544812704"
+     ]
+    }
+   },
+   "samples": {
+    "uniform": {
+     "seed": 740319,
+     "sizes": [
+      17011,
+      28019,
+      40193,
+      57347,
+      73243,
+      89131
+     ],
+     "counts": {
+      "lines": 6,
+      "pushes": 304944,
+      "pops": 0,
+      "queries": 22,
+      "stdin": "11a21cdda9ce16e8de172978e937bc9534610a6bdfdda039fa6728c2babd6e4a",
+      "answer": "6224734f027f9277a0d2d013407c8a5e8ec94ed49483d788c17b79bb5b59e15b",
+      "input_bytes": 304972,
+      "outputs": 28
+     },
+     "order": [
+      [
+       "natural",
+       "table",
+       "old",
+       "hand",
+       "hist",
+       "learned",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "learned",
+       "hist",
+       "hand",
+       "old",
+       "table",
+       "natural"
+      ],
+      [
+       "learned",
+       "hand",
+       "old",
+       "table",
+       "hist",
+       "natural",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "natural",
+       "hist",
+       "table",
+       "old",
+       "hand",
+       "learned"
+      ],
+      [
+       "old",
+       "natural",
+       "hand",
+       "gcd",
+       "hist",
+       "learned",
+       "table"
+      ],
+      [
+       "table",
+       "learned",
+       "hist",
+       "gcd",
+       "hand",
+       "natural",
+       "old"
+      ],
+      [
+       "hand",
+       "natural",
+       "hist",
+       "learned",
+       "old",
+       "table",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "table",
+       "old",
+       "learned",
+       "hist",
+       "natural",
+       "hand"
+      ]
+     ],
+     "warmup": {
+      "natural": {
+       "cpu_us": 6234,
+       "wall_ns": 7548084,
+       "rss_bytes": 2179072
+      },
+      "old": {
+       "cpu_us": 5625,
+       "wall_ns": 6671417,
+       "rss_bytes": 2179072
+      },
+      "hist": {
+       "cpu_us": 5461,
+       "wall_ns": 6313666,
+       "rss_bytes": 2195456
+      },
+      "hand": {
+       "cpu_us": 5565,
+       "wall_ns": 6488916,
+       "rss_bytes": 2195456
+      },
+      "gcd": {
+       "cpu_us": 5677,
+       "wall_ns": 6609000,
+       "rss_bytes": 2195456
+      },
+      "learned": {
+       "cpu_us": 5900,
+       "wall_ns": 6905000,
+       "rss_bytes": 2195456
+      },
+      "table": {
+       "cpu_us": 5493,
+       "wall_ns": 6352875,
+       "rss_bytes": 2195456
+      }
+     },
+     "runs": {
+      "natural": [
+       {
+        "cpu_us": 5443,
+        "wall_ns": 6228166,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5513,
+        "wall_ns": 6344541,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5458,
+        "wall_ns": 6202542,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6106,
+        "wall_ns": 7001667,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5626,
+        "wall_ns": 6524125,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5400,
+        "wall_ns": 6326333,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5537,
+        "wall_ns": 6189916,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5426,
+        "wall_ns": 6288792,
+        "rss_bytes": 2195456
+       }
+      ],
+      "old": [
+       {
+        "cpu_us": 5512,
+        "wall_ns": 6329583,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5505,
+        "wall_ns": 6387666,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5598,
+        "wall_ns": 6380000,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5667,
+        "wall_ns": 6540833,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5722,
+        "wall_ns": 6614291,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5634,
+        "wall_ns": 6322584,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5806,
+        "wall_ns": 6699792,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 6178,
+        "wall_ns": 7150166,
+        "rss_bytes": 2195456
+       }
+      ],
+      "hist": [
+       {
+        "cpu_us": 5592,
+        "wall_ns": 6467209,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5379,
+        "wall_ns": 6122625,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5461,
+        "wall_ns": 6420375,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5412,
+        "wall_ns": 6246458,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5330,
+        "wall_ns": 6165875,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5621,
+        "wall_ns": 6541791,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5566,
+        "wall_ns": 6618167,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6138,
+        "wall_ns": 6949667,
+        "rss_bytes": 2195456
+       }
+      ],
+      "hand": [
+       {
+        "cpu_us": 5558,
+        "wall_ns": 6385500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5439,
+        "wall_ns": 6249208,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5509,
+        "wall_ns": 6311750,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5347,
+        "wall_ns": 6090667,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5672,
+        "wall_ns": 6495500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5521,
+        "wall_ns": 6363209,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5521,
+        "wall_ns": 6465125,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5606,
+        "wall_ns": 6417667,
+        "rss_bytes": 2195456
+       }
+      ],
+      "gcd": [
+       {
+        "cpu_us": 5558,
+        "wall_ns": 6488000,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5598,
+        "wall_ns": 6503750,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5381,
+        "wall_ns": 6154667,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5427,
+        "wall_ns": 6328750,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5914,
+        "wall_ns": 6755708,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5436,
+        "wall_ns": 6293709,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5977,
+        "wall_ns": 6833791,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6190,
+        "wall_ns": 7158292,
+        "rss_bytes": 2195456
+       }
+      ],
+      "learned": [
+       {
+        "cpu_us": 5375,
+        "wall_ns": 6252083,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5600,
+        "wall_ns": 6506667,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5324,
+        "wall_ns": 6148958,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5438,
+        "wall_ns": 6246458,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5574,
+        "wall_ns": 6266083,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5464,
+        "wall_ns": 6344083,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5377,
+        "wall_ns": 6205166,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5956,
+        "wall_ns": 6727542,
+        "rss_bytes": 2179072
+       }
+      ],
+      "table": [
+       {
+        "cpu_us": 5341,
+        "wall_ns": 6244500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5436,
+        "wall_ns": 6316458,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5279,
+        "wall_ns": 6080583,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5441,
+        "wall_ns": 6304125,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5411,
+        "wall_ns": 6154167,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5369,
+        "wall_ns": 6291333,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5471,
+        "wall_ns": 6342458,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 6066,
+        "wall_ns": 6994791,
+        "rss_bytes": 2179072
+       }
+      ]
+     }
+    },
+    "heavy": {
+     "seed": 750319,
+     "sizes": [
+      17011,
+      28019,
+      40193,
+      57347,
+      73243,
+      89131
+     ],
+     "counts": {
+      "lines": 6,
+      "pushes": 304944,
+      "pops": 0,
+      "queries": 22,
+      "stdin": "64f04cd1cd1fb4738b94b34b9a3a24d2529132b8acd7b0fff377776dcc3ad331",
+      "answer": "c08a9377577b51c25e888ea5010486bd52e73374e091368e57ee02135c52b6e3",
+      "input_bytes": 304972,
+      "outputs": 28
+     },
+     "order": [
+      [
+       "old",
+       "natural",
+       "learned",
+       "hist",
+       "hand",
+       "gcd",
+       "table"
+      ],
+      [
+       "table",
+       "gcd",
+       "hand",
+       "hist",
+       "learned",
+       "natural",
+       "old"
+      ],
+      [
+       "old",
+       "natural",
+       "hist",
+       "learned",
+       "table",
+       "gcd",
+       "hand"
+      ],
+      [
+       "hand",
+       "gcd",
+       "table",
+       "learned",
+       "hist",
+       "natural",
+       "old"
+      ],
+      [
+       "table",
+       "hist",
+       "learned",
+       "hand",
+       "old",
+       "natural",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "natural",
+       "old",
+       "hand",
+       "learned",
+       "hist",
+       "table"
+      ],
+      [
+       "old",
+       "hist",
+       "gcd",
+       "table",
+       "natural",
+       "learned",
+       "hand"
+      ],
+      [
+       "hand",
+       "learned",
+       "natural",
+       "table",
+       "gcd",
+       "hist",
+       "old"
+      ]
+     ],
+     "warmup": {
+      "natural": {
+       "cpu_us": 5694,
+       "wall_ns": 6750750,
+       "rss_bytes": 2179072
+      },
+      "old": {
+       "cpu_us": 5533,
+       "wall_ns": 6519541,
+       "rss_bytes": 2195456
+      },
+      "hist": {
+       "cpu_us": 5283,
+       "wall_ns": 6142959,
+       "rss_bytes": 2195456
+      },
+      "hand": {
+       "cpu_us": 5999,
+       "wall_ns": 7046458,
+       "rss_bytes": 2195456
+      },
+      "gcd": {
+       "cpu_us": 6063,
+       "wall_ns": 6846542,
+       "rss_bytes": 2179072
+      },
+      "learned": {
+       "cpu_us": 5387,
+       "wall_ns": 6323833,
+       "rss_bytes": 2195456
+      },
+      "table": {
+       "cpu_us": 6044,
+       "wall_ns": 6969125,
+       "rss_bytes": 2179072
+      }
+     },
+     "runs": {
+      "natural": [
+       {
+        "cpu_us": 5370,
+        "wall_ns": 6324542,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6281,
+        "wall_ns": 7318166,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5830,
+        "wall_ns": 6787458,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5815,
+        "wall_ns": 6805583,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5635,
+        "wall_ns": 6639959,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5511,
+        "wall_ns": 6454750,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6496,
+        "wall_ns": 7503375,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6158,
+        "wall_ns": 7136375,
+        "rss_bytes": 2195456
+       }
+      ],
+      "old": [
+       {
+        "cpu_us": 5550,
+        "wall_ns": 6586084,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5980,
+        "wall_ns": 7030583,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5868,
+        "wall_ns": 7035500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5622,
+        "wall_ns": 6631000,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5713,
+        "wall_ns": 6657583,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5604,
+        "wall_ns": 6492709,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6314,
+        "wall_ns": 7248959,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6518,
+        "wall_ns": 7664500,
+        "rss_bytes": 2179072
+       }
+      ],
+      "hist": [
+       {
+        "cpu_us": 5429,
+        "wall_ns": 6305041,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6334,
+        "wall_ns": 7164041,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5719,
+        "wall_ns": 6784333,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5510,
+        "wall_ns": 6407709,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5551,
+        "wall_ns": 6635208,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5630,
+        "wall_ns": 6387375,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 6102,
+        "wall_ns": 7057000,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6315,
+        "wall_ns": 7447417,
+        "rss_bytes": 2195456
+       }
+      ],
+      "hand": [
+       {
+        "cpu_us": 5470,
+        "wall_ns": 6428500,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 6309,
+        "wall_ns": 7307917,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5462,
+        "wall_ns": 6461083,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6264,
+        "wall_ns": 6885958,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5752,
+        "wall_ns": 6709584,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5615,
+        "wall_ns": 6550167,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6449,
+        "wall_ns": 7552625,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6309,
+        "wall_ns": 7196000,
+        "rss_bytes": 2195456
+       }
+      ],
+      "gcd": [
+       {
+        "cpu_us": 5470,
+        "wall_ns": 6162208,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5697,
+        "wall_ns": 6629875,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5590,
+        "wall_ns": 6563792,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6274,
+        "wall_ns": 7345250,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5599,
+        "wall_ns": 6517625,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6045,
+        "wall_ns": 6941250,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5549,
+        "wall_ns": 6591125,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 6192,
+        "wall_ns": 7048000,
+        "rss_bytes": 2179072
+       }
+      ],
+      "learned": [
+       {
+        "cpu_us": 5468,
+        "wall_ns": 6356500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5986,
+        "wall_ns": 6869000,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5578,
+        "wall_ns": 6570292,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5476,
+        "wall_ns": 6373042,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5648,
+        "wall_ns": 6618416,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5511,
+        "wall_ns": 6489666,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5681,
+        "wall_ns": 6607500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5680,
+        "wall_ns": 6641833,
+        "rss_bytes": 2195456
+       }
+      ],
+      "table": [
+       {
+        "cpu_us": 5859,
+        "wall_ns": 6686958,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5732,
+        "wall_ns": 6740000,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5676,
+        "wall_ns": 6566667,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5658,
+        "wall_ns": 6382625,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5635,
+        "wall_ns": 6709042,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6113,
+        "wall_ns": 6885167,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5527,
+        "wall_ns": 6445708,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5657,
+        "wall_ns": 6616667,
+        "rss_bytes": 2179072
+       }
+      ]
+     }
+    },
+    "runs": {
+     "seed": 760319,
+     "sizes": [
+      17011,
+      28019,
+      40193,
+      57347,
+      73243,
+      89131
+     ],
+     "counts": {
+      "lines": 6,
+      "pushes": 304944,
+      "pops": 0,
+      "queries": 22,
+      "stdin": "78a34dbf3b7adce10b512e93549ac7eb1b0f64b5f78972aab5610ec49e8d8616",
+      "answer": "f6b9ebcd2c08a60e6054e45aed869ea6d5f26c462fe20e5b8ddf8c36225291d0",
+      "input_bytes": 304972,
+      "outputs": 28
+     },
+     "order": [
+      [
+       "natural",
+       "old",
+       "learned",
+       "gcd",
+       "hist",
+       "table",
+       "hand"
+      ],
+      [
+       "hand",
+       "table",
+       "hist",
+       "gcd",
+       "learned",
+       "old",
+       "natural"
+      ],
+      [
+       "old",
+       "natural",
+       "hist",
+       "learned",
+       "hand",
+       "table",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "table",
+       "hand",
+       "learned",
+       "hist",
+       "natural",
+       "old"
+      ],
+      [
+       "natural",
+       "gcd",
+       "hand",
+       "old",
+       "table",
+       "hist",
+       "learned"
+      ],
+      [
+       "learned",
+       "hist",
+       "table",
+       "old",
+       "hand",
+       "gcd",
+       "natural"
+      ],
+      [
+       "hand",
+       "learned",
+       "natural",
+       "gcd",
+       "hist",
+       "old",
+       "table"
+      ],
+      [
+       "table",
+       "old",
+       "hist",
+       "gcd",
+       "natural",
+       "learned",
+       "hand"
+      ]
+     ],
+     "warmup": {
+      "natural": {
+       "cpu_us": 5954,
+       "wall_ns": 7169583,
+       "rss_bytes": 2195456
+      },
+      "old": {
+       "cpu_us": 5788,
+       "wall_ns": 6789958,
+       "rss_bytes": 2195456
+      },
+      "hist": {
+       "cpu_us": 5663,
+       "wall_ns": 6591292,
+       "rss_bytes": 2195456
+      },
+      "hand": {
+       "cpu_us": 6281,
+       "wall_ns": 7203541,
+       "rss_bytes": 2179072
+      },
+      "gcd": {
+       "cpu_us": 6222,
+       "wall_ns": 7004708,
+       "rss_bytes": 2195456
+      },
+      "learned": {
+       "cpu_us": 5754,
+       "wall_ns": 6720833,
+       "rss_bytes": 2195456
+      },
+      "table": {
+       "cpu_us": 5545,
+       "wall_ns": 6651542,
+       "rss_bytes": 2179072
+      }
+     },
+     "runs": {
+      "natural": [
+       {
+        "cpu_us": 5788,
+        "wall_ns": 6678750,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5558,
+        "wall_ns": 6543833,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5555,
+        "wall_ns": 6512917,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 6277,
+        "wall_ns": 7436958,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6492,
+        "wall_ns": 10500708,
+        "rss_bytes": 2228224
+       },
+       {
+        "cpu_us": 8764,
+        "wall_ns": 12005916,
+        "rss_bytes": 2293760
+       },
+       {
+        "cpu_us": 8424,
+        "wall_ns": 10243625,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6474,
+        "wall_ns": 7805208,
+        "rss_bytes": 2195456
+       }
+      ],
+      "old": [
+       {
+        "cpu_us": 6371,
+        "wall_ns": 7474792,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6316,
+        "wall_ns": 7263541,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5839,
+        "wall_ns": 6911709,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6400,
+        "wall_ns": 7459709,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 7401,
+        "wall_ns": 9701708,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 10898,
+        "wall_ns": 13032000,
+        "rss_bytes": 2228224
+       },
+       {
+        "cpu_us": 7533,
+        "wall_ns": 9261583,
+        "rss_bytes": 2244608
+       },
+       {
+        "cpu_us": 6729,
+        "wall_ns": 8049125,
+        "rss_bytes": 2195456
+       }
+      ],
+      "hist": [
+       {
+        "cpu_us": 5560,
+        "wall_ns": 6765709,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6189,
+        "wall_ns": 7046791,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5518,
+        "wall_ns": 6457334,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6180,
+        "wall_ns": 7510041,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 7213,
+        "wall_ns": 9214250,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 7462,
+        "wall_ns": 8901500,
+        "rss_bytes": 2211840
+       },
+       {
+        "cpu_us": 9195,
+        "wall_ns": 10828791,
+        "rss_bytes": 2260992
+       },
+       {
+        "cpu_us": 6240,
+        "wall_ns": 7436750,
+        "rss_bytes": 2195456
+       }
+      ],
+      "hand": [
+       {
+        "cpu_us": 5528,
+        "wall_ns": 6501208,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6288,
+        "wall_ns": 7191167,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5509,
+        "wall_ns": 6518875,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5679,
+        "wall_ns": 6803292,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 7010,
+        "wall_ns": 10282292,
+        "rss_bytes": 2146304
+       },
+       {
+        "cpu_us": 9368,
+        "wall_ns": 12163542,
+        "rss_bytes": 2310144
+       },
+       {
+        "cpu_us": 10007,
+        "wall_ns": 13525375,
+        "rss_bytes": 2244608
+       },
+       {
+        "cpu_us": 6236,
+        "wall_ns": 7222708,
+        "rss_bytes": 2195456
+       }
+      ],
+      "gcd": [
+       {
+        "cpu_us": 5757,
+        "wall_ns": 6880042,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6295,
+        "wall_ns": 7210292,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5638,
+        "wall_ns": 6492583,
+        "rss_bytes": 2179072
+       },
+       {
+        "cpu_us": 5661,
+        "wall_ns": 6630875,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 7462,
+        "wall_ns": 16651375,
+        "rss_bytes": 2228224
+       },
+       {
+        "cpu_us": 7690,
+        "wall_ns": 10103583,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 8208,
+        "wall_ns": 10169917,
+        "rss_bytes": 2211840
+       },
+       {
+        "cpu_us": 6499,
+        "wall_ns": 8070209,
+        "rss_bytes": 2195456
+       }
+      ],
+      "learned": [
+       {
+        "cpu_us": 5543,
+        "wall_ns": 6269791,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5602,
+        "wall_ns": 6539917,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5470,
+        "wall_ns": 6430417,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5845,
+        "wall_ns": 6935542,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6726,
+        "wall_ns": 8114000,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6617,
+        "wall_ns": 8089500,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 10540,
+        "wall_ns": 13037709,
+        "rss_bytes": 2228224
+       },
+       {
+        "cpu_us": 6513,
+        "wall_ns": 7690917,
+        "rss_bytes": 2195456
+       }
+      ],
+      "table": [
+       {
+        "cpu_us": 6236,
+        "wall_ns": 7171542,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6323,
+        "wall_ns": 7278916,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 5467,
+        "wall_ns": 6233417,
+        "rss_bytes": 2162688
+       },
+       {
+        "cpu_us": 5881,
+        "wall_ns": 6776708,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 7920,
+        "wall_ns": 9662625,
+        "rss_bytes": 2228224
+       },
+       {
+        "cpu_us": 7158,
+        "wall_ns": 8477167,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 7223,
+        "wall_ns": 8379667,
+        "rss_bytes": 2195456
+       },
+       {
+        "cpu_us": 6465,
+        "wall_ns": 7768375,
+        "rss_bytes": 2195456
+       }
+      ]
+     }
+    }
+   }
+  },
+  "undo": {
+   "plans": {
+    "natural": {
+     "add": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "read": [
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "project": [
+      [
+       -1,
+       1,
+       0,
+       0
+      ]
+     ],
+     "changes": 6,
+     "score": [
+      1,
+      8,
+      18
+     ]
+    },
+    "old": {
+     "kept": [
+      0,
+      1,
+      3
+     ],
+     "read": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "add": [
+      [
+       2,
+       3,
+       5
+      ],
+      [
+       4,
+       6,
+       10
+      ],
+      [
+       6,
+       9,
+       15
+      ],
+      [
+       8,
+       12,
+       20
+      ]
+     ],
+     "cost": [
+      3,
+      4,
+      5
+     ],
+     "refinements": [
+      {
+       "left": [],
+       "right": [
+        0
+       ],
+       "append": 3,
+       "previous": [
+        0
+       ],
+       "results": [
+        0,
+        5
+       ]
+      }
+     ],
+     "trials": [
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       3,
+       4,
+       5
+      ],
+      [
+       4,
+       4,
+       4
+      ],
+      [
+       3,
+       4,
+       5
+      ]
+     ],
+     "cpu_s": 0.00032200000000004447,
+     "equivalent_label": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "stack_classes": 4,
+     "dimension": 4,
+     "undo": true,
+     "length": false,
+     "source": "stream parcels(weight: 1..4)\nallow append, undo\nobserve total\ntotal = sum a.weight * (b.weight + 1) for a,b in parcels where a before b\n"
+    },
+    "gcd": {
+     "add": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "read": [
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "project": [
+      [
+       -1,
+       1,
+       0,
+       0
+      ]
+     ]
+    },
+    "learned": {
+     "add": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "read": [
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "project": [
+      [
+       -1,
+       1,
+       0,
+       0
+      ]
+     ],
+     "changes": 6,
+     "score": [
+      1,
+      8,
+      18
+     ],
+     "costs": [
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ],
+      [
+       1,
+       8,
+       18
+      ]
+     ],
+     "work_s": 8.900000000000574e-05
+    }
+   },
+   "synthesis": {
+    "natural": {
+     "cpu_ns": 29000,
+     "wall_ns": 28042
+    },
+    "old": {
+     "cpu_ns": 332000,
+     "wall_ns": 331459
+    },
+    "gcd": {
+     "cpu_ns": 11000,
+     "wall_ns": 10250
+    },
+    "learned": {
+     "cpu_ns": 92000,
+     "wall_ns": 92042
+    }
+   },
+   "counters": {
+    "natural": 1,
+    "old": 3,
+    "gcd": 1,
+    "learned": 1,
+    "hist": 4,
+    "hand": 1,
+    "table": 1
+   },
+   "matrix": [
+    [
+     2,
+     3,
+     4,
+     5
+    ],
+    [
+     4,
+     6,
+     8,
+     10
+    ],
+    [
+     6,
+     9,
+     12,
+     15
+    ],
+    [
+     8,
+     12,
+     16,
+     20
+    ]
+   ],
+   "source": "stream parcels(weight: 1..4)\nallow append, undo\nobserve total\ntotal = sum a.weight * (b.weight + 1) for a,b in parcels where a before b\n",
+   "builds": {
+    "natural": {
+     "build": {
+      "wall_ns": 78954458,
+      "cpu_us": 107659,
+      "rss_bytes": 46563328
+     },
+     "bytes": 74480,
+     "source": "459b4e1a58dd47fe9a8af8ba9e04a146e5e5ad97212ccd420554962144367c8e",
+     "binary": "131ccaf8d4368543bc49c1f946e76203084a0a2270679f2fe513a56ee71f1528",
+     "text": "fn main() {\n    \n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var m0 = 0u;\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let x = stack[depth];\n                    m0 = m0 - (x + 1u);\n                    paid = paid - m0 * (x + 2u);\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                stack[depth] = x;\n                depth = depth + 1u;\n                paid = paid + m0 * (x + 2u);\n                m0 = m0 + (x + 1u);\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "old": {
+     "build": {
+      "wall_ns": 80381292,
+      "cpu_us": 110015,
+      "rss_bytes": 46596096
+     },
+     "bytes": 74496,
+     "source": "5577fcfe45f19b3d88b898434aee4f8df49788676d70dfaa5526a9114fe30985",
+     "binary": "6b87f99a4c423ecf77b080670ceae2c6fe5491ae9c035a4c83dd2d28338132a8",
+     "text": "\nfn main() {\n    let coef = new u32[12u];\n    coef[0u] = 1u;\n    coef[4u] = 1u;\n    coef[6u] = 2u;\n    coef[11u] = 1u;\n    let delta = new u32[12u];\n    delta[0u] = 2u;\n    delta[1u] = 3u;\n    delta[2u] = 5u;\n    delta[3u] = 4u;\n    delta[4u] = 6u;\n    delta[5u] = 10u;\n    delta[6u] = 6u;\n    delta[7u] = 9u;\n    delta[8u] = 15u;\n    delta[9u] = 8u;\n    delta[10u] = 12u;\n    delta[11u] = 20u;\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        let state = new u32[3u];\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let x = stack[depth];\n                    each t in 3u { state[t] = state[t] - delta[x * 3u + t]; paid = paid - state[t] * coef[x * 3u + t]; }\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                stack[depth] = x; depth = depth + 1u; each t in 3u { paid = paid + state[t] * coef[x * 3u + t]; state[t] = state[t] + delta[x * 3u + t]; }\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "hist": {
+     "build": {
+      "wall_ns": 89065375,
+      "cpu_us": 115404,
+      "rss_bytes": 46350336
+     },
+     "bytes": 74480,
+     "source": "dbac7ca930bddaddcdbf87cc0c4193a92482f53720102d5b71e81e39cdfacf58",
+     "binary": "dfb1cc3f0c9588030b792dd4c21ff5c093c46698a368eefd7ef829158aa25c90",
+     "text": "fn main() {\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        let counts = new u32[4u];\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u {\n                print(show(paid));\n            } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let weight = stack[depth];\n                    counts[weight - 1u] = counts[weight - 1u] - 1u;\n                    each j in 4u {\n                        paid = paid - counts[j] * (j + 1u) * (weight + 1u);\n                    }\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                let weight = x + 1u;\n                stack[depth] = weight;\n                depth = depth + 1u;\n                each j in 4u {\n                    paid = paid + counts[j] * (j + 1u) * (weight + 1u);\n                }\n                counts[x] = counts[x] + 1u;\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "hand": {
+     "build": {
+      "wall_ns": 74198625,
+      "cpu_us": 104591,
+      "rss_bytes": 46514176
+     },
+     "bytes": 74480,
+     "source": "5b64924f5bd004dce8ccc88b4b16fc0714a3470057864f9a61af0f898d85bd18",
+     "binary": "122ea46a513e13bc2aad257588a7a6cb2fcbb3734ea8b7df52b6ee9696e04550",
+     "text": "fn main() {\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var mass = 0u;\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u {\n                print(show(paid));\n            } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let weight = stack[depth];\n                    mass = mass - weight;\n                    paid = paid - mass * (weight + 1u);\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                let weight = x + 1u;\n                stack[depth] = weight;\n                depth = depth + 1u;\n                paid = paid + mass * (weight + 1u);\n                mass = mass + weight;\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "gcd": {
+     "build": {
+      "wall_ns": 74472042,
+      "cpu_us": 97780,
+      "rss_bytes": 46366720
+     },
+     "bytes": 74480,
+     "source": "459b4e1a58dd47fe9a8af8ba9e04a146e5e5ad97212ccd420554962144367c8e",
+     "binary": "131ccaf8d4368543bc49c1f946e76203084a0a2270679f2fe513a56ee71f1528",
+     "text": "fn main() {\n    \n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var m0 = 0u;\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let x = stack[depth];\n                    m0 = m0 - (x + 1u);\n                    paid = paid - m0 * (x + 2u);\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                stack[depth] = x;\n                depth = depth + 1u;\n                paid = paid + m0 * (x + 2u);\n                m0 = m0 + (x + 1u);\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "learned": {
+     "build": {
+      "wall_ns": 74579625,
+      "cpu_us": 94931,
+      "rss_bytes": 46661632
+     },
+     "bytes": 74480,
+     "source": "459b4e1a58dd47fe9a8af8ba9e04a146e5e5ad97212ccd420554962144367c8e",
+     "binary": "131ccaf8d4368543bc49c1f946e76203084a0a2270679f2fe513a56ee71f1528",
+     "text": "fn main() {\n    \n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        var m0 = 0u;\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let x = stack[depth];\n                    m0 = m0 - (x + 1u);\n                    paid = paid - m0 * (x + 2u);\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                stack[depth] = x;\n                depth = depth + 1u;\n                paid = paid + m0 * (x + 2u);\n                m0 = m0 + (x + 1u);\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    },
+    "table": {
+     "build": {
+      "wall_ns": 74691833,
+      "cpu_us": 109091,
+      "rss_bytes": 46612480
+     },
+     "bytes": 74480,
+     "source": "920a493194715cf4b73efeb3e6d954143cea8e4deb3963b8ac8cff11746248ea",
+     "binary": "245a96297eaeac8c03e2b2676c110301e89a82efdd9ec48a886a7b3e870bc1bf",
+     "text": "\nfn main() {\n    let coef = new u32[4u];\n    coef[0u] = 2u;\n    coef[1u] = 3u;\n    coef[2u] = 4u;\n    coef[3u] = 5u;\n    let delta = new u32[4u];\n    delta[0u] = 1u;\n    delta[1u] = 2u;\n    delta[2u] = 3u;\n    delta[3u] = 4u;\n    while true {\n        let line = read_line();\n        if eof() { break; }\n        var paid = 0u;\n        let state = new u32[1u];\n        var depth = 0u;\n        let stack = new u32[len(line)];\n        each i in len(line) {\n            let code = line[i];\n            if code == 33u { print(show(paid)); } else if code == 45u {\n                if depth > 0u {\n                    depth = depth - 1u;\n                    let x = stack[depth];\n                    each t in 1u { state[t] = state[t] - delta[x * 1u + t]; paid = paid - state[t] * coef[x * 1u + t]; }\n                }\n            } else {\n                let x = code - 48u;\n                if x >= 4u { panic(\"bad event\"); }\n                stack[depth] = x; depth = depth + 1u; each t in 1u { paid = paid + state[t] * coef[x * 1u + t]; state[t] = state[t] + delta[x * 1u + t]; }\n            }\n        }\n        print(show(paid));\n    }\n}\n"
+    }
+   },
+   "same_source": [
+    [
+     "natural",
+     "gcd",
+     "learned"
+    ]
+   ],
+   "verified": {
+    "short": {
+     "lines": 7018,
+     "pushes": 34896,
+     "pops": 987,
+     "queries": 991,
+     "stdin": "1c2ba131f415a6acd4e45b4b165e0d512249b77038753b51a23fc1354b2b497a",
+     "answer": "40f7ea4c86146473fa0033f142d7d5348eb66278dfed7b76b9306be39b42149e",
+     "input_bytes": 43892,
+     "outputs": 8009,
+     "append_histories": 5461,
+     "mixed_histories": 1557
+    },
+    "overflow": {
+     "lines": 1,
+     "pushes": 22002,
+     "pops": 22001,
+     "queries": 3,
+     "stdin": "1ce543543295b92b1fd47f5b88c61134ead875ae061459125678b684b3c6022f",
+     "answer": "d166c1e9ca5d8d1c6683cbd7a3ca8cae59b5ce819ae79a5e1a4d2ba711b66cb1",
+     "input_bytes": 44007,
+     "outputs": 4,
+     "answers": [
+      "544812704",
+      "3999800000",
+      "0",
+      "9"
+     ]
+    }
+   },
+   "samples": {
+    "uniform": {
+     "seed": 740319,
+     "sizes": [
+      17011,
+      28019,
+      40193,
+      57347,
+      73243,
+      89131
+     ],
+     "counts": {
+      "lines": 6,
+      "pushes": 243836,
+      "pops": 61108,
+      "queries": 22,
+      "stdin": "4d7578364f31221266df1113fde70f6c0844abd2d1dcb262e8988c87c5665bcd",
+      "answer": "dca67d3b8afa821c0fd46a4a13e3c325a3692e4eef07e5760770bab2da41670c",
+      "input_bytes": 304972,
+      "outputs": 28
+     },
+     "order": [
+      [
+       "natural",
+       "table",
+       "old",
+       "hand",
+       "hist",
+       "learned",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "learned",
+       "hist",
+       "hand",
+       "old",
+       "table",
+       "natural"
+      ],
+      [
+       "learned",
+       "hand",
+       "old",
+       "table",
+       "hist",
+       "natural",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "natural",
+       "hist",
+       "table",
+       "old",
+       "hand",
+       "learned"
+      ],
+      [
+       "old",
+       "natural",
+       "hand",
+       "gcd",
+       "hist",
+       "learned",
+       "table"
+      ],
+      [
+       "table",
+       "learned",
+       "hist",
+       "gcd",
+       "hand",
+       "natural",
+       "old"
+      ],
+      [
+       "hand",
+       "natural",
+       "hist",
+       "learned",
+       "old",
+       "table",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "table",
+       "old",
+       "learned",
+       "hist",
+       "natural",
+       "hand"
+      ]
+     ],
+     "warmup": {
+      "natural": {
+       "cpu_us": 6432,
+       "wall_ns": 7734416,
+       "rss_bytes": 2834432
+      },
+      "old": {
+       "cpu_us": 6208,
+       "wall_ns": 7308166,
+       "rss_bytes": 2834432
+      },
+      "hist": {
+       "cpu_us": 5925,
+       "wall_ns": 6879333,
+       "rss_bytes": 2834432
+      },
+      "hand": {
+       "cpu_us": 5998,
+       "wall_ns": 7003083,
+       "rss_bytes": 2834432
+      },
+      "gcd": {
+       "cpu_us": 5880,
+       "wall_ns": 6801375,
+       "rss_bytes": 2834432
+      },
+      "learned": {
+       "cpu_us": 5984,
+       "wall_ns": 6918416,
+       "rss_bytes": 2818048
+      },
+      "table": {
+       "cpu_us": 6028,
+       "wall_ns": 6962250,
+       "rss_bytes": 2818048
+      }
+     },
+     "runs": {
+      "natural": [
+       {
+        "cpu_us": 6178,
+        "wall_ns": 7067000,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5849,
+        "wall_ns": 6556708,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5987,
+        "wall_ns": 6836458,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6051,
+        "wall_ns": 6971459,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5988,
+        "wall_ns": 6989667,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5895,
+        "wall_ns": 6879250,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6561,
+        "wall_ns": 7476333,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6570,
+        "wall_ns": 7304250,
+        "rss_bytes": 2834432
+       }
+      ],
+      "old": [
+       {
+        "cpu_us": 6163,
+        "wall_ns": 7171458,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5904,
+        "wall_ns": 6753291,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5929,
+        "wall_ns": 6938666,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6074,
+        "wall_ns": 6835792,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6116,
+        "wall_ns": 6960500,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6583,
+        "wall_ns": 7464959,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6606,
+        "wall_ns": 7512333,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6609,
+        "wall_ns": 7525958,
+        "rss_bytes": 2818048
+       }
+      ],
+      "hist": [
+       {
+        "cpu_us": 5934,
+        "wall_ns": 6692375,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5879,
+        "wall_ns": 6800083,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6013,
+        "wall_ns": 6954750,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5994,
+        "wall_ns": 6747125,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6023,
+        "wall_ns": 6832000,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6082,
+        "wall_ns": 6987625,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6653,
+        "wall_ns": 7499916,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6578,
+        "wall_ns": 7491584,
+        "rss_bytes": 2834432
+       }
+      ],
+      "hand": [
+       {
+        "cpu_us": 6029,
+        "wall_ns": 6818584,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5930,
+        "wall_ns": 6840167,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5882,
+        "wall_ns": 6757750,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6014,
+        "wall_ns": 6842167,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6550,
+        "wall_ns": 7392375,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6016,
+        "wall_ns": 6944458,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6553,
+        "wall_ns": 7279167,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6564,
+        "wall_ns": 7507000,
+        "rss_bytes": 2834432
+       }
+      ],
+      "gcd": [
+       {
+        "cpu_us": 5943,
+        "wall_ns": 6870458,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5920,
+        "wall_ns": 6819958,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6008,
+        "wall_ns": 6840125,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5995,
+        "wall_ns": 6959292,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5944,
+        "wall_ns": 6824500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6188,
+        "wall_ns": 7042833,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6556,
+        "wall_ns": 7462042,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6565,
+        "wall_ns": 7504750,
+        "rss_bytes": 2834432
+       }
+      ],
+      "learned": [
+       {
+        "cpu_us": 5949,
+        "wall_ns": 6870500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5889,
+        "wall_ns": 6842542,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5859,
+        "wall_ns": 6755334,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6070,
+        "wall_ns": 7040667,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6039,
+        "wall_ns": 7024291,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6022,
+        "wall_ns": 6859917,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6510,
+        "wall_ns": 7381333,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6522,
+        "wall_ns": 7396583,
+        "rss_bytes": 2834432
+       }
+      ],
+      "table": [
+       {
+        "cpu_us": 6055,
+        "wall_ns": 7030833,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5804,
+        "wall_ns": 6731625,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5936,
+        "wall_ns": 6892416,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5999,
+        "wall_ns": 7015708,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5976,
+        "wall_ns": 6923083,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5977,
+        "wall_ns": 6736541,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6493,
+        "wall_ns": 7386125,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6484,
+        "wall_ns": 7305708,
+        "rss_bytes": 2818048
+       }
+      ]
+     }
+    },
+    "heavy": {
+     "seed": 750319,
+     "sizes": [
+      17011,
+      28019,
+      40193,
+      57347,
+      73243,
+      89131
+     ],
+     "counts": {
+      "lines": 6,
+      "pushes": 281550,
+      "pops": 23394,
+      "queries": 22,
+      "stdin": "efd28869ee4f50edefc8fe706ee46f30eae191e04819b6df272edb648e577dbc",
+      "answer": "fed09e75dae482e44f6e6aeebb4b6295bdc064b847fb7c294ae824be289fe6aa",
+      "input_bytes": 304972,
+      "outputs": 28
+     },
+     "order": [
+      [
+       "old",
+       "natural",
+       "learned",
+       "hist",
+       "hand",
+       "gcd",
+       "table"
+      ],
+      [
+       "table",
+       "gcd",
+       "hand",
+       "hist",
+       "learned",
+       "natural",
+       "old"
+      ],
+      [
+       "old",
+       "natural",
+       "hist",
+       "learned",
+       "table",
+       "gcd",
+       "hand"
+      ],
+      [
+       "hand",
+       "gcd",
+       "table",
+       "learned",
+       "hist",
+       "natural",
+       "old"
+      ],
+      [
+       "table",
+       "hist",
+       "learned",
+       "hand",
+       "old",
+       "natural",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "natural",
+       "old",
+       "hand",
+       "learned",
+       "hist",
+       "table"
+      ],
+      [
+       "old",
+       "hist",
+       "gcd",
+       "table",
+       "natural",
+       "learned",
+       "hand"
+      ],
+      [
+       "hand",
+       "learned",
+       "natural",
+       "table",
+       "gcd",
+       "hist",
+       "old"
+      ]
+     ],
+     "warmup": {
+      "natural": {
+       "cpu_us": 5979,
+       "wall_ns": 7236500,
+       "rss_bytes": 2834432
+      },
+      "old": {
+       "cpu_us": 6471,
+       "wall_ns": 7458375,
+       "rss_bytes": 2834432
+      },
+      "hist": {
+       "cpu_us": 6030,
+       "wall_ns": 6869500,
+       "rss_bytes": 2834432
+      },
+      "hand": {
+       "cpu_us": 5813,
+       "wall_ns": 6633584,
+       "rss_bytes": 2834432
+      },
+      "gcd": {
+       "cpu_us": 5829,
+       "wall_ns": 6550875,
+       "rss_bytes": 2834432
+      },
+      "learned": {
+       "cpu_us": 6189,
+       "wall_ns": 7132458,
+       "rss_bytes": 2834432
+      },
+      "table": {
+       "cpu_us": 6317,
+       "wall_ns": 7011875,
+       "rss_bytes": 2834432
+      }
+     },
+     "runs": {
+      "natural": [
+       {
+        "cpu_us": 6296,
+        "wall_ns": 7088041,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6434,
+        "wall_ns": 7319916,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5633,
+        "wall_ns": 6458250,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5695,
+        "wall_ns": 6619583,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5667,
+        "wall_ns": 6678000,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5692,
+        "wall_ns": 6652375,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5732,
+        "wall_ns": 6581583,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5842,
+        "wall_ns": 6873167,
+        "rss_bytes": 2834432
+       }
+      ],
+      "old": [
+       {
+        "cpu_us": 6412,
+        "wall_ns": 7269417,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6462,
+        "wall_ns": 7383792,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5718,
+        "wall_ns": 6575834,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5786,
+        "wall_ns": 6670250,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5746,
+        "wall_ns": 6665083,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5697,
+        "wall_ns": 6438833,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6421,
+        "wall_ns": 7275666,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5885,
+        "wall_ns": 6943042,
+        "rss_bytes": 2834432
+       }
+      ],
+      "hist": [
+       {
+        "cpu_us": 5737,
+        "wall_ns": 6692834,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5783,
+        "wall_ns": 6747375,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5663,
+        "wall_ns": 6565583,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5699,
+        "wall_ns": 6523334,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5673,
+        "wall_ns": 6505916,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5737,
+        "wall_ns": 6795208,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5649,
+        "wall_ns": 6688084,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5791,
+        "wall_ns": 6886542,
+        "rss_bytes": 2834432
+       }
+      ],
+      "hand": [
+       {
+        "cpu_us": 5746,
+        "wall_ns": 6619000,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5766,
+        "wall_ns": 6828166,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5599,
+        "wall_ns": 6513250,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5557,
+        "wall_ns": 6475833,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5601,
+        "wall_ns": 6630583,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5499,
+        "wall_ns": 6393291,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5728,
+        "wall_ns": 6439958,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5617,
+        "wall_ns": 6464125,
+        "rss_bytes": 2818048
+       }
+      ],
+      "gcd": [
+       {
+        "cpu_us": 5745,
+        "wall_ns": 6630208,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5787,
+        "wall_ns": 6825125,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5576,
+        "wall_ns": 6492250,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5687,
+        "wall_ns": 6435959,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5659,
+        "wall_ns": 6512792,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5611,
+        "wall_ns": 6524208,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5694,
+        "wall_ns": 6583541,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5778,
+        "wall_ns": 6728375,
+        "rss_bytes": 2818048
+       }
+      ],
+      "learned": [
+       {
+        "cpu_us": 5745,
+        "wall_ns": 6461834,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5737,
+        "wall_ns": 6476500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5666,
+        "wall_ns": 6686333,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5726,
+        "wall_ns": 6540875,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5670,
+        "wall_ns": 6575667,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5593,
+        "wall_ns": 6289125,
+        "rss_bytes": 2801664
+       },
+       {
+        "cpu_us": 5588,
+        "wall_ns": 6497208,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5772,
+        "wall_ns": 6672334,
+        "rss_bytes": 2834432
+       }
+      ],
+      "table": [
+       {
+        "cpu_us": 5781,
+        "wall_ns": 6694625,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5656,
+        "wall_ns": 6388000,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5677,
+        "wall_ns": 6460875,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5952,
+        "wall_ns": 6902750,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5599,
+        "wall_ns": 6574750,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5645,
+        "wall_ns": 6680500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5626,
+        "wall_ns": 6552500,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5698,
+        "wall_ns": 6637709,
+        "rss_bytes": 2818048
+       }
+      ]
+     }
+    },
+    "runs": {
+     "seed": 760319,
+     "sizes": [
+      17011,
+      28019,
+      40193,
+      57347,
+      73243,
+      89131
+     ],
+     "counts": {
+      "lines": 6,
+      "pushes": 197530,
+      "pops": 107414,
+      "queries": 22,
+      "stdin": "33e8b7438e62995f6bae9deaed259fdcae85e2c8ae5993375ea6bd75c870ef63",
+      "answer": "9a03ddb12fb787ce5a4ad7ed6564a5cb735860df79b237678edd113a0edc6a78",
+      "input_bytes": 304972,
+      "outputs": 28
+     },
+     "order": [
+      [
+       "natural",
+       "old",
+       "learned",
+       "gcd",
+       "hist",
+       "table",
+       "hand"
+      ],
+      [
+       "hand",
+       "table",
+       "hist",
+       "gcd",
+       "learned",
+       "old",
+       "natural"
+      ],
+      [
+       "old",
+       "natural",
+       "hist",
+       "learned",
+       "hand",
+       "table",
+       "gcd"
+      ],
+      [
+       "gcd",
+       "table",
+       "hand",
+       "learned",
+       "hist",
+       "natural",
+       "old"
+      ],
+      [
+       "natural",
+       "gcd",
+       "hand",
+       "old",
+       "table",
+       "hist",
+       "learned"
+      ],
+      [
+       "learned",
+       "hist",
+       "table",
+       "old",
+       "hand",
+       "gcd",
+       "natural"
+      ],
+      [
+       "hand",
+       "learned",
+       "natural",
+       "gcd",
+       "hist",
+       "old",
+       "table"
+      ],
+      [
+       "table",
+       "old",
+       "hist",
+       "gcd",
+       "natural",
+       "learned",
+       "hand"
+      ]
+     ],
+     "warmup": {
+      "natural": {
+       "cpu_us": 5641,
+       "wall_ns": 6679250,
+       "rss_bytes": 2834432
+      },
+      "old": {
+       "cpu_us": 5750,
+       "wall_ns": 6669583,
+       "rss_bytes": 2818048
+      },
+      "hist": {
+       "cpu_us": 5715,
+       "wall_ns": 6586583,
+       "rss_bytes": 2818048
+      },
+      "hand": {
+       "cpu_us": 6236,
+       "wall_ns": 7086041,
+       "rss_bytes": 2834432
+      },
+      "gcd": {
+       "cpu_us": 6201,
+       "wall_ns": 7130959,
+       "rss_bytes": 2818048
+      },
+      "learned": {
+       "cpu_us": 6290,
+       "wall_ns": 6989542,
+       "rss_bytes": 2818048
+      },
+      "table": {
+       "cpu_us": 6310,
+       "wall_ns": 7238042,
+       "rss_bytes": 2834432
+      }
+     },
+     "runs": {
+      "natural": [
+       {
+        "cpu_us": 5654,
+        "wall_ns": 6354042,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6198,
+        "wall_ns": 7148500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5628,
+        "wall_ns": 6480500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6293,
+        "wall_ns": 7299458,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5401,
+        "wall_ns": 6307750,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5698,
+        "wall_ns": 6673167,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5621,
+        "wall_ns": 6464875,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6047,
+        "wall_ns": 7151042,
+        "rss_bytes": 2834432
+       }
+      ],
+      "old": [
+       {
+        "cpu_us": 5711,
+        "wall_ns": 6660875,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6374,
+        "wall_ns": 7274583,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5706,
+        "wall_ns": 6647583,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6484,
+        "wall_ns": 7353042,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5649,
+        "wall_ns": 6423250,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5608,
+        "wall_ns": 6304334,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5837,
+        "wall_ns": 6814042,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5718,
+        "wall_ns": 6709375,
+        "rss_bytes": 2834432
+       }
+      ],
+      "hist": [
+       {
+        "cpu_us": 5623,
+        "wall_ns": 6522792,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5709,
+        "wall_ns": 6427125,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6396,
+        "wall_ns": 7275500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6289,
+        "wall_ns": 7284000,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5839,
+        "wall_ns": 6792042,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6283,
+        "wall_ns": 7170333,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6269,
+        "wall_ns": 7080250,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5867,
+        "wall_ns": 6791959,
+        "rss_bytes": 2834432
+       }
+      ],
+      "hand": [
+       {
+        "cpu_us": 5640,
+        "wall_ns": 6611375,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5639,
+        "wall_ns": 6535917,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6099,
+        "wall_ns": 6975208,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 6326,
+        "wall_ns": 7108083,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6163,
+        "wall_ns": 7046875,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5538,
+        "wall_ns": 6562500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6175,
+        "wall_ns": 7144167,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6196,
+        "wall_ns": 8551708,
+        "rss_bytes": 2834432
+       }
+      ],
+      "gcd": [
+       {
+        "cpu_us": 5534,
+        "wall_ns": 6416709,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5682,
+        "wall_ns": 6637291,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6185,
+        "wall_ns": 7156500,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6207,
+        "wall_ns": 7165041,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5579,
+        "wall_ns": 6602959,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5752,
+        "wall_ns": 6666291,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5554,
+        "wall_ns": 6504333,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6065,
+        "wall_ns": 7276417,
+        "rss_bytes": 2834432
+       }
+      ],
+      "learned": [
+       {
+        "cpu_us": 5619,
+        "wall_ns": 6333541,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5558,
+        "wall_ns": 6490708,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5463,
+        "wall_ns": 6408291,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5570,
+        "wall_ns": 6502916,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5825,
+        "wall_ns": 6703333,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5705,
+        "wall_ns": 6546750,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5633,
+        "wall_ns": 6466541,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5921,
+        "wall_ns": 6820042,
+        "rss_bytes": 2818048
+       }
+      ],
+      "table": [
+       {
+        "cpu_us": 5564,
+        "wall_ns": 6459583,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5804,
+        "wall_ns": 6699458,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6007,
+        "wall_ns": 6910125,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6282,
+        "wall_ns": 7211333,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6300,
+        "wall_ns": 7156041,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 6438,
+        "wall_ns": 7263334,
+        "rss_bytes": 2818048
+       },
+       {
+        "cpu_us": 5703,
+        "wall_ns": 6655459,
+        "rss_bytes": 2834432
+       },
+       {
+        "cpu_us": 5685,
+        "wall_ns": 6847292,
+        "rss_bytes": 2801664
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

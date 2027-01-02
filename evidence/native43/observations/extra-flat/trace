@@ -1,0 +1,3 @@
+fanout depth 1, survived 33/0/0 of 36, 0 models
+discovery: no exact model on these fanouts
+channel: compiler 0 exited with status 2

@@ -1,0 +1,17 @@
+{
+  "key": "a_body",
+  "start_ns": 1798819605792454000,
+  "observed_ns": 1798819616803470000,
+  "compile_start_ns": 1798819616803983000,
+  "compiled_ns": 1798819616927863000,
+  "first_effect_ns": 1798819618208764000,
+  "verified_ns": 1798819618279886000,
+  "body": "let g = 5u + 7u * p;\nif d <= g { return 0u; }\nlet n = (d - g + 4u) / 5u;\nlet f = (n + r) / (1u + r);\nif f > b { return b; }\nreturn f;",
+  "source_bytes": 180,
+  "trace": "",
+  "out": "books 30 0 0 10 10 10\nbill 0 5 0 1\nbill 1 0 4 0\nbill 2 4 0 0\noven 6 5\npetition 1 flood shelter\nbooks 30 6 5 1 0 0\n",
+  "input_rows": 1408,
+  "changed_rows": 900,
+  "journals": 24,
+  "written_ns": 1798819616788383072
+}

@@ -1,0 +1,8 @@
+stream radio(amplitude: 1..8, channel: 0..7)
+let distance = gap(a.channel, b.channel)
+let gain = 9 - b.amplitude
+let overlap = 4 - min(4, distance)
+let leakage = a.amplitude * a.amplitude * gain * (1 + overlap * overlap)
+let excess = (max(a.amplitude, 6) - 6) * gain
+let surcharge = 3 * (2 - min(2, distance)) * excess * excess
+total = sum leakage + surcharge for a,b in radio where a before b

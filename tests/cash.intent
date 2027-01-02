@@ -1,0 +1,3 @@
+stream payments(units: 1..8, discount: 0..2)
+let subtotal = event.units * 12
+running = sum subtotal - event.discount for event in payments

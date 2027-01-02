@@ -1,0 +1,17 @@
+{
+  "key": "b_body",
+  "start_ns": 1798819605792359000,
+  "observed_ns": 1798819618299855000,
+  "compile_start_ns": 1798819618300299000,
+  "compiled_ns": 1798819618418498000,
+  "first_effect_ns": 1798819618698523000,
+  "verified_ns": 1798819618776596000,
+  "body": "if d <= 2u || (p == 1u && d <= 10u) { return 0u; }\nlet val = b + d + 2u * r;\neach i in 11u {\n    if i * (i + 1u) >= val || i >= b { return i; }\n}\nreturn b;",
+  "source_bytes": 202,
+  "trace": "",
+  "out": "books 30 0 0 10 10 10\nbill 0 6 0 2\nbill 1 0 4 0\nbill 2 6 0 2\noven 6 5\npetition 1 flood shelter\nbooks 30 6 5 2 0 2\n",
+  "input_rows": 1408,
+  "changed_rows": 1000,
+  "journals": 24,
+  "written_ns": 1798819618283530529
+}

@@ -1,0 +1,17 @@
+// Exact only inside the independently checked square [-28, 28]^2.
+fn gbMag(x: int) -> int { if x < 0 { return -x; } return x; }
+fn gbMax(x: int, y: int) -> int { if x > y { return x; } return y; }
+fn gbMin(x: int, y: int) -> int { if x < y { return x; } return y; }
+fn predict(x: int, y: int) -> int {
+    if x < -28 || x > 28 || y < -28 || y > 28 { panic("outside checked domain"); }
+    return gbMin(gbMax(x , 0) , gbMax((0 - y) , gbMin(x , 0)));
+}
+fn main() {
+    while true {
+        let a = read_line();
+        if eof() { break; }
+        let b = read_line();
+        if eof() { panic("missing y"); }
+        print(show(predict(parse(a), parse(b))));
+    }
+}

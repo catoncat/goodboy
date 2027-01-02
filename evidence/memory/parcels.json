@@ -1,0 +1,280 @@
+{
+  "cases": {
+    "append": {
+      "exhaustive": {
+        "comparisons": 1217370,
+        "distance": {
+          "0": 3487,
+          "1": 42,
+          "equivalent": 41
+        },
+        "histories": 85,
+        "max_suffix": 4,
+        "pairs": 3570,
+        "suffixes_per_pair": 341
+      },
+      "identity": {
+        "generated_add": [
+          [
+            2,
+            3,
+            5
+          ],
+          [
+            4,
+            6,
+            10
+          ],
+          [
+            6,
+            9,
+            15
+          ],
+          [
+            8,
+            12,
+            20
+          ]
+        ],
+        "generated_read": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "hand_add": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "hand_read": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "induction": [
+          "The empty prefix has total T = 0 and mass M = 0.",
+          "For every previous a and next w the fee is a*(w+1). Distributing over any prefix gives T_new = T + M*(w+1), then M_new = M+w.",
+          "For nonempty undo, subtract the last weight w from mass first, then subtract restored_mass*(w+1) from total. Empty undo is identity.",
+          "All equalities use only addition, subtraction and multiplication, so remain valid modulo 2^32 for every history length."
+        ],
+        "pairs": 16
+      },
+      "kept_codes": [
+        0,
+        1,
+        3
+      ],
+      "spark": {
+        "equivalent": true,
+        "proof": "same observations and all one-append responses at every reachable pop depth"
+      },
+      "stack_classes": null,
+      "verified": {
+        "answers_sha256": "6962a7a7d38c8547a13c6997ed0c9150e07b7eb0a67e57c47ccb00359c2aaa90",
+        "observations": 6828,
+        "overflow": {
+          "count": 22000,
+          "excluded": [
+            "nested"
+          ],
+          "expected": [
+            544812704,
+            544812704
+          ],
+          "weight": 4
+        },
+        "sources": {
+          "future": "cef5d622d17d86b6bb59e4070aed782f5674ed07f2d02c7e2a64bca0ad069968",
+          "future_histogram": "fc80908a14c67105a0ce240b1ea35ea06c2df4b6e35564dc1c13ace8d7e15eab",
+          "hand": "17b34262d9b7fbd4be8092b7f6f590ae43e2b2f01ca887c23a25fa8618f347a0",
+          "histogram": "4ea8ce21134c5a7fa7bf79b9b5c27ee83fd752a0524a2df0270794acd2ab7606",
+          "nested": "c2eb4959e9e399ec2780bb787fe5505960f5876cc711276a60359e47ee4f0540"
+        },
+        "stream_sha256": "521e08dea38f54ac699433441aa9b3987f6cea1ed7b47bdb66658f542d0c6793",
+        "traces": 6242
+      }
+    },
+    "undo": {
+      "exhaustive": {
+        "comparisons": 2788170,
+        "distance": {
+          "0": 3487,
+          "1": 67,
+          "2": 4,
+          "3": 12
+        },
+        "histories": 85,
+        "max_suffix": 4,
+        "pairs": 3570,
+        "suffixes_per_pair": 781
+      },
+      "identity": {
+        "generated_add": [
+          [
+            2,
+            3,
+            5
+          ],
+          [
+            4,
+            6,
+            10
+          ],
+          [
+            6,
+            9,
+            15
+          ],
+          [
+            8,
+            12,
+            20
+          ]
+        ],
+        "generated_read": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "hand_add": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "hand_read": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "induction": [
+          "The empty prefix has total T = 0 and mass M = 0.",
+          "For every previous a and next w the fee is a*(w+1). Distributing over any prefix gives T_new = T + M*(w+1), then M_new = M+w.",
+          "For nonempty undo, subtract the last weight w from mass first, then subtract restored_mass*(w+1) from total. Empty undo is identity.",
+          "All equalities use only addition, subtraction and multiplication, so remain valid modulo 2^32 for every history length."
+        ],
+        "pairs": 16
+      },
+      "kept_codes": [
+        0,
+        1,
+        3
+      ],
+      "spark": {
+        "equivalent": false,
+        "left": [
+          12
+        ],
+        "right": [
+          10
+        ],
+        "shortest": [
+          "undo",
+          {
+            "weight": 1
+          }
+        ],
+        "steps": 2
+      },
+      "stack_classes": 4,
+      "verified": {
+        "answers_sha256": "2d03e507d347c1083b1e3dfea2889660acf464c86d61a16817af3c40bc1d64a9",
+        "observations": 8012,
+        "overflow": {
+          "count": 22000,
+          "excluded": [
+            "nested"
+          ],
+          "expected": [
+            544812704,
+            544372724,
+            544372724
+          ],
+          "weight": 4
+        },
+        "sources": {
+          "future": "5577fcfe45f19b3d88b898434aee4f8df49788676d70dfaa5526a9114fe30985",
+          "future_histogram": "476608fedba1e1498a1c0bf6641067ca3ff1b480e81c782b4aef5e48805bbaed",
+          "hand": "5b64924f5bd004dce8ccc88b4b16fc0714a3470057864f9a61af0f898d85bd18",
+          "histogram": "dbac7ca930bddaddcdbf87cc0c4193a92482f53720102d5b71e81e39cdfacf58",
+          "nested": "8e7fba093b95536f585ef4d1d1a3855e2aceb51af2ef680d873465064b541126"
+        },
+        "stream_sha256": "79007d54884b958af41c30507d5f9e0daf675e9934e18aed8168f48138aad82d",
+        "traces": 7019
+      }
+    }
+  },
+  "compiler": "Goodboy 0.4.2",
+  "example": {
+    "left": [
+      1,
+      3,
+      2
+    ],
+    "mass": [
+      6,
+      6
+    ],
+    "right": [
+      2,
+      1,
+      3
+    ],
+    "total": [
+      16,
+      16
+    ]
+  },
+  "files": {
+    "tests/parcels.future": "833bf19ebdd859ed08bbe562944486dc4555dbf8c29cb560a49a8b5a1ec0808e",
+    "tools/goodboy-future": "eacf27b690aef30e11c3468ad82e0445387231162de0ea3302cba3e59ee0f64b",
+    "tools/intent42/front.py": "f7c2bd48fb936de2efd2d31dc3260d27693fbc179ce1e9276832ca544c8849a9",
+    "tools/intent42/future.py": "e3b2183f4f45e0d0916980bebb6aae91d115a475f3204bc01fb13fe7767b60ab",
+    "tools/remember/parcels.py": "e13333075d51d41cd2d18ddc3b298dfd0650817d391171c9575341eb3b7ff800"
+  },
+  "histories": 5461,
+  "max_length": 6,
+  "weights": [
+    1,
+    2,
+    3,
+    4
+  ]
+}

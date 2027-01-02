@@ -1,0 +1,35 @@
+fn main() {
+    let masks = new u32[5u];
+    masks[0u] = 43u;
+    masks[1u] = 29u;
+    masks[2u] = 26u;
+    masks[3u] = 38u;
+    masks[4u] = 12u;
+    while true {
+        let word = read_line();
+        if eof() { break; }
+        let n = len(word);
+        var basis = 0u;
+        var free = 0u;
+        each i in n {
+            let remaining = n - i;
+            var row = masks[word[i] - 48u];
+            if remaining < 6u { row = row & ((1u << remaining) - 1u); }
+            while row != 0u {
+                let col = trailing_zeros(row);
+                let shift = col * 5u;
+                let pivot = (basis >> shift) & 31u;
+                if pivot == 0u {
+                    // Column zero expires immediately. Later pivots are
+                    // at most five bits long when aligned to their column.
+                    if col != 0u { basis = basis | ((row >> col) << shift); }
+                    break;
+                }
+                row = row ^ (pivot << col);
+            }
+            free = free + u32(row == 0u);
+            basis = basis >> 5u;
+        }
+        print(show(free));
+    }
+}

@@ -1,0 +1,57 @@
+fn main() {
+    let edges = new u32[45u];
+    edges[0u] = 1u;
+    edges[1u] = 2u;
+    edges[3u] = 1u;
+    edges[4u] = 3u;
+    edges[5u] = 4u;
+    edges[6u] = 5u;
+    edges[7u] = 2u;
+    edges[9u] = 38u;
+    edges[10u] = 2u;
+    edges[11u] = 7u;
+    edges[12u] = 1u;
+    edges[13u] = 2u;
+    edges[14u] = 8u;
+    edges[15u] = 1u;
+    edges[16u] = 57u;
+    edges[17u] = 4u;
+    edges[18u] = 1u;
+    edges[19u] = 58u;
+    edges[20u] = 4u;
+    edges[21u] = 1u;
+    edges[22u] = 11u;
+    edges[24u] = 65u;
+    edges[25u] = 2u;
+    edges[27u] = 44u;
+    edges[28u] = 2u;
+    edges[29u] = 7u;
+    edges[30u] = 125u;
+    edges[31u] = 2u;
+    edges[32u] = 7u;
+    edges[33u] = 149u;
+    edges[34u] = 2u;
+    edges[36u] = 1u;
+    edges[37u] = 170u;
+    edges[38u] = 4u;
+    edges[39u] = 1u;
+    edges[40u] = 174u;
+    edges[41u] = 4u;
+    edges[42u] = 301u;
+    edges[43u] = 2u;
+    edges[44u] = 7u;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var current = 0u; var score = 0u;
+        each i in len(line) {
+            let x = line[i] - 48u;
+            if x >= 3u { panic("input outside alphabet"); }
+            let pos = current * 3u + x;
+            let inst = edges[pos];
+            current = inst & 15u;
+            score = score + (inst >> 4u);
+        }
+        print(show(score));
+    }
+}

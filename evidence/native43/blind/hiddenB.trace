@@ -1,0 +1,1 @@
+tests/native43/hiddenB.boy:14:9: error: cannot prove 'maximum' over a future-dependent body

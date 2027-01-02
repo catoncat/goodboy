@@ -1,0 +1,19 @@
+fn main() {
+    let work = new int[8u];
+    let fees = "142637";
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        each i in 8u { work[i] = 0; }
+        var t = len(line);
+        var best = 0;
+        while t > 0u {
+            t = t - 1u;
+            let a = line[t] - 48u;
+            let candidate = work[(t + a + 1u) & 7u] + int(fees[a] - 48u);
+            if candidate > best { best = candidate; }
+            work[t & 7u] = best;
+        }
+        print(show(u32(best)));
+    }
+}

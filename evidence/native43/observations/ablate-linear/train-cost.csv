@@ -1,0 +1,4 @@
+role,index,s,a,i,steps,cpu_us,wall_us,rss_bytes,status
+compiler,0,32,1088,0,0,4695,22469,1736704,0
+oracle,0,32,1088,0,0,6604,22482,2555904,0
+bridge,0,32,1088,0,0,13031,22877,2818048,0

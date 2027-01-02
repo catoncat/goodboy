@@ -1,0 +1,28 @@
+// A later entrant visits each previous team. Venues are 8 by 8.
+fn charge(a: u32, b: u32) -> u32 {
+    let host = a % 8u;
+    let visitor = b % 8u;
+    var dx = 0u;
+    if host < visitor { dx = visitor - host; }
+    else { dx = host - visitor; }
+    var lo = a / 8u;
+    var hi = b / 8u;
+    if lo > hi {
+        let swap = lo;
+        lo = hi;
+        hi = swap;
+    }
+    var cost = 317u + (dx + hi - lo) * 24u;
+    if host / 4u != visitor / 4u {
+        var upper = 17u;
+        if hi < 2u { upper = upper + (2u - hi) * 48u; }
+        if lo > 2u { upper = upper + (lo - 2u) * 48u; }
+        var lower = 68u;
+        if hi < 5u { lower = lower + (5u - hi) * 48u; }
+        if lo > 5u { lower = lower + (lo - 5u) * 48u; }
+        if upper < lower { cost = cost + upper; }
+        else { cost = cost + lower; }
+        if host < 4u { cost = cost + 93u; }
+    }
+    return cost;
+}

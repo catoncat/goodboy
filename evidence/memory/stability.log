@@ -1,0 +1,24 @@
+Scalar search: original tariff and ten signed one-fee changes
+Each cell: first exact proposal / top width. A dash is a miss in 144 proposals.
+label         direct  engine-r   engine-g   response-r response-g held-r     held-g
+original      14     64/16      70/14      16/15      75/15      16/15      75/15
+filing-1      14     63/15      80/16      48/15      75/15      16/15      70/14
+filing+1      14     79/14      -          48/16      75/15      48/15      -
+replay-1      14     16/15      70/14      16/15      80/16      32/15      75/15
+replay+1      14     32/14      75/15      16/15      -          32/14      80/16
+upgrade-1     14     31/15      75/15      16/16      70/14      16/14      75/15
+upgrade+1     14     111/15     70/14      16/16      75/15      15/15      70/14
+legacy-1      14     48/15      80/16      32/15      75/15      32/15      80/16
+legacy+1      14     63/15      80/16      16/16      75/15      31/15      75/15
+customs-1     14     32/15      -          16/14      75/14      16/15      70/14
+customs+1     14     -          80/16      48/15      75/15      16/15      80/16
+Original raw random and guided 144-proposal records matched, as did archived Intent scalar.
+All 11 integer constructions: 4096 entries verified each, nonzero 14x14 minor.
+engine {"guided": {"14": 2, "15": 2, "16": 4, "miss": 2}, "random": {"14": 2, "15": 7, "miss": 1}}
+response {"guided": {"14": 2, "15": 6, "16": 1, "miss": 1}, "random": {"14": 1, "15": 5, "16": 4}}
+held {"guided": {"14": 3, "15": 3, "16": 3, "miss": 1}, "random": {"14": 2, "15": 8}}
+Printshop: 60 legal records, 64 padded. 12 gcd groups, one write, nonzero 12x12 minor.
+random first 14 solutions 11 top width 12 touches 1 same factors as winner True
+guided first 12 solutions 12 top width 12 touches 1 same factors as winner True
+Printshop: deterministic row gcd matches the archived winner up to permutation of terms.
+Original measurements only. hist / intent CPU 1.2302 wins 10 / 10 no new runtime timings.

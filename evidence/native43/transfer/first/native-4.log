@@ -1,0 +1,7 @@
+no match after 16000 attempts, joining subexpressions
+round 0, +max-0ymya+xy, attempts 118727
+counterexample at (-1,0)
+no match after 16000 attempts, joining subexpressions
+round 1, +mxaya+xnymx0, attempts 459570
+counterexample at (-1,0)
+checked 3249 points on [-28,28]^2

@@ -1,0 +1,54 @@
+invoice 11 cases
+method       ok/tried  k sum  update nz  read nz  total nz  median CPU us  integer maps
+natural       11/11      154       3736     8282     12018         9726.0   11/11
+five          11/11      154       3771     7935     11706        67579.0   11/11
+old_columns   11/11      154       9856     2244     12100        32034.0   11/11
+old_full       1/1        14        896      204      1100       243086.0    1/1
+row_gcd       11/11      704        704    45056     45760          243.0    0/11
+five against natural, common 11 k reduced 0 nonzero reduced 5 nonzero saved 312
+identity fallbacks 0
+case             dimension/total-nonzero by natural, five, old columns, full old, row gcd
+original           14/1135   14/1128   14/1100   14/1100   64/4160
+filing-1           14/1129   14/1129   14/1100         -   64/4160
+filing+1           14/1135   14/1135   14/1100         -   64/4160
+replay-1           14/1067   14/1024   14/1100         -   64/4160
+replay+1           14/1067   14/1021   14/1100         -   64/4160
+upgrade-1          14/1129   14/1021   14/1100         -   64/4160
+upgrade+1          14/1129   14/1021   14/1100         -   64/4160
+legacy-1           14/1070   14/1070   14/1100         -   64/4160
+legacy+1           14/1029   14/1029   14/1100         -   64/4160
+customs-1          14/1070   14/1070   14/1100         -   64/4160
+customs+1          14/1058   14/1058   14/1100         -   64/4160
+shop 2 cases
+method       ok/tried  k sum  update nz  read nz  total nz  median CPU us  integer maps
+natural        2/2        24        204      328       532         1122.0    2/2
+five           2/2        24        204      328       532         8364.0    2/2
+old_columns    2/2        24        372      124       496         6538.0    2/2
+old_full       1/1        12        180       60       240        53120.0    1/1
+row_gcd        2/2        24        124      372       496          152.5    0/2
+five against natural, common 2 k reduced 0 nonzero reduced 0 nonzero saved 0
+identity fallbacks 0
+case             dimension/total-nonzero by natural, five, old columns, full old, row gcd
+printshop60         12/260    12/260    12/240    12/240    12/240
+printshop64         12/272    12/272    12/256         -    12/256
+small 100 cases
+method       ok/tried  k sum  update nz  read nz  total nz  median CPU us  integer maps
+natural       85/100     266        690     1717      2407           40.0   85/85
+five         100/100     326       1032     1761      2793          209.0  100/100
+old_columns  100/100     425       2854      476      3330           56.0  100/100
+row_gcd      100/100     355        475     2331      2806            5.0   39/100
+five against natural, common 85 k reduced 0 nonzero reduced 12 nonzero saved 44
+identity fallbacks 15
+synthetic families: 10 each; first seven fit ordinary 16-bit tariffs
+zero           five vs old, k smaller/equal/larger 0 10 0 all orders over budget 0 gcd map {'both': 10}
+rank1          five vs old, k smaller/equal/larger 8 2 0 all orders over budget 0 gcd map {'both': 10}
+dense          five vs old, k smaller/equal/larger 0 10 0 all orders over budget 0 gcd map {'both': 1, 'no_integer_map': 9}
+sparse         five vs old, k smaller/equal/larger 3 7 0 all orders over budget 0 gcd map {'both': 5, 'no_integer_map': 5}
+repeated       five vs old, k smaller/equal/larger 0 10 0 all orders over budget 0 gcd map {'no_integer_map': 10}
+outer2         five vs old, k smaller/equal/larger 8 2 0 all orders over budget 0 gcd map {'both': 1, 'no_integer_map': 9}
+nonintegral    five vs old, k smaller/equal/larger 10 0 0 all orders over budget 0 gcd map {'both': 10}
+signed         five vs old, k smaller/equal/larger 0 10 0 all orders over budget 0 gcd map {'both': 1, 'no_integer_map': 9}
+large          five vs old, k smaller/equal/larger 0 10 0 all orders over budget 5 gcd map {'both': 1, 'no_integer_map': 4, 'not_checked': 5}
+guard          five vs old, k smaller/equal/larger 0 0 10 all orders over budget 10 gcd map {'not_checked': 10}
+Printshop append only: 2^31 copies of code 4 or code 32 give equal total 1073741824 and equal future responses but different row-GCD states.
+Exact identities and wrapped-count checks passed. No application timing.

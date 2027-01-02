@@ -1,0 +1,12 @@
+Goodboy 0.4.2 | parcels with weights 1..4, u32 totals
+5461 append histories through length 6 agree with nested pairs and one mass counter
+All 16 pair fees equal both factorizations over the integers, with modular induction in parcels.json
+Weights [1, 3, 2] and [2, 1, 3] both have total 16 and mass 6
+append spark {"equivalent": true, "proof": "same observations and all one-append responses at every reachable pop depth"}
+append 3570 pairs x 341 continuations through length 4 = 1217370 comparisons, distances {'0': 3487, '1': 42, 'equivalent': 41}
+append 6242 traces, 6828 outputs per program, 5 programs, future counters 3, hand counter 1, histogram counters 4, plus total
+append overflow checked after 22000 appends on all linear programs
+undo spark {"equivalent": false, "left": [12], "right": [10], "shortest": ["undo", {"weight": 1}], "steps": 2}
+undo 3570 pairs x 781 continuations through length 4 = 2788170 comparisons, distances {'0': 3487, '1': 67, '2': 4, '3': 12}
+undo 7019 traces, 8012 outputs per program, 5 programs, future counters 3, hand counter 1, histogram counters 4, plus total
+undo overflow checked after 22000 appends on all linear programs

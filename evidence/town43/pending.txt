@@ -1,0 +1,6 @@
+books 30 0 0 10 10 10
+bill 0 5 0 1
+bill 1 0 4 0
+bill 2 4 0 0
+oven 6 5
+petition 1 flood shelter

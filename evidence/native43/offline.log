@@ -1,0 +1,16 @@
+Built Goodboy 0.4.3-dev with no python or python3 on PATH
+ok  parcels
+ok  explicit
+ok  hand
+ok  hiddenA
+ok  hiddenB
+ok  hiddenB-batch
+ok  loops
+ok  append
+ok  deferred
+ok  regions
+ok  batch-only
+20 functions, 2880 observations per build, 18 rejected controls passed
+ok  inferred route charge, exhaustive grid and domain guard
+ok  inferred floor including negative odd sums
+Offline source-kit tests passed

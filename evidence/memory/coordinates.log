@@ -1,0 +1,91 @@
+Goodboy 0.4.2 macOS-27.3-arm64-arm-64bit-Mach-O, nice 12. One warm-up, then 8 serial shuffled/reversed rounds per distribution.
+CPU and wall times in microseconds per process including input and output. RSS in KiB.
+Ratios use medians of paired times. Wins count strict CPU wins over the baseline.
+
+append: 5461 append histories through length 6, 781 mixed histories, overflow ['544812704', '544812704']
+Identical source groups [['natural', 'gcd', 'learned']]. Timing differences within groups are noise.
+program   counters   source_B    exe_B   build_CPU   build_wall  build_RSS  derive_CPU
+natural          1        484    74480      100704      80159.7    45760.0      36.00
+old              3        912    74480      100172      73677.9    45392.0     331.00
+hist             4        641    74480       90683      70289.9    45280.0          -
+hand             1        555    74480      115697     114564.1    45376.0          -
+gcd              1        484    74480      124634      99377.0    45440.0      12.00
+learned          1        484    74480      112123      95792.7    45152.0      85.00
+table            1        743    74480       97276      81103.1    45472.0          -
+uniform: 304944 pushes, 0 pops, 22 queries, 6 lines
+program    CPU_us   wall_us   RSS_KiB    hist/CPU   hist/wall    CPUwins
+natural    5485.5    6307.6    2144.0      1.0029      1.0346     5/8
+old        5650.5    6464.2    2144.0      0.9763      0.9799     1/8
+hist       5513.5    6443.8    2144.0      1.0000      1.0000     0/8
+hand       5521.0    6374.4    2144.0      1.0071      1.0204     5/8
+gcd        5578.0    6495.9    2144.0      0.9944      0.9789     3/8
+learned    5451.0    6259.1    2144.0      1.0272      1.0321     5/8
+table      5423.5    6297.7    2144.0      1.0146      1.0188     5/8
+heavy: 304944 pushes, 0 pops, 22 queries, 6 lines
+program    CPU_us   wall_us   RSS_KiB    hist/CPU   hist/wall    CPUwins
+natural    5822.5    6796.5    2144.0      0.9968      0.9932     4/8
+old        5790.5    6844.1    2144.0      0.9764      0.9726     2/8
+hist       5674.5    6709.8    2144.0      1.0000      1.0000     0/8
+hand       6008.0    6797.8    2144.0      0.9967      0.9806     4/8
+gcd        5648.0    6610.5    2144.0      1.0062      1.0284     4/8
+learned    5613.0    6588.9    2144.0      1.0234      1.0190     6/8
+table      5667.0    6651.8    2144.0      0.9963      1.0185     4/8
+runs: 304944 pushes, 0 pops, 22 queries, 6 lines
+program    CPU_us   wall_us   RSS_KiB    hist/CPU   hist/wall    CPUwins
+natural    6375.5    7621.1    2144.0      0.9889      1.0006     3/8
+old        6564.5    7762.0    2144.0      0.9553      0.9420     1/8
+hist       6214.5    7473.4    2144.0      1.0000      1.0000     0/8
+hand       6262.0    7206.9    2144.0      1.0011      0.9852     5/8
+gcd        6397.0    7640.3    2144.0      0.9745      0.9804     2/8
+learned    6179.0    7313.2    2144.0      1.0330      1.0783     6/8
+table      6394.0    7523.6    2144.0      0.9941      1.0020     4/8
+hist/learned equal-weight CPU 1.0279 wall 1.0428  CPU by distribution [1.0272, 1.0234, 1.033], wins [5, 6, 6] of 8
+old/learned equal-weight CPU 1.0507 wall 1.0576  CPU by distribution [1.0342, 1.0218, 1.0977], wins [7, 7, 7] of 8
+hand/learned equal-weight CPU 1.0174 wall 1.0293  CPU by distribution [1.014, 1.0364, 1.0022], wins [5, 7, 4] of 8
+natural/learned equal-weight CPU 1.0208 wall 1.0286  CPU by distribution [1.011, 1.0472, 1.0048], wins [5, 5, 4] of 8
+gcd/learned equal-weight CPU 1.0193 wall 1.0319  CPU by distribution [1.0224, 1.0013, 1.0347], wins [5, 5, 5] of 8
+table/learned equal-weight CPU 1.0145 wall 1.0081  CPU by distribution [0.9926, 1.0076, 1.044], wins [3, 4, 5] of 8
+
+undo: 5461 append histories through length 6, 1557 mixed histories, overflow ['544812704', '3999800000', '0', '9']
+Identical source groups [['natural', 'gcd', 'learned']]. Timing differences within groups are noise.
+program   counters   source_B    exe_B   build_CPU   build_wall  build_RSS  derive_CPU
+natural          1        875    74480      107659      78954.5    45472.0      29.00
+old              3       1301    74496      110015      80381.3    45504.0     332.00
+hist             4       1154    74480      115404      89065.4    45264.0          -
+hand             1        965    74480      104591      74198.6    45424.0          -
+gcd              1        875    74480       97780      74472.0    45280.0      11.00
+learned          1        875    74480       94931      74579.6    45568.0      92.00
+table            1       1132    74480      109091      74691.8    45520.0          -
+uniform: 243836 pushes, 61108 pops, 22 queries, 6 lines
+program    CPU_us   wall_us   RSS_KiB    hist/CPU   hist/wall    CPUwins
+natural    6019.5    6980.6    2752.0      1.0047      1.0095     6/8
+old        6139.5    7066.0    2768.0      0.9911      0.9912     2/8
+hist       6018.0    6893.4    2760.0      1.0000      1.0000     0/8
+hand       6022.5    6893.3    2768.0      0.9994      0.9960     4/8
+gcd        6001.5    6914.9    2768.0      1.0003      0.9977     4/8
+learned    6030.5    6947.4    2760.0      1.0034      1.0033     4/8
+table      5988.0    6969.4    2760.0      1.0129      1.0096     6/8
+heavy: 281550 pushes, 23394 pops, 22 queries, 6 lines
+program    CPU_us   wall_us   RSS_KiB    hist/CPU   hist/wall    CPUwins
+natural    5713.5    6665.2    2768.0      0.9960      0.9937     4/8
+old        5835.5    6806.6    2768.0      0.9845      0.9770     1/8
+hist       5718.0    6690.5    2768.0      1.0000      1.0000     0/8
+hand       5609.0    6494.5    2752.0      1.0121      1.0096     6/8
+gcd        5690.5    6553.9    2760.0      1.0022      1.0124     5/8
+learned    5698.0    6519.0    2768.0      1.0019      1.0307     5/8
+table      5666.5    6606.2    2752.0      1.0087      1.0167     5/8
+runs: 197530 pushes, 107414 pops, 22 queries, 6 lines
+program    CPU_us   wall_us   RSS_KiB    hist/CPU   hist/wall    CPUwins
+natural    5676.0    6576.8    2768.0      1.0402      1.0505     4/8
+old        5714.5    6685.1    2768.0      1.0298      1.0257     5/8
+hist       6068.0    6936.1    2768.0      1.0000      1.0000     0/8
+hand       6131.0    7011.0    2768.0      1.0047      0.9888     4/8
+gcd        5717.0    6651.8    2768.0      1.0251      1.0166     7/8
+learned    5626.0    6496.8    2768.0      1.0642      1.0624     7/8
+table      5905.5    6878.7    2768.0      1.0059      1.0009     5/8
+hist/learned equal-weight CPU 1.0228 wall 1.0319  CPU by distribution [1.0034, 1.0019, 1.0642], wins [4, 5, 7] of 8
+old/learned equal-weight CPU 1.0195 wall 1.0314  CPU by distribution [1.013, 1.0191, 1.0263], wins [8, 8, 5] of 8
+hand/learned equal-weight CPU 1.0152 wall 1.0227  CPU by distribution [1.0065, 0.988, 1.0522], wins [6, 3, 7] of 8
+natural/learned equal-weight CPU 1.0102 wall 1.0123  CPU by distribution [1.0021, 1.0149, 1.0138], wins [4, 5, 5] of 8
+gcd/learned equal-weight CPU 1.0072 wall 1.0122  CPU by distribution [1.0059, 1.0005, 1.0153], wins [5, 4, 5] of 8
+table/learned equal-weight CPU 1.0197 wall 1.0151  CPU by distribution [0.9934, 1.0041, 1.0629], wins [2, 5, 6] of 8

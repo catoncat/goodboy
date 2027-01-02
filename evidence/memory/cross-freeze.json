@@ -1,0 +1,30 @@
+{
+ "hashes": {
+  "tools/remember/learn.py": "ff85a17d0dfe5430b61262785070cf323ea62246508782fb5fdad4537217ee71",
+  "tools/remember/judge.py": "d749a9fc392435e73984b08f0bdf65153eec3ebe1b0a449b861b0114aa8cf3b3",
+  "tools/remember/overflow.py": "0ca967979626f18deff87fd620df278cdd3e8b8a69740837137f9597990a2dbc",
+  "tools/remember/study.py": "24cf93b8ab175743b51fa29bb1af21bee065570b288ac53e01f1c7d373daea3b",
+  "tools/raw42/discover.py": "124144c515e00cb408206f72f120bc4a2381207334681af0c45293ad4790b011",
+  "tools/mag42/compare.py": "f4c5a18d13f1cdacc94208e64c5a84f9aaca6c828f0fddb1bfdb54c4fea6e2a6",
+  "evidence/memory/protocol.md": "f10367dc4bc483b157c0bd12e6667a9da4fca6baa1ad5160ec47dd6fce0e2884",
+  "tools/remember/holdouts/graph.py": "2b6131b4dce6b89ea99466f997f1a19d4bda812df317c54b2703f2685443946b",
+  "tools/remember/holdouts/optimum.py": "8bbf690d7e66060c99d7c43b0a90e6e1aa0ed65947ab173e9d121095b102dae3",
+  "tools/remember/holdouts/strings.py": "dae60835ecd1866edf7ab802974bb77452c4e0faeac61e0f1a815cd0020ae521"
+ },
+ "budget": {
+  "queries": 40000,
+  "symbols": 800000,
+  "equivalence": 96,
+  "states": 256,
+  "products": 100000
+ },
+ "rounds": 8,
+ "trials": [
+  "absolute",
+  "breadth",
+  "random0",
+  "random1",
+  "random2",
+  "guided"
+ ]
+}

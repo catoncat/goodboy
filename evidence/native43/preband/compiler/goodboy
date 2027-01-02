@@ -1,0 +1,123 @@
+#!/bin/sh
+set -eu
+case "$0" in
+    */*) dir=${0%/*} ;;
+    *) dir=$(dirname "$(command -v "$0")") ;;
+esac
+case "${1:-}" in
+    --version) echo "Goodboy 0.4.3-dev"; exit 0 ;;
+    derive)
+        shift
+        [ "$#" -ge 4 ] || { echo 'usage: goodboy derive OUTPUT.boy RADIUS SELECTOR SOURCE...' >&2; exit 2; }
+        out=$1; r=$2; sel=$3; shift 3
+        case "$out" in -*) out=./$out ;; esac
+        [ ! -e "$out" ] && [ ! -L "$out" ] || { echo "expected a new output path" >&2; exit 2; }
+        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-derive.XXXXXXXX")
+        trap 'rm -r "$tmp"' EXIT
+        trap 'exit 1' HUP INT TERM
+        "$dir/goodboy-cc" --input-grid "$r" > "$tmp/grid"
+        "$dir/goodboy" build "$tmp/reference" "$@"
+        "$tmp/reference" "$sel" < "$tmp/grid" > "$tmp/truth"
+        : > "$tmp/replay"
+        i=0
+        while [ "$i" -le 6 ]; do
+            "$dir/goodboy-cc" --sample-grid "$r" "$tmp/truth" "$tmp/replay" > "$tmp/rows"
+            if [ ! -s "$tmp/rows" ]; then
+                "$dir/goodboy-cc" --render-grid "$r" "$expr" > "$tmp/out.boy"
+                "$dir/goodboy" build "$tmp/product" "$tmp/out.boy"
+                "$tmp/product" < "$tmp/grid" > "$tmp/actual"
+                cmp "$tmp/truth" "$tmp/actual"
+                (set -C; cat "$tmp/out.boy" > "$out")
+                exit 0
+            fi
+            [ "$i" -lt 6 ] || break
+            if [ -n "${GOODBOY_SEARCH:-}" ]; then
+                "$GOODBOY_SEARCH" < "$tmp/rows" > "$tmp/model"
+            else
+                GOODBOY_GUIDE=${GOODBOY_GUIDE:-short} "$dir/goodboy-cc" --induce grow \
+                    "${GOODBOY_LIBRARY:-/dev/null}" "$tmp/guess-$i.boy" < "$tmp/rows" > "$tmp/model"
+                read -r expr attempts rest < "$tmp/model"
+                if [ "$expr" = '?' ] && [ -x "$dir/goodboy-search" ]; then
+                    echo "no match after $attempts attempts, joining subexpressions" >&2
+                    "$dir/goodboy-search" < "$tmp/rows" > "$tmp/model"
+                fi
+            fi
+            read -r expr attempts rest < "$tmp/model"
+            echo "round $i, $expr, attempts $attempts" >&2
+            [ "$expr" != '?' ] || break
+            printf '%s\n' "$expr" >> "$tmp/replay"
+            i=$((i+1))
+        done
+        echo 'no verified expression for this domain' >&2
+        exit 2 ;;
+    induce|absorb|vocabulary|dream)
+        cmd=$1; shift
+        exec "$dir/goodboy" emit "--$cmd" "$@" ;;
+    discover|calibrate)
+        cmd=$1; shift
+        [ "$#" -eq 2 ] || { echo "expected two arguments" >&2; exit 2; }
+        exec "$dir/goodboy" emit "--$cmd" "$@" ;;
+    emit) shift; exec "$dir/goodboy-cc" "$@" ;;
+    check) shift; exec "$dir/goodboy" emit --check "$@" >/dev/null ;;
+    run)
+        shift
+        tmp=$(mktemp -d "${TMPDIR:-/tmp}/goodboy-run.XXXXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        trap 'exit 1' HUP INT TERM
+        # Rotate the original arguments inside the function so names with
+        # spaces or glob characters survive without eval or string splitting.
+        build_sources() {
+            remaining=$#
+            for arg do
+                [ "$arg" != -- ] || break
+                set -- "$@" "$1"
+                shift
+                remaining=$((remaining-1))
+            done
+            shift "$remaining"
+            "$dir/goodboy" build "$tmp/app" "$@"
+        }
+        build_sources "$@"
+        while [ "$#" -gt 0 ]; do
+            arg=$1
+            shift
+            [ "$arg" != -- ] || break
+        done
+        "$tmp/app" "$@"
+        exit $? ;;
+    build|release) mode=$1; shift ;;
+    *) echo "usage: goodboy build|release OUTPUT SOURCE... | check SOURCE... | emit SOURCE... | run SOURCE... [-- ARG...] | derive OUT RADIUS SELECTOR SOURCE... | induce MODE DB OUT | absorb MODE DB TERM | vocabulary MODE DB | discover OUT PLAN | calibrate PLAN COUNT | dream" >&2; exit 2 ;;
+esac
+[ "$#" -ge 2 ] || { echo 'expected an output path and at least one source' >&2; exit 2; }
+out=$1
+shift
+case "$out" in -*) out=./$out ;; esac
+case "$out" in */*) parent=${out%/*}; parent=${parent:-/} ;; *) parent=. ;; esac
+[ -d "$parent" ] || mkdir -p "$parent"
+[ ! -d "$out" ] || { echo 'output is a directory' >&2; exit 2; }
+work=$(mktemp -d "$parent/.goodboy.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+if [ -f "$dir/dev/libgoodboy.so" ]; then
+    "$dir/goodboy" emit "$@" > "$work/module.c"
+    opt="$dir/opt"
+    if [ -f "$dir/opt.tar.xz" ]; then
+        "$dir/bin/xzdec" "$dir/opt.tar.xz" | tar -xf - -C "$work"
+        opt="$work/opt"
+    fi
+    export LD_LIBRARY_PATH="$opt/deps"
+    "$opt/bin/cc1" -quiet -Werror -std=c11 -O3 -nostdinc -I"$dir/sys" -I"$dir/include" \
+        -march=armv8-a+crypto -mtune=neoverse-n2 -ffp-contract=off -fno-math-errno \
+        -ffunction-sections -fdata-sections "$work/module.c" -o "$work/module.s"
+    "$opt/bin/as" "$work/module.s" -o "$work/module.o"
+    "$opt/bin/ld" -static -s --gc-sections -z noexecstack -z max-page-size=4096 \
+        "$dir"/crt/crt1.o "$dir"/crt/crti.o "$work/module.o" "$dir"/lib/*.o \
+        --start-group "$opt/libc.a" "$opt/libgcc.a" --end-group \
+        "$dir"/crt/crtn.o -o "$work/app"
+else
+    "$dir/goodboy-cc" "$@" > "$work/module.c"
+    if [ "$mode" = release ]; then opt=-O3; else opt=-O0; fi
+    "${CC:-cc}" -std=c11 -Werror -ffp-contract=off "$opt" -I"$dir/include" \
+        "$work/module.c" "$dir"/lib/*.o -lm -o "$work/app"
+fi
+mv -f "$work/app" "$out"

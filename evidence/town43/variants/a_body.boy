@@ -1,0 +1,6 @@
+fn charge(b:u32,d:u32,p:u32,r:u32) -> u32 { let g = 5u + 7u * p;
+if d <= g { return 0u; }
+let n = (d - g + 4u) / 5u;
+let f = (n + r) / (1u + r);
+if f > b { return b; }
+return f; }

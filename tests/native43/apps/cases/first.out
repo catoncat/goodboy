@@ -1,0 +1,7 @@
+RUN Bay>Elm loads=2,5,0 cross=-3 stock=0
+HOLD Oak/Hill racks=3 draw=3
+RUN Pier>Park loads=0,2,8 cross=0 stock=8
+HOLD Loop/Gate racks=9 draw=4
+RUN West>Lake loads=6,2,0 cross=0 stock=2
+OK Main/East
+TOTAL runs=3 held=2 moves=22 bike_legs=25 stock=2

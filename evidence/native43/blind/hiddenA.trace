@@ -1,0 +1,8 @@
+watch answer = score, discovered
+  m0 = sum over the history of (1u + (x & 3u)) (using earlier prefix states), empty 0
+  m1 = maximum over the history of (((x & 4u) * (1u + (x & 3u))) * m0) (using earlier prefix states), empty 0
+  m2 = maximum over the history of (((x & 8u) * (1u + (x & 1u))) * m1) (using earlier prefix states), empty 0
+  relation 0 at depth 3: m0
+  relation 1 at depth 2: m1
+  relation 2 at depth 1: m2
+  observe m2; 3 slots, 0 lifted terms, 3 checked relations; undo enabled, 3 logged u32/event

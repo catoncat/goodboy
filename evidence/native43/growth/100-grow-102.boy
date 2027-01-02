@@ -1,0 +1,23 @@
+fn gbMag(x: int) -> int { if x < 0 { return -x; } return x; }
+fn gbMax(x: int, y: int) -> int { if x > y { return x; } return y; }
+fn gbMin(x: int, y: int) -> int { if x < y { return x; } return y; }
+// a-xy   first 50   shared 55   support 4
+fn concept_asxy(x: int, y: int) -> int {
+    return gbMag((x - y));
+}
+// +x1   first 24   shared 29   support 5
+fn concept_px1(x: int) -> int {
+    return (x + 1);
+}
+fn predict(x: int, y: int) -> int {
+    return gbMin(concept_px1(x) , concept_asxy(x, y));
+}
+fn main() {
+    while true {
+        let a = read_line();
+        if eof() { break; }
+        let b = read_line();
+        if eof() { panic("missing second input"); }
+        print(show(predict(parse(a), parse(b))));
+    }
+}

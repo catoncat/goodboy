@@ -1,0 +1,110 @@
+fn higher(a: int, b: int) -> int { if a > b { return a; } return b; }
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var r0 = 0;
+        var r1 = 0 - 1152921504606846976;
+        var r2 = 0 - 1152921504606846976;
+        var r3 = 0 - 1152921504606846976;
+        var r4 = 0 - 1152921504606846976;
+        var r5 = 0 - 1152921504606846976;
+        var r6 = 0 - 1152921504606846976;
+        each i in len(line) {
+            let x = line[i] - 48u;
+            if x >= 6u { panic("bad symbol"); }
+            if x == 0u {
+                let t0 = r0;
+                let t1 = higher(r0 - 2, r1);
+                let t2 = r0 - 2;
+                let t3 = higher(r0 - 5, r1 - 3);
+                let t4 = r0 - 2;
+                let t5 = higher(r0 - 5, r1 - 3);
+                let t6 = higher(r0 - 5, r1 - 3);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+            } else if x == 1u {
+                let t0 = r0;
+                let t1 = higher(r0 - 2, r6 - 3);
+                let t2 = higher(r0 - 2, r6 - 1);
+                let t3 = higher(higher(r0 - 5, r1 - 3), r6 - 1);
+                let t4 = higher(r0 - 2, r6 - 1);
+                let t5 = higher(r0 - 5, r5);
+                let t6 = higher(r0 - 5, r6);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+            } else if x == 2u {
+                let t0 = r0;
+                let t1 = r0 - 2;
+                let t2 = higher(r0 - 2, r4 - 2);
+                let t3 = higher(r0 - 5, r4 - 5);
+                let t4 = higher(r0 - 2, r4);
+                let t5 = higher(r0 - 5, r4 - 5);
+                let t6 = higher(r0 - 5, r4 - 5);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+            } else if x == 3u {
+                let t0 = higher(r0 - 3, r1 - 1);
+                let t1 = higher(r0 - 2, r1);
+                let t2 = higher(higher(r0 - 5, r1 - 3), r6 - 1);
+                let t3 = higher(higher(r0 - 5, r1 - 3), r6 - 1);
+                let t4 = higher(higher(r0 - 5, r1 - 3), r6 - 1);
+                let t5 = higher(higher(higher(r0 - 5, r1 - 3), r4 - 6), r6 - 3);
+                let t6 = higher(r0 - 5, r6);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+            } else if x == 4u {
+                let t0 = higher(higher(r0 - 3, r1 - 1), r4 - 4);
+                let t1 = higher(r0 - 2, r1);
+                let t2 = higher(r0 - 2, r4 - 2);
+                let t3 = higher(higher(r0 - 5, r1 - 3), r4 - 5);
+                let t4 = higher(r0 - 2, r4);
+                let t5 = higher(higher(r0 - 5, r1 - 3), r4 - 5);
+                let t6 = higher(higher(r0 - 5, r1 - 3), r4 - 5);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+            } else {
+                let t0 = higher(higher(r0 - 6, r4 - 4), r6 - 4);
+                let t1 = higher(higher(r0 - 8, r4 - 6), r6 - 3);
+                let t2 = higher(r0 - 2, r2);
+                let t3 = higher(r0 - 5, r3);
+                let t4 = higher(r0 - 2, r4);
+                let t5 = higher(higher(r0 - 5, r2 - 3), r6 - 3);
+                let t6 = higher(r0 - 5, r6);
+                r0 = t0;
+                r1 = t1;
+                r2 = t2;
+                r3 = t3;
+                r4 = t4;
+                r5 = t5;
+                r6 = t6;
+            }
+        }
+        print(show(0u - u32(higher(higher(higher(higher(higher(higher(r0, r1), r2), r3), r4), r5), r6))));
+    }
+}

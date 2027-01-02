@@ -1,0 +1,48 @@
+begin transfer
+transfer 环轨巡检。机器人从 0 号站出发，按给定顺序完成每次巡检。任务 0 至 5 可选的观测站分别为 01、02、03、12、13、23，每次必须到其中一个站。从 0、1、2、3 号站顺时针前进一站分别耗能 2、3、1、4，逆时针分别为 2、1、3、5。原地观测免费，末尾无需返航。求最小总能耗，空串为零。常规基线预存 16 个站间距离和 12 个端点，每步只保留两个站的行偏移与两个累计费用，读取四个距离，做四次加法和两次取小。
+finite certified visits 1249 6571 9 checker edges 746 ms 3.988 width 24
+coordinates certified visits 2565 15569 11 checker edges 568 ms 43.806 width 21
+guided refuted-family visits 11 14 1 checker edges 8 ms 0.12 width 0
+breadth refuted-family visits 13 18 1 checker edges 8 ms 0.089 width 0
+random0 refuted-family visits 19 81 1 checker edges 8 ms 0.109 width 0
+random1 refuted-family visits 15 35 1 checker edges 8 ms 0.096 width 0
+random2 refuted-family visits 13 18 1 checker edges 8 ms 0.091 width 0
+ordinary CPU us 5490 wall us 6618 RSS KiB 2144 build us 90323 bytes 74480 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+finite CPU us 5924 wall us 7135 RSS KiB 2144 build us 104228 bytes 74480 ratios 0.94 0.9315 0.8877 mean 0.9194 wins 4 /24
+coordinates CPU us 6572 wall us 7502 RSS KiB 2144 build us 138414 bytes 74496 ratios 0.7613 0.7978 0.902 mean 0.8183 wins 3 /24
+begin optimum
+optimum 单机预约。每个时刻 t 到达一份只能立即接单的工作。类型 a 占用半开区间 [t,t+a+1)，六种报酬依次为 1、4、2、6、3、7。求互不重叠的工作集合的最大总报酬。接单就计全款，结束可以晚于最后一次到达。空串为零。基线从右向左进行后缀动态规划，输入行以外只需 8 个 u32 环形槽和常数个标量。每个符号读取报酬及一个未来最优值，加上报酬后与跳过时的最优值取较大者，写回一个槽。每行另清零 8 个槽。
+finite limit-states visits 21652 172487 15 checker edges 14944 ms 45.854 width 0
+coordinates certified visits 4087 28157 13 checker edges 103617 ms 2800.69 width 26
+guided certified visits 187 756 26 checker edges 265208 ms 727.728 width 6
+breadth limit-equivalence visits 577 1998 96 checker edges 36911 ms 105.687 width 0
+random0 limit-equivalence visits 1043 7593 96 checker edges 35364 ms 125.26 width 0
+random1 limit-equivalence visits 924 6244 96 checker edges 158296 ms 415.171 width 0
+random2 limit-equivalence visits 1038 7459 96 checker edges 30901 ms 115.933 width 0
+ordinary CPU us 5194 wall us 6163 RSS KiB 2144 build us 89317 bytes 74480 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+coordinates CPU us 7074 wall us 8116 RSS KiB 2144 build us 162186 bytes 91008 ratios 0.6735 0.8516 0.7351 mean 0.7499 wins 1 /24
+forward CPU us 5802 wall us 6855 RSS KiB 2144 build us 89947 bytes 74480 ratios 0.8166 1.0707 0.8925 mean 0.9207 wins 7 /24
+backward CPU us 5860 wall us 6893 RSS KiB 2144 build us 97389 bytes 74480 ratios 0.8167 1.0457 0.877 mean 0.9081 wins 7 /24
+begin strings
+strings A parcel belt detector reports clear (0), occupied (1) or unreadable (2) at each tick. Its diagnostic counter starts at zero per line. Credit 2 for each 010, 3 for 101, 5 for 01010, 7 for 10101, 9 for 01210, 11 for 0101010 and 4 for 0220. Count overlapping occurrences and every signature ending on a tick. The score of a prefix includes all occurrences wholly inside it. The Goodboy baseline uses Shift-And with a single 32-bit active-position set and three constant masks. Each symbol takes one mask lookup, a shift, OR and AND, then seven weighted terminal-bit reads. It prints the final score modulo 2^32.
+finite certified visits 185 1005 5 checker edges 3398 ms 1.374 width 15
+coordinates certified visits 542 3944 7 checker edges 5743 ms 13.054 width 15
+guided refuted-family visits 7 10 1 checker edges 16 ms 0.065 width 0
+breadth refuted-family visits 18 36 5 checker edges 80 ms 0.223 width 0
+random0 refuted-family visits 11 38 1 checker edges 16 ms 0.052 width 0
+random1 refuted-family visits 88 592 11 checker edges 176 ms 0.69 width 0
+random2 refuted-family visits 8 12 2 checker edges 32 ms 0.08 width 0
+ordinary CPU us 5392 wall us 6711 RSS KiB 2144 build us 91229 bytes 74480 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+finite CPU us 5654 wall us 6785 RSS KiB 2144 build us 106336 bytes 74480 ratios 0.9513 0.9765 0.9396 mean 0.9557 wins 3 /24
+coordinates CPU us 6680 wall us 8165 RSS KiB 2144 build us 125053 bytes 74496 ratios 0.7523 0.8188 0.8163 mean 0.7952 wins 0 /24
+begin graph
+graph Four outposts 0..3 surround a hub 4. A report 0..3 brings up the undirected link from that outpost to the next one clockwise, wrapping at four. Reports 4..7 bring up the corresponding link to the hub. Duplicate reports leave the link active. Report 8 clears all links. After every report, including repeats, add one point per unordered pair of stations that remains connected after losing any one active link. Disconnected pairs never score. The hand-written baseline stores an eight-bit link mask, the current protected-pair count and a running u32 score. On a new link it propagates spoke reachability both ways around the rim using three four-bit steps per direction. A complete rim is handled separately. Work is constant per report, with no propagation for repeats or after all ten pairs are safe.
+finite certified visits 26928 165689 15 checker edges 5807 ms 65.47 width 212
+coordinates limit-registers visits 2683 13731 6 checker edges 1014 ms 27.607 width 32
+guided refuted-family visits 13 16 1 checker edges 114 ms 0.185 width 0
+breadth refuted-family visits 133 297 14 checker edges 1596 ms 3.268 width 0
+random0 refuted-family visits 18 52 1 checker edges 114 ms 0.185 width 0
+random1 refuted-family visits 29 94 2 checker edges 228 ms 0.345 width 0
+random2 refuted-family visits 42 159 3 checker edges 342 ms 0.523 width 0
+ordinary CPU us 5445 wall us 6469 RSS KiB 2144 build us 109274 bytes 74480 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+finite CPU us 5388 wall us 6381 RSS KiB 2160 build us 293530 bytes 91008 ratios 1.041 1.0137 0.9155 mean 0.9886 wins 13 /24

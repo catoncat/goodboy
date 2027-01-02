@@ -1,0 +1,1 @@
+tests/native43/hiddenB.boy:14:9: error: source-only: missing history expression for a future-dependent reduction

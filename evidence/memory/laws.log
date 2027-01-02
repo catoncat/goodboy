@@ -1,0 +1,78 @@
+begin last
+task last 带状方程组的自由度。长度为 n 的输入确定 n 个二元域上的齐次线性方程，未知数为 x[0] 到 x[n-1]，越过右端的未知数固定为零。第 i 个符号选择一组偏移，方程要求对应的所有 x[i+偏移] 异或为零。符号 0 到 4 对应的偏移集合依次是 {0,1,3,5}、{0,2,3,4}、{1,3,4}、{1,2,5}、{2,3}。求解空间的维数 d，即恰有 2 的 d 次方个解。空串为零。常规算法按行做二元高斯消元，将相邻五列仍有效的主元行各用五位表示，合放在一个 u32 中。每行至多消去五个主元，然后整个窗口右移五位。全零行每次贡献一个自由度，计数上限为 n。
+finite limit-states width 0 queries 24539 symbols 259054 eq 21 edges 38943 CPU ms 106.834 bound ms 0
+runs refuted-family width 0 queries 381 symbols 3380 eq 0 edges 0 CPU ms 1.014 bound ms 0
+min-runs refuted-family width 0 queries 259 symbols 2268 eq 0 edges 0 CPU ms 0.666 bound ms 0
+delay refuted-family width 0 queries 16 symbols 30 eq 2 edges 36 CPU ms 0.197 bound ms 0
+min-delay refuted-family width 0 queries 16 symbols 30 eq 2 edges 36 CPU ms 0.143 bound ms 0
+upper limit-registers width 32 queries 2378 symbols 18910 eq 9 edges 1597 CPU ms 46.257 bound ms 0
+lower limit-registers width 32 queries 1603 symbols 11177 eq 7 edges 686 CPU ms 24.22 bound ms 0
+absolute limit-states width 0 queries 11763 symbols 157477 eq 9 edges 6732 CPU ms 39.179 bound ms 0
+breadth limit-equivalence width 0 queries 5101 symbols 31425 eq 96 edges 32158 CPU ms 53.764 bound ms 0
+random0 limit-queries width 0 queries 40000 symbols 582696 eq 28 edges 16279 CPU ms 215.405 bound ms 0
+random1 limit-queries width 0 queries 40000 symbols 559429 eq 28 edges 9719 CPU ms 185.382 bound ms 0
+random2 limit-queries width 0 queries 40000 symbols 540930 eq 34 edges 18792 CPU ms 194.67 bound ms 0
+reused {} short checks 1612
+ordinary emit ms 0 build ms 106.02 bytes 74480 CPU us 7470 wall us 8738 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+driver high water KiB 39008
+begin strings
+task strings A parcel belt detector reports clear (0), occupied (1) or unreadable (2) at each tick. Its diagnostic counter starts at zero per line. Credit 2 for each 010, 3 for 101, 5 for 01010, 7 for 10101, 9 for 01210, 11 for 0101010 and 4 for 0220. Count overlapping occurrences and every signature ending on a tick. The score of a prefix includes all occurrences wholly inside it. The Goodboy baseline uses Shift-And with a single 32-bit active-position set and three constant masks. Each symbol takes one mask lookup, a shift, OR and AND, then seven weighted terminal-bit reads. It prints the final score modulo 2^32.
+finite certified width 15 queries 185 symbols 1005 eq 5 edges 3398 CPU ms 1.372 bound ms 0.013
+runs mismatch width 0 queries 139 symbols 1218 eq 1 edges 16 CPU ms 0.351 bound ms 0
+min-runs mismatch width 0 queries 139 symbols 1218 eq 1 edges 16 CPU ms 0.331 bound ms 0
+delay refuted-family width 0 queries 7 symbols 10 eq 1 edges 16 CPU ms 0.056 bound ms 0
+min-delay refuted-family width 0 queries 7 symbols 10 eq 1 edges 16 CPU ms 0.048 bound ms 0
+upper certified width 15 queries 542 symbols 3944 eq 7 edges 5743 CPU ms 13.658 bound ms 0.0
+lower certified width 14 queries 536 symbols 3947 eq 7 edges 5101 CPU ms 11.784 bound ms 0.0
+reused {} short checks 952
+finite emit ms 0.03 build ms 107.62 bytes 74480 CPU us 5241 wall us 6226 RSS KiB 2144 ratios 0.9613 0.9509 0.9323 mean 0.9481 wins 6 /24
+shared emit ms 2.73 build ms 282.99 bytes 91008 CPU us 4802 wall us 5738 RSS KiB 2160 ratios 1.0512 1.0653 1.0414 mean 1.0526 wins 20 /24
+direct emit ms 2.79 build ms 410.02 bytes 91056 CPU us 4768 wall us 5777 RSS KiB 2208 ratios 1.0536 1.048 1.0341 mean 1.0452 wins 20 /24
+upper emit ms 1.33 build ms 124.77 bytes 74496 CPU us 6307 wall us 7217 RSS KiB 2144 ratios 0.7852 0.82 0.8054 mean 0.8034 wins 0 /24
+lower emit ms 1.21 build ms 113.53 bytes 74496 CPU us 5470 wall us 6499 RSS KiB 2144 ratios 0.8353 0.8957 0.9578 mean 0.8948 wins 2 /24
+ordinary emit ms 0 build ms 108.05 bytes 74480 CPU us 5020 wall us 6027 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+driver high water KiB 39280
+begin graph
+task graph Four outposts 0..3 surround a hub 4. A report 0..3 brings up the undirected link from that outpost to the next one clockwise, wrapping at four. Reports 4..7 bring up the corresponding link to the hub. Duplicate reports leave the link active. Report 8 clears all links. After every report, including repeats, add one point per unordered pair of stations that remains connected after losing any one active link. Disconnected pairs never score. The hand-written baseline stores an eight-bit link mask, the current protected-pair count and a running u32 score. On a new link it propagates spoke reachability both ways around the rim using three four-bit steps per direction. A complete rim is handled separately. Work is constant per report, with no propagation for repeats or after all ten pairs are safe.
+finite certified width 212 queries 26928 symbols 165689 eq 15 edges 5807 CPU ms 66.423 bound ms 0.234
+runs mismatch width 0 queries 1225 symbols 10944 eq 1 edges 114 CPU ms 3.007 bound ms 0
+min-runs mismatch width 0 queries 1225 symbols 10944 eq 1 edges 114 CPU ms 2.973 bound ms 0
+delay refuted-family width 0 queries 13 symbols 16 eq 1 edges 114 CPU ms 0.181 bound ms 0
+min-delay refuted-family width 0 queries 13 symbols 16 eq 1 edges 114 CPU ms 0.172 bound ms 0
+upper limit-registers width 32 queries 2683 symbols 13731 eq 6 edges 1014 CPU ms 27.577 bound ms 0
+lower limit-registers width 32 queries 1679 symbols 8801 eq 3 edges 543 CPU ms 14.695 bound ms 0
+reused {} short checks 8212
+finite emit ms 0.57 build ms 273.15 bytes 91008 CPU us 5306 wall us 6366 RSS KiB 2160 ratios 1.0236 0.9811 0.9361 mean 0.9796 wins 7 /24
+ordinary emit ms 0 build ms 107.91 bytes 74480 CPU us 5317 wall us 6218 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+driver high water KiB 39744
+begin optimum
+task optimum 单机预约。每个时刻 t 到达一份只能立即接单的工作。类型 a 占用半开区间 [t,t+a+1)，六种报酬依次为 1、4、2、6、3、7。求互不重叠的工作集合的最大总报酬。接单就计全款，结束可以晚于最后一次到达。空串为零。基线从右向左进行后缀动态规划，输入行以外只需 8 个 u32 环形槽和常数个标量。每个符号读取报酬及一个未来最优值，加上报酬后与跳过时的最优值取较大者，写回一个槽。每行另清零 8 个槽。
+finite limit-states width 0 queries 21652 symbols 172487 eq 15 edges 14944 CPU ms 42.914 bound ms 0
+runs certified width 6 queries 547 symbols 4866 eq 1 edges 90666 CPU ms 223.398 bound ms 1.272
+min-runs refuted-family width 0 queries 243 symbols 2102 eq 0 edges 0 CPU ms 0.523 bound ms 0
+delay certified width 6 queries 187 symbols 756 eq 26 edges 265208 CPU ms 647.657 bound ms 0.287
+min-delay refuted-family width 0 queries 16 symbols 24 eq 2 edges 15 CPU ms 0.159 bound ms 0
+upper certified width 26 queries 4087 symbols 28157 eq 13 edges 103617 CPU ms 2818.756 bound ms 0.001
+lower limit-registers width 32 queries 2172 symbols 11404 eq 7 edges 363 CPU ms 29.464 bound ms 0
+reused {'delay': {'alias': 'runs', 'emit_s': 3.399999999986747e-05}} short checks 2386
+runs emit ms 0.04 build ms 104.72 bytes 74480 CPU us 5668 wall us 6744 RSS KiB 2144 ratios 0.8381 1.0376 0.8995 mean 0.9214 wins 7 /24
+upper emit ms 5388.81 build ms 174.84 bytes 91008 CPU us 6914 wall us 7960 RSS KiB 2144 ratios 0.6798 0.8032 0.7503 mean 0.7427 wins 0 /24
+ordinary emit ms 0 build ms 105.24 bytes 74480 CPU us 5198 wall us 6184 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+driver high water KiB 79536
+begin transfer
+task transfer 环轨巡检。机器人从 0 号站出发，按给定顺序完成每次巡检。任务 0 至 5 可选的观测站分别为 01、02、03、12、13、23，每次必须到其中一个站。从 0、1、2、3 号站顺时针前进一站分别耗能 2、3、1、4，逆时针分别为 2、1、3、5。原地观测免费，末尾无需返航。求最小总能耗，空串为零。常规基线预存 16 个站间距离和 12 个端点，每步只保留两个站的行偏移与两个累计费用，读取四个距离，做四次加法和两次取小。
+finite certified width 24 queries 1249 symbols 6571 eq 9 edges 746 CPU ms 4.115 bound ms 0.021
+runs refuted-family width 0 queries 395 symbols 3484 eq 0 edges 0 CPU ms 1.703 bound ms 0
+min-runs refuted-family width 0 queries 395 symbols 3484 eq 0 edges 0 CPU ms 1.678 bound ms 0
+delay refuted-family width 0 queries 11 symbols 14 eq 1 edges 8 CPU ms 0.095 bound ms 0
+min-delay refuted-family width 0 queries 11 symbols 14 eq 1 edges 8 CPU ms 0.079 bound ms 0
+upper certified width 21 queries 2565 symbols 15569 eq 11 edges 568 CPU ms 43.855 bound ms 0.001
+lower certified width 7 queries 547 symbols 2362 eq 7 edges 415 CPU ms 5.919 bound ms 0.0
+reused {} short checks 2386
+finite emit ms 0.06 build ms 103.81 bytes 74480 CPU us 5574 wall us 6725 RSS KiB 2144 ratios 0.9381 0.9361 0.9369 mean 0.937 wins 1 /24
+shared emit ms 3.61 build ms 369.57 bytes 107568 CPU us 5050 wall us 6038 RSS KiB 2208 ratios 1.0299 1.0564 1.0251 mean 1.037 wins 22 /24
+direct emit ms 3.38 build ms 538.16 bytes 107568 CPU us 4977 wall us 6040 RSS KiB 2224 ratios 1.0114 1.0458 1.0397 mean 1.0322 wins 22 /24
+upper emit ms 6.8 build ms 181.72 bytes 74496 CPU us 6252 wall us 7197 RSS KiB 2144 ratios 0.7547 0.7898 0.902 mean 0.8132 wins 0 /24
+lower emit ms 2.01 build ms 109.65 bytes 74496 CPU us 6020 wall us 6984 RSS KiB 2144 ratios 0.8087 0.8345 0.9551 mean 0.8638 wins 0 /24
+ordinary emit ms 0 build ms 99.32 bytes 74480 CPU us 5186 wall us 6345 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+driver high water KiB 79536

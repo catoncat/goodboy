@@ -1,0 +1,37 @@
+fn main() {
+    // A phrase ID and a sample index the extension directly. A zero slot
+    // is empty because all learned phrases have codes between 3 and 6.
+    let extend = new u32[21u];
+    let touched = new u32[4u];
+    while true {
+        let samples = read_line();
+        if eof() { break; }
+        let n = len(samples);
+        if n == 0u { print(show(0u)); continue; }
+        var phrase = samples[0u] - 48u;
+        var used = 0u;
+        var emitted = 0u;
+        each j in n - 1u {
+            let value = samples[j + 1u] - 48u;
+            let slot = 3u * phrase + value;
+            let next = extend[slot];
+            if next != 0u { phrase = next; continue; }
+            emitted = emitted + 1u;
+            if used == 4u {
+                emitted = emitted + 1u;
+                extend[touched[0u]] = 0u;
+                extend[touched[1u]] = 0u;
+                extend[touched[2u]] = 0u;
+                extend[touched[3u]] = 0u;
+                used = 0u;
+            } else {
+                extend[slot] = used + 3u;
+                touched[used] = slot;
+                used = used + 1u;
+            }
+            phrase = value;
+        }
+        each j in used { extend[touched[j]] = 0u; }
+        print(show((emitted + 1u) * 3u));
+    }
+}

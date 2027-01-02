@@ -1,0 +1,48 @@
+{
+  "a_body": {
+    "written": 10.995929072000001,
+    "observed": 11.011016000000001,
+    "compiled": 11.135409000000001,
+    "first_effect": 12.416310000000001,
+    "verified": 12.487432,
+    "compile_ms": 123.88,
+    "start_to_output_ms": 1280.901,
+    "model_file_bytes": 134
+  },
+  "a_min": {
+    "written": 12.533928803,
+    "observed": 12.985155,
+    "compiled": 13.145863,
+    "first_effect": 13.406920000000001,
+    "verified": 13.483246000000001,
+    "compile_ms": 160.389,
+    "start_to_output_ms": 261.057,
+    "model_file_bytes": 46
+  },
+  "b_min": {
+    "written": 11.081473494,
+    "observed": 13.483883,
+    "compiled": 13.616675,
+    "first_effect": 13.901286,
+    "verified": 13.977823,
+    "compile_ms": 132.65,
+    "start_to_output_ms": 284.611,
+    "model_file_bytes": 76
+  },
+  "b_body": {
+    "written": 12.491171529,
+    "observed": 12.507496000000002,
+    "compiled": 12.626139,
+    "first_effect": 12.906164,
+    "verified": 12.984237,
+    "compile_ms": 118.199,
+    "start_to_output_ms": 280.025,
+    "model_file_bytes": 156
+  },
+  "resident": {
+    "start_ns": 1798819629754811000,
+    "mtime_ns": 1798819640122894637,
+    "seconds": 10.368083637,
+    "reply_bytes": 1
+  }
+}

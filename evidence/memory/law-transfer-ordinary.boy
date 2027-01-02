@@ -1,0 +1,30 @@
+fn main() {
+    let first = "000112";
+    let second = "123233";
+    let travel = "0252103343014650";
+    while true {
+        let inspection = read_line();
+        if eof() { break; }
+        var rowA = 0u;
+        var rowB = 0u;
+        var costA = 0;
+        var costB = 0;
+        each i in len(inspection) {
+            let task = inspection[i] - 48u;
+            let a = first[task] - 48u;
+            let b = second[task] - 48u;
+            var nextA = costA + int(travel[rowA + a] - 48u);
+            var nextB = costA + int(travel[rowA + b] - 48u);
+            let viaA = costB + int(travel[rowB + a] - 48u);
+            let viaB = costB + int(travel[rowB + b] - 48u);
+            if viaA < nextA { nextA = viaA; }
+            if viaB < nextB { nextB = viaB; }
+            rowA = a * 4u;
+            rowB = b * 4u;
+            costA = nextA;
+            costB = nextB;
+        }
+        if costB < costA { costA = costB; }
+        print(show(u32(costA)));
+    }
+}

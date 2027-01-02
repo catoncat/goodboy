@@ -1,0 +1,6 @@
+stream orders(press: 1..4, minutes: 2..6, tier: 1..3)
+let rate = 5 * b.tier * (b.tier + 1) // 2
+let penalty = 4 * gap(a.tier, b.tier) if a.tier < b.tier else 0
+let delay = a.minutes * (rate + penalty)
+let credit = delay if a.press == b.press else 0
+total = sum credit for a,b in orders where a before b

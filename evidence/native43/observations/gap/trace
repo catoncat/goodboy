@@ -1,0 +1,30 @@
+32 opaque roots; probes 83 90 68 114 20 210
+hypothesis 0.0 collision y=83/1 x=90 gives 505/6 or 422/5
+sibling experiments 96 x 7, rank 2, 5 nonconstant directions
+direction 0/1 -1/1 1/1 0/1 0/1 0/1 0/1
+hypothesis 4.0 exact on 128 transitions, cost 25
+autonomous map (0 + 7 t)/(7 + 1 t), repeated fixed point 0/1
+hypothesis 5.0 exact on 128 transitions, cost 23
+direction 0/1 -1/1 0/1 1/1 0/1 0/1 0/1
+hypothesis 4.1 exact on 128 transitions, cost 29
+autonomous map (0 + 15 t)/(15 + -1 t), repeated fixed point 0/1
+hypothesis 5.1 exact on 128 transitions, cost 27
+direction 0/1 -1/1 0/1 0/1 1/1 0/1 0/1
+hypothesis 4.2 exact on 128 transitions, cost 33
+autonomous map (0 + 31 t)/(31 + 1 t), repeated fixed point 0/1
+hypothesis 5.2 exact on 128 transitions, cost 31
+direction 0/1 -1/1 0/1 0/1 0/1 1/1 0/1
+hypothesis 4.3 exact on 128 transitions, cost 37
+autonomous map (0 + 63 t)/(63 + -1 t), repeated fixed point 0/1
+hypothesis 5.3 exact on 128 transitions, cost 35
+direction 0/1 -1/1 0/1 0/1 0/1 0/1 1/1
+hypothesis 4.4 exact on 128 transitions, cost 41
+autonomous map (0 + 127 t)/(127 + 1 t), repeated fixed point 0/1
+hypothesis 5.4 exact on 128 transitions, cost 39
+hypothesis 1.0 collision y=83/1 x=90 gives 505/6 or 422/5
+hypothesis 1.1 exact on 128 transitions, cost 68
+hypothesis 1.2 exact on 128 transitions, cost 68
+hypothesis 1.3 exact on 128 transitions, cost 68
+hypothesis 1.4 exact on 128 transitions, cost 60
+hypothesis 1.5 exact on 128 transitions, cost 72
+selected 5.0 cost 23

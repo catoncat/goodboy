@@ -1,0 +1,80 @@
+stock probes=83,84,80,90,68,114 rank=2 directions=5 exact=15/17 collision=2 no_y=0 no_z=0 selected=5.0 cost=14
+  first collision: y=83/1 x=84 gives 499/6 or 416/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=6782 wall_us=23780 rss_bytes=1753088 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=7013 wall_us=23571 rss_bytes=2555904 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13345 wall_us=24272 rss_bytes=2818048 status=0
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=281..9702 all_n=281..9766 input=-1000..1000 noninteger_y=2068 noninteger_z=0 dataset=stock
+  blind compiler S/A/I/steps=32/64/32/0 cpu_us=1510 wall_us=4997 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2112/0/2048 cpu_us=12009 wall_us=28606 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/64/32/2048 cpu_us=39526 wall_us=549113 rss_bytes=4341760 status=0
+  blind programs=32 cpu_us_sum=52644 wall_us_sum=515947 max_rss_bytes=1654784
+repeat probes=73,74,70,80,58,104 rank=2 directions=5 exact=15/17 collision=2 no_y=0 no_z=0 selected=5.0 cost=14
+  first collision: y=73/1 x=74 gives 1680/23 or 366/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=6182 wall_us=24896 rss_bytes=1753088 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=6773 wall_us=24733 rss_bytes=2555904 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13830 wall_us=25341 rss_bytes=2818048 status=0
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=229..9888 all_n=229..9952 input=-1000..1000 noninteger_y=2067 noninteger_z=0 dataset=repeat
+  blind compiler S/A/I/steps=32/64/32/0 cpu_us=2677 wall_us=10512 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2112/0/2048 cpu_us=21357 wall_us=57754 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/64/32/2048 cpu_us=50217 wall_us=574818 rss_bytes=4374528 status=0
+  blind programs=32 cpu_us_sum=46944 wall_us_sum=512522 max_rss_bytes=1654784
+gap probes=83,90,68,114,20,210 rank=2 directions=5 exact=15/17 collision=2 no_y=0 no_z=0 selected=5.0 cost=23
+  first collision: y=83/1 x=90 gives 505/6 or 422/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=6628 wall_us=24690 rss_bytes=1753088 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=6815 wall_us=24626 rss_bytes=2555904 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13845 wall_us=25217 rss_bytes=2818048 status=0
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=281..9702 all_n=281..9766 input=-1000..1000 noninteger_y=2068 noninteger_z=1788 dataset=stock
+  blind compiler S/A/I/steps=32/64/32/0 cpu_us=1417 wall_us=4924 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2112/0/2048 cpu_us=11570 wall_us=27977 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/64/32/2048 cpu_us=38604 wall_us=546115 rss_bytes=4341760 status=0
+  blind programs=32 cpu_us_sum=52391 wall_us_sum=513384 max_rss_bytes=1654784
+ablate-reading probes=83,84,80,90,68,114 rank=- directions=- exact=0/1 collision=1 no_y=0 no_z=0 refused=2
+  first collision: y=83/1 x=84 gives 499/6 or 416/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=3894 wall_us=21713 rss_bytes=1720320 status=2
+ablate-raw probes=83,84,80,90,68,114 rank=- directions=- exact=5/7 collision=2 no_y=0 no_z=0 selected=1.1 cost=68
+  first collision: y=83/1 x=84 gives 499/6 or 416/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=5291 wall_us=23978 rss_bytes=1753088 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=8023 wall_us=24016 rss_bytes=2572288 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13503 wall_us=24504 rss_bytes=2834432 status=0
+  raw y=z=84/1 x=0: both denominators zero
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=281..9702 all_n=281..9766 input=-1000..1000 noninteger_y=2068 noninteger_z=2079 dataset=stock
+  blind compiler S/A/I/steps=32/32/32/0 cpu_us=1444 wall_us=4393 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2080/0/2048 cpu_us=11842 wall_us=28563 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/32/32/2048 cpu_us=40307 wall_us=567898 rss_bytes=4341760 status=0
+  blind programs=32 cpu_us_sum=59622 wall_us_sum=534756 max_rss_bytes=1654784
+ablate-linear probes=83,84,80,90,68,114 rank=2 directions=5 exact=5/6 collision=1 no_y=0 no_z=0 selected=4.0 cost=15
+  first collision: y=83/1 x=84 gives 499/6 or 416/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=4695 wall_us=22469 rss_bytes=1736704 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=6604 wall_us=22482 rss_bytes=2555904 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13031 wall_us=22877 rss_bytes=2818048 status=0
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=281..9702 all_n=281..9766 input=-1000..1000 noninteger_y=2068 noninteger_z=2080 dataset=stock
+  blind compiler S/A/I/steps=32/64/32/0 cpu_us=1416 wall_us=4789 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2112/0/2048 cpu_us=11713 wall_us=27963 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/64/32/2048 cpu_us=41373 wall_us=556292 rss_bytes=4341760 status=0
+  blind programs=32 cpu_us_sum=58993 wall_us_sum=523658 max_rss_bytes=1654784
+ablate-space probes=83,84,80,90,68,114 rank=2 directions=5 exact=10/11 collision=1 no_y=0 no_z=0 selected=5.0 cost=14
+  first collision: y=83/1 x=84 gives 499/6 or 416/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=5663 wall_us=23511 rss_bytes=1753088 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=6576 wall_us=23312 rss_bytes=2555904 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13286 wall_us=23938 rss_bytes=2818048 status=0
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=281..9702 all_n=281..9766 input=-1000..1000 noninteger_y=2068 noninteger_z=0 dataset=stock
+  blind compiler S/A/I/steps=32/64/32/0 cpu_us=1313 wall_us=4696 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2112/0/2048 cpu_us=11144 wall_us=26577 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/64/32/2048 cpu_us=44785 wall_us=534633 rss_bytes=4341760 status=0
+  blind programs=32 cpu_us_sum=66892 wall_us_sum=501831 max_rss_bytes=1671168
+ablate-curve probes=83,84,80,90,68,114 rank=- directions=- exact=2/7 collision=5 no_y=0 no_z=0 selected=3.1 cost=14
+  first collision: y=83/1 x=84 gives 499/6 or 416/5
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=4658 wall_us=22143 rss_bytes=1753088 status=0
+  train oracle S/A/I/steps=32/1088/0/0 cpu_us=6678 wall_us=22064 rss_bytes=2555904 status=0
+  train bridge S/A/I/steps=32/1088/0/0 cpu_us=13012 wall_us=22566 rss_bytes=2818048 status=0
+  blind initial=32/32 future=2048/2048 coordinate=2080/2080 initial_n=281..9702 all_n=281..9766 input=-1000..1000 noninteger_y=2068 noninteger_z=0 dataset=stock
+  blind compiler S/A/I/steps=32/64/32/0 cpu_us=1542 wall_us=4888 rss_bytes=1654784 status=0
+  blind oracle S/A/I/steps=32/2112/0/2048 cpu_us=11489 wall_us=27113 rss_bytes=3407872 status=0
+  blind bridge S/A/I/steps=32/64/32/2048 cpu_us=38601 wall_us=487816 rss_bytes=4341760 status=0
+  blind programs=32 cpu_us_sum=56593 wall_us_sum=456184 max_rss_bytes=1654784
+sliding probes=160,161,157,167,145,191 rank=1 directions=6 exact=0/13 collision=1 no_y=0 no_z=12 refused=2
+  first collision: y=-1367/11 x=161 gives -1938/11 or -1676/11
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=7433 wall_us=28272 rss_bytes=1753088 status=2
+unseen probes=123,124,120,130,108,154 rank=5 directions=2 exact=0/9 collision=1 no_y=8 no_z=0 refused=2
+  first collision: y=123/1 x=124 gives 124/1 or 247/1
+  train compiler S/A/I/steps=32/1088/0/0 cpu_us=6370 wall_us=466317 rss_bytes=1753088 status=2

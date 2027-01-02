@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Synthesize an offline Goodboy program for an ordered-pair aggregate.
+
+Source must define a trusted, pure charge(a: u32,b: u32) -> u32. Its domain
+is 0..63 squared and its range must fit 0..65535. The program reads one
+event stream per line (byte 48 + event) and prints its sum modulo 2^32.
+"""
+import argparse, json, os, random, sys, tempfile, subprocess
+from pathlib import Path
+from statistics import median
+
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parent/'raw42'))
+import discover as scalar
+import reinvent as sparse
+import defer
+from discover import application,invoke,CC,controls,mainbody,sha,dig,blocks,requests,run
+
+def consider(m,pair,seed,log):
+    yield 'hist',controls(pair)['hist']
+    if not any(any(row) for row in m):
+        yield 'constant',mainbody('','','')
+        return
+    # Try to disprove the need for online corrections before searching.
+    potential=[row[0]-m[0][i] for i,row in enumerate(m)]
+    if all(m[i][j]-potential[i]==m[j][i]-potential[j] for i in range(64) for j in range(i)):
+        w=dict(p=potential,width=0,lanes=[[] for _ in m])
+        log['direct']=w
+        yield 'direct',defer.generate(pair,w)
+    else:
+        d=log['defer']=defer.find(m,seed,True)
+        yield 'defer',defer.generate(pair,d['best'][0])
+    for name,fn,lower in [('scalar',scalar.synthesize,lambda w:scalar.emit(w['steps'])),
+                          ('sparse',sparse.search,sparse.emit)]:
+        s=log[name]=fn(m,seed,True)
+        if s['best']: yield name,lower(s['best'][0])
+
+def events(seed,n,mode):
+    rng=random.Random(seed)
+    if mode==0: return [rng.randrange(64) for _ in range(n)]
+    if mode==1: return [rng.choice((0,0,31,32,63,rng.randrange(64))) for _ in range(n)]
+    return [(i*seed+(i//101))%64 for i in range(n)]
+
+def solve(work,source,folder):
+    pair=source.read_text()
+    oracle=pair+'\nfn main() { each a in 64u { each b in 64u { print(show(charge(a,b))); } } }'
+    inspector,_=application(work,'oracle',oracle)
+    _,dump=invoke([inspector],b'',work)
+    data=list(map(int,dump.splitlines()))
+    if len(data)!=4096 or not all(0<=x<=65535 for x in data):
+        raise ValueError('charge must be pure and return a 16-bit unsigned value on every pair')
+    m=[tuple(data[i:i+64]) for i in range(0,len(data),64)]
+    seed=int(sha(dump)[:16],16)
+    trace=dict(spec=dig(source),seed=seed,response=sha(dump),search={},programs={},skipped={})
+    exhaustive=b''.join(bytes([a+48,b+48,10]) for a in range(64) for b in range(64)),dump
+    tiny=requests(m,events,seed,[(n,n%3) for n in [0,1,2,3,33,117,293,739]],True)
+    progs={}
+    for name,text in consider(m,pair,seed,trace['search']):
+        try:
+            exe,stats=application(work,name,text)
+            run(exe,work,*exhaustive)
+            run(exe,work,*tiny)
+        except (ValueError,RuntimeError) as e:
+            if name=='hist': raise
+            trace['skipped'][name]=str(e)[:600]
+            continue
+        progs[name]=exe
+        trace['programs'][name]=stats
+    training=requests(m,events,seed+2,[(47013,0),(65009,0),(90503,0)])
+    s=trace['calibration']=blocks(work,progs,training,6,seed)
+    trace['choice']=choice=min(s,key=lambda name:median(t['cpu_us'] for t in s[name]))
+    final=trace['programs'][choice]['text']
+    unseen=int(sha(final.encode())[:16],16)
+    test=requests(m,events,unseen,[(8191,1),(31833,2),(63711,1),(91413,2)])
+    result=trace['held_out']=blocks(work,progs,test,8,unseen)
+    for label,values in result.items():
+        ratios=[a['cpu_us']/b['cpu_us'] for a,b in zip(result['hist'],values,strict=True)]
+        print(label,'paired speed vs histogram',round(median(ratios),3),'CPU wins',sum(x>1 for x in ratios),'of 8')
+    folder.mkdir()
+    (folder/'solution.boy').write_text(final)
+    (folder/'trace.json').write_text(json.dumps(trace,indent=1)+'\n')
+    print('Selected by calibration',choice,'in',folder/'solution.boy')
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source',type=Path,help='trusted Goodboy source with charge and no main')
+    parser.add_argument('output',type=Path,help='new folder for the generated source and evidence')
+    args=parser.parse_args()
+    if not CC.is_file(): parser.error('build the compiler with make kit first')
+    if args.output.exists(): parser.error('choose an unused output folder')
+    with tempfile.TemporaryDirectory(prefix='goodboy-discover-') as path:
+        solve(Path(path),args.source,args.output)

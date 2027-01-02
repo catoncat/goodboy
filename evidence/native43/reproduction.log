@@ -1,0 +1,73 @@
+first manifest verified
+second manifest verified
+third manifest verified
+building first
+first hiddenA batch checked
+first hiddenA native checked
+first hiddenB batch checked
+first hiddenB native refused as expected
+   20827 blind/first/hidden.in
+   28431 blind/first/hiddenA.expected
+   28431 blind/first/hiddenB.expected
+   77689 total
+building second
+second hiddenA batch checked
+second hiddenA native checked
+second hiddenB batch checked
+second hiddenB native refused as expected
+   20827 blind/second/hidden.in
+   28431 blind/second/hiddenA.expected
+   28431 blind/second/hiddenB.expected
+   77689 total
+building third
+third hiddenA batch checked
+third hiddenA native checked
+third hiddenB batch checked
+third hiddenB native checked
+   20827 blind/third/hidden.in
+   28431 blind/third/hiddenA.expected
+   28431 blind/third/hiddenB.expected
+   77689 total
+building current
+current hiddenA batch checked
+current hiddenA native checked
+current hiddenB batch checked
+current hiddenB native checked
+   20827 blind/current/hidden.in
+   28431 blind/current/hiddenA.expected
+   28431 blind/current/hiddenB.expected
+   77689 total
+initial 32 correct 2048 incorrect 0
+stock pass
+unseen refuse
+sliding refuse
+initial 32 correct 2048 incorrect 0
+gap pass
+initial 32 correct 2048 incorrect 0
+repeat pass
+ablate-reading refuse
+initial 32 correct 2048 incorrect 0
+ablate-raw pass
+initial 32 correct 2048 incorrect 0
+ablate-curve pass
+initial 32 correct 2048 incorrect 0
+ablate-linear pass
+initial 32 correct 2048 incorrect 0
+ablate-space pass
+extra-old refuse
+extra-new refuse
+extra-orbit refuse
+initial 32 correct 2048 incorrect 0
+energy-new pass
+energy-rational refuse
+initial 32 correct 354 incorrect 1694
+energy-short mismatch
+extra-flat refuse
+initial 32 correct 2048 incorrect 0
+extra-lag pass
+initial 32 correct 2048 incorrect 0
+extra-restore pass
+sliding-all refuse
+final-default refuse
+final-lag refuse
+Reproduced three generations in the scratch directory

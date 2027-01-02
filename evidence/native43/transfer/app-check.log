@@ -1,0 +1,14 @@
+first.boy: OK
+first.count: OK
+second.boy: OK
+second.count: OK
+cases/NOTES.md: OK
+cases/first.in: OK
+cases/first.out: OK
+cases/second.in: OK
+cases/second.ms.out: OK
+cases/second.out: OK
+verify.sh: OK
+first: fresh build, sample and 6 x 3249 input pairs OK
+second: fresh build, sample and 6 x 3249 input pairs OK
+Business boundary cases OK

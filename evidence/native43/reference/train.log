@@ -1,0 +1,11 @@
+(ID=0): Training a recognition model from 1024 frontiers, 0% Helmholtz, feature extractor DecimalExamples.
+(ID=0): Got 0 Helmholtz frontiers - random Helmholtz training? : True
+(ID=0): Contextual? False
+(ID=0): Bias optimal? False
+(ID=0): Aux loss? False (n.b. we train a 'auxiliary' classifier anyway - this controls if gradients propagate back to the future extractor)
+(ID=0):  Epoch 1 Loss 13.871883382438682
+(ID=0):  	vs MDL (w/o neural net) 14.60832600390181
+(ID=0):  	1024 cumulative gradient steps. 645.796718 steps/sec
+(ID=0):  	8-way auxiliary classification loss 0.6483826727780979
+(ID=0):   Trained recognition model in 4.96588921546936 seconds
+seed=314159 tasks=1024 steps=3072 params=16113 sample_s=0.170780 train_s=6.126236 total_s=7.233697

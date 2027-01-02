@@ -1,0 +1,22 @@
+{
+  "prior": "58fe8f01c5b48a99e6b4d0d4214f62124709ce5dc7ce439044ccc87236415e4b",
+  "hashes": {
+    "tools/remember/holdouts/application.py": "42c188db365ef3ff8aef1fc8c73ec0fa51a2e7a90ca5a3565d0094bb117e8aa4",
+    "tools/remember/tree.py": "c65c001a019820aa2a1b342bf1bcc65ba11f289c45b23330cc1c44d160f93397",
+    "tools/remember/fourth.py": "cb645e5e8785c82693f732b1c560887161c3e1d94740a907b30da866920048eb",
+    "evidence/memory/branches.md": "65eba8992cc2207f80e891c821de4c3d9e8f0eabe27d7fe25b8e53707f37d140"
+  },
+  "budget": {
+    "queries": 40000,
+    "symbols": 800000,
+    "equivalence": 96,
+    "states": 512,
+    "products": 100000
+  },
+  "policy": [
+    "focus",
+    "all",
+    "newest"
+  ],
+  "rounds": 8
+}

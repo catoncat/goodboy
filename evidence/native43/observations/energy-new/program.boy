@@ -1,0 +1,27 @@
+fn bounded(v: int) -> int {
+    if v > 1000000000000 || v < -1000000000000 { panic("prediction domain"); }
+    return v;
+}
+fn main() {
+    if parse(arg(1u)) != 1 || parse(arg(3u)) != 1 { panic("need integers"); }
+    var y = bounded(parse(arg(0u)));
+    var z = bounded(parse(arg(2u)));
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let x = bounded(parse(line));
+        let ny0 = 0 + (0)*y + (1)*z + (1)*x;
+        let ny1 = 0 + (1)*y + (-1)*z + (-1)*x;
+        let ny2 = 0 + (1)*y + (0)*z + (0)*x;
+        var ny = ny0;
+        if ny1 > ny { ny = ny1; }
+        if ny2 > ny { ny = ny2; }
+        let nz0 = 0 + (0)*y + (1)*z + (1)*x;
+        let nz1 = 0 + (0)*y + (0)*z + (0)*x;
+        var nz = nz0;
+        if nz1 > nz { nz = nz1; }
+        y = bounded(ny);
+        z = bounded(nz);
+        print(show(y) + " 1 " + show(z) + " 1");
+    }
+}

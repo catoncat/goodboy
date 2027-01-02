@@ -1,0 +1,35 @@
+fn gbMag(x: int) -> int { if x < 0 { return -x; } return x; }
+fn gbMax(x: int, y: int) -> int { if x > y { return x; } return y; }
+fn gbMin(x: int, y: int) -> int { if x < y { return x; } return y; }
+// +*xy+yy   first 24   shared 29   support 13
+fn concept_ptxypyy(x: int, y: int) -> int {
+    return ((x * y) + (y + y));
+}
+// +xx   first 24   shared 29   support 23
+fn concept_pxx(x: int) -> int {
+    return (x + x);
+}
+// m+*xy+yy+*yx+xx   first 47   shared 56   support 4
+fn concept_mptxypyyptyxpxx(x: int, y: int) -> int {
+    return gbMax(concept_ptxypyy(x, y) , concept_ptxypyy(y, x));
+}
+// +x-0y   first 41   shared 49   support 6
+fn concept_pxs0y(x: int, y: int) -> int {
+    return (x + concept_s0x(y));
+}
+// -0x   first 41   shared 43   support 8
+fn concept_s0x(x: int) -> int {
+    return (0 - x);
+}
+fn predict(x: int, y: int) -> int {
+    return (gbMax(concept_pxs0y(x, y) , concept_pxx(x)) + (concept_mptxypyyptyxpxx(x, y) - concept_ptxypyy(y, x)));
+}
+fn main() {
+    while true {
+        let a = read_line();
+        if eof() { break; }
+        let b = read_line();
+        if eof() { panic("missing second input"); }
+        print(show(predict(parse(a), parse(b))));
+    }
+}

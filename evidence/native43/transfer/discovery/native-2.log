@@ -1,0 +1,5 @@
+round 0, -m-yxaynmyxay, attempts 1746
+counterexample at (-2,-1)
+round 1, -m-0xnyxnm0xy, attempts 2610
+counterexample at (-2,-1)
+checked 3249 points on [-28,28]^2

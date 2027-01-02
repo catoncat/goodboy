@@ -1,0 +1,4 @@
+stream parcels(weight: 1..4)
+allow append
+observe total
+total = sum a.weight * (b.weight + 1) for a,b in parcels where a before b

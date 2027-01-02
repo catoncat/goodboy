@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Run the fixed offline strategy on a .future contract or a trusted .py specification."""
+from pathlib import Path
+import argparse
+import subprocess
+import sys
+
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('source',type=Path)
+p.add_argument('folder',type=Path,help='new output directory')
+args=p.parse_args()
+tool=Path(__file__).resolve().with_name('goodboy-memory')
+if args.source.suffix=='.future':
+    sys.exit(subprocess.call([tool,'build',args.source,args.folder]))
+if args.source.suffix!='.py':
+    p.error('expected .future or a trusted .py file')
+# Use the same entry points and order as the fresh-input evaluation. Never
+# replace an existing output, or hide a compilation or verification failure.
+command=[tool,'infer',args.source,args.folder,'--method']
+attempt=subprocess.run([*command,'tree','--blocks'],stderr=subprocess.PIPE)
+sys.stderr.buffer.write(attempt.stderr)
+sys.stderr.flush()
+if attempt.returncode==0:
+    sys.exit(0)
+last=attempt.stderr.splitlines()[-1:] or [b'']
+if not last[0].startswith(b'goodboy-memory: error: tree did not certify the specification: limit-'):
+    sys.exit(attempt.returncode)
+print('Trying a recurrence using repeated suffixes.',file=sys.stderr,flush=True)
+sys.exit(subprocess.call([*command,'runs']))

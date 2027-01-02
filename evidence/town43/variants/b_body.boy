@@ -1,0 +1,6 @@
+fn charge(b:u32,d:u32,p:u32,r:u32) -> u32 { if d <= 2u || (p == 1u && d <= 10u) { return 0u; }
+let val = b + d + 2u * r;
+each i in 11u {
+    if i * (i + 1u) >= val || i >= b { return i; }
+}
+return b; }

@@ -1,0 +1,4 @@
+rank + traces=11 primitive=1361 learned=735 program=+-y*x-y*xnx0nx0
+rank - traces=22 primitive=2817 learned=2103 program=++1n1ny+x+x1-n1ny+x+x1x
+rank m traces=6 primitive=769 learned=657 program=mnm0x0-m1*aam0x0x
+traces=41 cpu_us=10286

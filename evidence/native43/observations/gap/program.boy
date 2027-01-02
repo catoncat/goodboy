@@ -1,0 +1,116 @@
+// Arguments: y.num y.den z.num z.den. Read one signed integer per line.
+// Each reduced factor, product and partial sum must fit in a signed int.
+// An unrepresentable intermediate stops this run, even if later terms cancel.
+struct oe_Rat { num: int, den: int }
+
+fn oe_neg(a: int) -> int {
+    if a == -9223372036854775808 { panic("fraction sign overflow"); }
+    return -a;
+}
+
+fn oe_sum(a: int, b: int) -> int {
+    if (b > 0 && a > 9223372036854775807 - b) ||
+       (b < 0 && a < -9223372036854775808 - b) {
+        panic("fraction addition overflow");
+    }
+    return a + b;
+}
+
+fn oe_product(a: int, b: int) -> int {
+    let low = -9223372036854775808;
+    let high = 9223372036854775807;
+    if a > 0 {
+        if b > high / a || b < low / a { panic("fraction product overflow"); }
+    } else if a < 0 {
+        if (b > 0 && a < low / b) || (b < 0 && a < high / b) {
+            panic("fraction product overflow");
+        }
+    }
+    return a * b;
+}
+
+fn oe_gcd(a: int, b: int) -> int {
+    while b != 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    if a < 0 { return oe_neg(a); }
+    return a;
+}
+
+fn oe_ratio(n: int, d: int) -> oe_Rat {
+    if d == 0 { panic("zero denominator"); }
+    // These also handle gcd(0, INT_MIN) and gcd(INT_MIN, INT_MIN).
+    if n == 0 { return oe_Rat(0, 1); }
+    if n == d { return oe_Rat(1, 1); }
+    let g = oe_gcd(n, d);
+    n = n / g;
+    d = d / g;
+    if d < 0 { return oe_Rat(oe_neg(n), oe_neg(d)); }
+    return oe_Rat(n, d);
+}
+
+fn oe_mul(a: oe_Rat, b: oe_Rat) -> oe_Rat {
+    let g = oe_gcd(a.num, b.den);
+    let h = oe_gcd(b.num, a.den);
+    let n = oe_product(a.num / g, b.num / h);
+    let d = oe_product(a.den / h, b.den / g);
+    return oe_Rat(n, d);
+}
+
+fn oe_add(a: oe_Rat, b: oe_Rat) -> oe_Rat {
+    let g = oe_gcd(a.den, b.den);
+    let left = b.den / g;
+    let right = a.den / g;
+    let n = oe_sum(oe_product(a.num, left), oe_product(b.num, right));
+    // Only a factor of g can still divide the numerator and denominator.
+    let h = oe_gcd(n, g);
+    return oe_Rat(n / h, oe_product(a.den / h, left));
+}
+
+fn oe_div(a: oe_Rat, b: oe_Rat) -> oe_Rat {
+    return oe_mul(oe_ratio(a.num, b.num), oe_ratio(b.den, a.den));
+}
+
+fn oe_next_y(y: oe_Rat, z: oe_Rat, x: oe_Rat) -> oe_Rat {
+    var numerator = oe_mul(oe_Rat(-1, 1), y);
+    numerator = oe_add(numerator, x);
+    numerator = oe_add(numerator, oe_mul(oe_Rat(7, 1), oe_mul(y, z)));
+    var denominator = oe_mul(oe_Rat(7, 1), z);
+    return oe_div(numerator, denominator);
+}
+
+fn oe_next_z(y: oe_Rat, z: oe_Rat, x: oe_Rat) -> oe_Rat {
+    var numerator = oe_Rat(1, 1);
+    numerator = oe_add(numerator, oe_mul(oe_Rat(7, 1), z));
+    var denominator = oe_Rat(7, 1);
+    return oe_div(numerator, denominator);
+}
+
+struct oe_State { y: oe_Rat, z: oe_Rat }
+
+// Scalar arguments let the input loop release temporary strings each step.
+fn oe_step(yn: int, yd: int, zn: int, zd: int, value: int) -> oe_State {
+    let y = oe_Rat(yn, yd);
+    let z = oe_Rat(zn, zd);
+    let x = oe_Rat(value, 1);
+    // Both functions see the same old state.
+    return oe_State(oe_next_y(y, z, x), oe_next_z(y, z, x));
+}
+
+fn main() {
+    if argc() != 4u { panic("expected y.num y.den z.num z.den"); }
+    var y = oe_ratio(parse(arg(0u)), parse(arg(1u)));
+    var z = oe_ratio(parse(arg(2u)), parse(arg(3u)));
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let next = oe_step(y.num, y.den, z.num, z.den, parse(line));
+        y.num = next.y.num;
+        y.den = next.y.den;
+        z.num = next.z.num;
+        z.den = next.z.den;
+        print(show(y.num) + " " + show(y.den) + " " + show(z.num) + " " + show(z.den));
+    }
+}

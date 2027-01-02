@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Compile future observations, find distinguishing continuations, or check a change of contract."""
+import argparse,json,tempfile,shutil,sys,subprocess
+from pathlib import Path
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parent/'intent42'))
+from future import Contract,synth,compile_program,migration,require
+from discover import application
+p=argparse.ArgumentParser(description=__doc__)
+sub=p.add_subparsers(dest='cmd',required=True)
+s=sub.add_parser('spark',help='read two JSON arrays on two lines')
+s.add_argument('file',type=Path)
+m=sub.add_parser('migrate',help='look for a counterexample to retaining the old state')
+m.add_argument('file',type=Path)
+m.add_argument('new',type=Path)
+m.add_argument('--depth',type=int,default=3)
+b=sub.add_parser('build',help='build a program and a checkable state derivation')
+b.add_argument('file',type=Path)
+b.add_argument('folder',type=Path)
+b.add_argument('--hist',action='store_true',help='full history counts as a reference')
+r=sub.add_parser('run',help='one JSON array of records or operations per line')
+r.add_argument('folder',type=Path)
+args=p.parse_args()
+
+def compact(row):
+    return bytes(33 if x=='?' else 45 if x=='undo' else x+48 for x in row)+b'\n'
+
+def execute():
+    path=args.folder/'source.future' if args.cmd=='run' else args.file
+    c=Contract(path.read_text())
+    if args.cmd=='spark':
+        a,b=[c.encode(json.loads(sys.stdin.readline())) for _ in range(2)]
+        print(json.dumps(c.spark(a,b),indent=2))
+    elif args.cmd=='migrate':
+        require(args.depth>=0,'nonnegative depth required')
+        print(json.dumps(migration(c,Contract(args.new.read_text()),args.depth),indent=2))
+    elif args.cmd=='build':
+        require(not args.folder.exists(),'output folder exists')
+        plan=synth(c)
+        code=compile_program(c,plan,args.hist)
+        with tempfile.TemporaryDirectory() as temp:
+            app,artifact=application(Path(temp),'program',code)
+            rows=[[]]+[[a] for a in range(c.d)]+[[a,b] for a in range(c.d) for b in range(c.d)]
+            if c.undo: rows.extend([[a,b,'undo',a] for a in range(c.d) for b in range(c.d)])
+            out=subprocess.check_output([app],input=b''.join(map(compact,rows))).splitlines()
+            expected=[]
+            for row in rows:
+                h=[]
+                for x in row:
+                    if x=='undo': h=h[:-1]
+                    else: h.append(x)
+                expected.append(' '.join(map(str,c.summary(h)[0])).encode())
+            require(out==expected,'lowering validation failed')
+            args.folder.mkdir()
+            shutil.copy2(app,args.folder/'program')
+        (args.folder/'program.boy').write_text(code)
+        (args.folder/'source.future').write_text(c.source)
+        (args.folder/'state.json').write_text(json.dumps(dict(plan=plan,hist=args.hist,checks=len(rows),artifact=artifact),indent=1)+'\n')
+        print(c.d,'records,',c.d if args.hist else len(plan['kept']),'state counters plus total,',
+              'undo stack' if c.undo else 'append only,','verified',len(rows),'histories')
+    else:
+        for line in sys.stdin:
+            h=c.encode(json.loads(line))
+            out=subprocess.check_output([(args.folder/'program').resolve()],input=compact(h)).splitlines()
+            require(len(out)==h.count('?')+1,'unexpected number of outputs')
+            answer=[dict(zip(['total','length'] if c.length else ['total'],map(int,x.split()),strict=True)) for x in out]
+            print(json.dumps(answer),flush=True)
+
+try: execute()
+except (SyntaxError,ValueError,OSError,RuntimeError,subprocess.SubprocessError) as error: p.error(str(error))

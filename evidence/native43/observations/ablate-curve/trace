@@ -1,0 +1,10 @@
+32 opaque roots; probes 83 84 80 90 68 114
+hypothesis 0.0 collision y=83/1 x=84 gives 499/6 or 416/5
+hypothesis 2.1 exact on 128 transitions, cost 15
+autonomous map (0 + 1 t)/(1 + 1 t), repeated fixed point 0/1
+hypothesis 3.1 exact on 128 transitions, cost 14
+hypothesis 2.2 collision y=83/1 x=84 gives 499/6 or 416/5
+hypothesis 2.3 collision y=83/1 x=84 gives 499/6 or 416/5
+hypothesis 2.4 collision y=83/1 x=84 gives 499/6 or 416/5
+hypothesis 2.5 collision y=83/1 x=84 gives 499/6 or 416/5
+selected 3.1 cost 14

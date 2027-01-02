@@ -1,0 +1,17 @@
+fn main() {
+    let mask = new u32[3u];
+    mask[0u] = 2595312981u;
+    mask[1u] = 88779434u;
+    mask[2u] = 1610874880u;
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        var active = 0u;
+        var score = 0u;
+        each i in len(line) {
+            active = ((active << 1u) | 270600265u) & mask[line[i] - 48u];
+            score = score + (((active >> 2u) & 1u) * 2u) + (((active >> 5u) & 1u) * 3u) + (((active >> 10u) & 1u) * 5u) + (((active >> 15u) & 1u) * 7u) + (((active >> 20u) & 1u) * 9u) + (((active >> 27u) & 1u) * 11u) + (((active >> 31u) & 1u) * 4u);
+        }
+        print(show(score));
+    }
+}

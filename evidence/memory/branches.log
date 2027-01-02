@@ -1,0 +1,59 @@
+begin application
+task application 三态记录仪的压缩位数。每行独立编码，初始字典只有单个读数 0、1、2，编码也分别为 0、1、2。每个编码占三位。每次从未读部分取字典内最长前缀，输出其编码并消费该前缀。若仍有未读数据，把刚消费的前缀和下一个读数拼成新词，按加入顺序分配编码 3 到 6。这个读数仍留给下次消费。若需要加词时字典已满，则额外输出清空码 7，恢复初始字典并放弃本次加词。末尾不补齐字节，不发结束码，空行占零位。输出总位数的低 32 位。常规基线用当前词码和新读数直接查 21 个扩展槽，另记四个修改位置，清空时只重置这些槽。每个读数只做一次扩展查询，跨行复用两张小表。
+guided certified width 359 queries 29394 symbols 272859 eq 40 edges 69066 CPU ms 198.914 bound ms 1.224
+breadth limit-queries width 0 queries 40000 symbols 383132 eq 55 edges 101962 CPU ms 364.794 bound ms 0
+random0 limit-queries width 0 queries 40000 symbols 543913 eq 45 edges 34383 CPU ms 273.57 bound ms 0
+random1 limit-queries width 0 queries 40000 symbols 522623 eq 44 edges 44923 CPU ms 277.187 bound ms 0
+random2 limit-queries width 0 queries 40000 symbols 541742 eq 40 edges 32946 CPU ms 248.29 bound ms 0
+focus limit-equivalence width 0 queries 1475 symbols 9226 eq 96 edges 43342 CPU ms 39.877 bound ms 0
+all certified width 359 queries 26158 symbols 239286 eq 84 edges 151791 CPU ms 280.629 bound ms 2.461
+newest certified width 359 queries 10978 symbols 95288 eq 94 edges 184083 CPU ms 219.687 bound ms 2.73
+reused {} short checks 982
+ordinary emit ms 0.0 build ms 109.97 bytes 74480 CPU us 5250 wall us 6451 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+newest emit ms 0.56 build ms 206.51 bytes 91008 CPU us 5548 wall us 6689 RSS KiB 2160 ratios 0.9942 0.9395 0.9367 mean 0.9565 wins 3 /24
+shared emit ms 9.99 build ms 483.43 bytes 107584 CPU us 5169 wall us 6246 RSS KiB 2224 ratios 1.0822 1.0193 0.9838 mean 1.0276 wins 17 /24
+direct emit ms 9.4 build ms 519.4 bytes 107584 CPU us 5090 wall us 6214 RSS KiB 2224 ratios 1.0874 1.0068 1.0116 mean 1.0346 wins 18 /24
+driver high water KiB 40560
+begin last
+task last 带状方程组的自由度。长度为 n 的输入确定 n 个二元域上的齐次线性方程，未知数为 x[0] 到 x[n-1]，越过右端的未知数固定为零。第 i 个符号选择一组偏移，方程要求对应的所有 x[i+偏移] 异或为零。符号 0 到 4 对应的偏移集合依次是 {0,1,3,5}、{0,2,3,4}、{1,3,4}、{1,2,5}、{2,3}。求解空间的维数 d，即恰有 2 的 d 次方个解。空串为零。常规算法按行做二元高斯消元，将相邻五列仍有效的主元行各用五位表示，合放在一个 u32 中。每行至多消去五个主元，然后整个窗口右移五位。全零行每次贡献一个自由度，计数上限为 n。
+guided limit-queries width 0 queries 40000 symbols 464514 eq 26 edges 52498 CPU ms 204.494 bound ms 0
+focus limit-equivalence width 0 queries 3653 symbols 28665 eq 96 edges 299993 CPU ms 128.339 bound ms 0
+all limit-queries width 0 queries 40000 symbols 478252 eq 61 edges 150848 CPU ms 383.638 bound ms 0
+newest certified width 372 queries 31483 symbols 393387 eq 84 edges 242534 CPU ms 488.751 bound ms 4.231
+diagnostic certified width 372 queries 49846 symbols 604759 eq 32 edges 65738 CPU ms 372.496 bound ms 1.432
+reused {} short checks 1642
+ordinary emit ms 0.0 build ms 112.15 bytes 74480 CPU us 6998 wall us 8062 RSS KiB 2144 ratios 1.0 1.0 1.0 mean 1.0 wins 0 /24
+newest emit ms 0.79 build ms 330.86 bytes 91008 CPU us 5535 wall us 6647 RSS KiB 2160 ratios 1.2671 1.2681 1.1728 mean 1.2352 wins 24 /24
+driver high water KiB 45024
+begin strings
+task strings A parcel belt detector reports clear (0), occupied (1) or unreadable (2) at each tick. Its diagnostic counter starts at zero per line. Credit 2 for each 010, 3 for 101, 5 for 01010, 7 for 10101, 9 for 01210, 11 for 0101010 and 4 for 0220. Count overlapping occurrences and every signature ending on a tick. The score of a prefix includes all occurrences wholly inside it. The Goodboy baseline uses Shift-And with a single 32-bit active-position set and three constant masks. Each symbol takes one mask lookup, a shift, OR and AND, then seven weighted terminal-bit reads. It prints the final score modulo 2^32.
+guided certified width 15 queries 185 symbols 1005 eq 5 edges 3398 CPU ms 1.359 bound ms 0.008
+focus certified width 15 queries 124 symbols 694 eq 6 edges 3610 CPU ms 1.342 bound ms 0.012
+all certified width 15 queries 154 symbols 901 eq 5 edges 3398 CPU ms 1.288 bound ms 0.009
+newest certified width 15 queries 146 symbols 856 eq 5 edges 3398 CPU ms 1.275 bound ms 0.008
+reused {} short checks 0
+driver high water KiB 45104
+begin graph
+task graph Four outposts 0..3 surround a hub 4. A report 0..3 brings up the undirected link from that outpost to the next one clockwise, wrapping at four. Reports 4..7 bring up the corresponding link to the hub. Duplicate reports leave the link active. Report 8 clears all links. After every report, including repeats, add one point per unordered pair of stations that remains connected after losing any one active link. Disconnected pairs never score. The hand-written baseline stores an eight-bit link mask, the current protected-pair count and a running u32 score. On a new link it propagates spoke reachability both ways around the rim using three four-bit steps per direction. A complete rim is handled separately. Work is constant per report, with no propagation for repeats or after all ten pairs are safe.
+guided certified width 212 queries 26928 symbols 165689 eq 15 edges 5807 CPU ms 66.652 bound ms 0.274
+focus limit-equivalence width 0 queries 6335 symbols 32895 eq 96 edges 62701 CPU ms 136.55 bound ms 0
+all certified width 212 queries 21138 symbols 130112 eq 16 edges 7043 CPU ms 57.517 bound ms 0.276
+newest certified width 212 queries 19318 symbols 117736 eq 16 edges 7043 CPU ms 54.398 bound ms 0.251
+reused {} short checks 0
+driver high water KiB 45136
+begin optimum
+task optimum 单机预约。每个时刻 t 到达一份只能立即接单的工作。类型 a 占用半开区间 [t,t+a+1)，六种报酬依次为 1、4、2、6、3、7。求互不重叠的工作集合的最大总报酬。接单就计全款，结束可以晚于最后一次到达。空串为零。基线从右向左进行后缀动态规划，输入行以外只需 8 个 u32 环形槽和常数个标量。每个符号读取报酬及一个未来最优值，加上报酬后与跳过时的最优值取较大者，写回一个槽。每行另清零 8 个槽。
+guided limit-queries width 0 queries 40000 symbols 383077 eq 16 edges 16956 CPU ms 72.253 bound ms 0
+focus limit-equivalence width 0 queries 5227 symbols 33481 eq 96 edges 299753 CPU ms 345.431 bound ms 0
+all limit-states width 0 queries 36359 symbols 376537 eq 27 edges 41910 CPU ms 168.38 bound ms 0
+newest limit-states width 0 queries 32100 symbols 342129 eq 31 edges 46803 CPU ms 175.243 bound ms 0
+reused {} short checks 0
+driver high water KiB 45200
+begin transfer
+task transfer 环轨巡检。机器人从 0 号站出发，按给定顺序完成每次巡检。任务 0 至 5 可选的观测站分别为 01、02、03、12、13、23，每次必须到其中一个站。从 0、1、2、3 号站顺时针前进一站分别耗能 2、3、1、4，逆时针分别为 2、1、3、5。原地观测免费，末尾无需返航。求最小总能耗，空串为零。常规基线预存 16 个站间距离和 12 个端点，每步只保留两个站的行偏移与两个累计费用，读取四个距离，做四次加法和两次取小。
+guided certified width 24 queries 1249 symbols 6571 eq 9 edges 746 CPU ms 5.974 bound ms 0.055
+focus certified width 24 queries 545 symbols 2627 eq 15 edges 1229 CPU ms 2.766 bound ms 0.032
+all certified width 24 queries 983 symbols 5187 eq 9 edges 746 CPU ms 5.695 bound ms 0.024
+newest certified width 24 queries 872 symbols 4652 eq 9 edges 746 CPU ms 3.35 bound ms 0.055
+reused {} short checks 0
+driver high water KiB 45216

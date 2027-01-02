@@ -1,0 +1,52 @@
+begin strings
+strings A parcel belt detector reports clear (0), occupied (1) or unreadable (2) at each tick. Its diagnostic counter starts at zero per line. Credit 2 for each 010, 3 for 101, 5 for 01010, 7 for 10101, 9 for 01210, 11 for 0101010 and 4 for 0220. Count overlapping occurrences and every signature ending on a tick. The score of a prefix includes all occurrences wholly inside it. The Goodboy baseline uses Shift-And with a single 32-bit active-position set and three constant masks. Each symbol takes one mask lookup, a shift, OR and AND, then seven weighted terminal-bit reads. It prints the final score modulo 2^32.
+absolute  limit-states          states    0 high  256 calls 1291 chars 13718 checks 2 product edges 32 CPU ms 1.67
+breadth   certified             states   15 high   15 calls 367 chars 2097 checks 11 product edges 3583 CPU ms 1.79
+random0   certified             states   15 high   15 calls 1049 chars 10568 checks 22 product edges 3706 CPU ms 4.6
+random1   certified             states   15 high   15 calls 1388 chars 15398 checks 28 product edges 3711 CPU ms 4.04
+random2   certified             states   15 high   15 calls 691 chars 7664 checks 15 product edges 3710 CPU ms 2.61
+guided    certified             states   15 high   15 calls 185 chars 1005 checks 5 product edges 3398 CPU ms 1.3
+layout {'form': 'packed', 'counters': 2, 'states': 15, 'words': 45, 'reads_per_symbol': 1} verified 712
+ordinary build CPU us 107817 wall us 85411 binary 74480 source 648
+learned build CPU us 103954 wall us 77930 binary 74480 source 1331
+0 ordinary 5287 6270 2144 1.0 0 / 8
+0 learned 5630 6643 2144 0.9342 0 / 8
+1 ordinary 5092 6052 2144 1.0 0 / 8
+1 learned 5499 6475 2144 0.936 1 / 8
+2 ordinary 5052 5934 2136 1.0 0 / 8
+2 learned 5356 6307 2144 0.9288 0 / 8
+equal weight ratio 0.933
+begin graph
+graph Four outposts 0..3 surround a hub 4. A report 0..3 brings up the undirected link from that outpost to the next one clockwise, wrapping at four. Reports 4..7 bring up the corresponding link to the hub. Duplicate reports leave the link active. Report 8 clears all links. After every report, including repeats, add one point per unordered pair of stations that remains connected after losing any one active link. Disconnected pairs never score. The hand-written baseline stores an eight-bit link mask, the current protected-pair count and a running u32 score. On a new link it propagates spoke reachability both ways around the rim using three four-bit steps per direction. A complete rim is handled separately. Work is constant per report, with no propagation for repeats or after all ten pairs are safe.
+absolute  limit-states          states    0 high  256 calls 4555 chars 212398 checks 1 product edges 114 CPU ms 23.96
+breadth   limit-queries         states    0 high  149 calls 40000 chars 263211 checks 23 product edges 2622 CPU ms 93.48
+random0   certified             states  212 high  212 calls 27663 chars 289714 checks 12 product edges 5546 CPU ms 77.86
+random1   limit-queries         states    0 high  209 calls 40000 chars 430803 checks 18 product edges 4480 CPU ms 149.04
+random2   limit-queries         states    0 high  209 calls 40000 chars 457673 checks 15 product edges 1710 CPU ms 169.84
+guided    certified             states  212 high  212 calls 26928 chars 165689 checks 15 product edges 5807 CPU ms 86.27
+layout {'form': 'packed', 'counters': 2, 'states': 212, 'words': 1908, 'reads_per_symbol': 1} verified 7972
+ordinary build CPU us 109884 wall us 92432 binary 74480 source 1731
+learned build CPU us 309171 wall us 287194 binary 91008 source 41783
+0 ordinary 5894 7116 2144 1.0 0 / 8
+0 learned 5646 6800 2160 1.0461 8 / 8
+1 ordinary 5797 6786 2144 1.0 0 / 8
+1 learned 5748 6884 2160 0.9985 3 / 8
+2 ordinary 5190 6263 2144 1.0 0 / 8
+2 learned 5620 6630 2160 0.9238 1 / 8
+equal weight ratio 0.9882
+begin optimum
+optimum 单机预约。每个时刻 t 到达一份只能立即接单的工作。类型 a 占用半开区间 [t,t+a+1)，六种报酬依次为 1、4、2、6、3、7。求互不重叠的工作集合的最大总报酬。接单就计全款，结束可以晚于最后一次到达。空串为零。基线从右向左进行后缀动态规划，输入行以外只需 8 个 u32 环形槽和常数个标量。每个符号读取报酬及一个未来最优值，加上报酬后与跳过时的最优值取较大者，写回一个槽。每行另清零 8 个槽。
+absolute  limit-states          states    0 high  256 calls 2797 chars 169697 checks 1 product edges 43 CPU ms 10.23
+breadth   limit-queries         states    0 high   77 calls 40000 chars 288680 checks 95 product edges 100128 CPU ms 417.39
+random0   limit-states          states    0 high  256 calls 29233 chars 354730 checks 17 product edges 3669 CPU ms 91.33
+random1   limit-states          states    0 high  256 calls 36443 chars 461956 checks 23 product edges 6236 CPU ms 131.73
+random2   limit-queries         states    0 high  236 calls 40000 chars 537114 checks 23 product edges 2793 CPU ms 118.59
+guided    limit-states          states    0 high  256 calls 21652 chars 172487 checks 15 product edges 14944 CPU ms 47.4
+layout None verified 2146
+ordinary build CPU us 103335 wall us 82686 binary 74480 source 516
+0 ordinary 5364 6443 2136 1.0 0 / 8
+1 ordinary 5269 6270 2144 1.0 0 / 8
+2 ordinary 5750 6648 2144 1.0 0 / 8
+begin overflow
+overflow negative control
+guided    limit-symbols         states    0 high   92 calls 8687 chars 799945 checks 92 product edges 276644 CPU ms 367.72

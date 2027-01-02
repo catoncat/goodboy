@@ -1,0 +1,27 @@
+{
+  "prior": "e8c477ddb672f13ad9d54826270aaabedf3f751af634e340c33aea938eceb7d2",
+  "hashes": {
+    "tools/remember/laws.py": "d5f028acb57be2b5a6e5a5edbab0e234400968ae0ad8f8575eec012493b44fb1",
+    "tools/remember/third.py": "af0bb0ffbd6f4cc4be4040c7ca2cbf05073dc706cfbf63010dc586a5b3db170c",
+    "tools/remember/wide.py": "7fe79cfe00cb1ee9dca45393a80aad6c55ad002a88b84546a0e9136e2fb8548d",
+    "tools/remember/holdouts/last.py": "3c51ef09521c74597aa502447e700769caf136f9cf33fb34e71848e593e16c0b",
+    "evidence/memory/laws.md": "96ac09bc68027ca43b8c90cb2c597ebd806d559849485c0afbbbb95c0c91c238"
+  },
+  "budget": {
+    "queries": 40000,
+    "symbols": 800000,
+    "equivalence": 96,
+    "states": 256,
+    "products": 100000
+  },
+  "methods": [
+    "finite",
+    "runs",
+    "min-runs",
+    "delay",
+    "min-delay",
+    "upper",
+    "lower"
+  ],
+  "rounds": 8
+}

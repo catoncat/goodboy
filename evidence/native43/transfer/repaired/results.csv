@@ -1,0 +1,7 @@
+strategy,function,status,guesses,expr
+native,1,pass,1,band 1 1 0 2
+native,2,pass,1,-xy
+native,3,pass,1,mayax
+native,4,pass,1,-*+yx+yx*+xxy
+native,5,pass,1,*yx
+native,6,pass,1,-+m0ym0xm+yx0

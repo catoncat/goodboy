@@ -1,0 +1,28 @@
+{
+  "prior": "559df6853f1c665471930b5e2bd77553bce9d442d4c31f37e6dae5fd6a3a40fb",
+  "sources": {
+    "second.py": "57e3915324f23b6d6be76bf52d777c9e2e490bc45f5eee22ff35226fd03aa58d",
+    "delay.py": "475d3ae8e05e98b70ec3b33704f4f081466c52316e14a519d2e1167b25e6503f",
+    "recurrence.py": "159a0baac5b31f306f5b7dd9e10d03b8fddf91592841b7fd48d513d500d64635",
+    "holdouts/transfer.py": "04560a51cb0c816141a28dd4b4a02c61d39700fdefeaae501bf28064c274fabd",
+    "../../evidence/memory/revision.md": "a066b978331f7b9c2f4587dc042e5ae207d4bb30c97d2d861a7d2c4fb61b3805"
+  },
+  "methods": [
+    "absolute-free",
+    "coordinates",
+    "breadth",
+    "random0",
+    "random1",
+    "random2",
+    "guided"
+  ],
+  "budget": {
+    "queries": 40000,
+    "symbols": 800000,
+    "equivalence": 96,
+    "states": 256,
+    "products": 100000
+  },
+  "registers": 32,
+  "delays": 16
+}

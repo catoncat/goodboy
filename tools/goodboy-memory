@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Build a checked Goodboy stream program from a contract or a trusted Python specification."""
+import argparse
+from hashlib import sha256
+from itertools import product
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+sys.dont_write_bytecode = True
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS / 'remember'))
+CC = TOOLS.parent / 'build/goodboy'
+MASK = (1 << 32) - 1
+METHODS = ('finite', 'tree', 'runs', 'min-runs', 'delay', 'min-delay', 'upper', 'lower')
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def execute(command, data=b''):
+    p = subprocess.run(command, input=data, capture_output=True)
+    if p.returncode:
+        error = p.stderr.decode(errors='replace').strip()
+        raise ValueError(f'{command[0].name} exited with {p.returncode}: {error}')
+    return p.stdout
+
+
+def test_program(stage, code, cases):
+    src, app = stage / 'program.boy', stage / 'program'
+    src.write_text(code, encoding='utf-8')
+    execute([CC, 'release', app, src])
+    inputs, expected = (b''.join(column) for column in zip(*cases))
+    actual = execute([app], inputs)
+    if actual != expected:
+        raise ValueError('generated executable disagrees with the short-input reference')
+    return dict(build=dict(compiler=execute([CC, '--version']).decode().strip(), mode='release',
+                           frontend=digest((CC.parent / 'goodboy-cc').read_bytes())),
+                source=digest(src.read_bytes()), binary=digest(app.read_bytes()), bytes=app.stat().st_size,
+                inputs=digest(inputs), expected=digest(expected), observations=expected.count(b'\n'))
+
+
+def contract_tests(c):
+    # Compute each observation directly from the surviving ordered pairs.
+    def check(row):
+        history, output = [], []
+        for event in (*row, '?'):
+            if event == '?':
+                paid = sum(c.m[a][b] for j, b in enumerate(history) for a in history[:j])
+                length = f' {len(history)}' if c.length else ''
+                output.append(f'{paid & MASK}{length}\n')
+            elif event == 'undo':
+                if history:
+                    history.pop()
+            else:
+                history.append(event)
+        data = bytes(33 if x == '?' else 45 if x == 'undo' else x + 48 for x in row)
+        return data + b'\n', ''.join(output).encode()
+
+    yield check([])
+    yield check(['?', '?'])
+    for a in range(c.d):
+        yield check([a])
+        for b in range(c.d):
+            yield check([a, b])
+            if c.undo:
+                yield check([a, '?', b, '?', 'undo', '?', a, '?', 'undo', 'undo', '?', 'undo', b])
+            else:
+                yield check([a, '?', b, '?', a])
+
+
+def build(args, raw, stage):
+    import coordinates
+    c = coordinates.Contract(raw.decode('utf-8'))
+    plan = coordinates.synthesize(c.m, trials=args.orders)
+    # synthesize checks both integer maps before the emitter sees the plan.
+    cases = list(contract_tests(c))
+    artifact = test_program(stage, coordinates.emit(c, plan), cases)
+    (stage / 'source.future').write_bytes(raw)
+    return dict(plan=plan, orders=args.orders, records=c.d, undo=c.undo, length=c.length,
+                checks=len(cases), artifact=artifact)
+
+
+def short_words(k, query, start, step):
+    words = [w for length in range(5) for w in product(range(k), repeat=length)]
+    # Include complete multi-symbol blocks and partial final blocks.
+    for offset in range(k):
+        for length in range(5, 13):
+            words.append(tuple((i + offset) % k for i in range(length)))
+            words.append((offset,) * length)
+    for w in dict.fromkeys(words):
+        state, value = start, 0
+        for symbol in w:
+            state, delta = step(state, symbol)
+            value += delta
+        if (value & MASK) != (query(w) & MASK):
+            raise ValueError(f'query and step disagree on {w}')
+        yield bytes(48 + x for x in w) + b'\n', f'{value & MASK}\n'.encode()
+
+
+def infer(args, raw, stage):
+    import laws
+    if args.blocks and args.method not in ('finite', 'tree'):
+        raise ValueError('--blocks requires --method finite or tree')
+    if args.method == 'tree':
+        import tree
+    path = args.source.resolve()
+    sys.path.insert(0, str(path.parent))
+    make = runpy.run_path(str(path)).get('make')
+    if not callable(make):
+        raise ValueError('trusted specification must define make()')
+    k, query, start, step = make()[:4]
+    if type(k) is not int or not 1 <= k <= 10 or not callable(query) or not callable(step):
+        raise ValueError('expected make() to supply k in 1..10, query, start and step')
+    hash(start)
+    if args.method == 'tree':
+        fit = tree.fit(k, query, start, step)
+    else:
+        fit = laws.fit(k, query, start, step, args.method)
+    if fit['status'] != 'certified' or not any(c.get('complete') for c in fit['checker']):
+        raise ValueError(f"{args.method} did not certify the specification: {fit['status']}")
+    cases = list(short_words(k, query, start, step))
+    blocks = dict(requested=args.blocks, used=False)
+    if args.blocks:
+        try:
+            candidate = laws.block(fit['machine'])
+            if candidate is None:
+                blocks['reason'] = 'no eligible shared layout'
+            else:
+                code, layout = candidate
+                artifact = test_program(stage, code, cases)
+                blocks['used'] = True
+        except (ValueError, laws.Limit) as error:
+            blocks['reason'] = str(error)
+    if not blocks['used']:
+        code, layout = laws.emit(fit)
+        artifact = test_program(stage, code, cases)
+    if path.read_bytes() != raw:
+        raise ValueError('specification changed during inference')
+    return dict(k=k, method=args.method, fit=fit, layout=layout, blocks=blocks,
+                checks=len(cases), artifact=artifact)
+
+
+def publish(args):
+    target = args.folder.absolute()
+    if os.path.lexists(target):
+        raise FileExistsError(f'output already exists: {target}')
+    if not CC.is_file():
+        raise FileNotFoundError('build/goodboy missing. Run make -j1 kit in the checkout')
+    raw = args.source.read_bytes()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Stage on the same filesystem. Compilation or checking failures remove
+    # the private tree and cannot leave a published but untested executable.
+    with TemporaryDirectory(prefix='.goodboy-memory-', dir=target.parent) as work:
+        stage = Path(work) / 'out'
+        stage.mkdir()
+        manifest = args.action(args, raw, stage)
+        manifest.update(command=args.command, input=dict(name=args.source.name, sha256=digest(raw)))
+        (stage / 'state.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+        if os.path.lexists(target):
+            raise FileExistsError(f'output already exists: {target}')
+        stage.rename(target)
+    kind = (f"{len(manifest['plan']['project'])} coordinates" if args.command == 'build'
+            else args.method + (' with shared blocks' if manifest['blocks']['used'] else ''))
+    print(f"{kind}, {manifest['checks']} input lines verified, wrote {target}")
+    if manifest.get('blocks', {}).get('reason'):
+        print('Using ordinary emission because ' + manifest['blocks']['reason'], file=sys.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name, action, source, help_text in (
+            ('build', build, 'SOURCE.future', 'compile a finite ordered-pair contract'),
+            ('infer', infer, 'SPEC.py', 'execute a trusted local Python specification and infer its state')):
+        p = commands.add_parser(name, help=help_text, description=help_text)
+        p.add_argument('source', type=Path, metavar=source)
+        p.add_argument('folder', type=Path, metavar='NEW_DIR')
+        p.set_defaults(action=action)
+        if name == 'build':
+            p.add_argument('--orders', type=int, choices=(1, 5), default=1,
+                           help='number of deterministic coordinate orders to try (default 1)')
+        else:
+            p.add_argument('--method', choices=METHODS, default='finite')
+            p.add_argument('--blocks', action='store_true', help='try shared blocks for finite or tree')
+    args = parser.parse_args()
+    try:
+        publish(args)
+    except Exception as error:
+        parser.error(str(error) or type(error).__name__)
+
+
+if __name__ == '__main__':
+    main()

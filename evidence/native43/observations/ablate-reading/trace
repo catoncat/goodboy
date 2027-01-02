@@ -1,0 +1,4 @@
+32 opaque roots; probes 83 84 80 90 68 114
+hypothesis 0.0 collision y=83/1 x=84 gives 499/6 or 416/5
+discovery: no model on these observations
+channel: compiler 0 exited with status 2
