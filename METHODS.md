@@ -122,6 +122,8 @@ build/goodboy check --explain --method=stdlib/methods/branch.boy "$f"
 
 A post-evaluation [renumbering test](tests/discovery/inquiry/renumber.boy) challenged the explanation. Prioritizing the conflict won one and lost five of 32 row permutations. It won all 32 column permutations, which leave the order of histories unchanged. Changing both produced one win and one loss. The identity of the first small conflict depends on traversal order. Keep this method optional.
 
+The permutation test also exposed retained memory across otherwise independent trials. To measure it, run `sh tests/discovery/inquiry/draw.sh build/study` and then `/usr/bin/time -l build/study/compare < build/study/permuted.in` on macOS. Across 96 renumberings of the same instance the measured peak fell from about 168 MiB to 3.3 MiB on one machine. The paired output was byte-identical. [The region tests](tests/regions.py) exercise both temporary and intentionally retained state. Peak figures include process startup. The control used the compiler at `a45d3a8`.
+
 ## Carry a conjecture into another program
 
 ```sh

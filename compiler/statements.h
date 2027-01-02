@@ -27,6 +27,15 @@ static int branch(int depth) {
     ds_patch(skip);
     return a && b;
 }
+// A function cannot capture its caller's bindings. Without an incoming
+// reference, writes through local aliases cannot outlive an iteration.
+// A watch exposes a number but can retain a hidden history log.
+static int reusable(const Effect *scope,int saved) {
+    if (!scope->allocates || !scope->escapes) return scope->allocates;
+    for (int j=0;j<saved;++j)
+        if (retains(locals[j].field.type) || locals[j].history) return 0;
+    return 1;
+}
 static void loop(Word w,int each) {
     Field index={0}; Expr n={0};
     if (each) {
@@ -45,7 +54,7 @@ static void loop(Word w,int each) {
     }
     ++loop_level; block(); --loop_level; nlocal=saved;
     effect=scope.outer; sink=outer;
-    int cleanup=scope.allocates && !scope.escapes, mark=++serial;
+    int cleanup=reusable(&scope,saved), mark=++serial;
     if (cleanup) gen("RcMark m%d=rc_mark();\n",mark);
     // Snapshot the bound before the first iteration, even for a bare var.
     if (each) gen("for (U v%d=0,b%d=%s;v%d<b%d;++v%d){\n",
@@ -103,7 +112,7 @@ static void producer_statement(Word w,int kind) {
     expect("}");
     gen("gb_result=%s;\n",e.value);
     effect=scope.outer;
-    int cleanup=scope.allocates && !scope.escapes;
+    int cleanup=reusable(&scope,saved);
     if (cleanup) gen("rc_rewind(m%d);\n",i);
     sink=outer; --level; nlocal=saved; loop_level=loops; in_rank=0;
     if (cleanup) gen("RcMark m%d=rc_mark();\n",i);

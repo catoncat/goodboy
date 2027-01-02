@@ -138,6 +138,20 @@ fn ranked(n: u32) -> int {
     }
     return total;
 }
+// Local aliases can save a string in a box during the current trial.
+// Only a number is visible to later trials.
+fn isolated(n: u32) -> int {
+    var total = 0;
+    each i in n {
+        let box = Box(new Row[1u]);
+        store(box, 0u, read_line());
+        let branch = snapshot(box);
+        branch.rows[0u].data[0u] = 0;
+        if box.rows[0u].data[0u] != 100 { panic("trial leaked"); }
+        total = total + int(len(branch.rows[0u].label));
+    }
+    return total;
+}
 fn retained_lines(n: u32) -> int {
     let lines = new str[n];
     each i in n { lines[i] = read_line(); }
@@ -154,6 +168,7 @@ fn main() {
     if mode == "void" { through_void(n); }
     if mode == "fold" { print(show(folded(n))); }
     if mode == "rank" { print(show(ranked(n))); }
+    if mode == "isolated" { print(show(isolated(n))); }
     if mode == "retain" { print(show(retained_lines(n))); }
 }
 '''
@@ -168,7 +183,7 @@ stored-3/103
 fold2/25/rank4
 """
 
-STREAMS = ("direct", "call", "void", "fold", "rank")
+STREAMS = ("isolated", "direct", "call", "void", "fold", "rank")
 
 
 def peak_kib(app, mode, widths):

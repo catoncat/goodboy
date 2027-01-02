@@ -149,3 +149,16 @@ for flag in --check --infer --native-build --action-shape; do
 done
 here=$PWD
 (cd "$tmp"; cp series.boy grow; "$here/build/goodboy" vocabulary grow /dev/null > vocabulary.boy)
+
+# Passing a sample to a helper cannot save it past a trial when every
+# surrounding binding is scalar. The helper forces a full deletion pass.
+cat > "$tmp/scalar.boy" <<'BOY'
+fn full(sample:[u32]) -> bool { return len(sample) == 2048u; }
+fn main() {
+    shrink m, found by sample in 2048u { yield full(sample); }
+    if !found || len(m) != 2048u { panic("lost input"); }
+}
+BOY
+"$gb" emit "$tmp/scalar.boy" > "$tmp/scalar.c"
+grep -q 'rc_rewind(' "$tmp/scalar.c"
+"$gb" run "$tmp/scalar.boy"

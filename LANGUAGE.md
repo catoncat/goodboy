@@ -485,11 +485,13 @@ The optional `practice` command compiles a problem definition into a practice pr
 
 ## Memory and current limits
 
-Ordinary programs allocate from a process-local arena. Where the compiler proves temporary data cannot survive into the next iteration, it reuses storage in a loop, including temporary lines allocated by helper functions. It conservatively retains storage when a call may save a reference through an array or record parameter, or write a string, array or record outside the local scope. Early returns preserve valid results. There is no tracing garbage collector. Long-lived data and loops where reuse cannot be proven safe may continue to consume memory. Job mode resets the arena after each request. Reclaiming a region automatically closes its temporary files. Call `file_close` explicitly for long-lived files.
+Ordinary programs allocate from a process-local arena. Where the compiler proves temporary data cannot survive into the next iteration, it reuses storage in a loop, including temporary lines allocated by helper functions. In particular, when a loop starts with only numeric or Boolean bindings, a trial may pass local arrays and records through arbitrary functions and discard that storage on the next iteration. Live watches are excluded because they can own hidden logs. The compiler retains storage when a call may save a reference through an outer array or record, or write a string, array or record outside the local scope. Early returns preserve valid results. There is no tracing garbage collector. Long-lived data and loops where reuse cannot be proven safe may continue to consume memory. Job mode resets the arena after each request. Reclaiming a region automatically closes its temporary files. Call `file_close` explicitly for long-lived files.
+
+The same lifetime rule applies to trials in a `shrink` block.
 
 The compiler propagates allocation information through the call graph. Mutually recursive functions with no path to an allocation need no arena checkpoints. A buffer created with a fixed binding inside a loop can be reclaimed at the end of the iteration. If a reference is assigned to an outer variable or passed to a function that might retain it, the compiler preserves the storage.
 
-Static checks run before execution. `goodboy check` needs no C compiler. Native code generation still uses a C backend. User-defined generics, module imports and a package manager are currently unsupported. The compiler allows up to 1 MiB per source file, 1024 top-level definitions and 64 parameters per function. Expression and block nesting are also bounded. Compilation provides no isolation for untrusted code.
+Ordinary type checking needs no C compiler. An explicit `--method` request builds and runs its method even during `check`. Native code generation still uses a C backend. User-defined generics, module imports and a package manager are currently unsupported. The compiler allows up to 1 MiB per source file, 1024 top-level definitions and 64 parameters per function. Expression and block nesting are also bounded. Compilation provides no isolation for untrusted code.
 
 ## Job programs
 
