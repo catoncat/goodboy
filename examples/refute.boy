@@ -1,0 +1,147 @@
+// Run with a host defining census, buttons, opening and live.
+// Assume the opening response is a union of translated singleton effects.
+// In particular, a column with no effect in isolation should be irrelevant.
+struct Guess { columns:[bool], counts:[u32], n:u32 }
+fn train(n:u32,d:u32) -> Guess {
+    if n<2u || d==0u || d>31u || n>4294967295u/d { panic("invalid experiment size"); }
+    let enabled=new bool[n*d];
+    let count=new u32[d];
+    let x=new u32[n];
+    let blank=trial opening(x);
+    each i in n { if blank[i]!=0u { panic("no empty baseline"); } }
+    each k in d {
+        x[0u]=1u<<k;
+        let y=trial opening(x);
+        each i in n {
+            enabled[k*n+(n-i)%n]=y[i]!=0u;
+            count[k]=count[k]+y[i];
+        }
+    }
+    let g=Guess(enabled,count,n);
+    x[0u]=(1u<<d)-1u;
+    let joint=trial opening(x);
+    each i in n {
+        if (joint[i]==0u)!=absent(g,x,i) { panic("a joint probe refuted the initial guess"); }
+    }
+    return g;
+}
+fn absent(g:Guess,x:[u32],i:u32) -> bool {
+    each j in len(g.columns) {
+        if g.columns[j] && (x[(i+j)%g.n] & (1u<<(j/g.n)))!=0u { return false; }
+    }
+    return true;
+}
+fn draw(r:[u32],n:u32) -> u32 {
+    var x=r[0u]; x=x^(x<<13u); x=x^(x>>17u); x=x^(x<<5u);
+    r[0u]=x;
+    return x%n;
+}
+fn propose(g:Guess,seed:u32,t:u32,mode:str) -> [u32] {
+    let x=new u32[g.n];
+    let r=new u32[1u];
+    r[0u]=seed+t+1u;
+    if r[0u]==0u { r[0u]=1u; }
+    each k in len(g.counts) {
+        var rate=1u+draw(r,g.n-1u);
+        if g.counts[k]>0u && mode=="guided" { rate=t%(1u+g.n/g.counts[k]); }
+        if mode=="fair" { rate=g.n/2u; }
+        if mode=="sparse" { rate=g.n/4u; }
+        each i in g.n {
+            if draw(r,g.n)<rate { x[i]=x[i] | (1u<<k); }
+        }
+    }
+    return x;
+}
+fn challenge(g:Guess,x:[u32],retry:bool,log:bool) -> u32 {
+    let y=trial live(x,retry);
+    var hit=0u;
+    each i in g.n {
+        if y[i]>0u && absent(g,x,i) { hit=i+1u; break; }
+    }
+    if log {
+        each i in g.n { write(show(x[i])+" "); }
+        write("| ");
+        each i in len(y) { write(show(y[i])+" "); }
+        print("| "+show(hit));
+    }
+    return hit;
+}
+// Hold every column used by the hypothesis fixed. Along a chain of
+// prefixes, the two ends disagree about one event. Keep that property,
+// even if intermediate results reverse more than once.
+fn boundary(g:Guess,x:[u32],actor:u32,retry:bool) {
+    let steps=new u32[len(g.columns)];
+    let a=snapshot(x);
+    var hi=0u;
+    each i in g.n { each k in len(g.counts) {
+        let bit=1u<<k;
+        if g.counts[k]>0u || (x[i]&bit)==0u { continue; }
+        steps[hi]=i*len(g.counts)+k;
+        a[i]=a[i]-bit;
+        hi=hi+1u;
+    } }
+    var lo=0u;
+    var calls=1u;
+    if (trial live(a,retry))[actor]!=0u { print("baseline already differs"); return; }
+    while hi-lo>1u {
+        let mid=(lo+hi)/2u;
+        let m=snapshot(a);
+        each j in mid-lo {
+            let p=steps[lo+j];
+            m[p/len(g.counts)]=m[p/len(g.counts)] | (1u<<(p%len(g.counts)));
+        }
+        calls=calls+1u;
+        if (trial live(m,retry))[actor]!=0u { hi=mid; }
+        else { lo=mid; each j in g.n { a[j]=m[j]; } }
+    }
+    if hi==0u { panic("unstable event"); }
+    write("split "+show(actor)+" "+show(steps[lo])+" "+show(calls));
+    each j in g.n { write(" "+show(a[j])); }
+    print("");
+}
+
+fn main(){
+    if argc()<3u || argc()>4u { panic("expected strategy, seed, schedule and optional reduction"); }
+    let g=train(census(),buttons());
+    let mode=arg(0u);
+    let offset=u32(parse(arg(1u)));
+    let retry=arg(2u)=="settle";
+    if !retry && arg(2u)!="advance" { panic("expected settle or advance"); }
+    if argc()>3u && arg(3u)!="shrink" && arg(3u)!="split" { panic("expected shrink or split"); }
+    let verbose=argc()>3u && arg(3u)=="shrink";
+    if mode!="fair" && mode!="sparse" && mode!="mix" && mode!="guided" { panic("unknown strategy"); }
+    var trials=0u;
+    each t in 8u {
+        let x=propose(g,offset,t,mode);
+        trials=trials+1u;
+        let hit=challenge(g,x,retry,verbose);
+        if hit==0u { continue; }
+        print("found "+show(trials)+" "+show(hit-1u));
+        if !verbose {
+            if argc()>3u { boundary(g,x,hit-1u,retry); }
+            return;
+        }
+        let bits=new u32[len(g.columns)];
+        var used=0u;
+        each i in g.n {
+            each k in buttons() {
+                if (x[i]&(1u<<k))!=0u { bits[used]=buttons()*i+k; used=used+1u; }
+            }
+        }
+        shrink minimal, ok by keep in used {
+            let y=new u32[g.n];
+            each j in len(keep) {
+                let p=bits[keep[j]];
+                y[p/buttons()]=y[p/buttons()] | (1u<<(p%buttons()));
+            }
+            trials=trials+1u;
+            yield challenge(g,y,retry,true)!=0u;
+        }
+        if !ok { panic("inconsistent observation"); }
+        write("reduced "+show(trials)+" "+show(used)+" "+show(len(minimal)));
+        each i in len(minimal) { write(" "+show(bits[minimal[i]])); }
+        print("");
+        return;
+    }
+    print("unknown "+show(trials));
+}

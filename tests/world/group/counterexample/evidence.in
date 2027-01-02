@@ -1,0 +1,57 @@
+found 3 38
+focus=38 site=35 switch=0 mask=0->1
+settle days=1..96 depth=3 limit=4096. First day 0 means absent through day 96.
+
+[A] arm=0 skip(day/actor)=-
+days=96 max_daily_clips=0 commits=787 focus_proposals=0 focus_commits=0
+orders_to_focus=0 by_buyer={}
+through_first_skill orders(day/buyer)=- deliveries(day/customer)=-
+focus_first_skill=0 native_stdout_sha256=d4edcaf1c37749dce21441e85576974a5c5c1ba4952536526028ecff9bee6ac3
+forecast 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1
+first 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 16 38 19 24 4 12 16 30 26 28 26 34 40 0 0 0 0 0 0 0 3 0 0 0 0
+live matched
+
+[B] arm=1 skip(day/actor)=-
+days=96 max_daily_clips=0 commits=816 focus_proposals=30 focus_commits=27
+orders_to_focus=38 by_buyer={2: 21, 34: 17}
+through_first_skill orders(day/buyer)=19/34 20/34 21/2 23/34 24/2 deliveries(day/customer)=22/2 25/34
+focus_first_skill=26 native_stdout_sha256=26c8e1b309de7155ddda48aacfeca6a392fe54f8f4f36386bba8e2d97eac5664
+forecast 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1
+first 29 27 37 0 0 0 0 0 0 0 0 0 0 0 0 16 34 19 24 4 12 16 34 27 28 26 0 0 0 0 0 0 0 0 0 24 3 21 26 40
+live matched
+
+[late1] arm=1 skip(day/actor)=1/35
+days=96 max_daily_clips=0 commits=772 focus_proposals=0 focus_commits=0
+orders_to_focus=0 by_buyer={}
+through_first_skill orders(day/buyer)=- deliveries(day/customer)=-
+focus_first_skill=0 native_stdout_sha256=8cf31a3b06a24e1a772472a6acf45a75af59bf33f22fc757e0ab77c0655dff34
+
+[late5] arm=1 skip(day/actor)=5/35
+days=96 max_daily_clips=0 commits=889 focus_proposals=34 focus_commits=29
+orders_to_focus=36 by_buyer={2: 22, 34: 14}
+through_first_skill orders(day/buyer)=14/34 16/2 16/34 20/34 21/2 24/34 29/2 32/2 34/34 35/34 deliveries(day/customer)=26/2 34/2
+focus_first_skill=35 native_stdout_sha256=857085e8bc824fbf10b8bb895b6e65034163b4b8ffe35afe5794bef0fccff7ec
+
+[late56] arm=1 skip(day/actor)=5/35 6/35
+days=96 max_daily_clips=0 commits=772 focus_proposals=0 focus_commits=0
+orders_to_focus=0 by_buyer={}
+through_first_skill orders(day/buyer)=- deliveries(day/customer)=-
+focus_first_skill=0 native_stdout_sha256=840ea36540e710717de42e04a1ef13d14ab9d89b13b872a133973b9c67943c66
+
+[late19] arm=1 skip(day/actor)=19/34
+days=96 max_daily_clips=0 commits=891 focus_proposals=32 focus_commits=27
+orders_to_focus=40 by_buyer={2: 23, 34: 17}
+through_first_skill orders(day/buyer)=20/34 23/2 23/34 24/34 25/2 27/2 27/34 28/2 30/34 35/2 36/34 37/2 deliveries(day/customer)=32/34 39/2
+focus_first_skill=40 native_stdout_sha256=1e614b31ddda1a656195d6cdcd643b6e4670dcc1452735ce3a7ffc7e29e56925
+
+[late23] arm=1 skip(day/actor)=23/34
+days=96 max_daily_clips=0 commits=820 focus_proposals=32 focus_commits=28
+orders_to_focus=38 by_buyer={2: 21, 34: 17}
+through_first_skill orders(day/buyer)=19/34 20/34 21/2 25/2 deliveries(day/customer)=22/2 23/34
+focus_first_skill=25 native_stdout_sha256=31079a39d5fb816e7aafe8a63c9cbc91fcb58cb9e17342e26700e9e9a0fdd603
+
+[late26] arm=1 skip(day/actor)=26/0
+days=96 max_daily_clips=0 commits=824 focus_proposals=32 focus_commits=30
+orders_to_focus=37 by_buyer={2: 20, 34: 17}
+through_first_skill orders(day/buyer)=19/34 20/34 21/2 23/34 24/2 27/2 28/34 deliveries(day/customer)=22/2 25/34
+focus_first_skill=28 native_stdout_sha256=78d83aab4acd8c59ccb294726078eb6991a9fe443f63024fc262e97f1910d74a

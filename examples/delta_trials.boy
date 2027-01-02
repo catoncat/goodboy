@@ -1,0 +1,39 @@
+// Supply an experiment and its observations. Nothing in the searcher
+// assigns a meaning to a switch or a response.
+fn census() -> u32 { return 40u; }
+fn buttons() -> u32 { return 6u; }
+fn load_case(x:[u32], plans:u32, writes:u32) -> Agenda {
+    let a=Delta(plans,writes,0u);
+    let t=turn_begin(turn_new(a.world,240u),0u,0u);
+    each i in len(x) {
+        let m=x[i];
+        if (m & 1u) != 0u { turn_write(t,coin(i),2u); }
+        if (m & 2u) != 0u { turn_write(t,field(i),1u); }
+        if (m & 4u) != 0u { turn_write(t,oven(i),1u); }
+        if (m & 8u) != 0u { turn_write(t,grain(i),1u); }
+        if (m & 16u) != 0u { turn_write(t,loaf(i),2u); }
+        if (m & 32u) != 0u { turn_write(t,credit(i),1u); }
+    }
+    if turn_commit(t,0u)!=0u { panic("opening rejected"); }
+    return a;
+}
+fn opening(x:[u32]) -> [u32] {
+    let b=barriers(load_case(x,4u,256u));
+    let y=new u32[len(x)];
+    each i in len(x) { y[i]=u32(!stays_zero(b,skill(i))); }
+    return y;
+}
+fn live(x:[u32],retry:bool) -> [u32] {
+    let a=load_case(x,4000u,21000u);
+    let y=new u32[len(x)+1u];
+    each d in 96u {
+        if retry { let m=settle(a,d+1u); } else { let m=advance(a,d+1u); }
+        let stats=agenda_stats(a);
+        if stats.full+stats.error!=0u { panic("agenda error"); }
+        y[len(x)]=y[len(x)]+stats.clipped;
+        each i in len(x) {
+            if y[i]==0u && world_now(a.world,skill(i))!=0u { y[i]=d+1u; }
+        }
+    }
+    return y;
+}

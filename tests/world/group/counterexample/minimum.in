@@ -1,0 +1,38 @@
+A nonzero masks {15: 4, 19: 3}
+B nonzero masks {15: 5, 19: 2}
+C nonzero masks {16: 13, 19: 2}
+8 probes, 320 rows, frozen unary columns 41 42 43 44 76 77 78 79 mask 1 gain 2 each
+switches / openings / actor queries / exclusions / possible exceptions
+0 1 40 40 0
+1 240 9600 9280 0
+2 28680 1147200 1071840 0
+A 180 settle unshifted skills [(15, 8), (16, 3), (19, 18)] clips 22
+  commits through first Learn: 2 15 Order 19 0 0 / 9 19 Deliver 15 1 0 / 14 15 Order 19 1 0 / 17 19 Deliver 15 2 0 / 18 19 Learn 19 0 1
+  hits 16 of 40, clips 862 days by shift 18 18 0 0 26 26 0 0 18 18 0 0 26 26 0 0 18 0 0 0 0 0 0 0 0 18 0 0 26 26 0 0 18 18 0 0 26 26 0 0
+A 180 advance unshifted skills [(17, 6)] clips 29
+  hits 0 of 40, clips 1061 days by shift 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+B 180 settle unshifted skills [(15, 27), (16, 3), (19, 34)] clips 16
+  commits through first Learn: 4 15 Order 19 0 0 / 14 15 Order 19 0 0 / 22 15 Order 19 0 0 / 27 19 Deliver 15 1 0 / 31 19 Deliver 15 2 0 / 34 19 Learn 19 0 1
+  hits 33 of 40, clips 784 days by shift 34 34 26 26 38 38 26 26 34 34 26 26 38 38 26 26 34 34 0 0 0 0 0 0 0 34 26 26 38 38 26 26 34 34 26 26 38 38 26 26
+B 180 advance unshifted skills [(15, 36), (16, 4), (19, 34)] clips 26
+  commits through first Learn: 4 15 Order 19 0 0 / 9 19 Deliver 15 1 0 / 14 15 Order 19 1 0 / 19 15 Order 19 1 0 / 33 19 Deliver 15 2 0 / 34 19 Learn 19 0 1
+  hits 33 of 40, clips 1095 days by shift 34 34 34 30 30 30 34 30 34 34 34 30 30 30 34 30 34 26 0 0 0 0 0 0 0 34 34 30 30 30 34 30 34 34 34 30 30 30 34 30
+C 180 settle unshifted skills [(15, 20), (17, 3), (19, 29)] clips 31
+  hits 32 of 40, clips 1367 days by shift 29 0 34 30 25 25 25 19 29 0 34 30 25 25 25 19 29 0 0 0 17 15 18 17 0 0 34 30 25 25 25 19 29 0 34 30 25 25 25 19
+C 180 advance unshifted skills [(15, 4), (17, 52), (19, 28)] clips 25
+  hits 37 of 40, clips 1250 days by shift 28 34 31 31 31 44 44 38 28 34 31 31 31 44 44 38 28 28 0 0 21 28 30 19 0 34 31 31 31 44 44 38 28 34 31 31 31 44 44 38
+A 4096 settle unshifted skills [(15, 8), (16, 3), (19, 18)] clips 0
+  commits through first Learn: 2 15 Order 19 0 0 / 9 19 Deliver 15 1 0 / 14 15 Order 19 1 0 / 17 19 Deliver 15 2 0 / 18 19 Learn 19 0 1
+  hits 16 of 40, clips 0 days by shift 18 18 0 0 18 18 0 0 18 18 0 0 18 18 0 0 18 0 0 0 0 0 0 0 0 18 0 0 18 18 0 0 18 18 0 0 18 18 0 0
+A 4096 advance unshifted skills [(17, 6)] clips 0
+  hits 0 of 40, clips 0 days by shift 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+B 4096 settle unshifted skills [(15, 27), (16, 3), (19, 34)] clips 0
+  commits through first Learn: 4 15 Order 19 0 0 / 14 15 Order 19 0 0 / 22 15 Order 19 0 0 / 27 19 Deliver 15 1 0 / 31 19 Deliver 15 2 0 / 34 19 Learn 19 0 1
+  hits 32 of 40, clips 0 days by shift 34 34 26 26 34 34 26 26 34 34 26 26 34 34 26 26 34 0 0 0 0 0 0 0 0 34 26 26 34 34 26 26 34 34 26 26 34 34 26 26
+B 4096 advance unshifted skills [(15, 36), (16, 4), (19, 34)] clips 0
+  commits through first Learn: 4 15 Order 19 0 0 / 9 19 Deliver 15 1 0 / 14 15 Order 19 1 0 / 19 15 Order 19 1 0 / 33 19 Deliver 15 2 0 / 34 19 Learn 19 0 1
+  hits 32 of 40, clips 0 days by shift 34 34 34 34 30 30 34 30 34 34 34 34 30 30 34 30 34 0 0 0 0 0 0 0 0 34 34 34 30 30 34 30 34 34 34 34 30 30 34 30
+C 4096 settle unshifted skills [(15, 3), (17, 34), (19, 19)] clips 0
+  hits 36 of 40, clips 0 days by shift 19 19 30 30 25 25 25 34 19 19 30 30 25 25 25 34 19 0 0 0 17 15 25 26 0 19 30 30 25 25 25 34 19 19 30 30 25 25 25 34
+C 4096 advance unshifted skills [(15, 3), (17, 36), (19, 21)] clips 0
+  hits 37 of 40, clips 0 days by shift 21 34 31 31 31 44 44 21 21 34 31 31 31 44 44 21 21 28 0 0 21 28 41 19 0 34 31 31 31 44 44 21 21 34 31 31 31 44 44 21

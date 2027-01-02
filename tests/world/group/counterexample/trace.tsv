@@ -1,0 +1,108 @@
+case	day	rev	actor	entry/peer	stale_cell@last_rev	commit/peer	goal/length	committed_values
+A	1	36	35	Split/38	-	Split/38	Learn/3	grain38=1 grain35=1 shifts35=1
+A	1	37	36	Split/38	grain38@36	Split/38	Learn/3	grain38=2 grain36=1 shifts36=1
+A	2	58	35	Split/38	-	Split/38	Learn/2	grain38=3 grain35=2 shifts35=2
+A	3	61	35	Learn/35	-	Learn/35	Learn/1	skill35=1 shifts35=0
+A	9	99	0	Buy/2	-	Buy/2	Buy/1	meals0=3 coin0=1 loaf2=2 coin2=1 regular(0,2)=1
+A	9	123	32	Buy/31	loaf31@122	Buy/31	Buy/1	meals32=3 coin32=3 loaf31=0 coin31=2 regular(32,31)=1
+A	10	135	31	Order/35	-	Order/35	Bake/2	coin31=0 grain35=1 coin35=2 grain31=1 regular(31,35)=1
+A	11	148	31	Bake/31	-	Bake/31	Bake/1	loaf31=3 grain31=0
+A	11	149	35	Buy/34	-	Buy/34	Buy/1	meals35=1 coin35=1 loaf34=1 coin34=1 regular(35,34)=1
+A	12	152	35	Buy/31	-	Buy/31	Buy/1	meals35=2 coin35=0 loaf31=2 coin31=1 regular(35,31)=1
+A	13	179	31	Home/31	-	Home/31	Home/1	meals31=4 loaf31=1
+A	13	182	34	Home/34	-	Home/34	Home/1	meals34=4 loaf34=0
+A	17	209	2	Buy/5	-	Buy/5	Buy/1	meals2=5 coin2=0 loaf5=0 coin5=2 regular(2,5)=1
+A	17	235	34	Buy/31	loaf31@232	Buy/30	Buy/1	meals34=5 coin34=0 loaf30=0 coin30=3 regular(34,30)=1
+B	1	32	31	Buy/32	-	Buy/32	Buy/1	meals31=1 coin31=1 loaf32=1 coin32=3 regular(31,32)=1
+B	1	33	32	Home/32	loaf32@32	Home/32	Home/1	meals32=1 loaf32=0
+B	1	35	34	Home/34	-	Home/34	Home/1	meals34=1 loaf34=1
+B	1	36	35	Buy/32	loaf32@33	Buy/34	Buy/1	meals35=1 coin35=1 loaf34=0 coin34=1 regular(35,34)=1
+B	1	37	36	Split/38	-	Split/38	Learn/3	grain38=1 grain36=1 shifts36=1
+B	1	38	37	Split/38	grain38@37	Split/38	Learn/3	grain38=2 grain37=1 shifts37=1
+B	2	58	34	Bake/34	-	Bake/34	Bake/1	loaf34=3 grain34=0
+B	2	59	36	Split/38	-	Split/38	Learn/2	grain38=3 grain36=2 shifts36=2
+B	3	62	36	Learn/36	-	Learn/36	Learn/1	skill36=1 shifts36=0
+B	5	97	34	Home/34	-	Home/34	Home/1	meals34=2 loaf34=2
+B	5	98	35	Buy/34	loaf34@97	Buy/34	Buy/1	meals35=2 coin35=0 loaf34=1 coin34=2 regular(35,34)=2
+B	6	100	34	Order/36	-	Order/36	Bake/2	coin34=0 grain36=1 coin36=2 grain34=1 regular(34,36)=1
+B	7	102	34	Bake/34	-	Bake/34	Bake/1	loaf34=4 grain34=0
+B	7	103	36	Buy/34	loaf34@102	Buy/34	Buy/1	meals36=1 coin36=1 loaf34=3 coin34=1 regular(36,34)=1
+B	9	129	32	Buy/31	loaf31@128	Buy/31	Buy/1	meals32=3 coin32=3 loaf31=0 coin31=2 regular(32,31)=1
+B	9	131	34	Home/34	-	Home/34	Home/1	meals34=3 loaf34=2
+B	10	139	27	Order/24	-	Order/24	Bake/2	coin27=0 grain24=0 coin24=3 grain27=1 regular(27,24)=1
+B	10	-	31	-	-	-	-	-
+B	11	151	27	Bake/27	-	Bake/27	Bake/1	loaf27=5 grain27=0
+B	11	-	31	Order/27	grain27@151	-	-	-
+B	13	181	31	Buy/34	-	Buy/34	Buy/1	meals31=4 coin31=1 loaf34=1 coin34=2 regular(31,34)=1
+B	13	184	34	Home/34	loaf34@181	Home/34	Home/1	meals34=4 loaf34=0
+B	14	192	34	Order/36	-	Order/36	Bake/2	coin34=0 grain36=0 coin36=2 grain34=1 regular(34,36)=2
+B	15	204	34	Bake/34	-	Bake/34	Bake/1	loaf34=3 grain34=0
+B	16	211	36	Buy/34	-	Buy/34	Buy/1	meals36=3 coin36=1 loaf34=2 coin34=1 regular(36,34)=2
+B	17	235	29	Home/29	loaf29@233	Buy/30	Buy/1	meals29=5 coin29=3 loaf30=3 coin30=1 regular(29,30)=1
+B	17	237	31	Buy/30	loaf30@236	Buy/30	Buy/1	meals31=5 coin31=0 loaf30=1 coin30=2 regular(31,30)=1
+B	17	238	32	Buy/34	-	Buy/34	Buy/1	meals32=5 coin32=1 loaf34=1 coin34=2 regular(32,34)=1
+B	17	239	33	Buy/30	loaf30@237	Buy/30	Buy/1	meals33=5 coin33=0 loaf30=0 coin30=3 regular(33,30)=1
+B	17	240	34	Home/34	loaf34@238	Home/34	Home/1	meals34=5 loaf34=0
+B	18	249	34	Order/37	-	Order/37	Bake/2	coin34=0 grain37=0 coin37=2 grain34=1 regular(34,37)=1
+B	19	259	27	Bake/27	-	Bake/27	Bake/1	loaf27=4 grain27=0
+B	19	260	30	Order/27	grain27@259	Order/34	Bake/2	coin30=1 grain34=0 coin34=2 grain30=1 regular(30,34)=1
+B	19	261	34	Bake/34	grain34@260	Order/38	Bake/2	coin34=0 grain38=2 coin38=2 grain34=1 regular(34,38)=1
+B	20	262	2	Reap/38	-	Reap/38	Bake/3	grain38=3 coin38=0 coin2=2 shifts2=1
+B	20	269	29	Order/30	-	Order/30	Bake/2	coin29=1 grain30=0 coin30=3 grain29=1 regular(29,30)=2
+B	20	270	30	Bake/30	grain30@269	Order/34	Bake/2	coin30=1 grain34=0 coin34=2 grain30=1 regular(30,34)=2
+B	20	271	34	Bake/34	grain34@270	Order/38	Bake/2	coin34=0 grain38=2 coin38=2 grain34=1 regular(34,38)=2
+B	20	272	37	Reap/38	grain38@271	Reap/38	Learn/2	grain38=3 coin38=0 coin37=4 shifts37=2
+B	21	273	2	Order/38	-	Order/38	Bake/2	coin2=0 grain38=2 coin38=2 grain2=1 regular(2,38)=1
+B	21	275	5	Order/8	grain8@274	Order/2	Bake/2	coin5=1 grain2=0 coin2=2 grain5=1 regular(5,2)=1
+B	21	293	34	Bake/34	-	Bake/34	Bake/1	loaf34=3 grain34=0
+B	22	295	2	Order/4	-	Order/4	Bake/2	coin2=0 grain4=0 coin4=2 grain2=1 regular(2,4)=1
+B	22	296	4	Bake/4	grain4@295	Order/2	Bake/2	coin4=0 grain2=0 coin2=2 grain4=1 regular(4,2)=1
+B	22	307	32	Buy/34	-	Buy/34	Buy/1	meals32=6 coin32=0 loaf34=2 coin34=1 regular(32,34)=2
+B	22	308	34	Home/34	loaf34@307	Home/34	Home/1	meals34=6 loaf34=1
+B	22	309	35	Reap/38	-	Reap/38	Buy/2	grain38=3 coin38=0 coin35=2 shifts35=1
+B	22	310	36	Buy/34	loaf34@308	Buy/34	Buy/1	meals36=4 coin36=0 loaf34=0 coin34=2 regular(36,34)=3
+B	22	311	38	Buy/34	coin38@309	Deliver/2	Learn/3	grain2=1 regular(2,38)=0 grain38=2 coin2=0 coin38=2 shifts38=1
+B	23	313	2	Bake/2	-	Bake/2	Bake/1	loaf2=3 grain2=0
+B	23	315	4	Buy/5	loaf5@314	Buy/2	Buy/1	meals4=6 coin4=1 loaf2=2 coin2=1 regular(4,2)=2
+B	23	328	34	Order/38	-	Order/38	Bake/2	coin34=0 grain38=1 coin38=4 grain34=1 regular(34,38)=3
+B	23	329	35	Reap/38	grain38@328	Reap/38	Learn/2	grain38=2 coin38=2 coin35=4 shifts35=2
+B	23	330	38	Deliver/34	grain34@328	Buy/2	Buy/1	meals38=1 coin38=1 loaf2=1 coin2=2 regular(38,2)=1
+B	24	331	0	Buy/2	-	Buy/2	Buy/1	meals0=6 coin0=0 loaf2=0 coin2=3 regular(0,2)=2
+B	24	332	1	Split/38	-	Split/38	Learn/3	grain38=3 grain1=1 shifts1=1
+B	24	333	2	Home/2	loaf2@331	Order/38	Bake/2	coin2=1 grain38=2 coin38=3 grain2=1 regular(2,38)=1
+B	24	342	34	Bake/34	-	Bake/34	Bake/1	loaf34=3 grain34=0
+B	24	344	38	Buy/2	coin38@333	Buy/34	Buy/1	meals38=2 coin38=2 loaf34=2 coin34=1 regular(38,34)=1
+B	25	345	1	Reap/38	-	Reap/38	Learn/2	grain38=3 coin38=0 coin1=2 shifts1=2
+B	25	346	2	Bake/2	-	Bake/2	Bake/1	loaf2=3 grain2=0
+B	25	365	34	Home/34	-	Home/34	Home/1	meals34=7 loaf34=1
+B	25	366	35	Buy/34	loaf34@365	Buy/34	Buy/1	meals35=3 coin35=3 loaf34=0 coin34=2 regular(35,34)=3
+B	25	367	38	Buy/34	coin38@345	Deliver/34	Buy/2	grain34=1 regular(34,38)=2 grain38=2 coin34=0 coin38=2 shifts38=2
+B	26	368	0	Reap/38	-	Reap/38	Buy/2	grain38=3 coin38=0 coin0=2 shifts0=1
+B	26	369	1	Buy/2	-	Buy/2	Buy/1	meals1=7 coin1=1 loaf2=2 coin2=2 regular(1,2)=1
+B	26	370	2	Home/2	loaf2@369	Home/2	Home/1	meals2=6 loaf2=1
+B	26	382	34	Bake/34	-	Bake/34	Bake/1	loaf34=3 grain34=0
+B	26	383	38	Buy/2	coin38@368	Learn/38	Learn/1	skill38=1 shifts38=0
+late1	2	55	31	Bake/31	-	Bake/31	Bake/1	loaf31=3 grain31=0
+late1	2	57	34	Bake/34	-	Bake/34	Bake/1	loaf34=4 grain34=0
+late1	2	58	35	Buy/34	loaf34@57	Buy/31	Buy/1	meals35=1 coin35=1 loaf31=2 coin31=2 regular(35,31)=1
+late1	5	100	35	Buy/34	loaf34@99	Buy/34	Buy/1	meals35=2 coin35=0 loaf34=2 coin34=1 regular(35,34)=1
+late5	6	99	35	Buy/34	-	Buy/34	Buy/1	meals35=2 coin35=0 loaf34=1 coin34=2 regular(35,34)=2
+late5	7	101	34	Order/36	-	Order/36	Bake/2	coin34=0 grain36=1 coin36=2 grain34=1 regular(34,36)=1
+late5	26	400	38	Buy/2	loaf2@384	Deliver/2	Learn/3	grain2=1 regular(2,38)=1 grain38=2 coin2=0 coin38=3 shifts38=1
+late5	34	489	38	Deliver/2	grain38@488	Deliver/2	Learn/2	grain2=1 regular(2,38)=2 grain38=1 coin2=1 coin38=4 shifts38=2
+late5	35	501	38	Learn/38	-	Learn/38	Learn/1	skill38=1 shifts38=0
+late56	7	100	35	Buy/33	-	Buy/33	Buy/1	meals35=2 coin35=0 loaf33=2 coin33=1 regular(35,33)=1
+late56	13	177	31	Buy/34	-	Buy/34	Buy/1	meals31=4 coin31=1 loaf34=0 coin34=2 regular(31,34)=1
+late56	13	180	34	Home/34	loaf34@177	Buy/30	Buy/1	meals34=4 coin34=1 loaf30=3 coin30=1 regular(34,30)=1
+late19	19	260	30	Order/27	grain27@259	Order/34	Bake/2	coin30=1 grain34=0 coin34=2 grain30=1 regular(30,34)=1
+late19	20	269	34	Order/38	-	Order/38	Bake/2	coin34=0 grain38=2 coin38=2 grain34=1 regular(34,38)=1
+late19	32	459	38	Deliver/2	grain2@452	Deliver/34	Buy/2	grain34=1 regular(34,38)=4 grain38=2 coin34=0 coin38=2 shifts38=1
+late19	39	543	38	Deliver/2	coin2@533	Deliver/2	Learn/2	grain2=1 regular(2,38)=5 grain38=2 coin2=1 coin38=2 shifts38=2
+late19	40	548	38	Learn/38	-	Learn/38	Learn/1	skill38=1 shifts38=0
+late23	23	328	35	Reap/38	-	Reap/38	Learn/2	grain38=3 coin38=0 coin35=4 shifts35=2
+late23	23	329	38	Deliver/34	grain38@328	Deliver/34	Buy/2	grain34=1 regular(34,38)=1 grain38=2 coin34=0 coin38=2 shifts38=2
+late23	24	342	38	Buy/2	loaf2@331	Buy/34	Buy/1	meals38=1 coin38=1 loaf34=2 coin34=1 regular(38,34)=1
+late23	25	365	38	Buy/34	coin38@344	Learn/38	Learn/1	skill38=1 shifts38=0
+late26	26	382	38	Buy/2	loaf2@369	Buy/2	Buy/1	meals38=3 coin38=1 loaf2=0 coin2=3 regular(38,2)=2
+late26	27	396	38	Buy/34	coin38@384	Buy/34	Buy/1	meals38=4 coin38=2 loaf34=0 coin34=3 regular(38,34)=2
+late26	28	403	38	Learn/38	-	Learn/38	Learn/1	skill38=1 shifts38=0

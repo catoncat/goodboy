@@ -1,0 +1,88 @@
+// A neutral observer for a matched pair. The optional day/actor pairs
+// postpone that standing intent one tick before settlement.
+fn number(k:u32) -> u32 { return u32(parse(arg(k))); }
+fn main() {
+    let n=census();
+    if argc()<n+3u || (argc()-n-3u)%2u!=0u { panic("focus bit arm masks... [day actor]..."); }
+    let focus=number(0u);
+    let bit=number(1u);
+    let arm=number(2u);
+    let row=bit/buttons();
+    let add=1u << (bit%buttons());
+    let x=new u32[n];
+    each i in n { x[i]=number(3u+i); }
+    if focus>=n || row>=n || arm>1u || (x[row]&add)!=0u { panic("bad pair"); }
+    if arm!=0u { x[row]=x[row]|add; }
+    let forecast=opening(x);
+    write("forecast");
+    each i in n { write(" "+show(forecast[i])); }
+    print("");
+    let a=load_case(x,4000u,21000u);
+    let w=a.world;
+    let first=new u32[n];
+    // Reconstruct proposals in scratch space at tick entry. No commits.
+    let scratch=turn_new(w,len(a.turns[0u].touches)-1u);
+    let features=new u32[len(a.features[0u])];
+    var clips=0u;
+    each d in 96u {
+        let day=d+1u;
+        each k in (argc()-n-3u)/2u {
+            let b=n+3u+2u*k;
+            let who=number(b+1u);
+            if number(b)==day {
+                if a.goals[who].actor!=who || a.goals[who].ready>int(day) { panic("unexpected queue"); }
+                a.goals[who].ready=int(day)+1;
+                print("sleep "+show(day)+" "+show(who));
+            }
+        }
+        each i in n {
+            let g=a.goals[i];
+            if g.actor!=i { panic("standing intent mismatch"); }
+            if g.ready>int(day) { continue; }
+            let t=turn_begin(scratch,i,day);
+            let p=gb_propose(t,g.kind,g.target,g.phase,a.mind,features);
+            let z=t.work[0u].search;
+            if z.clipped || t.work[0u].full { panic("incomplete probe"); }
+            if p.mode!=0u {
+                write("P "+show(day)+" "+show(i)+" "+step_name(z.first)+" "+show(z.partner)+" "+
+                      step_name(z.goal)+" "+show(z.steps));
+                each q in t.work[0u].used { write(" "+show(t.touches[q+1u].cell)); }
+                print("");
+            }
+        }
+        let count=settle(a,day);
+        let s=agenda_stats(a);
+        if s.full+s.error!=0u || s.clipped!=0u { panic("incomplete day"); }
+        clips=clips+s.clipped;
+        print("D "+show(day)+" "+show(s.base)+" "+show(count)+" "+show(s.conflicts)+" "+show(s.retries)+" "+show(s.clipped));
+        each k in count {
+            let rev=s.base+k+1u;
+            let i=world_actor(w,rev);
+            let z=a.turns[i].work[0u].search;
+            if z.first!=world_cause(w,rev) || z.steps==0u { panic("bad attribution"); }
+            write("A "+show(day)+" "+show(rev)+" "+show(i)+" "+step_name(z.first)+" "+
+                  show(z.partner)+" "+step_name(z.goal)+" "+show(z.steps)+" "+show(u32(z.revised)));
+            each j in world_write_count(w,rev) {
+                let c=world_write_cell(w,rev,j);
+                write(" "+show(c)+"="+show(world_write_value(w,rev,j)));
+            }
+            print("");
+        }
+        each i in n {
+            if first[i]==0u && world_now(w,skill(i))!=0u { first[i]=day; }
+        }
+    }
+    if argc()==n+3u {
+        // Verify the whole first-day vector against the uninstrumented runner.
+        let reference=live(x,true);
+        each i in n {
+            if reference[i]!=first[i] { panic("live day mismatch"); }
+        }
+        if reference[n]!=clips { panic("live clip mismatch"); }
+        print("live matched");
+    }
+    write("first");
+    each i in n { write(" "+show(first[i])); }
+    print("");
+    print("result "+show(arm)+" "+show(focus)+" "+show(first[focus])+" "+show(world_now(w,shifts(focus)))+" "+show(clips));
+}
