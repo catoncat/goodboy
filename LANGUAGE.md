@@ -182,7 +182,7 @@ The example reverses bytes, which works for binary data. [Another complete examp
 
 ## Testing assumptions
 
-Use `snapshot` to isolate a trial, `shrink` to reduce a failure and `sift` to try competing hypotheses against counterexamples.
+Use `snapshot` to isolate a trial, `shrink` to reduce a failure, `sift` to try competing hypotheses against counterexamples and `distinguish` to derive the memory needed for future observations.
 
 ### Independent state
 
@@ -219,6 +219,29 @@ build/goodboy run examples/ballots.boy -- ABC BAC BAC CAB CAB
 ```
 
 A has one first choice but beats both B and C by three votes to two. An independent recount checks every single deletion.
+
+### Which differences can matter later?
+
+Two positions on a dial may show the same light today. A future button press can reveal which position the dial was in. Give `distinguish` the current readout at every position and the effect of each button. It derives the smallest set of states that preserves the readout after **every** finite sequence of presses, including no presses.
+
+```text
+fn main() {
+    let light = new u32[12u];
+    each s in 12u { if s % 4u == 3u { light[s] = 1u; } }
+    distinguish id, first, move from light by s, button in 2u {
+        yield (s + 1u + button) % 12u;
+    }
+    print(show(len(first)));               // 4 states
+    print(show(id[11u]));                  // state 3
+    print(show(move[2u * id[11u] + 1u])); // state 1
+}
+```
+
+The readout is a `[u32]`. The number of actions is a `u32`. The two expressions run once, left to right. The runtime copies the readout elements after both evaluations. The block then runs once for each pair in state order, with the action varying fastest. Both indices are read-only. Yield the successor's original index as a `u32`. An out-of-range successor or a table with more than 2³²−1 entries stops the program.
+
+All three results are `[u32]` arrays. `id[s]` names the class of state `s`. Classes are numbered from zero in order of first occurrence. `first[g]` is the least original index in class `g`. With `k` actions, `move[g*k+a]` gives the next class. This table works from every member of the class. Zero actions group states by the current readout alone. An empty state set gives three empty arrays.
+
+The runtime repeatedly separates states whose readouts or successor classes differ. Once no class splits, the result holds for arbitrarily long inputs. The guarantee applies to the captured table. Include all relevant state in the input when modeling an external process. The [tests](tests/discovery/algebra/classes.boy) independently search for distinguishing sequences.
 
 ### Searching with counterexamples
 
@@ -344,7 +367,7 @@ fn main() {
 
 `fees(items)` remains callable directly. `watch bill = fees` creates an independent, empty history. Reading `bill` returns the `u32` result of applying `fees` to the current history. `append bill, expr;` evaluates `expr` before appending an event, so `append bill, bill;` appends the reading from before the update. Declare `with undo` to enable `undo bill;`. Each undo removes the most recent outstanding append. It has no effect on an empty history.
 
-`bill` is a read-only binding scoped to its block. `let saved = bill;` stores an ordinary number. Subsequent appends leave it unchanged, and `undo saved;` cannot operate on the original history. Producers in `rank`, `fold`, `bytes`, `shrink` and `sift` cannot declare or update a `watch`.
+`bill` is a read-only binding scoped to its block. `let saved = bill;` stores an ordinary number. Subsequent appends leave it unchanged, and `undo saved;` cannot operate on the original history. Producers in `rank`, `fold`, `bytes`, `shrink`, `sift` and `distinguish` cannot declare or update a `watch`.
 
 ### Correcting an earlier event
 

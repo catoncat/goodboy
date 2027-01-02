@@ -65,24 +65,30 @@ static void loop(Word w,int each) {
     if (cleanup) gen("rc_rewind(m%d);\n",mark);
     free(body.s);
 }
-enum { MAKE_ORDER, MAKE_SUM, MAKE_BYTES, MAKE_SHRINK, MAKE_SIFT };
+enum { MAKE_ORDER, MAKE_SUM, MAKE_BYTES, MAKE_SHRINK, MAKE_SIFT, MAKE_CLASSES };
 static void producer_statement(Word w,int kind) {
     int fold=kind==MAKE_SUM, bytes=kind==MAKE_BYTES, shrink=kind==MAKE_SHRINK;
-    int sift=kind==MAKE_SIFT;
-    if (in_rank) problem(w,"nested rank, fold, bytes, shrink or sift producers are not supported");
-    Word key=identifier(), order={0}, failures={0}, test={0}; int reverse=0;
+    int sift=kind==MAKE_SIFT, classes=kind==MAKE_CLASSES;
+    if (in_rank) problem(w,"nested rank, fold, bytes, shrink, sift or distinguish producers are not supported");
+    Word key=identifier(), order={0}, extra={0}, test={0}; int reverse=0;
     const char *initial="0u", *factor=NULL;
     if (fold) {
         if (eat("from")) {
             Expr seed=expression(1); require(w,seed.type,TY_U32); initial=seed.value;
         }
     } else {
-        if (!bytes) { expect(","); order=identifier(); reverse=!shrink && !sift && eat("reverse"); }
-        if (sift) { expect(","); failures=identifier(); }
+        if (!bytes) { expect(","); order=identifier(); reverse=kind==MAKE_ORDER && eat("reverse"); }
+        if (sift || classes) { expect(","); extra=identifier(); }
         temporary_storage();
     }
-    expect("by"); Word index=identifier(); expect("in");
-    Expr len=expression(1); require(w,len.type,TY_U32);
+    if (classes) {
+        expect("from"); Expr colors=expression(1);
+        require(w,colors.type,array_type(TY_U32));
+        initial=materialize(colors.type,colors.value).value;
+    }
+    expect("by"); Word index=identifier();
+    if (classes) { expect(","); test=identifier(); }
+    expect("in"); Expr len=expression(1); require(w,len.type,TY_U32);
     if (sift) {
         len=materialize(TY_U32,len.value);
         expect(","); test=identifier(); expect("in");
@@ -95,8 +101,9 @@ static void producer_statement(Word w,int kind) {
     }
     expect("{");
     int k=++serial, p=++serial, i=++serial;
-    int j=sift?++serial:0, f=sift?++serial:0;
+    int j=(sift||classes)?++serial:0, f=(sift||classes)?++serial:0;
     if (fold) gen("U v%d;\n",k);
+    else if (classes) gen("GbClasses s%d=gb_classes_start(%s,%s);\n",k,initial,len.value);
     else if (sift) gen("GbSift s%d=gb_sift_start(%s,%s);\n",k,len.value,factor);
     else if (shrink) gen("GbShrink s%d=gb_shrink_start(%s);\n",k,len.value);
     else if (bytes) {
@@ -111,7 +118,7 @@ static void producer_statement(Word w,int kind) {
     ++level; loop_level=0; in_rank=1;
     int input=shrink?array_type(TY_U32):TY_U32;
     bind_local((Field){index,input,i},0,UINT32_MAX);
-    if (sift) bind_local((Field){test,TY_U32,j},0,UINT32_MAX);
+    if (sift || classes) bind_local((Field){test,TY_U32,j},0,UINT32_MAX);
     // A shrink trial allocates its own sample even for a literal predicate.
     Effect scope={effect,shrink,0}; effect=&scope;
     Code producer={0}, *outer=sink; step=(Producer){0}; sink=&producer;
@@ -127,6 +134,21 @@ static void producer_statement(Word w,int kind) {
     if (cleanup) gen("rc_rewind(m%d);\n",i);
     sink=outer; --level; nlocal=saved; loop_level=loops; in_rank=0;
     if (cleanup) gen("RcMark m%d=rc_mark();\n",i);
+    if (classes) {
+        gen("for(U v%d=0;v%d<s%d.n;++v%d)\n",i,i,k,i);
+        gen("for(U v%d=0;v%d<s%d.width;++v%d){U gb_result;\n",j,j,k,j);
+        gen("%sgb_classes_edge(&s%d,v%d,v%d,gb_result);}\n",producer.s,k,i,j);
+        free(producer.s);
+        gen("gb_classes_finish(&s%d);\n",k);
+        gen("GbArray v%d={s%d.id,s%d.n},v%d={s%d.rep,s%d.count},",
+            k,k,k,p,k,k);
+        gen("v%d={s%d.edge,s%d.count*s%d.width};\n",f,k,k,k);
+        int t=array_type(TY_U32);
+        bind_local((Field){key,t,k},0,UINT32_MAX);
+        bind_local((Field){order,t,p},0,UINT32_MAX);
+        bind_local((Field){extra,t,f},0,UINT32_MAX);
+        return;
+    }
     if (sift) {
         gen("while (s%d.candidate<s%d.proposals && s%d.index<s%d.tests) {\n",k,k,k,k);
         gen("U v%d=s%d.candidate,v%d=s%d.order[s%d.index]; bool gb_result;\n",i,k,j,k,k);
@@ -136,7 +158,7 @@ static void producer_statement(Word w,int kind) {
         gen("GbArray v%d={s%d.order,s%d.prefix};\n",f,k,k);
         bind_local((Field){key,TY_U32,k},0,UINT32_MAX);
         bind_local((Field){order,TY_BOOL,p},0,UINT32_MAX);
-        bind_local((Field){failures,array_type(TY_U32),f},0,UINT32_MAX);
+        bind_local((Field){extra,array_type(TY_U32),f},0,UINT32_MAX);
         return;
     }
     if (shrink) {
@@ -210,6 +232,9 @@ static int statement(void) {
     else if (eat("each")) loop(w,1);
     else if (eat("rank")) producer_statement(w,MAKE_ORDER);
     else if (eat("fold")) producer_statement(w,MAKE_SUM);
+    else if (on("distinguish") && word_id(at[1].s)) {
+        ds_forbid(w); get(); producer_statement(w,MAKE_CLASSES);
+    }
     else if (on("sift") && word_id(at[1].s)) {
         ds_forbid(w); get(); producer_statement(w,MAKE_SIFT);
     }
@@ -274,6 +299,7 @@ static void checked_module(void) {
     gen("#include \"checked_runtime.h\"\n#include \"proven_rank.h\"\n#include \"rc_fold.h\"\n#include \"history_log.h\"\n");
     gen("#include \"shrink.h\"\n");
     gen("#include \"sift.h\"\n");
+    gen("#include \"classes.h\"\n");
     for (int t=TY_FIXED;t<ntypes;++t) record_type(t);
     for (int i=0;i<ndecl;++i) if (declarations[i].kind!=D_STRUCT) {
         signature(&declarations[i]); gen(";\n");

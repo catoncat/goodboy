@@ -60,6 +60,7 @@ discovery-test: kit build/test-partition
 	sh tests/discovery/experiments.sh
 	sh tests/discovery/inquiry/check.sh
 	sh tests/discovery/invention/language.sh
+	sh tests/discovery/algebra/language.sh
 	$(PYTHON) -B tests/discovery/differential.py build/goodboy
 	$(PYTHON) -B tests/discovery/check.py build/goodboy
 	$(PYTHON) -B tests/discovery/series_cases.py build/goodboy

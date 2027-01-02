@@ -1,0 +1,85 @@
+// Over three states, two actions and a Boolean readout, compare the
+// partition against an independent walk over pairs of states.
+fn separated(outputs:[u32], edges:[u32], x:u32, y:u32) -> bool {
+    let todo=new u32[9u];
+    let seen=new bool[9u];
+    todo[0u]=3u*x+y;
+    seen[todo[0u]]=true;
+    var pos=0u;
+    var n=1u;
+    while pos<n {
+        let i=todo[pos]/3u;
+        let j=todo[pos]%3u;
+        if outputs[i]!=outputs[j] { return true; }
+        each a in 2u {
+            let pair=3u*edges[2u*i+a]+edges[2u*j+a];
+            if !seen[pair] { todo[n]=pair; n=n+1u; seen[pair]=true; }
+        }
+        pos=pos+1u;
+    }
+    return false;
+}
+
+fn machine(pattern:u32, display:u32) {
+    let outputs=new u32[3u];
+    each s in 3u { outputs[s]=((display>>s)&1u)*4294967295u; }
+    let edges=new u32[6u];
+    each i in 6u { edges[i]=pattern%3u; pattern=pattern/3u; }
+    distinguish group, first, move from outputs by s, a in 2u {
+        yield edges[2u*s+a];
+    }
+    var n=0u;
+    each i in 3u {
+        let g=group[i];
+        if g>n || first[g]>i || group[first[g]]!=g { panic("bad representative"); }
+        if g==n { n=n+1u; }
+        each j in 3u {
+            if (g==group[j])==separated(outputs,edges,i,j) { panic("wrong equivalence"); }
+        }
+        each a in 2u {
+            if move[2u*g+a]!=group[edges[2u*i+a]] { panic("wrong action"); }
+        }
+    }
+    if n!=len(first) || len(move)!=2u*n { panic("size"); }
+}
+
+fn inputs(calls:[u32]) -> [u32] {
+    calls[0u]=calls[0u]*10u+1u;
+    let a=new u32[3u];
+    a[1u]=7u;
+    return a;
+}
+fn width(calls:[u32]) -> u32 {
+    calls[0u]=calls[0u]*10u+2u;
+    return 2u;
+}
+
+fn main() {
+    each i in 5832u { machine(i/8u,i%8u); }
+    let calls=new u32[1u];
+    let keep=new [u32][6u];
+    var at=0u;
+    distinguish id, rep, table from inputs(calls) by s, a in width(calls) {
+        if at!=2u*s+a { panic("order"); }
+        let cell=new u32[1u];
+        cell[0u]=at;
+        keep[at]=cell;
+        at=at+1u;
+        yield s;
+    }
+    if calls[0u]!=12u || at!=6u || len(rep)!=2u || keep[4u][0u]!=4u { panic("effects"); }
+    let colors=inputs(calls);
+    var count=1u;
+    distinguish c, r, f from colors by s, a in count {
+        colors[1u]=0u;
+        count=0u;
+        yield s;
+    }
+    if len(f)!=2u || len(r)!=2u || c[2u]!=0u { panic("snapshot"); }
+    distinguish same, root, no_steps from colors by s, a in 0u { yield 9u; }
+    distinguish voids, empty, none from new u32[0u] by s, a in 4294967295u { yield s; }
+    if len(same)!=3u || len(root)!=1u || len(no_steps)+len(voids)+len(empty)+len(none)!=0u {
+        panic("degenerate domain");
+    }
+    print("distinguish: 5832 machines, effects and empty domains passed");
+}
