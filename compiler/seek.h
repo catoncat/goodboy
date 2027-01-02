@@ -23,7 +23,7 @@ static void seek_side(WorldSyntax *s, int produce, int64_t *net) {
         if (access==WS_EDGE) s->partner=1;
         if (s->analyze)
             br_term(s,k,other?BR_PEER:BR_SELF,access!=WS_EDGE?BR_NONE:other?BR_SELF:BR_PEER,
-                    produce?0:qty,UINT32_MAX,produce?2:1);
+                    qty,UINT32_MAX,produce?2:1);
         net[k]+=produce ? (int64_t)qty : -(int64_t)qty;
         s->mentions|=UINT64_C(1)<<k;
         ++s->touches;

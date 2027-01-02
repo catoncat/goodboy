@@ -25,3 +25,5 @@ cmp "$tmp/chart" "$tmp/other"
 "$py" -B "$d/delta.py" "$g"
 "$g" run "$d/barriers/closed.boy"
 "$py" -B "$d/barriers/foreign/oracle.py" "$g"
+"$g" run "$d/barriers/pool.boy"
+"$py" -B "$d/barriers/foreign/oracle.py" "$g" --single

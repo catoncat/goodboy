@@ -55,3 +55,16 @@ The output reports proof coverage separately. A probe row starts with its
 three-digit argument, then 44 flags, then three snapshots of 44 counts each.
 Within each block, each station contributes pulse, exposure, spectrum,
 thumbnail, beam, echo, fringe and its four outgoing sightlines in row order.
+
+## Revising the analysis
+
+The initial query proved 3,160 of the 3,320 invariant zeros. The 160 misses
+were all four stations in the 40 snapshots with exactly one wave. In each,
+either input to Resolve can arrive, but the same wave cannot supply both
+inputs at once. Run the oracle with `--single` to reproduce that analysis.
+
+After inspecting these misses, the revised analyzer searches for a bounded
+sum of columns and checks it against every exchange. It finds beam plus
+echo. The default command now proves all 3,320 in either declaration order.
+The revision was developed on this example. Reordering tests name and
+position dependence, not transfer to a new domain.

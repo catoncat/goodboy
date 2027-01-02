@@ -125,6 +125,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compiler", type=Path)
     parser.add_argument("--baseline", action="store_true", help="omit the native barrier query")
+    parser.add_argument("--single", action="store_true", help="ignore combined resource bounds")
     args = parser.parse_args()
     graphs = {case: explore(case) for case in CASES}
     zeros = sum(len(CELLS) - len(possible) for _, possible in graphs.values())
@@ -137,7 +138,10 @@ def main():
         for name in ("original", "reordered"):
             binary = Path(tmp) / name
             src = binary.with_suffix(".boy")
-            src.write_text(source(probe, name == "reordered"))
+            code = source(probe, name == "reordered")
+            if args.single:
+                code = code.replace("barriers(a)", "barrier_analyze(a, 0u, false)")
+            src.write_text(code)
             subprocess.run([args.compiler.resolve(), "release", binary, src], env=env, check=True)
             proved = 0
             for start in range(0, len(CASES), 16):
@@ -148,6 +152,8 @@ def main():
                 for case, line in zip(batch, lines):
                     proved += check(case, line, graphs[case], probe)
             result = f"{proved}/{zeros} proved, no false claims" if probe else "baseline"
+            if probe:
+                assert proved == (3160 if args.single else 3320), (name, result)
             print(f"{name} passed ({result})")
 
 

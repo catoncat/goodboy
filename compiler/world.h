@@ -231,7 +231,8 @@ static int town_collect(WorldSyntax *s) {
         }
         // Pay for the extra rule representation only in programs that query it.
         for (Word *q=mod->data;q<dst;++q)
-            if (equal(q->s,"barriers") || equal(q->s,"widening")) s->analyze=1;
+            if (equal(q->s,"barriers") || equal(q->s,"widening") ||
+                equal(q->s,"barrier_analyze")) s->analyze=1;
         *dst=*p; mod->count=(int)(dst-mod->data)+1;
     }
     if (!s->schema && (s->ni || s->model))

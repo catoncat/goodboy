@@ -2,14 +2,71 @@
 // increase or decrease a cell from its opening value. At any fixed radius,
 // allowing a rise widens the upper endpoint to MAX, a fall the lower to 0.
 // Rule instances join requirements by max and alternative producers by min.
-struct BarrierTerm { base:u32, row:u32, peer:u32, low:u32, high:u32, effect:u32 }
+struct BarrierField { name:str, base:u32, size:u32, loose:bool }
+struct BarrierTerm { column:u32, base:u32, row:u32, peer:u32, low:u32, high:u32, effect:u32 }
 struct BarrierRule { cause:u32, radius:u32, start:u32, end:u32 }
-struct BarrierMap { rows:u32, cells:u32, terms:[BarrierTerm], rules:[BarrierRule] }
+struct BarrierMap { rows:u32, cells:u32, terms:[BarrierTerm], rules:[BarrierRule], fields:[BarrierField] }
 struct Barriers {
     map:BarrierMap, revision:u32, extra:u32,
-    opening:[u32], rise:[u32], fall:[u32]
+    opening:[u32], rise:[u32], fall:[u32], pools:[BarrierPool]
 }
-struct BarrierCut { rule:u32, actor:u32, target:u32, cell:u32, low:u32, high:u32 }
+struct BarrierCut { rule:u32, actor:u32, target:u32, cell:u32, low:u32, high:u32, pool:BarrierPool }
+
+// A rule that combines individually available inputs may still be impossible.
+// Start with their columns. When some other rule can grow the candidate sum,
+// try adding all the columns it spends. Failure only discards this conjecture.
+struct BarrierPool { member:[bool], needed:int, available:int }
+fn barrier_units(m:BarrierMap, r:BarrierRule, member:[bool], effect:u32) -> int {
+    var n = 0;
+    each p in r.end - r.start {
+        let t = m.terms[r.start+p];
+        if t.effect == effect && member[t.column] { n = n + ::int(t.low); }
+    }
+    return n;
+}
+fn barrier_inputs(m:BarrierMap, r:BarrierRule, member:[bool]) -> bool {
+    var changed = false;
+    each p in r.end - r.start {
+        let t = m.terms[r.start+p];
+        if t.effect == 1u && !member[t.column] {
+            member[t.column] = true;
+            changed = true;
+        }
+    }
+    return changed;
+}
+fn barrier_pool(m:BarrierMap, totals:[int], r:BarrierRule) -> BarrierPool {
+    let member = new bool[::len(m.fields)];
+    let none = BarrierPool(member, 0, 0);
+    if !barrier_inputs(m,r,member) { return none; }
+    let need = barrier_units(m,r,member,1u);
+    var changed = true;
+    while changed {
+        changed = false;
+        each k in ::len(m.rules) {
+            let p = m.rules[k];
+            if barrier_units(m,p,member,2u) > barrier_units(m,p,member,1u) {
+                if !barrier_inputs(m,p,member) { return none; }
+                changed = true;
+            }
+        }
+    }
+    // Verify from scratch. Every column must be insulated from arbitrary
+    // assignments and every declared exchange must preserve or reduce the sum.
+    var sum = 0;
+    each k in ::len(member) {
+        if member[k] {
+            if m.fields[k].loose { return none; }
+            sum = sum + totals[k];
+        }
+    }
+    if sum >= need { return none; }
+    each k in ::len(m.rules) {
+        let p = m.rules[k];
+        if barrier_units(m,p,member,2u) > barrier_units(m,p,member,1u) { return none; }
+    }
+    return BarrierPool(member, need, sum);
+}
 
 fn barrier_index(x:u32, i:u32, j:u32) -> u32 {
     if x == 4294967295u { return i; }
@@ -43,6 +100,7 @@ fn barrier_spread(b:Barriers) -> bool {
     var changed = false;
     each k in ::len(m.rules) {
         let r = m.rules[k];
+        if b.pools[k].needed > 0 { continue; }
         let count = barrier_trials(r, m.rows, b.extra);
         each i in m.rows {
             each trial in count {
@@ -80,22 +138,34 @@ fn barrier_spread(b:Barriers) -> bool {
     return changed;
 }
 
-fn widening(a:Agenda, extra:u32) -> Barriers {
+fn barrier_analyze(a:Agenda, extra:u32, pools:bool) -> Barriers {
     let m = gb_barrier_map();
     if extra > m.rows / 2u { ::panic("invalid barrier radius extension"); }
     if a.world.cells != m.cells { ::panic("barrier schema mismatch"); }
     let b = Barriers(m, world_head(a.world), extra,
-                     new u32[m.cells], new u32[m.cells], new u32[m.cells]);
+                     new u32[m.cells], new u32[m.cells], new u32[m.cells], new BarrierPool[::len(m.rules)]);
     each c in m.cells {
         b.opening[c] = world_at(a.world, b.revision, c);
         b.rise[c] = extra + 1u;
         b.fall[c] = extra + 1u;
     }
-    gb_barrier_open(b);
+    let totals = new int[::len(m.fields)];
+    each j in ::len(m.fields) {
+        let f = m.fields[j];
+        each i in f.size {
+            let c = f.base+i;
+            if f.loose { b.rise[c] = 0u; b.fall[c] = 0u; }
+            totals[j] = totals[j] + ::int(b.opening[c]);
+        }
+    }
+    if pools {
+        each k in ::len(m.rules) { b.pools[k] = barrier_pool(m, totals, m.rules[k]); }
+    }
     while barrier_spread(b) {}
     return b;
 }
 
+fn widening(a:Agenda, extra:u32) -> Barriers { return barrier_analyze(a, extra, true); }
 fn barriers(a:Agenda) -> Barriers { return widening(a, 0u); }
 
 fn barrier_gap(b:Barriers, cell:u32) -> u32 {
@@ -122,10 +192,14 @@ fn barrier_collect(b:Barriers, wanted:u32, out:[BarrierCut]) -> u32 {
                     let c = barrier_cell(m.rows, t, i, j);
                     if t.effect == 2u {
                         if c != wanted { continue; }
-                        if block == r.end { ::panic("missing barrier premise"); }
+                        if block == r.end && b.pools[k].needed == 0 { ::panic("missing barrier premise"); }
                         if ::len(out) != 0u {
-                            let u = m.terms[block];
-                            out[size] = BarrierCut(r.cause, i, j, barrier_cell(m.rows,u,i,j), u.low, u.high);
+                            if block == r.end {
+                                out[size] = BarrierCut(r.cause, i, j, m.cells, 0u, 0u, b.pools[k]);
+                            } else {
+                                let u = m.terms[block];
+                                out[size] = BarrierCut(r.cause, i, j, barrier_cell(m.rows,u,i,j), u.low, u.high, b.pools[k]);
+                            }
                         }
                         size = size + 1u;
                         break;

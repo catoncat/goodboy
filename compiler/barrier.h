@@ -17,8 +17,8 @@ static void br_term(WorldSyntax *s,int col,unsigned row,unsigned peer,
                     unsigned low,unsigned high,unsigned effect) {
     WField f=s->fields[col];
     br_emit(s,f.name,fmtstr(
-        "terms [ %uu ] = BarrierTerm ( %uu , %uu , %uu , %uu , %uu , %uu ) ;",
-        s->nterms++,f.offset,row,peer,low,high,effect));
+        "terms [ %uu ] = BarrierTerm ( %uu , %uu , %uu , %uu , %uu , %uu , %uu ) ;",
+        s->nterms++,col,f.offset,row,peer,low,high,effect));
 }
 // A simple comparison against a literal constrains one cell. Widen all
 // other expressions, including disjunctions, to true. Never inspect a
@@ -70,13 +70,13 @@ static void br_generate(WorldSyntax *s) {
         "fn gb_barrier_map ( ) -> BarrierMap { let terms = new BarrierTerm [ %uu ] ; "
         "let rules = new BarrierRule [ %uu ] ;",s->nterms,s->moves));
     for (int i=0;i<s->bounds.count;++i) town_word(s,s->bounds.data[i]);
-    town_text(s,w,fmtstr("return BarrierMap ( %uu , %uu , terms , rules ) ; } "
-        "fn gb_barrier_open ( b : Barriers ) {",s->rows,s->cells));
-    for (int i=0;i<s->nf;++i) if (s->loose & (UINT64_C(1)<<i)) {
-        int from=s->fields[i].offset,to=i+1<s->nf?s->fields[i+1].offset:s->cells;
-        town_text(s,s->fields[i].name,fmtstr(
-            "each j in %uu { b . rise [ %uu + j ] = 0u ; b . fall [ %uu + j ] = 0u ; }",
-            to-from,from,from));
+    town_text(s,w,fmtstr("let fields = new BarrierField [ %uu ] ;",s->nf));
+    for (int i=0;i<s->nf;++i) {
+        WField f=s->fields[i];
+        int to=i+1<s->nf?s->fields[i+1].offset:s->cells;
+        town_text(s,f.name,fmtstr("fields [ %uu ] = BarrierField ( \"%s\" , %uu , %uu , %s ) ;",
+            i,f.name.s,f.offset,to-f.offset,(s->loose & (UINT64_C(1)<<i))?"true":"false"));
     }
-    town_text(s,w,"}");
+    town_text(s,w,fmtstr("return BarrierMap ( %uu , %uu , terms , rules , fields ) ; }",
+                         s->rows,s->cells));
 }

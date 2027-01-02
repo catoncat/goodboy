@@ -1,0 +1,35 @@
+// The producer of dye spends liquid rather than pigment. Looking only at
+// the inputs to Mix misses the joint bound, as does counting kinds of goods.
+world Paint(2u) {
+    shared liquid = 1u - self;
+    shared dye;
+    shared pigment;
+    private coat;
+}
+intent Coat for each near 1u priority 1u {
+    seek 2u limit 6u {
+        Distill: liquid -> dye;
+        Dry: dye -> target.pigment;
+        Dissolve: pigment -> liquid;
+        Mix: pigment + dye -> coat worth 3u;
+        Ship: dye -> target.dye worth 1u;
+    }
+}
+fn main() {
+    let a = Paint(10u, 24u, 0u);
+    let independent = barrier_analyze(a, 0u, false);
+    let b = barriers(a);
+    each i in 2u {
+        if stays_zero(independent,coat(i)) || !stays_zero(b,coat(i)) { panic("joint"); }
+        let cuts = barrier_cuts(b,coat(i));
+        let c = cuts[0u];
+        if len(cuts) != 1u || c.cell != b.map.cells || c.pool.needed != 2 ||
+           c.pool.available != 1 || !c.pool.member[0u] || !c.pool.member[1u] ||
+           !c.pool.member[2u] || c.pool.member[3u] { panic("certificate"); }
+    }
+    let t = turn_begin(turn_new(a.world,1u), 0u, 0u);
+    turn_write(t,liquid(1u),1u);
+    if turn_commit(t,0u) != 0u { panic("paint"); }
+    if stays_zero(barriers(a),coat(1u)) { panic("retraction"); }
+    print("ok  one source cannot simultaneously supply two ingredients");
+}
