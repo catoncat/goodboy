@@ -1,0 +1,78 @@
+// The host authenticates each receipt and its payload before dispatch.
+struct PromiseReceipt { id: u32, ref: u32, who: u32 }
+struct PromiseTerms { total: u32, until: u32, due: u32 }
+struct Promise {
+    maker: u32, peer: u32, now: u32, state: str,
+    head: PromiseReceipt, quote: u32, terms: PromiseTerms,
+    done: u32, claim: u32, reply: u32
+}
+
+fn promise_new(maker: u32, peer: u32) -> Promise {
+    if maker == peer { ::panic("a promise needs two parties"); }
+    return Promise(maker, peer, 0u, "new", PromiseReceipt(0u, 0u, 0u),
+                   0u, PromiseTerms(0u, 0u, 0u), 0u, 0u, 0u);
+}
+
+fn promise_in_progress(p: Promise) -> bool {
+    return p.state == "accepted" || p.state == "partial" || p.state == "claimed";
+}
+
+// Advance before dispatch. A message at either deadline is still on time.
+fn promise_advance(p: Promise, now: u32) -> Promise {
+    if now < p.now { ::panic("clock moved backwards"); }
+    p.now = now;
+    if p.state == "offered" && now > p.terms.until { p.state = "expired"; }
+    else if promise_in_progress(p) && now > p.terms.due { p.state = "overdue"; }
+    return p;
+}
+
+fn promise_follows(p: Promise, r: PromiseReceipt) -> bool {
+    return r.ref == p.head.id && r.id > r.ref && (r.who == p.maker || r.who == p.peer);
+}
+
+// Either party can open. Only the addressee can counter or answer.
+fn promise_offer(p: Promise, r: PromiseReceipt, terms: PromiseTerms) -> Promise {
+    if p.state != "new" && (p.state != "offered" || r.who == p.head.who) { return p; }
+    if !promise_follows(p, r) || terms.total == 0u || terms.until < p.now ||
+       terms.due < terms.until { return p; }
+    p.head = r;
+    p.quote = r.id;
+    p.terms = terms;
+    p.state = "offered";
+    return p;
+}
+
+fn promise_answer(p: Promise, r: PromiseReceipt, yes: bool) -> Promise {
+    if p.state != "offered" || r.who == p.head.who || !promise_follows(p, r) { return p; }
+    p.head = r;
+    if yes { p.state = "accepted"; }
+    else { p.state = "refused"; }
+    return p;
+}
+
+// A positive claim proposes a longer prefix. Zero reports failure of the rest.
+fn promise_claim(p: Promise, r: PromiseReceipt, n: u32) -> Promise {
+    if !promise_in_progress(p) || p.state == "claimed" || !promise_follows(p, r) { return p; }
+    if n > p.terms.total || (n != 0u && n <= p.done) { return p; }
+    p.head = r;
+    p.claim = n;
+    p.reply = 0u;
+    p.state = "claimed";
+    return p;
+}
+
+// Even a reading below done can dispute a claim. It cannot revoke prior credit.
+fn promise_reply(p: Promise, r: PromiseReceipt, n: u32) -> Promise {
+    if p.state != "claimed" || r.who == p.head.who || !promise_follows(p, r) { return p; }
+    if n > p.terms.total { return p; }
+    p.head = r;
+    p.reply = n;
+    if n != p.claim { p.state = "contested"; }
+    else if n == 0u { p.state = "adverse"; }
+    else {
+        p.done = n;
+        if n == p.terms.total { p.state = "fulfilled"; }
+        else { p.state = "partial"; }
+    }
+    return p;
+}

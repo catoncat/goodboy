@@ -1,0 +1,34 @@
+use std.promise;
+
+// Two operators check the same ordered manifest of journal segments.
+// Report which local copies can be retired after each archive confirmation.
+fn confirm(p: Promise, receipt: PromiseReceipt, through: u32) -> Promise {
+    let next = promise_reply(p, receipt, through);
+    if next.done > p.done {
+        ::print("Retire segments " + ::show(p.done + 1u) + " through " + ::show(next.done));
+    }
+    return next;
+}
+
+fn main() {
+    let source = 0u;
+    let archive = 12u;
+    var p = promise_new(source, archive);
+    p = promise_offer(p, PromiseReceipt(10u, 0u, archive), PromiseTerms(6u, 3u, 8u));
+    p = promise_advance(p, 3u);
+    p = promise_answer(p, PromiseReceipt(20u, 10u, source), true);
+
+    p = promise_claim(p, PromiseReceipt(30u, 20u, source), 2u);
+    p = confirm(p, PromiseReceipt(40u, 30u, archive), 2u);
+    p = promise_advance(p, 6u);
+    p = promise_claim(p, PromiseReceipt(50u, 40u, source), 4u);
+    p = confirm(p, PromiseReceipt(60u, 50u, archive), 4u);
+
+    p = promise_advance(p, 8u);
+    p = promise_claim(p, PromiseReceipt(70u, 60u, source), 6u);
+    p = confirm(p, PromiseReceipt(80u, 70u, archive), 5u);
+    if p.state == "contested" {
+        ::print("Check receipts " + ::show(p.head.ref) + " and " + ::show(p.head.id) +
+                ". Keep everything after segment " + ::show(p.done));
+    }
+}

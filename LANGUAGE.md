@@ -87,6 +87,23 @@ day three a correction had arrived, changing the answer to 82.
 choosing the best remaining record. Hiding source 7 restores 90. See
 [dated observations](tests/world/notes/README.md) for ordering and cost.
 
+`use std.promise;` brings in [two-party commitments](stdlib/promise.boy).
+Keep the return value of each operation. One party proposes a quantity
+and two deadlines. The other can counter, agree, refuse or let the offer
+expire. Only matching observations from both parties advance the confirmed
+quantity. A disagreement retains both observations for review. In the
+[archive example](tests/world/promise/archive.boy), two custodians confirm
+segments 1 through 4 but disagree on 5 and 6. Only the first four copies
+may be retired.
+
+Call `promise_advance` before processing messages at a new time. Deadlines
+are inclusive. Each receipt names a party, a fresh increasing ID and the
+previous ID. An out-of-turn message, replay or stale reference leaves the
+value unchanged. The caller supplies trustworthy identities, an ordered
+clock and the authoritative copy of each agreement. An isolated `trial`
+can test another response without settling anything. The library does
+not authenticate senders or transfer assets.
+
 ## Types and control flow
 
 ```text

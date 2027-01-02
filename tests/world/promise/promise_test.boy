@@ -1,0 +1,103 @@
+use std.promise;
+
+// A host is allowed to define a returning panic. The two guard runs must exit 2.
+fn panic(message: str) { ::print("host caught " + message); }
+
+fn expect(p: Promise, state: str, head: u32, done: u32) {
+    if p.state != state || p.head.id != head || p.done != done {
+        ::panic("expected " + state + " at " + ::show(head) + " with " + ::show(done) +
+                ", got " + p.state + " at " + ::show(p.head.id) + " with " + ::show(p.done));
+    }
+}
+
+fn main() {
+    let start = promise_advance(promise_new(0u, 5u), 2u);
+    if ::argc() > 0u {
+        if ::arg(0u) == "same" { let bad = promise_new(5u, 5u); return; }
+        if ::arg(0u) == "back" { let bad = promise_advance(start, 1u); return; }
+        ::panic("expected same or back");
+    }
+
+    let open = PromiseReceipt(2u, 0u, 0u);
+    expect(promise_offer(start, open, PromiseTerms(0u, 2u, 7u)), "new", 0u, 0u);
+    expect(promise_offer(start, open, PromiseTerms(3u, 1u, 7u)), "new", 0u, 0u);
+    expect(promise_offer(start, open, PromiseTerms(3u, 3u, 2u)), "new", 0u, 0u);
+    let first = promise_offer(start, open, PromiseTerms(4u, 2u, 6u));
+    let terms = PromiseTerms(3u, 3u, 7u);
+    expect(promise_offer(first, PromiseReceipt(3u, 2u, 0u), terms), "offered", 2u, 0u);
+    let counter = promise_offer(first, PromiseReceipt(4u, 2u, 5u), terms);
+    let last = promise_offer(promise_advance(counter, 3u), PromiseReceipt(6u, 4u, 0u), terms);
+
+    // The first and last quotes have the same addressee. Check the parent too.
+    expect(promise_answer(last, PromiseReceipt(8u, 2u, 5u), true), "offered", 6u, 0u);
+    expect(promise_answer(last, PromiseReceipt(8u, 6u, 0u), true), "offered", 6u, 0u);
+    expect(promise_answer(last, PromiseReceipt(6u, 6u, 5u), true), "offered", 6u, 0u);
+    let sign = PromiseReceipt(8u, 6u, 5u);
+    expect(promise_answer(promise_advance(last, 4u), sign, true), "expired", 6u, 0u);
+    expect(promise_answer(last, sign, false), "refused", 8u, 0u);
+    let accepted = promise_answer(last, sign, true);
+    expect(accepted, "accepted", 8u, 0u);
+    if accepted.quote != 6u || accepted.terms.total != 3u { ::panic("wrong quote"); }
+
+    // Even a misaddressed reply to a rejected claim cannot start a round.
+    let bad = promise_claim(accepted, PromiseReceipt(9u, 8u, 5u), 4u);
+    expect(promise_reply(bad, PromiseReceipt(10u, bad.head.id, 0u), 2u), "accepted", 8u, 0u);
+    let pending = promise_claim(accepted, PromiseReceipt(11u, 8u, 5u), 2u);
+    expect(promise_claim(pending, PromiseReceipt(12u, 11u, 0u), 2u), "claimed", 11u, 0u);
+    expect(promise_reply(pending, PromiseReceipt(12u, 11u, 5u), 2u), "claimed", 11u, 0u);
+    expect(promise_reply(pending, PromiseReceipt(12u, 11u, 9u), 2u), "claimed", 11u, 0u);
+    expect(promise_reply(pending, PromiseReceipt(12u, 8u, 0u), 2u), "claimed", 11u, 0u);
+    let match = PromiseReceipt(12u, 11u, 0u);
+    expect(promise_reply(pending, match, 4u), "claimed", 11u, 0u);
+    let part = promise_advance(promise_reply(pending, match, 2u), 7u);
+    expect(promise_reply(part, match, 2u), "partial", 12u, 2u);
+
+    let next = PromiseReceipt(13u, 12u, 0u);
+    expect(promise_claim(part, next, 2u), "partial", 12u, 2u);
+    let full = promise_claim(part, next, 3u);
+    let failed = promise_claim(part, next, 0u);
+    let other = PromiseReceipt(14u, 13u, 5u);
+    expect(promise_reply(full, other, 3u), "fulfilled", 14u, 3u);
+    expect(promise_reply(failed, other, 0u), "adverse", 14u, 2u);
+    expect(promise_reply(promise_advance(full, 8u), other, 3u), "overdue", 13u, 2u);
+    let dispute = promise_reply(full, other, 1u);
+    expect(promise_advance(dispute, 8u), "contested", 14u, 2u);
+    if dispute.claim != 3u || dispute.reply != 1u || dispute.head.ref != 13u {
+        ::panic("lost disputed readings");
+    }
+    check_prefixes();
+    ::print("ok");
+}
+
+// All 150 pairs of readings for a three-part job, from every unfinished
+// prefix and either claimant. Include zero and one out-of-range reading.
+fn check_prefixes() {
+    var advances=0u;
+    let offer=promise_offer(promise_new(0u,1u),PromiseReceipt(1u,0u,0u),PromiseTerms(3u,2u,3u));
+    let live=promise_answer(offer,PromiseReceipt(2u,1u,1u),true);
+    each done in 3u {
+        var p=live;
+        if done!=0u {
+            p=promise_claim(p,PromiseReceipt(3u,2u,0u),done);
+            p=promise_reply(p,PromiseReceipt(4u,3u,1u),done);
+        }
+        each side in 2u {
+            each a in 5u {
+                let x=promise_claim(p,PromiseReceipt(5u,p.head.id,side),a);
+                each b in 5u {
+                    let y=promise_reply(x,PromiseReceipt(6u,5u,1u-side),b);
+                    let agreed=a==b && a>done && a<=3u;
+                    var expected=done;
+                    if agreed { expected=a; }
+                    if y.done!=expected || x.done!=done { ::panic("uncertified progress"); }
+                    advances=advances+::u32(y.done>done);
+                }
+            }
+        }
+    }
+    if advances!=12u { ::panic("missed agreement"); }
+    let quoted=promise_offer(promise_new(0u,1u),PromiseReceipt(11u,0u,0u),PromiseTerms(2u,1u,4u));
+    let decline=trial promise_answer(quoted,PromiseReceipt(12u,11u,1u),false);
+    expect(decline,"refused",12u,0u);
+    expect(quoted,"offered",11u,0u);
+}
