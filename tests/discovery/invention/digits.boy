@@ -1,0 +1,76 @@
+// A tape spells a base-b numeral, most significant digit first.
+struct Tape { cell:[u32], answer:[u32], base:u32, divisor:u32 }
+fn numeral(n:u32,base:u32,d:u32) -> Tape {
+    return Tape(new u32[n+1u],new u32[n],base,d);
+}
+fn checked_width(t:Tape, best:u32) -> u32 {
+    var value = 0u;
+    var weight = 0u;
+    each i in len(t.answer) {
+        let digit = t.cell[i + 1u];
+        if digit >= t.base { return 0u; }
+        value = value * t.base + digit;
+        if digit != 0u { weight = weight + 1u; }
+    }
+    if value == 0u || value % t.divisor != 0u || weight >= best { return 0u; }
+    return weight;
+}
+
+fn sense(t:Tape, h:u32, best:u32) -> u32 {
+    if h == 0u { return 0u; }
+    if t.cell[h] >= t.base { return 3u; }
+    if h < len(t.answer) { return 1u; }
+    if checked_width(t,best) == 0u { return 2u; }
+    return 4u;
+}
+
+// Independent judge enumerates multiples directly, least significant digit first.
+fn weight(x:u32, base:u32) -> u32 {
+    var count=0u;
+    while x!=0u {
+        if x%base!=0u { count=count+1u; }
+        x=x/base;
+    }
+    return count;
+}
+fn main() {
+    let code=policy();
+    var improved=0u;
+    var feasible=0u;
+    var impossible=0u;
+    var ticks=0u;
+    each i in 9u {
+        let base=i+2u;
+        var n=1u;
+        var limit=base;
+        while limit*base<=1024u { n=n+1u; limit=limit*base; }
+        each j in limit+1u {
+            let d=j+1u;
+            let t=numeral(n,base,d);
+            let run=execute(t,code,5u*limit);
+            var x=d;
+            var best=n+1u;
+            var saves=0u;
+            while x<limit {
+                let w=weight(x,base);
+                if w<best { best=w; saves=saves+1u; }
+                x=x+d;
+            }
+            let nodes=(limit-1u)/(base-1u);
+            if run.status!=5u || best!=run.best || saves!=run.saves || run.lefts!=nodes
+                || run.ticks!=(base+1u)*nodes+saves+1u { panic("incomplete traversal"); }
+            ticks=ticks+run.ticks;
+            if saves==0u { impossible=impossible+1u; continue; }
+            var value=0u;
+            each k in n {
+                if t.answer[k]>=base { panic("bad digit"); }
+                value=value*base+t.answer[k];
+            }
+            if value==0u || value%d!=0u || weight(value,base)!=best { panic("bad witness"); }
+            feasible=feasible+1u;
+            if weight(d,base)>best { improved=improved+1u; }
+        }
+    }
+    print("digits: "+show(feasible)+" optimal, "+show(impossible)+" impossible, "+show(improved)+" improvements, "+show(ticks)+" ticks");
+    if feasible!=6193u || impossible!=18u || improved!=631u { panic("unexpected coverage"); }
+}

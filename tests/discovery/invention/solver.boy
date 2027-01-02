@@ -1,0 +1,13 @@
+// Witnesses are always valid. Failure to save within a budget leaves
+// the all-distinct partition. A timeout alone cannot prove minimality.
+struct Outcome { labels:[u32], groups:u32, ticks:u32, ended:bool, proofs:int, cuts:int }
+fn solve(r:Relation,code:[str],mode:u32,fuel:u32,allowance:int) -> Outcome {
+    var t=make_tape(r);
+    t.mode=mode;
+    t.meter[1u]=allowance;
+    each i in r.rows { t.answer[i]=i; }
+    let result=execute(t,code,fuel);
+    var best=result.best;
+    if result.saves==0u { best=r.rows; }
+    return Outcome(t.answer,best,result.ticks,result.status==5u,allowance-t.meter[1u],t.meter[3u]);
+}

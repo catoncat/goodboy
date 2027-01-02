@@ -1,0 +1,226 @@
+// Synthesize short-circuit loop trees from one-bin interventions.
+// No partition solver, optimal counts or judge are visible here.
+struct Example { g:int, x:int, tail:[int], want:bool }
+struct Tree { pos:u32, left:u32, right:u32, modes:u32, table:u32 }
+fn decode(n:u32) -> Tree {
+    return Tree(n / 4608u, (n / 768u) % 6u, (n / 128u) % 6u, (n / 16u) % 8u, n % 16u);
+}
+fn domain(d:u32, g:int, x:int) -> int {
+    if d == 0u { return g; }
+    if d == 1u { return x; }
+    if d == 2u { return g & x; }
+    if d == 3u { return g & ~x; }
+    if d == 4u { return x & ~g; }
+    return g | x;
+}
+fn variable(p:Tree, depth:u32) -> u32 {
+    if depth == p.pos { return 0u; }
+    if depth < p.pos { return depth + 1u; }
+    return depth;
+}
+fn some(p:Tree, depth:u32) -> bool { return (p.modes & (1u << depth)) != 0u; }
+fn run(p:Tree, e:Example, depth:u32, row:int, a:int, b:int) -> bool {
+    if depth == 3u {
+        var v = 0u;
+        if (row & a) != 0 { v = 2u; }
+        if (row & b) != 0 { v = v + 1u; }
+        return (p.table & (1u << v)) != 0u;
+    }
+    let stop = some(p, depth);
+    let bind = variable(p, depth);
+    if bind == 0u {
+        each i in len(e.tail) {
+            if run(p,e,depth+1u,e.tail[i],a,b) == stop { return stop; }
+        }
+    } else {
+        var source = p.left;
+        if bind == 2u { source = p.right; }
+        var bits = domain(source,e.g,e.x);
+        while bits != 0 {
+            let bit = bits & -bits;
+            bits = bits ^ bit;
+            if bind == 1u {
+                if run(p,e,depth+1u,row,bit,b) == stop { return stop; }
+            } else {
+                if run(p,e,depth+1u,row,a,bit) == stop { return stop; }
+            }
+        }
+    }
+    return !stop;
+}
+fn label(g:int, x:int, tail:[int]) -> bool {
+    each s in 1u << len(tail) {
+        var m = g;
+        each i in len(tail) { if (s & (1u << i)) != 0u { m = m & tail[i]; } }
+        if m != 0 && (m & x) == 0 { return false; }
+    }
+    return true;
+}
+fn examples(limit:u32, length:u32) -> [Example] {
+    var width = 1u;
+    each i in length { width = 1u + width * limit; }
+    let bank = new Example[limit * limit * width];
+    var n = 0u;
+    each k in length+1u {
+        var count = 1u;
+        each t in k { count = count * limit; }
+        each j in count {
+            let tail = new int[k];
+            var z = j;
+            each i in k { tail[i] = int(z % limit) + 1; z = z / limit; }
+            each gi in limit {
+                each xi in limit {
+                    let g = int(gi)+1;
+                    let x = int(xi)+1;
+                    if (g & x) == 0 { continue; }
+                    bank[n] = Example(g,x,tail,label(g,x,tail));
+                    n = n+1u;
+                }
+            }
+        }
+    }
+    return bank;
+}
+fn boolean(b:bool) -> str { if b { return "true"; } return "false"; }
+fn expression(d:u32) -> str {
+    if d == 0u { return "g"; }
+    if d == 1u { return "x"; }
+    if d == 2u { return "(g & x)"; }
+    if d == 3u { return "(g & ~x)"; }
+    if d == 4u { return "(x & ~g)"; }
+    return "(g | x)";
+}
+fn emit(n:u32, name:str) {
+    let p = decode(n);
+    print("// Program " + show(n) + ". Leaf table indexed by 2*[a present]+[b present].");
+    each depth in 4u {
+        let id = name + show(depth);
+        let next = name + show(depth+1u);
+        print("fn "+id+"(r:Relation, i:u32, c:u32, g:int, x:int, row:int, a:int, b:int, meter:[int]) -> bool {");
+        if depth == 3u {
+            print("    var v = 0u;");
+            print("    if (row & a) != 0 { v = 2u; }");
+            print("    if (row & b) != 0 { v = v + 1u; }");
+            print("    return ("+show(p.table)+"u & (1u << v)) != 0u;");
+        } else {
+            let bind = variable(p,depth);
+            let stop = boolean(some(p,depth));
+            var args = "row, a, bit";
+            if bind == 0u {
+                print("    each j in r.rows - i - 1u {");
+                args = "r.mask[(i+1u+j)*r.cols+c], a, b";
+            } else {
+                var source = p.right;
+                if bind == 1u { source = p.left; args = "row, bit, b"; }
+                print("    var bits = "+expression(source)+";");
+                print("    while bits != 0 {");
+                print("        let bit = bits & -bits;");
+                print("        bits = bits ^ bit;");
+            }
+            print("        if meter[1u] == 0 { meter[2u] = 1; return false; }");
+            print("        meter[1u] = meter[1u] - 1;");
+            print("        if "+next+"(r,i,c,g,x,"+args+",meter) == "+stop+" { return "+stop+"; }");
+            print("    }");
+            print("    return "+boolean(!some(p,depth))+";");
+        }
+        print("}");
+    }
+}
+
+// The control uses exactly the same hypothesis order, without replay.
+fn plain(bank:[Example], size:u32) -> u32 {
+    var calls=0;
+    each p in 13824u {
+        var ok=true;
+        each j in size {
+            let e=bank[j];
+            calls=calls+1;
+            if run(decode(p),e,0u,0,0,0)!=e.want { ok=false; break; }
+        }
+        if ok { print("// Plain checks "+show(calls)); return p; }
+    }
+    panic("unexpressible");
+    return 0u;
+}
+fn fit(bank:[Example], max_tail:u32) -> u32 {
+    var size=0u;
+    while size<len(bank) && bank[size].g!=0 && len(bank[size].tail)<=max_tail { size=size+1u; }
+    var calls=0;
+    sift tree, found, mistakes by p in 13824u, j in size {
+        let e=bank[j];
+        calls=calls+1;
+        yield run(decode(p),e,0u,0,0,0)==e.want;
+    }
+    if !found { panic("unexpressible"); }
+    print("// Examples "+show(size)+", tried "+show(tree+1u)+", checks "+show(calls));
+    write("// Exceptions");
+    each i in len(mistakes) { write(" "+show(mistakes[i])); }
+    print("");
+    if argc()>0u && tree!=plain(bank,size) { panic("different program"); }
+    return tree;
+}
+
+// Compile the last two quantifiers into a bit-parallel set filter.
+// For a fixed membership of a, the leaf is one of the four unary
+// Boolean functions on membership of b. Compute every b at once.
+fn update(v:u32) -> str {
+    if v==0u { return "0"; }
+    if v==1u { return "pool & ~row"; }
+    if v==2u { return "pool & row"; }
+    return "pool";
+}
+fn lower(id:u32) {
+    let p=decode(id);
+    print("fn packed(r:Relation,i:u32,c:u32,g:int,x:int,meter:[int]) -> bool {");
+    if p.pos!=2u || p.modes!=2u {
+        print("    return learned0(r,i,c,g,x,0,0,0,meter);\n}");
+        return;
+    }
+    print("    let initial="+expression(p.right)+";");
+    var skip="";
+    // If both equal-input cases pass, b=a always witnesses success.
+    if (p.table & 9u)==9u { skip=" & ~initial"; }
+    print("    var pending="+expression(p.left)+skip+";");
+    print("    while pending!=0 {");
+    print("        let a=pending & -pending;");
+    print("        pending=pending ^ a;");
+    print("        var pool=initial;");
+    print("        if pool==0 { return false; }");
+    print("        each j in r.rows-i-1u {");
+    print("            if meter[1u]==0 { meter[2u]=1; return false; }");
+    print("            meter[1u]=meter[1u]-1;");
+    print("            let row=r.mask[(i+1u+j)*r.cols+c];");
+    let off=update(p.table & 3u);
+    let on=update(p.table >> 2u);
+    if off!="pool" { print("            if (row & a)==0 { pool="+off+"; }"); }
+    if on!="pool" { print("            if (row & a)!=0 { pool="+on+"; }"); }
+    print("            if pool==0 { return false; }");
+    print("        }");
+    print("    }");
+    print("    return true;\n}");
+}
+fn refute(bank:[Example], first:u32) {
+    each j in len(bank) {
+        let e = bank[j];
+        if e.g == 0 { break; }
+        if run(decode(first),e,0u,0,0,0) != e.want {
+            write("// First refutation of "+show(first)+", g="+show(e.g)+", x="+show(e.x)+", tail");
+            each i in len(e.tail) { write(" "+show(e.tail[i])); }
+            print(", required "+boolean(e.want)+".");
+            break;
+        }
+    }
+}
+fn main() {
+    let bank = examples(7u,3u);
+    let first = fit(bank,1u);
+    refute(bank,first);
+    let middle = fit(bank,3u);
+    let wider = examples(15u,2u);
+    refute(wider,middle);
+    let last = fit(wider,2u);
+    emit(first,"shallow");
+    emit(middle,"middle");
+    emit(last,"learned");
+    lower(last);
+}

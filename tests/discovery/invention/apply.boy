@@ -1,0 +1,5 @@
+fn propose(r:Relation) -> [u32] {
+    var fuel=200000u;
+    if r.rows<=12u { fuel=12000000u; }
+    return solve(r,policy(),4u,fuel,4000000).labels;
+}

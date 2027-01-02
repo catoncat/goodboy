@@ -1,0 +1,65 @@
+// No traces, desired controller actions or partitions. For a single column
+// the fewest groups equal the fewest answer bits hitting every row.
+// Enumerate those answer sets directly, without a grouping search.
+fn tiny(n:u32, z:u32) -> Lesson {
+    let a=new int[n];
+    each i in n { a[i]=int(z%7u)+1; z=z/7u; }
+    var target=3u;
+    each bits in 8u {
+        var count=0u;
+        each j in 3u { count=count+((bits>>j)&1u); }
+        if count>=target { continue; }
+        var hits=true;
+        each i in n { if (a[i]&int(bits))==0 { hits=false; break; } }
+        if hits { target=count; }
+    }
+    return Lesson(make_tape(Relation(n,1u,3u,a)),target);
+}
+
+fn main() -> int {
+    var alphabet="+0LRS";
+    if argc()>0u { alphabet=arg(0u); }
+    let words=vocabulary(alphabet,3u);
+    let cases=new Lesson[2800u];
+    let stats=new int[2u];
+    var size=0u;
+    var count=1u;
+    var tested=0u;
+    var short=new str[0u];
+    var code=new str[5u];
+    each i in 5u { code[i]="H"; }
+    each length in 4u {
+        count=count*7u;
+        each z in count {
+            let e=tiny(length+1u,z);
+            let before=execute(e.t,code,96u);
+            tested=tested+1u;
+            if before.status==5u && before.best==e.target { continue; }
+            write("//");
+            describe(code);
+            write(" misses");
+            each i in e.t.input.rows { write(" "+show(e.t.input.mask[i])); }
+            print(" (need "+show(e.target)+")");
+            cases[size]=e;
+            size=size+1u;
+            code=propose_code(cases,size,words,stats);
+            if len(code)==0u { print("// No matching program within the length and fuel bounds."); return 1; }
+        }
+        if length==2u { short=code; }
+    }
+    // A later revision need not preserve earlier successes outside the failure set.
+    // Audit the final program over the entire small domain.
+    count=1u;
+    each length in 4u {
+        count=count*7u;
+        each z in count {
+            let e=tiny(length+1u,z);
+            let result=execute(e.t,code,96u);
+            if result.status!=5u || result.best!=e.target { panic("forgot an earlier lesson"); }
+        }
+    }
+    print("// "+show(size)+" revisions over "+show(tested)+" tasks. Prefixes "+show(stats[0u])+", training ticks "+show(stats[1u])+".");
+    emit(short,"early");
+    emit(code,"policy");
+    return 0;
+}

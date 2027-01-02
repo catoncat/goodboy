@@ -18,6 +18,7 @@ Run the targets that cover your change from the repository root.
 
 | Command | Coverage |
 | --- | --- |
+| `make invent` | Synthesize a search controller and pruning rules, then compare them with independent oracles |
 | `make inquiry` | Run [paired search experiments](METHODS.md#what-transferred-across-problems) with the native toolchain |
 | `make discovery-test` | [Discovery methods](METHODS.md), independent oracles and hypothesis transfer |
 | `make docs-test` | Local links and runnable examples in the guide and reference |

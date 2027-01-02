@@ -1,0 +1,40 @@
+// Supply a record Tape with cell:[u32] and answer:[u32], plus any task data.
+// sense(t,h,best) returns an observation. checked_width(t,best) returns a
+// strictly improving positive cost up to len(t.answer), or zero to reject.
+// An empty word suspends execution at the first missing observation.
+struct Run { status:u32, best:u32, ticks:u32, saves:u32, lefts:u32 }
+
+// Status 0..4 requests an undefined word, 5 halts, 6 faults, 7 times out.
+// Each tick dispatches a whole word. Only the word changes the head and tape.
+fn execute(t:Tape, code:[str], fuel:u32) -> Run {
+    let n=len(t.answer);
+    if n==0u || len(t.cell)!=n+1u { panic("invalid tape"); }
+    each i in n + 1u { t.cell[i] = 0u; }
+    var h = 1u;
+    var best = n + 1u;
+    var saves = 0u;
+    var lefts = 0u;
+    each tick in fuel {
+        let sym = sense(t,h,best);
+        if sym>=len(code) { panic("unknown observation"); }
+        let word = code[sym];
+        if len(word) == 0u { return Run(sym,best,tick,saves,lefts); }
+        each j in len(word) {
+            let op = word[j];
+            if op == 43u { t.cell[h] = t.cell[h] + 1u; } // +
+            else if op == 48u { t.cell[h] = 0u; } // 0
+            else if op == 76u && h > 0u { h = h - 1u; lefts = lefts + 1u; } // L
+            else if op == 82u && h < n { h = h + 1u; } // R
+            else if op == 83u && h == n { // S
+                let k = checked_width(t,best);
+                if k == 0u || k>=best { return Run(6u,best,tick+1u,saves,lefts); }
+                best = k;
+                saves = saves + 1u;
+                each i in n { t.answer[i] = t.cell[i+1u]; }
+            }
+            else if op == 72u { return Run(5u,best,tick+1u,saves,lefts); } // H
+            else { return Run(6u,best,tick+1u,saves,lefts); }
+        }
+    }
+    return Run(7u,best,fuel,saves,lefts);
+}

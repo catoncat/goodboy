@@ -1,0 +1,32 @@
+// Independent certificate for one proposed cut on the restored parent.
+// Zero means safe. Otherwise the returned one-hot bit survives every
+// later row containing it, while their intersection kills all of g & x.
+fn obstruction(r:Relation, i:u32, c:u32, g:int) -> int {
+    let keep = g & r.mask[i*r.cols+c];
+    let lost = g ^ keep;
+    if lost == 0 { return 0; }
+    var bit = 1;
+    each k in 64u {
+        if (lost & bit) != 0 {
+            var common = keep;
+            each j in r.rows-i-1u {
+                let y = r.mask[(i+1u+j)*r.cols+c];
+                if (y & bit) != 0 { common = common & y; }
+                if common == 0 { return bit; }
+            }
+            if common == 0 { return bit; }
+        }
+        bit = bit + bit;
+    }
+    return 0;
+}
+
+// Call only for a nonempty parent group, with its masks starting at base.
+// A guessed true is usable only if this also returns true.
+fn certified(r:Relation, i:u32, joint:[int], base:u32) -> bool {
+    each c in r.cols {
+        let g = joint[base+c];
+        if g == 0 || obstruction(r,i,c,g) != 0 { return false; }
+    }
+    return true;
+}

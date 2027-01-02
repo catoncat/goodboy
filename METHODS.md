@@ -124,6 +124,56 @@ A post-evaluation [renumbering test](tests/discovery/inquiry/renumber.boy) chall
 
 The permutation test also exposed retained memory across otherwise independent trials. To measure it, run `sh tests/discovery/inquiry/draw.sh build/study` and then `/usr/bin/time -l build/study/compare < build/study/permuted.in` on macOS. Across 96 renumberings of the same instance the measured peak fell from about 168 MiB to 3.3 MiB on one machine. The paired output was byte-identical. [The region tests](tests/regions.py) exercise both temporary and intentionally retained state. Peak figures include process startup. The control used the compiler at `a45d3a8`.
 
+## Synthesizing a search procedure
+
+Run `make invent` to reconstruct two programs from small, finite experiments. Both generators are ordinary Goodboy sources. The first writes the search controller. The second writes a predicate for skipping alternatives. The compiler can use their combined output as a [method](#write-a-method-in-goodboy).
+
+```sh
+make
+sh tests/discovery/invention/build.sh build/invention
+cat build/invention/policy.boy
+build/goodboy build build/answer --method=build/invention/method.boy --limit=2 examples/rotations.boy
+printf '0 0\n2 1\n' | build/answer
+```
+
+### From final costs to control flow
+
+The [interpreter](stdlib/methods/tape.boy) has one cell for each choice and an extra cell on the left. It can move left or right, increment or clear a cell, save a checked result and halt. It starts with zeroes. There is no automatic motion. Each observation selects a short sequence of instructions.
+
+The [learner](stdlib/methods/induce.boy) tries programs in order of total length, from five to eight instructions. Each of five observations can use the same 156 words. A partial program runs until the first missing word. A fault, timeout or wrong final cost before that point discards every completion of that trace. The learner sees final costs and gets no demonstrations.
+
+For [grouping](tests/discovery/invention/groups.boy), a cell contains a label. Labels can use at most one new number at each step. A sensor tests the current group's joint fit and whether the prefix can still improve on the saved group count. This is substantial prior knowledge. The [curriculum](tests/discovery/invention/induce.boy) enumerates all 2,800 one-column problems with one to four rows and three answer bits. A separate calculation counts the fewest bits hitting every row. Each failure adds one lesson. The controller changes four times.
+
+| Observation | Through three rows | Through four rows |
+| --- | --- | --- |
+| Left boundary | H | H |
+| Fits before the last row | R | R0 |
+| Incompatible | + | + |
+| Beyond the available choices | H | L+ |
+| Fits at the last row | S | S |
+
+With masks `6 5 2 1`, committing to the first feasible label yields `0012`. The new `L+` retreats one cell and increments it. The new `R0` clears a stale choice on the way forward. The controller first saves `0012`, then finds `0101`. Removing either left motion or clearing leaves no solution in the tested grammar and training budget.
+
+Every partition has a unique labeling in order of first appearance. This controller visits each still-promising extension once. A failed intersection cannot recover by adding rows. Saving tightens the bound and causes the next observation to reject that leaf. The search is complete on reaching the left boundary. Through 12 rows, each prefix costs at most 13 dispatches, plus at most 12 extra observations after saving and one halt. Summing the counts of possible partitions for prefix lengths zero through eleven gives a bound below 12 million dispatches. On larger inputs the example method stops at 200,000 and may return a suboptimal feasible partition.
+
+### Learning when to skip alternatives
+
+The [second generator](tests/discovery/invention/invent.boy) asks when adding a row preserves **every** feasible subset of later companions in one column. It computes small labels by exhaustive subsets. A [sift block](LANGUAGE.md#searching-with-counterexamples) tests 13,824 loop trees with different loop orders, bit domains, exit conditions and leaf truth tables. The final pass needs 90,625 predicate evaluations with replay and 947,351 without it. Both produce the same program.
+
+* Program 331 passes all 296 one-row and empty continuations. With masks `7 14 5 3 8`, it permits keeping 7 and 14 together. Rows 5 and 3 fit separately but lose their only common bit. The search returns three groups instead of two.
+* Program 6557 passes 14,800 three-bit cases. It asks for a single replacement for all lost bits. For old answers 15, incoming 5 and future rows 12 and 3, each lost bit has a replacement but no single bit serves both.
+* Program 9515 passes 42,175 four-bit cases with up to two later rows. For **each** old answer there must be **some** retained answer present in **every** later row containing that old answer. The generated inner loop now scans rows. A second code generator evaluates possible replacements in parallel as a bit set.
+
+For a fitting placement, any feasible subset of companions shares an old answer. Its replacement protects the entire subset. Conversely, taking all later rows containing one old answer proves that such a replacement is necessary in this column. Passing in every column suffices to move the current row from any alternative solution into the tried group. Removing it elsewhere can only relax the other group. This argument establishes safety for arbitrary mask widths. A proof timeout declines the cut. [Regression tests](tests/discovery/invention/proof.boy) include a case requiring all 63 future rows to expose one lost bit.
+
+### Controls and transfer
+
+The [scorecard](tests/discovery/invention/expected.csv) gives one row per family and arm. Each family contains 100 problems. Arm 0 is the existing handwritten branch method. Arm 1 is the early controller. Arm 2 is the final controller alone. Arms 3 through 5 add the three successively learned predicates. Arm 6 packs the final predicate. Arm 7 pays for that check but ignores its advice. Arm 8 only skips placements that leave every mask unchanged. Columns 32, 64 and 128 cap controller dispatches. They exclude the cost of observations. The [judge](tests/discovery/invention/score.boy) recomputes group intersections and compares with independent subset dynamic programming.
+
+On the two development families the early controller reached the optimum on 127 of 200 tasks. Both the handwritten method and the final controller reached 200. The packed cut reduced dispatches from 42,169 to 33,284. Dispatches are not units of CPU time.
+
+[Digit search](tests/discovery/invention/digits.boy) uses the same generated words and the same interpreter with a new sensor and scoring function. Find a positive multiple with as few nonzero digits as possible, within a fixed width. Direct enumeration of multiples confirms 6,193 optimal results and 18 infeasible cases. The controller improves on the first feasible result 631 times. It traverses the full digit tree. The application interface and the learner's instruction set both come from the experiment designer.
+
 ## Carry a conjecture into another program
 
 ```sh

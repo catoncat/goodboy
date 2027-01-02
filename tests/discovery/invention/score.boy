@@ -1,0 +1,71 @@
+// Reconstruct every joint intersection from the original table. The
+// generator and the deployable method never link this judge or minimum().
+fn recount(r:Relation, labels:[u32]) -> u32 {
+    if len(labels)!=r.rows { panic("wrong length"); }
+    let seen=new bool[r.rows];
+    let joint=new int[len(r.mask)];
+    each j in len(joint) { joint[j]=-1; }
+    var count=0u;
+    each i in r.rows {
+        let g=labels[i];
+        if g>=r.rows { panic("bad label"); }
+        if !seen[g] { seen[g]=true; count=count+1u; }
+        each c in r.cols {
+            let k=g*r.cols+c;
+            joint[k]=joint[k] & r.mask[i*r.cols+c];
+            if joint[k]==0 { panic("invalid partition"); }
+        }
+    }
+    return count;
+}
+
+fn arm(r:Relation, id:u32, cap:u32) -> Outcome {
+    if id==0u {
+        let labels=propose(r);
+        return Outcome(labels,recount(r,labels),0u,false,0,0);
+    }
+    if id==1u { return solve(r,early(),0u,cap,4000000); }
+    return solve(r,policy(),id-2u,cap,4000000);
+}
+
+fn check(r:Relation,id:u32,cap:u32,opt:u32) -> Outcome {
+    let p=arm(r,id,cap);
+    if recount(r,p.labels)!=p.groups || p.groups<opt { panic("invalid count"); }
+    if id>=2u && id!=3u && p.ended && p.groups!=opt { panic("incorrect pruning"); }
+    return p;
+}
+
+fn score(r:Relation,index:u32) {
+    if r.rows>12u { panic("outside oracle domain"); }
+    let opt=minimum(r);
+    let cap=12000000u;
+    let plain=check(r,2u,cap,opt);
+    let fast=check(r,6u,cap,opt);
+    each arm_id in 9u {
+        let a=check(r,arm_id,cap,opt);
+        if arm_id==7u && (plain.ticks!=a.ticks || plain.groups!=a.groups) { panic("monitor changed search"); }
+        if arm_id==5u && a.proofs<4000000 && fast.proofs<4000000 && a.ticks!=fast.ticks {
+            panic("packing changed search");
+        }
+        if arm_id>=2u && arm_id!=3u && !a.ended { panic("did not finish"); }
+        write(show(index)+","+show(arm_id)+","+show(opt)+","+show(a.groups)+","+show(a.ticks)+","+show(a.proofs)+","+show(a.cuts));
+        if arm_id>=2u {
+            each step in 3u {
+                let short=check(r,arm_id,32u << step,opt);
+                write(","+show(short.groups));
+            }
+        }
+        print("");
+    }
+}
+
+fn main() {
+    var n=0u;
+    while true {
+        let r=read_relation();
+        if r.rows==0u { break; }
+        score(r,n);
+        n=n+1u;
+    }
+    if n!=100u { panic("expected a family of 100"); }
+}

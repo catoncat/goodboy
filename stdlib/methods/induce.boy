@@ -1,0 +1,73 @@
+// Induce a controller from final costs. Try short complete codes first.
+// Calls to execute start fresh. Observations may maintain a transparent cache.
+struct Lesson { t:Tape, target:u32 }
+struct Lab { cases:[Lesson], size:u32, words:[str], code:[str], stats:[int] }
+// Generate the same word vocabulary for every observation. H stands alone.
+fn vocabulary(alphabet:str, longest:u32) -> [str] {
+    let n = len(alphabet);
+    var size = 1u;
+    each i in longest { size = size * n + 1u; }
+    let words = new str[size];
+    words[0u] = "H";
+    var start_at = 0u;
+    var end_at = 1u;
+    each length in longest {
+        var next = end_at;
+        each j in end_at - start_at {
+            var prefix = "";
+            if length != 0u { prefix = words[start_at+j]; }
+            each k in n {
+                words[next] = prefix + chr(alphabet[k]);
+                next = next + 1u;
+            }
+        }
+        start_at = end_at;
+        end_at = next;
+    }
+    return words;
+}
+
+// Re-run a partial program to the first missing instruction. A failed run
+// before that point rules out every extension. This searches programs only.
+fn fill(lab:Lab, spare:u32) -> bool {
+    lab.stats[0u] = lab.stats[0u] + 1;
+    each i in lab.size {
+        let ex = lab.cases[i];
+        let result = execute(ex.t,lab.code,96u);
+        lab.stats[1u] = lab.stats[1u] + int(result.ticks);
+        let s = result.status;
+        if s < 5u {
+            each w in len(lab.words) {
+                let word = lab.words[w];
+                let cost = len(word) - 1u;
+                if cost > spare { break; }
+                lab.code[s] = word;
+                if fill(lab,spare - cost) { return true; }
+            }
+            lab.code[s] = "";
+            return false;
+        }
+        if s != 5u || result.best != ex.target { return false; }
+    }
+    return true;
+}
+
+fn propose_code(cases:[Lesson], size:u32, words:[str], stats:[int]) -> [str] {
+    let lab=Lab(cases,size,words,new str[5u],stats);
+    each spare in 4u {
+        if fill(lab,spare) {
+            each i in 5u { if len(lab.code[i])==0u { lab.code[i]="H"; } }
+            return lab.code;
+        }
+    }
+    return new str[0u];
+}
+fn describe(p:[str]) {
+    each i in len(p) { write(" "+p[i]); }
+}
+fn emit(p:[str],name:str) {
+    print("fn "+name+"() -> [str] {");
+    print("    let p=new str[5u];");
+    each i in 5u { print("    p["+show(i)+"u]=\""+p[i]+"\";"); }
+    print("    return p;\n}");
+}

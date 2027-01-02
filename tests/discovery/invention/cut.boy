@@ -1,0 +1,26 @@
+// A placement can dominate a later alternative. Test the previous group
+// against every future column. A failed or unfinished proof has no effect.
+// Modes 1..3 are successive hypotheses, 4 is the packed version, 5 observes
+// the packed proof without acting on it, 6 checks only unchanged answers.
+fn covered(r:Relation,t:Tape,h:u32,g:u32) -> bool {
+    let m=t.meter;
+    let i=h-1u;
+    each c in r.cols {
+        var old=-1;
+        each j in i {
+            if t.cell[j+1u]==g { old=old & r.mask[j*r.cols+c]; }
+        }
+        let x=r.mask[i*r.cols+c];
+        if (old & x)==0 { return false; }
+        if (old & x)==old { continue; }
+        if t.mode==6u || m[1u]==0 { return false; }
+        var ok=false;
+        if t.mode==1u { ok=shallow0(r,i,c,old,x,0,0,0,m); }
+        else if t.mode==2u { ok=middle0(r,i,c,old,x,0,0,0,m); }
+        else if t.mode==3u { ok=learned0(r,i,c,old,x,0,0,0,m); }
+        else { ok=packed(r,i,c,old,x,m); }
+        if !ok || m[2u]!=0 { return false; }
+    }
+    m[3u]=m[3u]+1;
+    return t.mode!=5u;
+}

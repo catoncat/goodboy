@@ -1,0 +1,22 @@
+// Measure equal numbers of full solves. Input, scoring and synthesis
+// are separate. Include allocation, memo creation and proof checks.
+fn measure(r:Relation, id:u32) -> u32 {
+    if id==0u { return propose(r)[r.rows-1u]; }
+    let p=solve(r,policy(),id-2u,12000000u,4000000);
+    return p.labels[r.rows-1u];
+}
+fn main() {
+    let id=u32(parse(arg(0u)));
+    var checksum=0u;
+    var total=0;
+    var n=0u;
+    while true {
+        let r=read_relation();
+        if r.rows==0u { break; }
+        let start=cpu_us();
+        each trial in 8u { checksum=checksum+measure(r,id); }
+        total=total+(cpu_us()-start);
+        n=n+1u;
+    }
+    print(show(id)+","+show(n*8u)+","+show(total)+","+show(checksum));
+}

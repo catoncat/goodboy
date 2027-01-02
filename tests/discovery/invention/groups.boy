@@ -1,0 +1,70 @@
+// The tape has a scratch cell at zero. Row i lives at i+1.
+// No stack, continuation, alternative iterator or implicit head motion.
+struct Tape { input:Relation, cell:[u32], answer:[u32], memo:[u32], mode:u32, meter:[int] }
+fn make_tape(r:Relation) -> Tape {
+    let n=r.rows;
+    var size = 0u;
+    if n <= 16u { size = 1u << n; }
+    return Tape(r,new u32[n + 1u], new u32[n], new u32[size],0u,new int[4u]);
+}
+
+// The memo holds only single-group feasibility, never a partition cost.
+// It belongs to one immutable relation and can survive controller restarts.
+fn tape_fits(r:Relation, t:Tape, h:u32) -> bool {
+    let g = t.cell[h];
+    var members = 0u;
+    if len(t.memo) != 0u {
+        members = 1u << (h - 1u);
+        each i in h - 1u {
+            if t.cell[i + 1u] == g { members = members | (1u << i); }
+        }
+        if t.memo[members] != 0u { return t.memo[members] == 1u; }
+    }
+    var ok = true;
+    each c in r.cols {
+        var joint = r.mask[(h - 1u) * r.cols + c];
+        each i in h - 1u {
+            if t.cell[i + 1u] == g { joint = joint & r.mask[i * r.cols + c]; }
+        }
+        if joint == 0 { ok = false; break; }
+    }
+    if members != 0u {
+        if ok { t.memo[members] = 1u; } else { t.memo[members] = 2u; }
+    }
+    return ok;
+}
+
+fn width_before(t:Tape, h:u32) -> u32 {
+    var k = 0u;
+    each i in h - 1u {
+        if t.cell[i + 1u] >= k { k = t.cell[i + 1u] + 1u; }
+    }
+    return k;
+}
+
+// Symbols in order: wall, in range and fits, conflict, out of range, fits at end.
+// Only local information is promised. An arbitrary word can cross a conflict.
+fn sense(t:Tape, h:u32, best:u32) -> u32 {
+    let r=t.input;
+    if h == 0u { return 0u; }
+    let k = width_before(t, h);
+    let g = t.cell[h];
+    if g > k || g + 1u >= best || k >= best { return 3u; }
+    if t.mode!=0u && g>0u && covered(r,t,h,g-1u) { return 3u; }
+    if !tape_fits(r,t,h) { return 2u; }
+    if h == r.rows { return 4u; }
+    return 1u;
+}
+
+// S is a checked output port. Even programs that jump over bad cells
+// cannot obtain credit for invalid, noncanonical or nonimproving tapes.
+fn checked_width(t:Tape, best:u32) -> u32 {
+    let r=t.input;
+    var k = 0u;
+    each i in r.rows {
+        let g = t.cell[i + 1u];
+        if g > k || g + 1u >= best || !tape_fits(r,t,i + 1u) { return 0u; }
+        if g == k { k = k + 1u; }
+    }
+    return k;
+}

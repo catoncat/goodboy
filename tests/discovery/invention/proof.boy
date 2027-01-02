@@ -1,0 +1,101 @@
+fn require(ok:bool) { if !ok { panic("invention check failed"); } }
+
+fn counterexample(sign:int) {
+    let m=new int[5u];
+    m[0u]=sign | 6; m[1u]=14; m[2u]=sign | 4; m[3u]=sign | 2; m[4u]=8;
+    let r=Relation(5u,1u,64u,m);
+    require(obstruction(r,1u,0u,m[0u])==sign && minimum(r)==2u);
+    let shallow=solve(r,policy(),1u,500u,5000);
+    require(shallow.ended && shallow.groups==3u);
+    each fuel in 32u {
+        each version in 2u {
+            let p=solve(r,policy(),3u+version,500u,int(fuel));
+            require(p.ended && p.groups==2u && p.proofs<=int(fuel));
+        }
+    }
+    let empty=solve(r,policy(),4u,0u,0);
+    require(!empty.ended && empty.groups==5u);
+    each i in r.rows { require(empty.labels[i]==i); }
+}
+fn emergence() {
+    let a=new int[4u];
+    a[0u]=6; a[1u]=5; a[2u]=2; a[3u]=1;
+    let r=Relation(4u,1u,3u,a);
+    let t=make_tape(r);
+    let first=execute(t,early(),96u);
+    require(first.status==5u && first.best==3u && first.lefts==0u);
+    require(t.answer[0u]==0u && t.answer[1u]==0u && t.answer[2u]==1u && t.answer[3u]==2u);
+    let last=execute(t,policy(),96u);
+    require(last.status==5u && last.best==2u && last.saves==2u && last.lefts>0u && minimum(r)==2u);
+    require(t.answer[0u]==0u && t.answer[1u]==1u && t.answer[2u]==0u && t.answer[3u]==1u);
+    print("6 5 2 1: 0012 -> 0101, saves "+show(last.saves)+", left moves "+show(last.lefts));
+}
+fn wide() {
+    // Every proper subset leaves a kept bit. All 63 rows are necessary.
+    let sign = -9223372036854775807 - 1;
+    let m = new int[65u];
+    m[0u] = -1; m[1u] = ~sign;
+    var b = 1;
+    each j in 63u { m[j+2u] = ~b; b = b+b; }
+    let r = Relation(65u,1u,64u,m);
+    let fuel = new int[8u];
+    fuel[1u] = 1000000;
+    require(obstruction(r,1u,0u,-1) == sign);
+    require(shallow0(r,1u,0u,-1,m[1u],0,0,0,fuel));
+    require(!learned0(r,1u,0u,-1,m[1u],0,0,0,fuel));
+    require(!middle0(r,1u,0u,-1,m[1u],0,0,0,fuel));
+    each j in 63u {
+        let old = m[j+2u];
+        m[j+2u] = -1;
+        require(certified(r,1u,m,0u));
+        m[j+2u] = old;
+    }
+    m[1u] = sign;
+    require(certified(r,1u,m,0u));
+    require(learned0(r,1u,0u,-1,sign,0,0,0,fuel));
+    require(middle0(r,1u,0u,-1,sign,0,0,0,fuel));
+    require(fuel[2u] == 0);
+    print("64-bit boundary and 63 necessary rows passed");
+}
+fn main() {
+    emergence(); counterexample(1); counterexample(-9223372036854775807 - 1);
+    wide();
+    let m = new int[4u];
+    m[0u] = 15; m[1u] = 5; m[2u] = 12; m[3u] = 3;
+    let r = Relation(4u,1u,64u,m);
+    let fuel = new int[8u];
+    fuel[1u] = 10000;
+    require(certified(r,1u,m,0u) && learned0(r,1u,0u,15,5,0,0,0,fuel));
+    require(!middle0(r,1u,0u,15,5,0,0,0,fuel) && fuel[2u] == 0);
+    each k in 98u {
+        let t = countermodel(k);
+        let tail = new int[t.rows-2u];
+        each j in len(tail) { tail[j] = t.mask[j+2u]; }
+        let e = Example(t.mask[0u],t.mask[1u],tail,false);
+        each id in 13824u {
+            require(eval_tree(id,t) == run(decode(id),e,0u,0,0,0));
+        }
+    }
+    print("1354752 interpreter comparisons passed");
+    var count = 0u;
+    let y = new int[2u];
+    each a in 15u {
+        each b in 15u {
+            m[0u] = int(a)+1; m[1u] = int(b)+1;
+            if (m[0u] & m[1u]) == 0 { continue; }
+            each j in 225u {
+                m[2u] = int(j/15u)+1; m[3u] = int(j%15u)+1;
+                y[0u] = m[2u]; y[1u] = m[3u];
+                let safe = label(m[0u],m[1u],y);
+                require(certified(r,1u,m,0u) == safe);
+                fuel[1u] = 10000;
+                require(learned0(r,1u,0u,m[0u],m[1u],0,0,0,fuel) == safe);
+                require(packed(r,1u,0u,m[0u],m[1u],fuel) == safe);
+                require(!middle0(r,1u,0u,m[0u],m[1u],0,0,0,fuel) || safe);
+                require(fuel[2u] == 0);
+                count = count+1u;
+            }
+        }
+    }
+    print(show(count)+" four-bit, two-tail comparisons passed");
+}

@@ -1,0 +1,145 @@
+// Decision procedure for the 13,824 unmetered trees in invent.boy.
+// The first two masks are the parent g and incoming x. The rest are tail rows.
+fn domain_mask(k:u32, g:int, x:int) -> int {
+    if k == 0u { return g; }
+    if k == 1u { return x; }
+    if k == 2u { return g & x; }
+    if k == 3u { return g & ~x; }
+    if k == 4u { return x & ~g; }
+    return g | x;
+}
+
+// When b is innermost, evaluate all its values in a single word.
+fn inner_b(y:int, a:int, bs:int, existential:bool, table:u32) -> bool {
+    if (y & a) != 0 { table = table >> 2u; }
+    var yes = 0;
+    if (table & 1u) != 0u { yes = ~y; }
+    if (table & 2u) != 0u { yes = yes | y; }
+    if existential { return (yes & bs) != 0; }
+    return (yes & bs) == bs;
+}
+fn pair_rows(r:Relation, a:int, b:int, existential:bool, table:u32) -> bool {
+    each j in r.rows-2u {
+        let y = r.mask[j+2u];
+        var t = table;
+        if (a & y) != 0 { t = t >> 2u; }
+        if (b & y) != 0 { t = t >> 1u; }
+        if ((t & 1u) != 0u) == existential { return existential; }
+    }
+    return !existential;
+}
+fn eval_tree(id:u32, r:Relation) -> bool {
+    let g = r.mask[0u];
+    let x = r.mask[1u];
+    let aa = domain_mask(id/768u%6u,g,x);
+    let bb = domain_mask(id/128u%6u,g,x);
+    let table = id & 15u;
+    let outer = (id & 16u) != 0u;
+    let mid = (id & 32u) != 0u;
+    let inner = (id & 64u) != 0u;
+    if id < 4608u {
+        each j in r.rows-2u {
+            var bits = aa;
+            var result = !mid;
+            while bits != 0 {
+                let rest = bits & (bits-1);
+                if inner_b(r.mask[j+2u],bits^rest,bb,inner,table) == mid { result = mid; break; }
+                bits = rest;
+            }
+            if result == outer { return outer; }
+        }
+    } else {
+        var bits = aa;
+        while bits != 0 {
+            let rest = bits & (bits-1);
+            let a = bits ^ rest;
+            bits = rest;
+            var result = !mid;
+            if id < 9216u {
+                each j in r.rows-2u {
+                    if inner_b(r.mask[j+2u],a,bb,inner,table) == mid { result = mid; break; }
+                }
+            } else {
+                var other = bb;
+                while other != 0 {
+                    let rem = other & (other-1);
+                    if pair_rows(r,a,other^rem,inner,table) == mid { result = mid; break; }
+                    other = rem;
+                }
+            }
+            if result == outer { return outer; }
+        }
+    }
+    return !outer;
+}
+
+// Types H=g&x, D=g&~x, E=x&~g. A mixed type contributes both orientations.
+// D always has a constant one at bit 63. H never has a constant one.
+fn countermodel(k:u32) -> Relation {
+    let sign = -9223372036854775807 - 1;
+    if k >= 96u {
+        var n = 16u;
+        var extra = 0;
+        if k == 97u { n = 64u; extra = 24; }
+        let m = new int[n+2u];
+        m[0u] = sign | 7;
+        m[1u] = 3 | extra;
+        each j in n {
+            m[j+2u] = 32 | int(j % (n/2u));
+            if j >= n/2u { m[j+2u] = m[j+2u] | sign; }
+        }
+        return Relation(n+2u,1u,64u,m);
+    }
+    let h = k%3u+1u;
+    let d = k/3u%4u;
+    let e = k/12u;
+    var keep = 0;
+    var drop = sign;
+    var extra = 0;
+    if (h & 1u) != 0u { keep = 1; }
+    if (h & 2u) != 0u { keep = keep | 6; }
+    if (d & 1u) != 0u { drop = drop | 8; }
+    if (d & 2u) != 0u { drop = drop | 48; }
+    if (e & 1u) != 0u { extra = 64; }
+    if (e & 2u) != 0u { extra = extra | 384; }
+    if (e & 4u) != 0u { extra = extra | 512; }
+    let m = new int[4u];
+    m[0u] = keep | drop;
+    m[1u] = keep | extra;
+    let all = m[0u] | m[1u];
+    m[2u] = all & (sign | 2 | 16 | 128 | 512);
+    m[3u] = all & (sign | 4 | 32 | 256 | 512);
+    return Relation(4u,1u,64u,m);
+}
+fn refutation(id:u32, tests:[Relation]) -> u32 {
+    each k in len(tests) { if eval_tree(id,tests[k]) { return k; } }
+    return len(tests);
+}
+fn main() {
+    let tests = new Relation[98u];
+    each k in len(tests) {
+        let r = countermodel(k);
+        if certified(r,1u,r.mask,0u) { panic("bad countermodel"); }
+        tests[k] = r;
+    }
+    if argc() == 0u {
+        var passed = 0u;
+        each id in 13824u {
+            if refutation(id,tests) == len(tests) { passed = passed+1u; }
+        }
+        print("sound "+show(passed)+" unsound "+show(13824u-passed));
+        return;
+    }
+    each j in argc() {
+        let n = parse(arg(j));
+        if n < 0 || n >= 13824 { panic("invalid program id"); }
+        let k = refutation(u32(n),tests);
+        if k == len(tests) { print(show(n)+" sound"); }
+        else {
+            write(show(n)+" UNSOUND case "+show(k)+" g x tail");
+            let r = tests[k];
+            each i in r.rows { write(" "+show(r.mask[i])); }
+            print("");
+        }
+    }
+}
