@@ -1,0 +1,44 @@
+// Small trace reader for oracle.py. Each operation prints its complete result.
+fn num(s: Scanner) -> u32 {
+    if s.next_token() != 256u { panic("missing number"); }
+    return s.token_value();
+}
+fn dump(a: Note) {
+    print(show(a.id)+" "+show(a.who)+" "+show(a.key)+" "+show(a.value)+" "+
+          show(a.since)+" "+show(a.heard)+" "+show(a.source)+" "+show(u32(a.report)));
+}
+fn main() {
+    let books = new Notes[4u];
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let s = scanner(line);
+        let op = num(s);
+        let i = num(s);
+        let n = books[i];
+        if op == 0u {
+            let subjects = num(s);
+            let cap = num(s);
+            books[i] = notes_new(subjects, cap);
+        } else if op == 1u {
+            let id = jot(n, num(s), num(s), num(s), num(s), num(s), num(s), num(s) != 0u);
+            print(show(id)+" "+show(note_count(n)));
+        } else if op == 2u {
+            dump(recall(n, num(s), num(s), num(s), num(s), num(s) != 0u));
+        } else if op == 3u {
+            dump(recall_without(n, num(s), num(s), num(s), num(s), num(s) != 0u, num(s)));
+        } else if op == 4u {
+            dump(n.entries[num(s)]);
+        } else if op == 5u {
+            books[num(s)] = snapshot(n);
+        } else if op == 6u {
+            books[num(s)] = n;
+        } else if op == 7u {
+            // Exercise large indices without sending the entire log.
+            each k in num(s) {
+                if jot(n, k%3u, k%7u, k, k, k, k+1u, false) != k+1u { panic("bulk ID"); }
+            }
+            print(show(note_count(n)));
+        } else { panic("unknown trace operation"); }
+    }
+}

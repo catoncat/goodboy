@@ -82,10 +82,10 @@ fn total(rows: [Row]) -> int {
 
 `[Row]` denotes an array. The loop visits each valid index, starting at zero. Passing a row copies its fields. Passing the array shares its storage. A function can change elements of a shared array even when the binding is immutable.
 
-[ledger.boy](examples/ledger.boy) reads arguments in triples, builds the array and formats the amounts. Pass both files to the compiler and put the program arguments after `--`.
+[ledger.boy](examples/ledger.boy) reads arguments in triples, builds the array and formats the amounts. Its first line, `use "ledger_lib.boy";`, loads the calculations relative to the entry file. Put the program arguments after `--`.
 
 ```sh
-build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- tea 125 3 cake 405 2 tea 125 -1
+build/goodboy run examples/ledger.boy -- tea 125 3 cake 405 2 tea 125 -1
 ```
 
 ```text

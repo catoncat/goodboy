@@ -1,3 +1,6 @@
+use "../../../examples/estuary/town.boy";
+use "../../../examples/estuary/exchange.boy";
+
 // Give the seller spare stock, then let the buyer repay an entire tab.
 // The next request arrives with less stock and no previous cash purchase.
 fn main() {

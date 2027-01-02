@@ -5,7 +5,7 @@ trade, favors and informal credit all take turns in the same clock.
 Run from the project root after building the kit.
 
 ```sh
-build/goodboy release build/estuary examples/estuary/*.boy
+build/goodboy release build/estuary examples/estuary/run.boy
 build/estuary 37 224 0 2 > build/lives.log
 build/estuary 37 224 0 2 54 1 37 2125 > build/without.log
 sh tests/world/estuary/check.sh
@@ -38,7 +38,7 @@ test](memory.boy) checks the separation of buyer, seller and bystander.
 
 ## What a person knows
 
-[Notes](../../../examples/estuary/notes.boy) takes two dates. A price
+[Notes](../../../stdlib/notes.boy) takes two dates. A price
 effective on Monday can be learned on Wednesday. Ask for Monday's
 price as known on Tuesday, then as known on Friday. Stored observations
 are append-only and distinguish direct evidence from reports. A zero

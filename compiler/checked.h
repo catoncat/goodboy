@@ -248,6 +248,7 @@ static void register_decls(void) {
             else if (eat("fn")) kind=D_FN;
             else if (eat("job")) kind=D_JOB;
             else if (eat("decide")) kind=D_DECIDE;
+            else if (on("use")) problem(*at,"place use before all declarations in this file");
             else problem(*at,"expected 'fn', 'job', 'struct' or 'decide'");
             Word w=identifier();
             for (int t=TY_STR+1;t<TY_FIXED;++t)

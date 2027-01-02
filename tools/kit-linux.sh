@@ -7,6 +7,8 @@ if [ -e "$dst" ]; then echo "use a fresh destination: $dst" >&2; exit 2; fi
 opt="$dst/opt"
 mkdir -p "$dst/bin" "$dst/dev" "$opt/bin" "$opt/deps" "$dst/crt" "$dst/sys" "$dst/include" "$dst/lib"
 cp compiler/goodboy "$dst/goodboy"
+mkdir -p "$dst/modules"
+cp stdlib/notes.boy "$dst/modules/"
 cp stdlib/barrier.boy "$dst/barrier.boy"
 cp stdlib/seek.boy "$dst/seek.boy"
 cat stdlib/world.boy stdlib/belief.boy stdlib/clock.boy > "$dst/world.boy"

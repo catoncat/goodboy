@@ -1,0 +1,87 @@
+// A dated fact and the time its owner learned it. IDs start at one.
+struct Note {
+    id:u32, who:u32, key:u32, value:u32,
+    since:u32, heard:u32, source:u32, report:bool
+}
+struct Notes { subjects:u32, entries:[Note], used:[u32] }
+
+// After the count and one backwards link per entry, each bucket stores its
+// head and the two most recent effective dates from distinct sources.
+// A bucket can contain unrelated facts. Its leaders are bounds, not answers.
+fn notes_new(subjects:u32,capacity:u32) -> Notes {
+    let words=1+int(capacity)+3*(int(capacity)/8+1);
+    if words>4294967295 { panic("notebook too large"); }
+    return Notes(subjects,new Note[capacity],new u32[u32(words)]);
+}
+fn note_count(n:Notes) -> u32 { return n.used[0u]; }
+
+fn notes_bin(n:Notes,who:u32,key:u32,report:bool) -> u32 {
+    var h=(who*2654435761u) ^ (key*2246822519u) ^ (u32(report)*3266489917u);
+    h=(h ^ (h>>16u))*2146121005u;
+    let cap=::len(n.entries);
+    return cap+1u+3u*((h^(h>>15u))%(cap/8u+1u));
+}
+
+fn jot(n:Notes,who:u32,key:u32,value:u32,since:u32,
+       heard:u32,source:u32,report:bool) -> u32 {
+    let count=note_count(n);
+    if who>=n.subjects || source==0u || count>=::len(n.entries) ||
+       (count>0u && heard<n.entries[count-1u].heard) { return 0u; }
+    let id=count+1u;
+    let bin=notes_bin(n,who,key,report);
+    let top=n.used[bin+1u];
+    let alt=n.used[bin+2u];
+    n.entries[count]=Note(id,who,key,value,since,heard,source,report);
+    n.used[id]=n.used[bin];
+    n.used[bin]=id;
+    if top==0u || since>=n.entries[top-1u].since {
+        if top!=0u && n.entries[top-1u].source!=source { n.used[bin+2u]=top; }
+        n.used[bin+1u]=id;
+    } else if n.entries[top-1u].source!=source &&
+              (alt==0u || since>=n.entries[alt-1u].since) {
+        n.used[bin+2u]=id;
+    }
+    n.used[0u]=id;
+    return id;
+}
+
+fn recall_without(n:Notes,who:u32,key:u32,at:u32,asof:u32,report:bool,hidden:u32) -> Note {
+    var best=Note(0u,0u,0u,0u,0u,0u,0u,false);
+    let bin=notes_bin(n,who,key,report);
+    var peak=n.used[bin+1u];
+    if peak==0u { return best; }
+    if n.entries[peak-1u].source==hidden {
+        peak=n.used[bin+2u];
+        if peak==0u { return best; }
+    }
+    let leader=n.entries[peak-1u];
+    if leader.who==who && leader.key==key && leader.report==report &&
+       leader.heard<=asof && leader.since<=at { return leader; }
+
+    // After visiting k bucket entries, an arrival cutoff earlier than
+    // entry k bounds the remaining candidates to a shorter log prefix.
+    var id=n.used[bin];
+    var work=0u;
+    var prefix=false;
+    while id!=0u {
+        let a=n.entries[id-1u];
+        if a.who==who && a.key==key && a.report==report && a.heard<=asof &&
+           a.since<=at && a.source!=hidden && (best.id==0u || a.since>best.since) {
+            best=a;
+            if a.since==at || a.since==leader.since { return best; }
+        }
+        if prefix { id=id-1u; }
+        else {
+            id=n.used[id];
+            work=work+1u;
+            if work<id && n.entries[work].heard>asof {
+                id=work;
+                prefix=true;
+            }
+        }
+    }
+    return best;
+}
+fn recall(n:Notes,who:u32,key:u32,at:u32,asof:u32,report:bool) -> Note {
+    return recall_without(n,who,key,at,asof,report,0u);
+}

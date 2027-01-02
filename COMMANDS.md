@@ -13,7 +13,7 @@ build/goodboy release build/calc examples/calc.boy
 printf '7 * 6\n' | build/calc
 ```
 
-For ordinary programs a successful check is silent. Both runs print `42`. For a multi-file program, list all source files in the same invocation. Pass arguments to the program after `--` when using `run`.
+For ordinary programs a successful check is silent. Both runs print `42`. For a multi-file program, pass an entry file with [source dependencies](LANGUAGE.md#source-dependencies) or list the files together. Pass arguments to the program after `--` when using `run`.
 
 | Command | Behavior |
 |---|---|

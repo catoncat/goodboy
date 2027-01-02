@@ -1,3 +1,9 @@
+use "town.boy";
+use "streets.boy";
+use "choices.boy";
+use "exchange.boy";
+use "visits.boy";
+
 fn field_out(b:Buffer,v:u32) { append_byte(b,32u); append_number(b,v); }
 fn receipts(w:Town,begin:u32) {
     let b=buffer(5000u);

@@ -11,6 +11,6 @@ pair() {
 }
 pair bytes tests/wasm/bytes.boy
 pair calc examples/calc.boy
-pair estuary examples/estuary/*.boy
+pair estuary examples/estuary/run.boy
 build/goodboy wasm "$tmp/limits.wasm" tests/wasm/limits.boy
 node tests/wasm/check.cjs "$tmp"

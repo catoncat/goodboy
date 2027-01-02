@@ -6,8 +6,8 @@ Goodboy builds with a POSIX shell, Make and a C11 compiler with 128-bit integer 
 
 ```sh
 make
-build/goodboy check examples/ledger.boy examples/ledger_lib.boy
-build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- 'green tea' 125 3 cake 405 2
+build/goodboy check examples/ledger.boy
+build/goodboy run examples/ledger.boy -- 'green tea' 125 3 cake 405 2
 ```
 
 The ledger example should report a total of `11.85`. The [programming guide](GUIDE.md) covers build modes and the [language reference](LANGUAGE.md) defines the behavior of valid programs.

@@ -1,3 +1,5 @@
+use std.notes;
+
 // Two buyers follow one supplier's price in cents for the same part.
 fn add_quote(book: Notes, q: Note) {
     let id = jot(book, q.who, q.key, q.value, q.since, q.heard, q.source, q.report);

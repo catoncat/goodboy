@@ -1,3 +1,5 @@
+use std.notes;
+
 // Which calibration applied on days 0, 1 and 2, according to the log by a given day?
 fn check_days(n: Notes, asof: u32, day0: u32, day1: u32, day2: u32) {
     if recall(n, 0u, 0u, 0u, asof, false).id != day0 ||

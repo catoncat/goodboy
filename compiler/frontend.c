@@ -1,3 +1,6 @@
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
 // Every source module is parsed and type checked before code generation.
 #include <stdio.h>
 #include <stdlib.h>
@@ -110,6 +113,8 @@ static void tokenize(void) {
     m->data[n]=(Word){"",file,line,p-row+1};
 }
 
+#include "imports.h"
+
 static void load_world_library(Word name,const char *variable) {
     file=getenv(variable);
     if (!file || !*file) problem(name,"use the goodboy driver to load the world library");
@@ -157,20 +162,9 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
         else if(!strcmp(argv[first],"--history=source"))hmode=H_SOURCE_ONLY;
         else break;
     }
-    for (int i = first; i < argc; ++i) {
-        file = argv[i];
-        FILE *f = fopen(file,"rb");
-        if (!f) { perror(file); return 1; }
-        size_t n = fread(source,1,MAX_SOURCE+1,f);
-        int failed = ferror(f);
-        fclose(f);
-        if (failed || n > MAX_SOURCE || memchr(source,0,n)) {
-            fprintf(stderr,"%s: invalid source or larger than 1 MiB\n",file);
-            return 1;
-        }
-        source[n] = 0;
-        tokenize();
-    }
+    for (int i=first;i<argc;i++)
+        read_unit(argv[i],(Word){"",argv[i],0,0});
+    read_imports();
     if (!nmodule) { fputs("goodboy: no source declarations\n",stderr); return 1; }
     if(shape)return action_shape(support ? 2 : live);
     WorldSyntax syntax={0};

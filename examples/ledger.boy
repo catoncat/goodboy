@@ -1,5 +1,7 @@
+use "ledger_lib.boy";
+
 // Give one or more triples of item name, unit price in cents and quantity.
-// A negative quantity records a return. Compile together with ledger_lib.boy.
+// A negative quantity records a return.
 fn main() {
     if argc() == 0u || argc() % 3u != 0u {
         print("Usage: ledger NAME CENTS QUANTITY [NAME CENTS QUANTITY ...]");

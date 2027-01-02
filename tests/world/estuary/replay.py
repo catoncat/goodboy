@@ -12,7 +12,7 @@ Event = namedtuple('Event', 'serial tick act who peer at item qty price ref deta
 
 def build(gb, work):
     exe = Path(work) / 'estuary'
-    subprocess.run([gb, 'release', exe, *sorted(SRC.glob('*.boy'))], check=True)
+    subprocess.run([gb, 'release', exe, SRC / 'run.boy'], check=True)
     return exe
 
 

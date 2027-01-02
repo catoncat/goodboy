@@ -42,3 +42,15 @@ fn recall(n: Notes, who: u32, key: u32, at: u32, asof: u32, report: bool) -> Not
     }
     return best;
 }
+// Apply the same omission rule to the scan control.
+fn recall_without(n: Notes, who: u32, key: u32, at: u32, asof: u32,
+                  report: bool, hidden: u32) -> Note {
+    var best = Note(0u, 0u, 0u, 0u, 0u, 0u, 0u, false);
+    each i in note_count(n) {
+        let a = n.entries[i];
+        if a.heard > asof { break; }
+        if a.who == who && a.key == key && a.report == report && a.source != hidden &&
+           a.since <= at && a.since >= best.since { best = a; }
+    }
+    return best;
+}

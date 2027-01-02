@@ -1,0 +1,102 @@
+// The same generated inputs and timed code run with both libraries.
+fn scramble(x: u32) -> u32 {
+    var a = (x ^ (x >> 16u)) * 2246822519u;
+    a = (a ^ (a >> 13u)) * 3266489917u;
+    return a ^ (a >> 16u);
+}
+
+fn fill(xs: [Note], groups: u32) -> Notes {
+    let n = notes_new(groups, ::len(xs));
+    each i in ::len(xs) {
+        let a = xs[i];
+        if jot(n, a.who, a.key, a.value, a.since, a.heard, a.source, a.report) != i+1u {
+            panic("unexpected write failure");
+        }
+    }
+    return n;
+}
+
+fn digest(h: u32, a: Note) -> u32 {
+    return (h * 16777619u) ^ a.id ^ a.value ^ a.source ^ a.heard ^ a.since;
+}
+
+fn read_many(n: Notes, qs: [Note], mode: u32, end: u32) -> u32 {
+    var h = 0u;
+    each i in ::len(qs) {
+        let q = qs[i];
+        if mode == 0u {
+            h = digest(h, recall(n, q.who, q.key, end, end, q.report));
+        } else if mode == 1u {
+            h = digest(h, recall(n, q.who, q.key, q.since, q.heard, q.report));
+        } else if mode == 2u {
+            h = digest(h, recall(n, q.who, q.key ^ 1u, end, end, q.report));
+        } else if mode == 3u {
+            h = digest(h, recall_without(n, q.who, q.key, end, end, q.report, q.source));
+        } else {
+            h = digest(h, recall(n, q.who, q.key, end, n.entries[0u].heard, q.report));
+        }
+    }
+    return h;
+}
+
+fn main() {
+    let size = u32(parse(arg(0u)));
+    let groups = u32(parse(arg(1u)));
+    let qcount = u32(parse(arg(2u)));
+    let style = u32(parse(arg(3u)));
+    let xs = new Note[size];
+    let peaks = new Note[groups];
+    var reports = 0u;
+    each i in size {
+        var g = scramble(i + 3911u) % groups;
+        if style == 3u { g = i; }
+        let r = (scramble(g+27u) & 1u) == 1u;
+        let heard = 10u+i/3u;
+        var since = heard;
+        if style != 0u { since = scramble(i+177u) % (2u*size); }
+        var src = 1u+scramble(i+28u)%23u;
+        if style == 2u { src = 1u; }
+        let a = Note(i+1u, g/7u, scramble(g)*2u, scramble(i), since, heard, src, r);
+        xs[i] = a;
+        if since >= peaks[g].since { peaks[g] = a; }
+        reports = reports + u32(r);
+    }
+    let qs = new Note[qcount];
+    each i in qcount {
+        let g = scramble(i+829u)%groups;
+        let a = peaks[g];
+        if a.id == 0u { panic("unpopulated group"); }
+        qs[i] = Note(0u, a.who, a.key, 0u, scramble(i+755u)%(size*2u),
+                     10u+(scramble(i+318u)%size)/3u, a.source, a.report);
+    }
+
+    // Cost of one complete new book and hot batch, including cold allocation.
+    let end = 2u*size+10u;
+    let t0 = cpu_us();
+    let n = fill(xs, groups);
+    let t1 = cpu_us();
+    let hot = read_many(n, qs, 0u, end);
+    let t2 = cpu_us();
+    let past = read_many(n, qs, 1u, end);
+    let t3 = cpu_us();
+    let miss = read_many(n, qs, 2u, end);
+    let t4 = cpu_us();
+    let omit = read_many(n, qs, 3u, end);
+    let t5 = cpu_us();
+    let early = read_many(n, qs, 4u, end);
+    let t6 = cpu_us();
+
+    // Amortize clock resolution for writes and consume the result of each fill.
+    let repeats = 65536u / size + 1u;
+    var check = 0u;
+    let w0 = cpu_us();
+    each j in repeats {
+        let b = fill(xs, groups);
+        check = check + note_count(b) + b.entries[(j*47u)%size].value;
+    }
+    let w1 = cpu_us();
+    print(show(reports)+" "+show(::len(n.used))+" "+show(t1-t0)+" "+show(t2-t1)+" "+
+          show(t2-t0)+" "+show(t3-t2)+" "+show(t4-t3)+" "+show(t5-t4)+" "+show(t6-t5)+" "+
+          show(repeats*size)+" "+show(w1-w0)+" "+show(hot)+" "+show(past)+" "+
+          show(miss)+" "+show(omit)+" "+show(early)+" "+show(check));
+}

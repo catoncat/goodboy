@@ -130,10 +130,10 @@ Use a local C11 compiler, Make, a POSIX shell and Python 3.11 or later. The macO
 
 ```sh
 make -j2 example
-build/goodboy check examples/ledger.boy examples/ledger_lib.boy
+build/goodboy check examples/ledger.boy
 build/goodboy run examples/summary.boy -- 2 4 4 4 5 5 7 9
 make typed-jobs
-build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- tea 149 3
+build/goodboy run examples/ledger.boy -- tea 149 3
 printf '2 + 3 * (9 - 4)\n' | build/goodboy run examples/calc.boy
 build/goodboy run examples/standings.boy -- Moe 9 Rae 17 Cal 9
 printf 'median 19 200 21\n' | build/goodboy run examples/median.boy

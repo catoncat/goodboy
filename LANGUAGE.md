@@ -29,7 +29,7 @@ printf 'dog\n\n' | build/goodboy run bytes.boy
 build/goodboy release build/bytes bytes.boy
 ```
 
-A program has either one ordinary entry point or a set of named jobs. The two forms cannot be mixed. An ordinary entry point declared as `fn main()` exits with status 0 on normal completion. With `fn main() -> int`, the return value becomes the exit status. List the source files on the command line. The compiler registers all typed functions and records before checking them, so definitions in different files can refer to one another without forward declarations.
+A program has either one ordinary entry point or a set of named jobs. The two forms cannot be mixed. An ordinary entry point declared as `fn main()` exits with status 0 on normal completion. With `fn main() -> int`, the return value becomes the exit status. Pass one entry file or list several files on the command line. The compiler registers all typed functions and records before checking them, so definitions in different files can refer to one another without forward declarations.
 
 | Runnable example | Features |
 |---|---|
@@ -42,10 +42,49 @@ A program has either one ordinary entry point or a set of named jobs. The two fo
 
 ```sh
 printf '2 + 3 * (9 - 4)\n1 / 0\n2 + 2\n' | build/goodboy run examples/calc.boy
-build/goodboy run examples/ledger.boy examples/ledger_lib.boy -- 'green tea' 125 3 cake 405 2
+build/goodboy run examples/ledger.boy -- 'green tea' 125 3 cake 405 2
 build/goodboy run examples/standings.boy -- Moe 9 Rae 17 Cal 9
 build/goodboy run examples/numeral.boy -- 2 110101
 ```
+
+### Source dependencies
+
+An ordinary program can start each file with `use` declarations. For example,
+[the ledger](examples/ledger.boy) can load its calculations directly.
+
+```text
+use "ledger_lib.boy";
+```
+
+Local paths are relative to the file containing the declaration, after
+following symbolic links. They must end in `.boy` and cannot contain escapes.
+A file shared by two dependencies or listed twice is compiled once. Cycles
+are valid because files contain declarations and have no initialization
+order. Names share one scope. Distinct files defining the same name cause
+an error. Only the files needed for the program and their dependencies
+need to be present at build time.
+
+`use std.notes;` loads the [notebook library](stdlib/notes.boy) included
+with the compiler. An observation records both when a fact took effect
+and when it became known.
+
+```text
+use std.notes;
+
+fn main() {
+    let book = notes_new(1u, 8u);
+    let first = book.jot(0u, 0u, 90u, 1u, 1u, 6u, false);
+    let revision = book.jot(0u, 0u, 82u, 1u, 3u, 7u, false);
+    print(show(book.recall(0u, 0u, 1u, 2u, false).value));
+    print(show(book.recall(0u, 0u, 1u, 3u, false).value));
+}
+```
+
+Both queries concern day one. On day two the price known was 90. By
+day three a correction had arrived, changing the answer to 82.
+`recall_without` accepts one more argument, the source to remove before
+choosing the best remaining record. Hiding source 7 restores 90. See
+[dated observations](tests/world/notes/README.md) for ordering and cost.
 
 ## Types and control flow
 
@@ -870,7 +909,7 @@ The same lifetime rule applies to trials in `shrink` and `sift` blocks.
 
 The compiler propagates allocation information through the call graph. Mutually recursive functions with no path to an allocation need no arena checkpoints. A buffer created with a fixed binding inside a loop can be reclaimed at the end of the iteration. If a reference is assigned to an outer variable or passed to a function that might retain it, the compiler preserves the storage.
 
-Ordinary type checking needs no C compiler. An explicit `--method` request builds and runs its method even during `check`. Native code generation still uses a C backend. User-defined generics, module imports and a package manager are currently unsupported. The compiler allows up to 1 MiB per source file, 1024 top-level definitions and 64 parameters per function. Expression and block nesting are also bounded. Compilation provides no isolation for untrusted code.
+Ordinary type checking needs no C compiler. An explicit `--method` request builds and runs its method even during `check`. Native code generation still uses a C backend. Source imports share a global scope. There are no user-defined generics, private module namespaces or package manager. The compiler allows up to 1 MiB per source file, 1024 top-level definitions and 64 parameters per function. Expression and block nesting are also bounded. Compilation provides no isolation for untrusted code.
 
 ## Job programs
 

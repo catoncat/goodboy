@@ -87,7 +87,7 @@ def examples():
             run([program], expected)
 
     receipt = guide.split("## Work with records and arrays\n", 1)[1].split("```text\n")[2]
-    run(["examples/ledger.boy", "examples/ledger_lib.boy", "--", "tea", "125", "3",
+    run(["examples/ledger.boy", "--", "tea", "125", "3",
          "cake", "405", "2", "tea", "125", "-1"], receipt.split("```", 1)[0])
     run(["examples/calc.boy"], "14\n", "2 + 3 * 4\n")
     run(["--explain", "examples/cartons.boy"], "0\n2\n22\n22\n")

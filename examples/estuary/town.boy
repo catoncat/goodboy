@@ -1,3 +1,5 @@
+use std.notes;
+
 // Each person owns a purse, a body, a route and a separate notebook.
 // A municipal account (40) collects fares and funds shared improvements.
 // Stack slots are coins, grain, food, wood, fish, tea and tools.
