@@ -45,3 +45,40 @@ The [market judge](seek/oracle.py) enumerates legal paths to depth three with an
 The three variants run separately. Different early commits alter the subsequent inputs. The market includes a last-resort action that can always commit. The [hall](seek/hall.boy) tests a change of partner on retry. The [budget case](seek/budget.boy) has two searches for the same actor on one tick. Looking at the last trace alone would miss a clipped search.
 
 [Two workers](seek/tool.boy) share one tool. In 16 ticks the original retry policy at `f72df23` committed 32 loans and made no parts. Each second worker borrowed the tool straight back. Checking for a retry that restores the opening values gives eight parts, matching `advance`. A [reservation until first use](seek/reserved.boy) gives twelve. A different priority order that put all terminal steps first gave sixteen, but reduced mean meals from 791.75 to 777.5 on eight development runs of the town. The priority change was discarded. More commits alone do not establish progress.
+
+## Delta
+
+[Ten rules](../../examples/delta.boy) govern 40 actors with a four-neighbor radius in each direction. [The host](../../examples/delta_run.boy) sets up the holdings and premises, supplies the clock and prints each commit. The following commands run a seven-tick interruption at field 5, then run all paired comparisons.
+
+```sh
+make kit
+build/goodboy release build/delta examples/delta.boy examples/delta_run.boy
+build/delta 1 1 5 2 1
+python3 -B tests/world/delta.py build/goodboy --full
+```
+
+Arguments are the seed, credit flag, interrupted field (40 for none), oven offset in each group of five and retry flag. The [judge](delta.py) checks every written cell, quantities, payment eligibility and final balances. Run it without `--full` to check a rule change on day 33. A new build must reproduce the earlier receipt before accepting the next tick. Disabling new credit leaves old debt payable. Removing the rule retroactively fails the check.
+
+At seed 1, closure on days 25–31 first changes a committed action on day 28. On day 64 actor 5 owes both local ovens and has no cash. Each oven holds three loaves. The actor has eaten ten times, compared with sixteen in the control. On days 79 and 80 the debts are repaid. Day 81 brings another meal on credit. The interruption changes a whole sequence of events. This comparison cannot isolate the effect of debt alone.
+
+### Paired outcomes
+
+Development used seeds 1–8 and oven offset 2. The table reports total meals over 96 ticks for seeds 7001–7024. Each seed runs once with offset 2 and once with offset 1, 3 or 4 in rotation. There are 48 configurations and 24 independent initial cash draws. Wins and losses compare the first row with each alternative, one configuration at a time.
+
+| Rules | Offset 2 | Other offsets | Wins / ties / losses |
+| --- | ---: | ---: | ---: |
+| Three steps, retries and credit | 18,897 | 18,680 | — |
+| No in-kind harvest split | 11,086 | 10,692 | 48 / 0 / 0 |
+| No skilled yield bonus | 18,620 | 18,435 | 32 / 1 / 15 |
+| One step | 384 | 384 | 48 / 0 / 0 |
+| Two steps | 10,322 | 9,428 | 47 / 0 / 1 |
+| Defer stale plans | 10,529 | 10,261 | 48 / 0 / 0 |
+| Cash purchases only | 17,371 | 17,484 | 48 / 0 / 0 |
+| Interrupt field `5 * (seed % 8)` | 18,641 | 18,609 | 27 / 5 / 16 |
+
+A one-step search cannot initiate the intermediate actions in this particular specification. More search costs more. Retries raise attempted extensions from 10,259,818 to 19,076,183. The full setting clips 43,504 searches. In 44 of 48 comparisons an interruption changes at least one count by trade type and pair in the last 24 ticks, counting only exchanges where both actors are outside the field's radius. This measures sensitivity. Meal counts do not model nutrition, welfare, or survival.
+
+## Independent controls
+
+* Run `python3 -B tests/world/seek/repair/check.py build/goodboy` to compare a [repair shop](seek/repair/seek.boy) with guarded intents and a procedural implementation on 5,832 inputs at two reward settings. A tube is useful only if there is a free bay somewhere. Omitting the bay check in the hand-written policy causes 144 wrong traces. The search policy uses 54 lexical tokens against 180 for explicit guards. Including the shared host and schema gives 559 versus 685. A single-ticket implementation without a world journal needs only 305 tokens. These counts exclude the compiler and standard library.
+* Run `python3 -B tests/world/seek/scale/test.py build/goodboy` on macOS or Linux for fresh-process relay and idle measurements. The 1,000-relay trial checks 512,000 commits and 128,000 retries with pruning every eight ticks. It exercises a much smaller decision space than Delta. One edge and two scalar columns fit at 46,339 rows and exceed the logical address limit at 46,340, even with radius one.

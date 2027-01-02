@@ -1,0 +1,80 @@
+// Identical duplex links on a ring. The receiver's queue sets the send cost.
+// A receipt goes on the outgoing edge and is cleared on a later tick.
+world Links(4u) {
+    ledger packet = 1u;
+    edge receipt;
+    private delivered;
+}
+intent Transmit for each near 1u priority 1u {
+    seek 2u limit 16u {
+        Send when self / 2u == target / 2u cost 1u + packet[target]:
+            packet -> target.packet + receipt;
+        Confirm: receipt -> delivered worth 7u;
+    }
+}
+fn main() {
+    let ticks = u32(parse(arg(0u)));
+    let refresh = parse(arg(1u)) == 1;
+    let size = 4u;
+    let a = Links(size * 8u, size * 24u, 0u);
+    let w = a.world;
+    var tries = 0;
+    var retries = 0;
+    var commits = 0;
+    let start = cpu_us();
+    each j in ticks {
+        let tick = j + 1u;
+        var n = 0u;
+        if refresh { n = settle(a, tick); }
+        else { n = advance(a, tick); }
+        let s = agenda_stats(a);
+        if s.error + s.full + s.waiting + s.clipped != 0u || s.proposed != size ||
+           n != s.committed || s.base + n != world_head(w) {
+            panic("invalid clock");
+        }
+        tries = tries + s.extensions;
+        retries = retries + int(s.retries);
+        commits = commits + int(n);
+        if refresh {
+            if n != size || s.retries != (tick % 2u) * (size / 2u) || s.conflicts != 0u {
+                panic("unexpected refresh count");
+            }
+        } else {
+            if tick != 1u || n != size / 2u || s.conflicts != size / 2u || s.retries != 0u {
+                panic("snapshot control");
+            }
+        }
+        if j < 2u || tick == ticks {
+            var total = 0u;
+            each i in size {
+                let peer = (i / 2u) * 2u + 1u - i % 2u;
+                let v = world_now(w, packet(i));
+                let edgeCount = world_now(w, receipt(i, peer));
+                let plan = a.turns[i].work[0u].search;
+                total = total + v;
+                if plan.partner != peer || world_now(w, delivered(i)) != tick / 2u {
+                    panic("wrong link or early delivery");
+                }
+                if refresh {
+                    if v != 1u || edgeCount != tick % 2u { panic("unbalanced duplex link"); }
+                } else {
+                    if v != 2u * (i % 2u) || edgeCount != 1u - i % 2u { panic("wrong direction"); }
+                }
+                if tick % 2u == 1u {
+                    let redo = refresh && i % 2u == 1u;
+                    if plan.steps != 2u || plan.revised != redo || plan.cost != 3u - u32(redo) {
+                        panic("wrong refreshed price");
+                    }
+                } else {
+                    if plan.steps != 1u || plan.cost != 1u || plan.revised { panic("confirmation"); }
+                }
+            }
+            if total != size { panic("packet conservation"); }
+        }
+        if tick % 8u == 0u {
+            if !world_prune(w) || world_floor(w) != world_head(w) { panic("retention"); }
+        }
+    }
+    let elapsed = cpu_us() - start;
+    print(show(elapsed) + " " + show(tries) + " " + show(retries) + " " + show(commits));
+}

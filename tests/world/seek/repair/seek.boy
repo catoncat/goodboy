@@ -1,0 +1,8 @@
+intent Repair for each near 1u priority 1u {
+    seek 3u limit 64u {
+        Acquire: flat + target.tubes -> kit;
+        Fit: kit + target.bays -> fitted;
+        Inspect: fitted -> fixed worth 4u;
+        Lend: flat + loan -> lent worth 1u;
+    }
+}

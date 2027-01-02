@@ -1,0 +1,28 @@
+intent Repair for each near 1u priority 1u {
+    when flat[self] > 0u && tubes[target] > 0u && bays[1u] + bays[2u] > 0u {
+        flat[self] = 0u;
+        tubes[target] = tubes[target] - 1u;
+        kit[self] = 1u;
+        again;
+    }
+    when kit[self] > 0u && bays[target] > 0u {
+        kit[self] = 0u;
+        bays[target] = bays[target] - 1u;
+        fitted[self] = 1u;
+        again;
+    }
+    when fitted[self] > 0u {
+        fitted[self] = 0u;
+        fixed[self] = 1u;
+        again;
+    }
+}
+
+intent Lend for each priority 0u {
+    when flat[self] + loan[self] == 2u {
+        flat[self] = 0u;
+        loan[self] = 0u;
+        lent[self] = 1u;
+        again;
+    }
+}

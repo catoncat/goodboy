@@ -115,3 +115,8 @@ reject "$w intent X { when true { gold[self] = 1u; finish; } }" 'ledger changes 
 reject "$w intent X { seek 1u limit 1u { See: -> link worth 1u; } }" 'requires a neighborhood'
 reject 'world Lab(50000u) { edge relation; }' 'world address space exhausted'
 echo 'ok  step restrictions, search budgets and diagnostics'
+"$g" release "$tmp/delta" examples/delta.boy examples/delta_run.boy
+"$tmp/delta" > "$tmp/ledger"
+test "$(grep -c '^A ' "$tmp/ledger")" = 1697
+test "$(grep -c '^T ' "$tmp/ledger")" = 96
+echo 'ok  96 ticks of native exchange'

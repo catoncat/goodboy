@@ -1,0 +1,12 @@
+// Compile only. Even radius one uses a global pair address space.
+world Line(46340u) {
+    ledger packet;
+    edge receipt;
+    private delivered;
+}
+intent Forward for each near 1u priority 1u {
+    seek 1u limit 2u {
+        Send: packet -> target.packet + receipt worth 1u;
+    }
+}
+fn main() {}

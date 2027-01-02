@@ -1,0 +1,71 @@
+// The host supplies initial endowments and one optional interruption.
+// No choices or projected steps are implemented by the host.
+fn main() {
+    var seed = 1u;
+    var tabs = 1u;
+    var closed = 40u;
+    var bakery = 2u;
+    var refresh = true;
+    var change = 0u;
+    if argc() == 7u {
+        change = u32(parse(arg(5u)));
+        if change == 0u || change > 96u { panic("invalid start day"); }
+    }
+    if argc() != 0u {
+        if argc() != 5u && argc() != 7u { panic("expected seed, tabs, field, oven offset and retry flag"); }
+        seed = u32(parse(arg(0u)));
+        tabs = u32(parse(arg(1u)));
+        closed = u32(parse(arg(2u)));
+        bakery = u32(parse(arg(3u)));
+        refresh = parse(arg(4u)) != 0;
+        if tabs > 1u || closed > 40u || closed % 5u != 0u || bakery == 0u || bakery >= 5u {
+            panic("invalid layout");
+        }
+    }
+    let a = Delta(4000u, 21000u, 0u);
+    let w = a.world;
+    let env = turn_new(w, 80u);
+    let t = turn_begin(env, 40u, 0u);
+    each i in 40u {
+        seed = seed * 1664525u + 1013904223u;
+        turn_write(t, coin(i), 1u + (seed >> 16u) % 5u);
+        if i % 5u == 0u { turn_write(t, field(i), 1u); turn_write(t, grain(i), 1u); }
+        if i % 5u == bakery { turn_write(t, oven(i), 1u); turn_write(t, loaf(i), 2u); }
+    }
+    turn_write(t, credit(0u), tabs);
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    each d in 96u {
+        let day = d + 1u;
+        if day == change {
+            let receipt = world_receipt(a);
+            if arg(6u) == "pause" { print(receipt); return; }
+            if arg(6u) != "resume" || receipt != read_line() { panic("divergent replay"); }
+        }
+        if closed < 40u && (day == 25u || day == 32u) {
+            let edit = turn_begin(env, 40u, day);
+            turn_write(edit, field(closed), u32(day == 32u));
+            if turn_commit(edit, 0u) != 0u { panic("field"); }
+        }
+        var n = 0u;
+        if refresh { n = settle(a, day); } else { n = advance(a, day); }
+        let stats = agenda_stats(a);
+        if stats.full + stats.error != 0u { panic("capacity"); }
+        print("T " + show(day) + " " + show(n) + " " + show(stats.conflicts) + " " +
+              show(stats.extensions) + " " + show(stats.clipped) + " " + show(stats.retries));
+        each k in n {
+            let r = stats.base + k + 1u;
+            let i = world_actor(w, r);
+            let s = a.turns[i].work[0u].search;
+            write("A " + show(day) + " " + show(i) + " " + step_name(world_cause(w,r)) +
+                  " " + show(s.partner) + " " + step_name(s.goal) + " " + show(s.steps));
+            each j in world_write_count(w,r) {
+                write(" " + show(world_write_cell(w,r,j)) + " " + show(world_write_value(w,r,j)));
+            }
+            print("");
+        }
+    }
+    each i in 40u {
+        print("F " + show(i) + " " + show(world_now(w,coin(i))) + " " + show(world_now(w,meals(i))) +
+              " " + show(world_now(w,grain(i))) + " " + show(world_now(w,loaf(i))));
+    }
+}

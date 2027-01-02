@@ -1,0 +1,48 @@
+fn emit(w: World, cell: u32) { write(" " + show(world_now(w, cell))); }
+
+fn run(s: str) {
+    let a = Desk(5u, 16u, 0u);
+    let w = a.world;
+    let t = turn_begin(turn_new(w, 6u), 0u, 0u);
+    if s[0u] == 49u { turn_write(t, flat(0u), 1u); }
+    if s[0u] == 50u { turn_write(t, kit(0u), 1u); }
+    if s[0u] == 51u { turn_write(t, fitted(0u), 1u); }
+    turn_write(t, loan(0u), s[1u] - 48u);
+    each i in 2u {
+        turn_write(t, tubes(i + 1u), s[i + 2u] - 48u);
+        turn_write(t, bays(i + 1u), s[i + 4u] - 48u);
+    }
+    if turn_commit(t, 0u) != 0u { panic("setup"); }
+    each i in 4u {
+        let tick = s[6u] - 48u + i;
+        let n = advance(a, tick);
+        let stats = agenda_stats(a);
+        if stats.error + stats.full + stats.clipped + stats.conflicts > 0u || n > 1u {
+            panic("invalid tick");
+        }
+        var rule = 0u;
+        if n > 0u {
+            let r = world_head(w);
+            if world_actor(w, r) != 0u || world_tick(w, r) != tick { panic("commit"); }
+            rule = world_cause(w, r);
+        }
+        write(show(rule));
+        emit(w, flat(0u));
+        emit(w, kit(0u));
+        emit(w, fitted(0u));
+        emit(w, fixed(0u));
+        emit(w, loan(0u));
+        emit(w, lent(0u));
+        each j in 2u { emit(w, tubes(j + 1u)); }
+        each j in 2u { emit(w, bays(j + 1u)); }
+        print("");
+    }
+}
+
+fn main() {
+    while true {
+        let s = read_line();
+        if eof() { break; }
+        run(s);
+    }
+}

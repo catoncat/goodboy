@@ -1,0 +1,41 @@
+fn serve(x: [u32], tick: u32) -> u32 {
+    let stage = x[0u];
+    if stage == 3u {
+        x[0u] = 4u;
+        return 3u;
+    }
+    if (stage == 1u || stage == 2u) && x[4u] + x[5u] > 0u {
+        each j in 2u {
+            let shop = stage * 2u + (tick + j) % 2u;
+            if x[shop] > 0u {
+                x[shop] = x[shop] - 1u;
+                x[0u] = stage + 1u;
+                return stage;
+            }
+        }
+    }
+    if stage == 1u && x[1u] > 0u {
+        x[1u] = 0u;
+        x[0u] = 5u;
+        return 4u;
+    }
+    return 0u;
+}
+
+fn main() {
+    while true {
+        let s = read_line();
+        if eof() { break; }
+        let x = new u32[6u];
+        each j in 6u { x[j] = s[j] - 48u; }
+        each i in 4u {
+            write(show(serve(x, s[6u] - 48u + i)));
+            each k in 5u {
+                if k == 4u { write(" " + show(x[1u])); }
+                if x[0u] == k + 1u { write(" 1"); } else { write(" 0"); }
+            }
+            each j in 4u { write(" " + show(x[j + 2u])); }
+            print("");
+        }
+    }
+}

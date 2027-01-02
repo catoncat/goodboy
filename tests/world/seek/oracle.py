@@ -151,6 +151,10 @@ def judge(output, weighted=False, refresh=False):
                     continue
                 after = apply(state if revised else opening, act)
                 writes = act[-1]
+                if revised and len(path) > 1 and all(
+                        c in dirty and after[c] == opening[c] for c in writes):
+                    counts["conflicts"] += 1
+                    continue
                 dirty.update(writes)
                 changed = list(state)
                 for c in writes:

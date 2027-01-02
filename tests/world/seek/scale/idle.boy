@@ -1,0 +1,23 @@
+world Quiet(2u) { private inbox; }
+intent Poll for each priority 1u {
+    seek 1u limit 1u {
+        Read: inbox -> worth 1u;
+    }
+}
+fn main() {
+    let a = Quiet(0u, 0u, 0u);
+    let ticks = u32(parse(arg(0u)));
+    let begin = cpu_us();
+    var attempts = 0;
+    each i in ticks {
+        if advance(a, i) != 0u { panic("empty inbox delivered"); }
+        let s = agenda_stats(a);
+        if s.waiting != len(a.turns) || s.error + s.full + s.clipped + s.retries != 0u {
+            panic("invalid idle poll");
+        }
+        attempts = attempts + s.extensions;
+    }
+    let elapsed = cpu_us() - begin;
+    if world_head(a.world) != 0u { panic("idle history grew"); }
+    print(show(elapsed) + " " + show(attempts) + " 0 0");
+}

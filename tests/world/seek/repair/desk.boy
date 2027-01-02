@@ -1,0 +1,10 @@
+world Desk(3u) {
+    private flat;
+    private kit;
+    private fitted;
+    private fixed;
+    private loan;
+    private lent;
+    shared tubes;
+    shared bays;
+}
