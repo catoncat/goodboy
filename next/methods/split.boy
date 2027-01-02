@@ -1,0 +1,9 @@
+# Ask whether this answer is impossible at every current clash.
+# A single possible use (including an illegal tuple) makes absent false.
+refine absent(a in answer) = all(t in clash, !can(t, a))
+refine point(t in clash, a in answer) = can(t, a)
+refine uniform(a in answer) = all(t in clash, can(t, a))
+
+try point
+try uniform, point
+try absent, uniform, point

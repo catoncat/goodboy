@@ -1,0 +1,7 @@
+# The festival ferry circles seven piers in order. Charge one token per hop.
+early boarding in 0..6
+late landing in 0..6
+answer fare in 1..2
+let hops = (landing + 7 - boarding) % 7
+given hops == 1 || hops == 2
+accept fare == hops

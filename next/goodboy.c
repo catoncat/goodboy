@@ -1,4 +1,5 @@
 #include "relation.h"
+#include "refine.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -246,13 +247,14 @@ int main(int argc, char **argv) {
     if (argc < 3) goto usage;
     for (int i = 2; i < argc; ++i) {
         const char *a = argv[i];
-        methods += !strcmp(a,"--identity") || !strcmp(a,"--greedy") || !strncmp(a,"--using=",8);
+        methods += !strcmp(a,"--refine") || !strcmp(a,"--identity") || !strcmp(a,"--greedy") || !strncmp(a,"--using=",8);
         sides += !strcmp(a,"--sender") || !strcmp(a,"--receiver");
         if (!strcmp(a,"--explain")) show = 1;
         else if (!strncmp(a,"--ideas=",8) && !ideas) ideas = a+8;
         else if (!strcmp(a,"--no-feedback") && !strcmp(argv[1],"derive")) feedback = 0;
         else if (!strncmp(a,"--terms=",8) && !strcmp(argv[1],"derive"))
             terms = (int)number(a+8,14000);
+        else if (!strcmp(a,"--refine")) method = 4;
         else if (!strcmp(a,"--identity")) method = 1;
         else if (!strcmp(a,"--greedy")) method = 2;
         else if (!strncmp(a,"--using=",8)) { using = a+8; method = 3; }
@@ -267,6 +269,14 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1],"check") && strcmp(argv[1],"emit") && strcmp(argv[1],"derive"))
         goto usage;
     read_program(p,path,ideas);
+    if (method == 4 && !p->ntries) {
+        fputs("--refine needs a try declaration in --ideas=FILE\n",stderr);
+        return 2;
+    }
+    if (p->ntries && !strcmp(argv[1],"derive")) {
+        fputs("derive accepts only expression guesses as ideas\n",stderr);
+        return 2;
+    }
     compile_relation(&m);
     Partition plan = {0}, proposal = {0};
     int matched = 0;
@@ -290,7 +300,20 @@ int main(int argc, char **argv) {
             winner = g->name;
         }
     }
-    if (method == 3) {
+    Partition split = {0};
+    if (p->ntries && (!method || method == 4)) {
+        int success = refine(&m,&split,show);
+        if (!success && method == 4) {
+            fputs("no complete refinement within the search limits\n",stderr);
+            return 4;
+        }
+        if (success && (!proposal.count || split.count < proposal.count)) {
+            proposal = split;
+            winner = "refinement";
+        }
+    }
+    if (method == 4) plan = split;
+    else if (method == 3) {
         if (!matched) { fprintf(stderr,"unknown guess '%s'\n",using); return 2; }
         if (!plan.count) { fputs("guess refuted\n",stderr); return 3; }
     } else if (method == 1) {
@@ -327,6 +350,6 @@ int main(int argc, char **argv) {
     return fflush(stdout) || ferror(stdout) ? 2 : 0;
 usage:
     fputs("usage: goodboy check|emit|derive [--explain] [--limit=N] [--budget=N] "
-          "[--ideas=FILE] [--using=NAME|--identity|--greedy] [--sender|--receiver] [--terms=N|--no-feedback] FILE.boy\n",stderr);
+          "[--ideas=FILE] [--using=NAME|--identity|--greedy|--refine] [--sender|--receiver] [--terms=N|--no-feedback] FILE.boy\n",stderr);
     return 2;
 }

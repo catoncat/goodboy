@@ -1,0 +1,9 @@
+# Two outlets already serve stalls, listed in ascending order.
+# One outlet loses power, possibly a busy one. Plug in the ticket printer.
+early first in 0..4
+early second in 0..4
+late outage in 0..4
+answer socket in 0..4
+given first < second
+accept socket != first && socket != second
+accept socket != outage

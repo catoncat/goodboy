@@ -1,0 +1,6 @@
+# Six slots, two seminars per slot. Each seminar needs a particular room
+# in its own slot. For any other slot the dispatcher may return either room.
+early seminar in 0..11
+late slot in 0..5
+answer room in 0..1
+accept slot != seminar / 2 || room == seminar % 2

@@ -1,0 +1,10 @@
+# Pack all preorders and walk-ups into the fewest three-box carriers.
+# Sealed plain and sesame lunch boxes can share a carrier.
+early plain in 0..5
+early sesame in 0..5
+late morePlain in 0..2
+late moreSesame in 0..2
+answer carriers in 0..6
+let boxes = plain + sesame + morePlain + moreSesame
+accept 3 * carriers >= boxes
+accept carriers == 0 || 3 * (carriers - 1) < boxes

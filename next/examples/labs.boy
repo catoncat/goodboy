@@ -1,0 +1,6 @@
+# Two groups swap labs at lunch. A visitor needs lab 0 in the morning
+# and has no afternoon requirement.
+early group in 0..2
+late afternoon in 0..1
+answer lab in 0..1
+accept (group < 2 && lab == (group + afternoon) % 2) || (group == 2 && (afternoon || lab == 0))

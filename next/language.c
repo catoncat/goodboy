@@ -10,7 +10,7 @@
 typedef struct {
     Program *p;
     const char *file, *at;
-    int line, token, depth, names;
+    int line, token, depth, names, scope;
     char word[NAME_SIZE], namestr[MAX_NAMES][NAME_SIZE];
     int binding[MAX_NAMES];
     int64_t number;
@@ -71,7 +71,10 @@ static void name(Parser *s, char dest[NAME_SIZE]) {
     const char *reserved[] = {"early","late","answer","in","given","accept","guess","let"};
     for (size_t i = 0; i < sizeof reserved / sizeof *reserved; ++i)
         if (!strcmp(s->word, reserved[i])) error(s, "reserved name '%s'", s->word);
-    for (int i = 0; i < s->names; ++i)
+    if (s->scope && (!strcmp(s->word,"can") || !strcmp(s->word,"all") ||
+        !strcmp(s->word,"clash") || !strcmp(s->word,"refine") || !strcmp(s->word,"try")))
+        error(s, "reserved name '%s'", s->word);
+    for (int i = s->scope; i < s->names; ++i)
         if (!strcmp(s->word, s->namestr[i])) error(s, "duplicate name '%s'", s->word);
     strcpy(dest, s->word);
     advance(s);
@@ -90,6 +93,30 @@ static int node(Parser *s, int op, int a, int b, int deps, int64_t value) {
     return i;
 }
 
+static int reference(Parser *s) {
+    if (s->token != ID) error(s, "expected a name");
+    for (int i = s->names - 1; i >= 0; --i)
+        if (!strcmp(s->word, s->namestr[i])) {
+            advance(s);
+            return s->binding[i];
+        }
+    error(s, "undefined name '%s'", s->word);
+}
+
+/* Local binders may shadow task names, but never another active binder. */
+static int binder(Parser *s, int clash_only) {
+    int slot = s->names - s->scope;
+    if (slot == MAX_BINDERS) error(s, "too many binders");
+    char key[NAME_SIZE];
+    name(s, key);
+    if (!keyword(s, "in")) error(s, "expected 'in'");
+    int domain = keyword(s, "clash") ? CLASH :
+                 !clash_only && keyword(s, "answer") ? CHOICE : 0;
+    if (!domain) error(s, clash_only ? "expected 'clash'" : "expected 'clash' or 'answer'");
+    bind(s, key, node(s, VAR, 0, 0, domain, MAX_AXES + slot));
+    return domain;
+}
+
 static int prec(int op) {
     switch (op) {
     case OR: return 1;
@@ -105,11 +132,27 @@ static int prec(int op) {
 static int expression(Parser *s, int min) {
     if (++s->depth > 128) error(s, "expression nesting limit reached");
     int t = s->token, left = -1;
-    if (t == ID) {
-        for (int i = 0; i < s->names; ++i)
-            if (!strcmp(s->word, s->namestr[i])) left = s->binding[i];
-        if (left < 0) error(s, "undefined name '%s'", s->word);
-        advance(s);
+    if (s->scope && keyword(s, "can")) {
+        if (!take(s, '(')) error(s, "expected '('");
+        int col = reference(s);
+        if (!take(s, ',')) error(s, "expected ','");
+        int answer = reference(s);
+        if (!take(s, ')')) error(s, "expected ')'");
+        if (s->p->tree[col].deps != CLASH || s->p->tree[answer].deps != CHOICE)
+            error(s, "can expects a clash binder and an answer binder");
+        left = node(s, CAN, col, answer, CLASH | CHOICE, 0);
+    } else if (s->scope && keyword(s, "all")) {
+        if (!take(s, '(')) error(s, "expected '('");
+        int saved = s->names;
+        binder(s, 1);
+        if (!take(s, ',')) error(s, "expected ','");
+        int body = expression(s, 1);
+        if (!take(s, ')')) error(s, "expected ')'");
+        s->names = saved;
+        left = node(s, ALL, body, 0, s->p->tree[body].deps | CLASH,
+                    MAX_AXES + saved - s->scope);
+    } else if (t == ID) {
+        left = reference(s);
     } else if (take(s, '@')) {
         if (s->token != NUMBER || s->number >= s->p->early)
             error(s, "expected a zero-based early input index");
@@ -154,8 +197,58 @@ static int range(Parser *s, Axis *a) {
     return a->hi - a->lo + 1;
 }
 
-static void declaration(Parser *s) {
+static int refinement_id(const Program *p, const char *key) {
+    for (int i = 0; i < p->nrefines; ++i)
+        if (!strcmp(key, p->refinements[i].name)) return i;
+    return -1;
+}
+
+static void refinement(Parser *s) {
     Program *p = s->p;
+    if (p->nrefines == MAX_REFINES) error(s, "too many refinements");
+    Refinement *r = &p->refinements[p->nrefines];
+    s->scope = s->names;
+    name(s, r->name);
+    if (refinement_id(p, r->name) >= 0) error(s, "duplicate refinement '%s'", r->name);
+    ++p->nrefines;
+    if (take(s, '(') && !take(s, ')')) {
+        do {
+            int domain = binder(s, 0);
+            r->domain[r->nparams++] = domain;
+        } while (take(s, ','));
+        if (!take(s, ')')) error(s, "expected ')'");
+    }
+    if (!take(s, '=')) error(s, "expected '='");
+    r->expr = expression(s, 1);
+    if (p->tree[r->expr].deps & (AFTER | RESULT))
+        error(s, "a refinement cannot use the late inputs or answer");
+    s->names = s->scope;
+    s->scope = 0;
+}
+
+static void trial(Parser *s) {
+    Program *p = s->p;
+    if (p->ntries == MAX_TRIES) error(s, "too many tries");
+    Trial *t = &p->tries[p->ntries++];
+    do {
+        if (s->token != ID) error(s, "expected a refinement name");
+        int id = refinement_id(p, s->word);
+        if (id < 0) error(s, "unknown refinement '%s'", s->word);
+        for (int i = 0; i < t->count; ++i)
+            if (t->rule[i] == id) error(s, "duplicate refinement in try");
+        t->rule[t->count++] = id;
+        advance(s);
+    } while (take(s, ','));
+}
+
+static void declaration(Parser *s, int proposals_only) {
+    Program *p = s->p;
+    if (proposals_only) {
+        if (keyword(s, "refine")) { refinement(s); return; }
+        if (keyword(s, "try")) { trial(s); return; }
+        if (s->token != ID || strcmp(s->word,"guess"))
+            error(s, "an idea file may contain only guess, refine or try");
+    }
     int kind = keyword(s, "early") ? BEFORE : keyword(s, "late") ? AFTER :
                keyword(s, "answer") ? RESULT : 0;
     if (kind) {
@@ -168,7 +261,7 @@ static void declaration(Parser *s) {
             if (size > MAX_ROWS / p->rows) error(s, "more than 128 early tuples");
             ++p->early; p->rows *= size;
         } else if (kind == AFTER) {
-            if (size > 4096 / p->cols || size > MAX_CELLS / (p->rows * p->cols))
+            if (size > MAX_COLS / p->cols || size > MAX_CELLS / (p->rows * p->cols))
                 error(s, "too many late tuples or input pairs");
             ++p->late; p->cols *= size;
         } else {
@@ -242,10 +335,8 @@ static void read_source(Parser *parser, const char *path, int proposals_only) {
         s.at = line;
         advance(&s);
         if (s.token) {
-            if (proposals_only && (s.token != ID || strcmp(s.word,"guess")))
-                error(&s, "an idea file may contain only guesses");
             int before = s.p->nguess;
-            declaration(&s);
+            declaration(&s, proposals_only);
             if (before != s.p->nguess) strcpy(s.p->guesses[before].source,line);
         }
         if (s.token) error(&s, "unexpected trailing input");
@@ -279,16 +370,26 @@ void reset_eval(Eval *e) { ++e->epoch; e->fault = 0; }
 
 int64_t evaluate(const Program *p, Eval *e, int node_id) {
     if (e->fault) return 0;
+    if (e->allowed && --e->remaining < 0) { e->fault = -1; return 0; }
     if (e->stamp[node_id] == e->epoch) return e->cache[node_id];
     Expr n = p->tree[node_id];
     if (n.op == NUMBER) return n.value;
     if (n.op == VAR) return e->vars[n.value];
+    if (n.op == ALL) {
+        for (int i = 0; i < e->nclash; ++i) {
+            e->vars[n.value] = e->clash[i];
+            ++e->epoch; /* Invalidate cached expressions for the previous binding. */
+            if (!evaluate(p,e,n.left)) return 0;
+        }
+        return 1;
+    }
     int64_t a = evaluate(p,e,n.left), b = 0, v = 0;
     if (n.op != NEG && n.op != '!' && !(n.op == OR && a) && !(n.op == AND && !a))
         b = evaluate(p,e,n.right);
     if (e->fault) return 0;
     int bad = 0;
     switch (n.op) {
+    case CAN: v = (e->allowed[a] >> (b - p->axis[p->early+p->late].lo)) & 1; break;
     case NEG: bad = __builtin_sub_overflow((int64_t)0,a,&v); break;
     case '!': v = !a; break;
     case AND: v = a && b; break;

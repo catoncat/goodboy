@@ -1,0 +1,11 @@
+# Eight stations on a ring. The scheduled relay visits each other station
+# once, starting with the next station clockwise. Self-relays are forbidden.
+# Regular traffic has one free round at the pivot. Reserve traffic has
+# just one scheduled round at the pivot. Any other station works when free.
+early home in 0..7
+early pivot in 0..6
+early reserve in 0..1
+late round in 0..6
+answer relay in 0..7
+let free = (round == pivot) != reserve
+accept relay != home && (free || relay == (home + round + 1) % 8)

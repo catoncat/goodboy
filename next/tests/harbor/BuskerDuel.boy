@@ -1,0 +1,12 @@
+# Acts 0, 1 and 2 play fiddle, horn and drum. One leaves after scoring.
+# Award the encore to a highest-scoring remaining act. Ties can go either way.
+early fiddle in 0..3
+early horn in 0..3
+early drum in 0..3
+late absent in 0..2
+answer act in 0..2
+let score = (act == 0) * fiddle + (act == 1) * horn + (act == 2) * drum
+accept act != absent
+accept absent == 0 || score >= fiddle
+accept absent == 1 || score >= horn
+accept absent == 2 || score >= drum

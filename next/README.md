@@ -53,7 +53,7 @@ cat build/next/idea.boy
 $gb check --explain --ideas=build/next/idea.boy --using=learned next/tests/fresh/loading_bay.boy
 ```
 
-The compiler generates `guess learned(k in 2..12) = (@0 / k)`. The positional input `@0` lets a rule about ticket zones compete on a loading dock. The new program needs three symbols, using divisor two instead of three. Idea files may contain only guesses. They have no authority to change the specification.
+The compiler generates `guess learned(k in 2..12) = (@0 / k)`. The positional input `@0` lets a rule about ticket zones compete on a loading dock. The new program needs three symbols, using divisor two instead of three. An idea file can propose guesses or refinement rules. It has no authority to change the specification. The expression search accepts guesses only.
 
 `derive` first finds a feasible channel size. It then seeks an expression meeting that size, independently of the table's symbol numbering. The bounded grammar combines early inputs, constants 0 through 12, arithmetic, `<` and `==` in at most seven nodes. Equal value vectors share an entry. A rejected merge supplies a set of histories that every future candidate must separate. Turning off this feedback takes full checks from 6 to 82 on rotations and from 6 to 38 on fare. These counts exclude the cost of constructing and screening expressions.
 
@@ -62,6 +62,36 @@ The compiler generates `guess learned(k in 2..12) = (@0 / k)`. The positional in
 The [first four](tests/authored/transfer.csv) and [next eight](tests/fresh/transfer.csv) programs came from separate authoring sessions given the language contract. These are internal tests. Their judges check the executables on all 703 legal pairs. The first judge also computes the optimum by covering inputs with receiver functions. The partition tests compare 10,000 small random relations with subset enumeration.
 
 The trial compares empty memory with the two declarations derived from rotations and fare. Each imported setting costs one proposal. At 64 proposals both versions find a compact expression for 3 of 12 tasks. At 14,000 both find 6. On the loading dock, proposals fall from 34 to 12 but full checks rise from 4 to 12. On charging, proposals rise from 14 to 36. The extra hypotheses do not increase coverage. All twelve table implementations still work. Run `make next-test` to rebuild, check the binaries, reparse successful guesses and reproduce both CSV files in memory.
+
+A [further six cases](tests/harbor/transfer.csv) add 949 legal pairs with independently computed minima. Both variants find zero expressions at 64 proposals and three at 14,000. All six table implementations meet the independent minima.
+
+### Change the question a conflict triggers
+
+A conflict can be the input to another program. [split.boy](methods/split.boy) defines three questions and competes three ways of using them. Try a new question here without editing the C compiler.
+
+```text
+refine point(t in clash, a in answer) = can(t, a)
+refine uniform(a in answer) = all(t in clash, can(t, a))
+refine absent(a in answer) = all(t in clash, !can(t, a))
+try point
+try uniform, point
+try absent, uniform, point
+```
+
+A trial starts with one group. Its `clash` lists hypothetical future inputs for which no reply suits the whole group. For each early input, `can(t,a)` tests whether reply `a` is acceptable at that hypothetical input, counting excluded pairs as unconstrained. No actual future input is visible. Try questions in order with ascending parameters. The first question whose answers differ splits the group. Repeat on each side. Every complete plan is independently checked.
+
+```sh
+build/next/goodboy check --explain --refine --ideas=next/methods/split.boy next/examples/relays.boy
+```
+
+| Program | Point first | Uniform first | Absent first | Proven minimum |
+| --- | ---: | ---: | ---: | ---: |
+| [Rooms](examples/rooms.boy) | 7 | 2 | 2 | 2 |
+| [Labs](examples/labs.boy) | 2 | 3 | 3 | 2 |
+| [Relays](examples/relays.boy) | 44 | 23 | 8 | 8 |
+| [Ferry](tests/harbor/LanternFerry.boy) | 7 | 7 | 7 | 3 |
+
+The outcome depends on the questions. `--refine` isolates these trials and keeps the smallest verified result. Its work counter counts questions across trials. Each trial permits two million expression visits. Without this flag the ordinary search also competes and can prove minimality. The ferry exposes the cost of an irreversible early split.
 
 ## Program the experiment
 

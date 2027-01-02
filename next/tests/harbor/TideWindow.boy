@@ -1,0 +1,8 @@
+# A barge is docked from the start of slot moor until the start of slot sail.
+# Book two consecutive crane slots. Slot 6 is reserved for the fireworks crew.
+early moor in 0..8
+early sail in 4..12
+answer start in 0..10
+given sail - moor >= 4
+accept moor <= start && start + 2 <= sail
+accept start + 2 <= 6 || start >= 7

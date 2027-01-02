@@ -1,0 +1,10 @@
+# PicnicPool with a new rule. Plain and sesame boxes must travel separately.
+# Still use the fewest three-box carriers for all preorders and walk-ups.
+early plain in 0..5
+early sesame in 0..5
+late morePlain in 0..2
+late moreSesame in 0..2
+answer carriers in 0..6
+let plainLoad = plain + morePlain
+let sesameLoad = sesame + moreSesame
+accept carriers == (plainLoad + 2) / 3 + (sesameLoad + 2) / 3

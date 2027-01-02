@@ -86,7 +86,7 @@ def finite(tmp):
 
 
 def authored(tmp):
-    for suite in ("authored", "fresh"):
+    for suite in ("authored", "fresh", "harbor"):
         inputs = HERE / suite
         for problem in sorted(inputs.glob("*.boy")):
             log = run(DRIVER, "build", tmp / problem.stem, "--explain", problem).stderr
