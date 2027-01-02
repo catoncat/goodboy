@@ -1,0 +1,62 @@
+use "cover.boy";
+
+// Restart sift after each hit to recover the whole survivor set.
+fn survivors(n: u32, rows: [u32], ids: [u32]) -> u32 {
+    var start = 0u;
+    var live = 0u;
+    while start < n {
+        sift offset, found, failures by c in (n-start), j in len(ids) {
+            yield (rows[ids[j]] & (1u << (start+c))) == 0u;
+        }
+        if !found { break; }
+        start = start + offset;
+        live = live | (1u << start);
+        start = start + 1u;
+    }
+    return live;
+}
+
+fn compare(n: u32, rows: [u32], prices: [u32]) {
+    let a = cover(n, rows, prices);
+    let ids = new u32[len(rows)];
+    each i in len(rows) { ids[i] = i; }
+    let live = survivors(n, rows, ids);
+    if live != a.survivors { panic("survivors disagree"); }
+    shrink kept, ok by sel in len(rows) {
+        yield survivors(n, rows, sel) == live;
+    }
+    if !ok { panic("full panel failed"); }
+    var mask = 0u;
+    each i in len(kept) { mask = mask | (1u << kept[i]); }
+    print(show(a.first) + " " + show(live) + " " + show(a.proof.cost)
+          + " " + show(a.proof.rows) + " " + show(mask));
+}
+
+fn main() {
+    if argc() > 0u {
+        if argc() < 2u { panic("expected panel dimensions"); }
+        let n = u32(parse(arg(0u)));
+        let m = u32(parse(arg(1u)));
+        if m > argc()-2u { panic("missing exclusions"); }
+        let rows = new u32[m];
+        let prices = new u32[argc()-2u-m];
+        each i in m { rows[i] = u32(parse(arg(2u+i))); }
+        each i in len(prices) { prices[i] = u32(parse(arg(2u+m+i))); }
+        compare(n, rows, prices);
+        return;
+    }
+    // Batch the small cases into one process. Row zero is least significant.
+    each n in 4u {
+        each m in 5u {
+            each code in (1u << (n*m)) {
+                let rows = new u32[m];
+                let prices = new u32[m];
+                each i in m {
+                    rows[i] = (code >> (n*i)) & ((1u << n)-1u);
+                    prices[i] = 1u + ((3u*i+code)%5u);
+                }
+                compare(n, rows, prices);
+            }
+        }
+    }
+}

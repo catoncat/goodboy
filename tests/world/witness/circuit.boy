@@ -1,0 +1,36 @@
+use "panel.boy";
+
+// Zero is healthy. Faults 1 and 2 clamp the input stage low and high,
+// 3 and 4 clamp the middle, 5 and 6 the output. Sample after each clamp.
+struct State { q: [u32], input: str }
+
+fn predict(s: State, fault: u32) -> [u32] {
+    let out = new u32[len(s.input)];
+    each i in len(out) {
+        s.q[2u] = s.q[1u];
+        s.q[1u] = s.q[0u];
+        s.q[0u] = s.input[i] - 48u;
+        if fault > 0u { s.q[(fault-1u)/2u] = (fault-1u)%2u; }
+        out[i] = s.q[0u] ^ s.q[1u] ^ s.q[2u];
+    }
+    return out;
+}
+
+fn main() {
+    if argc() < 2u { panic("expected input and parity strings"); }
+    let s = State(new u32[3u], arg(0u));
+    let n = len(s.input);
+    if n > 32u || len(arg(1u)) != n || argc() != n + 2u {
+        panic("expected up to 32 ticks with one parity bit and price each");
+    }
+    let seen = new u32[n];
+    let prices = new u32[n];
+    each i in n {
+        seen[i] = arg(1u)[i] - 48u;
+        if s.input[i] - 48u > 1u || seen[i] > 1u { panic("expected bits"); }
+        prices[i] = number(2u+i);
+    }
+    let rows = panel(s, 7u, seen);
+    each i in 3u { if s.q[i] != 0u { panic("register leaked"); } }
+    report(7u, rows, prices);
+}

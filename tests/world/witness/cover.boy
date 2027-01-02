@@ -1,0 +1,29 @@
+// Bit c in blocked[i] means observation i excludes candidate c.
+struct Proof { cost: int, rows: u32 }
+struct Answer { first: u32, survivors: u32, proof: Proof }
+
+fn cover(n: u32, blocked: [u32], price: [u32]) -> Answer {
+    if n > 12u || len(blocked) > 32u || len(blocked) != len(price) {
+        panic("panel too large or missing prices");
+    }
+    let best = new Proof[1u << n];
+    var full = 0u;
+    each i in len(blocked) {
+        let row = blocked[i];
+        if row >= len(best) || price[i] == 0u { panic("invalid row or price"); }
+        each a in (full + 1u) {
+            let b = a | row;
+            // A new union already contains row, so it cannot extend itself.
+            if a == b || (a != 0u && best[a].rows == 0u) { continue; }
+            let cost = best[a].cost + int(price[i]);
+            if best[b].rows == 0u || cost < best[b].cost {
+                best[b] = Proof(cost, best[a].rows | (1u << i));
+            }
+        }
+        full = full | row;
+    }
+    let live = (len(best) - 1u) ^ full;
+    var first = 0u;
+    while first < n && (live & (1u << first)) == 0u { first = first + 1u; }
+    return Answer(first, live, best[full]);
+}

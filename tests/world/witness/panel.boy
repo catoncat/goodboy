@@ -1,0 +1,32 @@
+use "cover.boy";
+
+// Each application supplies State and predict(State, candidate) -> [u32].
+fn panel(s: State, n: u32, seen: [u32]) -> [u32] {
+    if n > 12u || len(seen) > 32u { panic("panel too large"); }
+    let blocked = new u32[len(seen)];
+    each c in n {
+        let values = trial predict(s, c);
+        if len(values) != len(seen) { panic("observation count"); }
+        each i in len(seen) {
+            if values[i] != seen[i] { blocked[i] = blocked[i] | (1u << c); }
+        }
+    }
+    return blocked;
+}
+
+// Check the command-line value before narrowing it to a row value or price.
+fn number(i: u32) -> u32 {
+    let v = parse(arg(i));
+    if v < 0 || v > 4294967295 { panic("expected an unsigned 32-bit value"); }
+    return u32(v);
+}
+
+// Emit both the witness and the exact input that the control will receive.
+fn report(n: u32, rows: [u32], prices: [u32]) {
+    let a = cover(n, rows, prices);
+    print("first " + show(a.first) + " survivors " + show(a.survivors)
+          + " cost " + show(a.proof.cost) + " records " + show(a.proof.rows));
+    var masks = "exclusions";
+    each i in len(rows) { masks = masks + " " + show(rows[i]); }
+    print(masks);
+}

@@ -1,0 +1,45 @@
+use "panel.boy";
+
+// Three ten-credit tabs close on day 30. Bit i selects day 0 over day 29.
+struct State { debts: [u32] }
+
+fn fee(age: u32, i: u32) -> u32 {
+    let grace = 5u + 7u * (i / 2u);
+    if age <= grace { return 0u; }
+    let step = 5u * (1u + i % 2u);
+    return (age - grace + step - 1u) / step;
+}
+
+fn predict(s: State, c: u32) -> [u32] {
+    let out = new u32[6u];
+    var till = 0u;
+    each i in 3u {
+        let age = 1u + 29u * ((c >> i) & 1u);
+        let charge = fee(age, i);
+        let due = s.debts[i] + charge;
+        var paid = due;
+        if paid > 14u { paid = 14u; }
+        s.debts[i] = due - paid;
+        till = till + paid;
+        out[2u] = out[2u] + s.debts[i];
+        out[3u + i] = charge;
+    }
+    out[0u] = 2u * (till / 11u);
+    out[1u] = till % 11u;
+    return out;
+}
+
+fn main() {
+    if argc() != 12u { panic("expected six receipts and six prices"); }
+    let s = State(new u32[3u]);
+    each i in 3u { s.debts[i] = 10u; }
+    let seen = new u32[6u];
+    let prices = new u32[6u];
+    each i in 6u {
+        seen[i] = number(i);
+        prices[i] = number(6u+i);
+    }
+    let rows = panel(s, 8u, seen);
+    each i in 3u { if s.debts[i] != 10u { panic("settlement leaked"); } }
+    report(8u, rows, prices);
+}
