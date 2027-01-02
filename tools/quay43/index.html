@@ -427,6 +427,7 @@ document.querySelectorAll('svg.ic').forEach(s=>s.setAttribute('viewBox','0 0 24 
 let scene=0,policy=Math.min(2,DATA.policies.length-1),pov='',at=0,timer=null;
 const finished=DATA.scenes.map(()=>new Set());
 const host=()=>DATA.scenes[scene],run=()=>host().runs[policy];
+const choices=()=>host().policies||DATA.policies;
 const record=()=>run().events;
 const indexes=()=>record().map((e,i)=>!pov || e.seen.includes(pov)?i:-1).filter(i=>i>=0);
 const formatDay=d=>d===1?'第一天':d===2?'第二天':'第'+d+'天';
@@ -465,8 +466,11 @@ function setup(){
  const options=DATA.scenes.map((s,i)=>new Option(pov?'开局 '+String(i+1).padStart(2,'0'):s.title,String(i),false,scene===i));
  $('select').replaceChildren(...options);
  set('brief',pov?'你正跟着'+PEOPLE[pov]+'看这一天。开局里的私事先不剧透。':host().detail);
- set('hint',DATA.policies[policy].hint);
- [...$('policies').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===policy)));
+ set('hint',pov&&host().policies?'这里只跟随本人看这一趟。':choices()[policy].hint);
+ [...$('policies').children].forEach((b,i)=>{
+   b.textContent=choices()[i].name;
+   b.setAttribute('aria-pressed',String(i===policy));
+ });
  [...$('views').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.who===pov)));
 }
 function updatePlay(){
@@ -493,7 +497,7 @@ function compare(active,which){
  }
  const chosen=which??other[other.length-1];
  if(other.length>1)for(const i of other){
-  const btn=document.createElement('button');btn.textContent='对照 · '+DATA.policies[i].name;
+  const btn=document.createElement('button');btn.textContent='对照 · '+choices()[i].name;
   btn.setAttribute('aria-pressed',String(chosen===i));btn.onclick=()=>compare(true,i);buttons.appendChild(btn);
  }
  const a=record(),b=host().runs[chosen].events;
@@ -505,7 +509,7 @@ function compare(active,which){
  for(const i of [policy,chosen]){
   const col=document.createElement('section'),r=host().runs[i],e=r.events[different];
   const row=(tag,msg)=>{const line=document.createElement(tag);line.textContent=msg;col.appendChild(line)};
-  row('h3',DATA.policies[i].name+(i===policy?' · 本次':''));
+  row('h3',choices()[i].name+(i===policy?' · 本次':''));
   if(e){
     row('small',formatDay(e.day)+' '+e.time+' · '+e.actor+' · '+(AT[e.place]||e.place));
     row('p',e.text);row('small',seenBy(e)+' · 长面包 '+e.bread+' · 杂粮卷 '+e.roll+' · 收入 '+e.till+' 元');

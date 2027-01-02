@@ -95,7 +95,7 @@ fn latency(s:str) -> u32 {
     return z;
 }
 fn run_day(id:str, policy:str, held:bool, contact:Contact, spare:u32, man:Customer,
-           recall:bool, reply:Reply, note:str, book:Book) {
+           recall:bool, reply:Reply, note:str, book:Book) -> u32 {
     var t=Town(1u,405u,1u,spare,0u,"-","-");
     if held {
         event(t,"promise","阿棠","TL","counter","昨晚答应阿岚的那条长面包，我放在窗台了。");
@@ -113,7 +113,7 @@ fn run_day(id:str, policy:str, held:bool, contact:Contact, spare:u32, man:Custom
         if note=="-" { v.free=3u; }
     }
     var visits=0u; var requests=0u; var guess=4u; var attempted=false;
-    var result="";
+    var result="";var verified=0u;
     while true {
         let a=merchant(v,policy);
         if a=="loaf" || a=="roll" {
@@ -140,7 +140,7 @@ fn run_day(id:str, policy:str, held:bool, contact:Contact, spare:u32, man:Custom
                 channel=route(book.notes,book.hits,book.size,note);
                 guess=channel;
                 if channel==4u && (policy=="assist" || policy=="monitor" || policy=="live" || policy=="request") {
-                    if policy=="request" { print("ask\t"+id+"\t"+note);return; }
+                    if policy=="request" { print("ask\t"+id+"\t"+note);return 0u; }
                     requests=requests+1u;
                     event(t,"request","阿棠","T","counter","没读懂联络地点，只把便条交给顾问。顾问不能替阿岚解约。");
                     var answer=reply.text;var delay=reply.delay;
@@ -177,6 +177,7 @@ fn run_day(id:str, policy:str, held:bool, contact:Contact, spare:u32, man:Custom
                 t.time=t.time+1u; v.left=v.left-1u;
                 if note=="*" || channel==contact.place {
                     v.free=bit(contact.released);
+                    if note!="*" {verified=channel;}
                     if contact.released {
                         event(t,"release","阿岚","TL","home","“今天不用给我留了。你卖给别人吧。”");
                     } else {
@@ -221,12 +222,34 @@ fn run_day(id:str, policy:str, held:bool, contact:Contact, spare:u32, man:Custom
     if t.till>20u || (broken && policy!="rush") {panic("ledger");}
     print("end\t"+id+"\t"+show(u32(missed))+"\t"+show(u32(broken))+"\t"+show(day1)+"\t"+show(t.till)+
         "\t"+show(visits)+"\t"+show(requests)+"\t"+show(guess)+"\t"+result+"两天店里共收 "+show(t.till)+" 元。");
+    return verified;
 }
 fn number(s:str, hi:u32) -> u32 {
     let x=parse(s);if x<0 || x>int(hi) {panic("field outside range");}return u32(x);
 }
+// One witnessed correction. Find the first shortest contiguous cue
+// sufficient to recover that witness. This is a proposal, not a theorem.
+fn shortest(b:Book, msg:str, actual:u32) -> str {
+    if len(msg)>128u {return "";}
+    let cut=new u32[33u];var n=0u;
+    each i in len(msg) {
+        if (msg[i]&192u)!=128u {
+            if n==32u {return "";}
+            cut[n]=i;n=n+1u;
+        }
+    }
+    cut[n]=len(msg);b.hits[b.size]=actual;
+    each width in n {
+        each start in n-width {
+            let cue=slice(msg,cut[start],cut[start+width+1u]);
+            b.notes[b.size]=cue;
+            if route(b.notes,b.hits,b.size+1u,msg)==actual {return cue;}
+        }
+    }
+    return "";
+}
 fn main() {
-    let book=Book(new str[128u],new u32[128u],number(read_line(),128u));
+    var book=Book(new str[128u],new u32[128u],number(read_line(),128u));
     var lastLive=0u;
     each i in book.size {
         let f=fields(read_line()); if len(f)!=4u {panic("bad lesson");}
@@ -242,7 +265,10 @@ fn main() {
             if duplicate {continue;}
         }
         if len(a)!=11u {panic("expected 11 fields");}
-        let tag=a[0u];let p=a[1u]; let status=number(a[2u],2u);
+        let tag=a[0u];var p=a[1u]; let status=number(a[2u],2u);
+        // Learning is explicit. Replays never modify the book by default.
+        let grow=p=="grow" || p=="short";
+        if grow {p="assist";}
         if p!="rush" && p!="keep" && p!="local" && p!="assist" && p!="monitor" && p!="live" && p!="request" {panic("policy");}
         if number(tag,9999999u)==0u {panic("id");}
         if p=="live" {
@@ -250,8 +276,22 @@ fn main() {
             if serial<=lastLive || tag!=show(serial) {panic("live request ids must strictly increase");}
             lastLive=serial;
         }
-        run_day(tag,p,status!=0u,Contact(number(a[3u],3u),status==2u),number(a[4u],1u),
+        let witness=run_day(tag,p,status!=0u,Contact(number(a[3u],3u),status==2u),number(a[4u],1u),
             Customer(number(a[5u],1u)==1u,number(a[6u],8u)),number(a[7u],1u)==1u,
             Reply(a[8u],number(a[9u],60u)),a[10u],book);
+        // Record contact, never willingness to release. No answer from the
+        // actual customer means no new evidence, even with confident advice.
+        if grow && witness>0u && book.size<128u {
+            let msg=a[10u];
+            if route(book.notes,book.hits,book.size,msg)==4u {
+                var cue=msg;
+                if a[1u]=="short" {cue=shortest(book,msg,witness);}
+                if len(cue)>0u {
+                    book.notes[book.size]=cue; book.hits[book.size]=witness;
+                    book.size=book.size+1u;
+                    print("learn\t"+tag+"\t"+show(witness)+"\t"+cue);
+                }
+            }
+        }
     }
 }

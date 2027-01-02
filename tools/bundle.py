@@ -22,7 +22,7 @@ def source_files():
         yield name, ROOT/'packaging'/name
     yield 'logo.svg', ROOT/'design/goodboy.svg'
     yield 'LANGUAGE.md', ROOT/'LANGUAGE.md'
-    for name in ('ACTION.md', 'EDITS.md', 'PRACTICE.md'):
+    for name in ('ACTION.md', 'EDITS.md', 'PRACTICE.md', 'QUAY.md'):
         yield f'design/{name}', ROOT/'design'/name
     # Small, passive practice fixtures for the offline demonstration and judges.
     for name in ('course.mem', 'shuffled.mem', 'revised/course.mem',
@@ -37,6 +37,12 @@ def source_files():
             if folder == 'practice43' and src.name in ('clockaudit.py','ablate.py','permutation.py'):
                 continue
             if src.suffix in ('.boy','.py','.sh','.c','.md','.in','.tsv'):
+                yield src.relative_to(ROOT).as_posix(), src
+    # The harbor is entirely offline by default. Ship the small, synthetic
+    # fixtures and validated receipts as well as the optional transport.
+    for directory in ('tools/quay43', 'tests/quay43', 'evidence/quay43'):
+        for src in sorted((ROOT/directory).rglob('*')):
+            if src.suffix in ('.sh','.boy','.py','.md','.tsv','.txt','.sha256','.json','.html','.png'):
                 yield src.relative_to(ROOT).as_posix(), src
     for folder in ('compiler','runtime','stdlib','examples'):
         for src in sorted((ROOT/folder).iterdir()):

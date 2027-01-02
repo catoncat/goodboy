@@ -188,3 +188,15 @@ This transcript ends with setting 164 followed by `= 165 2233001100112233`. For 
 [The second example](examples/inquire.boy) allows any deterministic response on the same eight switches. Compile it with `build/goodboy release build/inquire examples/inquire.boy`. Run `build/inquire`, send `?` and reply to each numeric setting with one digit as above. At 24, 48 and 96 readings it reports a provisional table. The flag after `=` indicates whether the program would use the table (1) or reserve judgment (0). Both can be wrong. The table is indexed by settings 0 through 255.
 
 `min` is the fewest switches any explanation consistent with the readings could use. `hide=m/p` gives an untested condition `(x & m) == p`. The program logs the first contradiction of the previous public table in `break`. Run `build/inquire verify` to check all remaining settings before accepting a result. Reports require no reply. A single dot ends the session for that device. See [LANGUAGE.md](LANGUAGE.md) for details.
+
+## Decide from partial knowledge
+
+A `decide` declaration lists the facts an action needs and the price of asking about unknown facts. The compiler generates a question policy. Try the [telescope](examples/observatory.boy) or [harbor bakery](design/QUAY.md).
+
+```sh
+make -s -j1 quay
+sh tools/quay43/demo.sh
+make -s -j1 decide-test quay-test
+```
+
+The demo runs offline. The two test targets also use Python 3.11 or newer. Open the [self-contained replay](evidence/quay43/harbor.html) locally to see the same morning through three different residents' eyes. Live consultation is optional and requires explicit invocation.

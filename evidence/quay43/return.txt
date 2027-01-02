@@ -1,0 +1,5 @@
+wrong place, late, mismatched and missing replies taught nothing
+assist cue [] right 6 wrong 0 unsure 6 served after release 5 breaches 0
+grow cue ['到寄挂号信的柜台找我，我在盖今天的邮戳。'] right 7 wrong 0 unsure 5 served after release 6 breaches 0
+short cue ['到寄挂号'] right 6 wrong 0 unsure 6 served after release 5 breaches 0
+1 counter true 3 before/full/short 4 3 4

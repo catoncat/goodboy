@@ -36,6 +36,9 @@ def simulate(app,rows,history):
             assert fields[1]==rows[len(runs)].split()[0] and len(fields)==10
             runs.append((dict(events=events,summary=fields[-1]),list(map(int,fields[2:-1]))))
             events=[]
+        elif line.startswith('learn\t'):
+            assert runs and runs[-1][0]['events'][-1]['day']==2
+            runs[-1][0]['learned']=line.split('\t')[-1]
         elif line.startswith('{'):
             events.append(json.loads(line))
         else: raise ValueError('unexpected output')
@@ -49,6 +52,21 @@ def bundle(app):
         scenes.append(dict(title=title,detail=detail,runs=[r[0] for r in runs]))
     live=[json.loads(x) for x in RECEIPT.read_text().splitlines() if x.startswith('{')]
     assert scenes[2]['runs'][3]['events']==live
+    later=(ROOT/'tests/quay43/later.tsv').read_text().splitlines()[0].split('\t')
+    runs=[]; options=[]
+    for title,mode,hint in [
+        ('不留记录','assist','上次顾问帮忙找到了人，之后没记下去处。'),
+        ('只存短句','short','程序压缩上次的便条，记住了「{}」。'),
+        ('记下整封','grow','上次接通本人，记住了「{}」和联系地点。'),
+        ('没有接通','grow','上次顾问给错了地点。没能核实的建议不记入课本。')]:
+        warm=fixtures()[2][2]
+        if title=='没有接通': warm=warm.replace('41:3','41:2')
+        a,b=simulate(app,[f'41 {mode} {warm}',f'42 local 2 {later[2]} 0 0 2 1 - 0 {later[3]}'],
+                     COURSE.read_text().splitlines())
+        assert b[1][5]==0
+        runs.append(b[0])
+        options.append(dict(name=title,hint=hint.format(a[0].get('learned',''))))
+    scenes.append(dict(title='第二封信',detail='上次阿岚提到寄挂号信。这一次她换了说法。四条路线都已断开顾问，只改变店主留下的经验。',runs=runs,policies=options))
     return dict(scenes=scenes,policies=[dict(name=a,hint=b) for a,b in POLICIES])
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
