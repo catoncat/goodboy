@@ -1,0 +1,73 @@
+// Each observation is a word over endpoint symbols and one scalar response.
+// The low bit distinguishes the two ends of an edge. The other bits index
+// the alphabet inferred from perturbations, in order of first appearance.
+struct Book {
+    rate: [int], words: [u32], label: [int], count: [u32]
+}
+
+fn toss(seed: [int], bound: int) -> int {
+    seed[0u] = seed[0u] * 48271 % 2147483647;
+    return seed[0u] % bound;
+}
+
+fn small(seed: [int], i: u32) -> Net {
+    let t = empty_net(1u + i % 6u);
+    each v in t.n {
+        t.site[v] = 2 + toss(seed, 10007);
+        if v == 0u { continue; }
+        t.fee[v] = 2 + toss(seed, 10007);
+        if i / 6u % 3u == 0u { t.fee[v] = 2 + toss(seed, 503); }
+        if i / 6u % 4u == 1u { t.up[v] = v - 1u; }
+        if i / 6u % 4u >= 2u { t.up[v] = u32(toss(seed, int(v))); }
+    }
+    return t;
+}
+
+// Reject corners and nonhomogeneous observations. No winner or hidden
+// decision is requested. Both neighbors must agree on each slope.
+fn record(b: Book, t: Net) -> bool {
+    let value = price(t);
+    let slopes = new int[2u * t.n];
+    var dot = 0;
+    each k in 2u * t.n {
+        if k == 1u { continue; }
+        let v = k / 2u;
+        var x = t.site;
+        if k % 2u == 1u { x = t.fee; }
+        let old = x[v];
+        x[v] = old + 1;
+        let right = price(t) - value;
+        x[v] = old - 1;
+        let left = value - price(t);
+        x[v] = old;
+        if left != right || right < -1000 || right > 1000 { return false; }
+        slopes[k] = right;
+        dot = dot + old * right;
+    }
+    if dot != value { return false; }
+    let ids = new u32[t.n];
+    each j in t.n - 1u {
+        let v = j + 1u;
+        let r = slopes[2u * v + 1u];
+        var a = 0u;
+        while a < b.count[0u] && b.rate[a] != r { a = a + 1u; }
+        if a == len(b.rate) { b.count[3u] = 1u; return false; }
+        if a == b.count[0u] { b.rate[a] = r; b.count[0u] = a + 1u; }
+        ids[v] = a;
+    }
+    each v in t.n {
+        // The least significant digit is the first event in the fold.
+        var w = 0u;
+        if v != 0u { w = 2u * ids[v] + 2u; }
+        each j in t.n - 1u {
+            let u = j + 1u;
+            if t.up[u] == v { w = w * 16u + 2u * ids[u] + 1u; }
+        }
+        let row = b.count[1u];
+        b.words[row] = w;
+        b.label[row] = slopes[2u * v];
+        b.count[1u] = row + 1u;
+    }
+    b.count[2u] = b.count[2u] + 1u;
+    return true;
+}

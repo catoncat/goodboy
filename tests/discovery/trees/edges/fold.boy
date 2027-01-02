@@ -1,0 +1,54 @@
+// A learned program has one action for each edge symbol. Applying it
+// advances one state at either end. Closing a vertex pays its state's
+// output times the bid. Cells hold the best score for each possible state.
+struct Machine { width: u32, rate: [int], pay: [int], parent: [u32], child: [u32] }
+
+fn machine(n: u32, symbols: u32) -> Machine {
+    return Machine(n, new int[symbols], new int[n],
+                   new u32[n * symbols], new u32[n * symbols]);
+}
+
+fn raise_score(a: [int], i: u32, value: int) {
+    if value > a[i] { a[i] = value; }
+}
+
+// Maximize over compatible runs of an arbitrary two-ended machine.
+// A symbol is chosen once for the entire edge. Its two actions can differ.
+fn execute(m: Machine, t: Net) -> int {
+    let dead = -4000000000000000000;
+    let n = m.width;
+    let cells = new int[n * t.n];
+    let next = new int[n];
+    each i in len(cells) { if i % n != 0u { cells[i] = dead; } }
+    var v = t.n - 1u;
+    while v > 0u {
+        let p = t.up[v] * n;
+        each q in n { next[q] = dead; }
+        each a in len(m.rate) {
+            let k = a * n;
+            var best = dead;
+            each q in n {
+                let x = cells[v * n + q];
+                if x == dead { continue; }
+                let y = x + t.site[v] * m.pay[m.child[k + q]];
+                if y > best { best = y; }
+            }
+            if best == dead { continue; }
+            let delta = best + t.fee[v] * m.rate[a];
+            each q in n {
+                if cells[p + q] != dead {
+                    raise_score(next, m.parent[k + q], cells[p + q] + delta);
+                }
+            }
+        }
+        each q in n { cells[p + q] = next[q]; }
+        v = v - 1u;
+    }
+    var answer = dead;
+    each q in n {
+        if cells[q] == dead { continue; }
+        let value = cells[q] + t.site[0u] * m.pay[q];
+        if value > answer { answer = value; }
+    }
+    return answer;
+}

@@ -1,0 +1,51 @@
+fn emit_machine(name: str, m: Machine) {
+    print("fn " + name + "() -> Machine {");
+    print("    let m = machine(" + show(m.width) + "u, " + show(len(m.rate)) + "u);");
+    each a in len(m.rate) {
+        print("    m.rate[" + show(a) + "u] = " + show(m.rate[a]) + ";");
+    }
+    each q in m.width {
+        print("    m.pay[" + show(q) + "u] = " + show(m.pay[q]) + ";");
+    }
+    each k in len(m.parent) {
+        print("    m.parent[" + show(k) + "u] = " + show(m.parent[k]) + "u;");
+        print("    m.child[" + show(k) + "u] = " + show(m.child[k]) + "u;");
+    }
+    print("    return m;\n}");
+}
+
+fn main() -> int {
+    let seed = new int[1u];
+    seed[0u] = 93721;
+    let b = Book(new int[4u], new u32[1800u], new int[1800u], new u32[4u]);
+    each i in 300u { if !record(b, small(seed, i)) { continue; } }
+    print("// Accepted probes " + show(b.count[2u]) + "/300, local observations " + show(b.count[1u]));
+    if b.count[3u] != 0u || b.count[0u] == 0u || b.count[2u] < 270u { return 3; }
+    let f = infer(b);
+    let d = collect(b, f);
+    if d.size == 0u { print("// Conflicting local outputs"); return 3; }
+    let raw = Map(f.separate, 0u);
+    let literal = collect(b, raw);
+    let m = compile_book(b, f, d);
+    var roles = "pooled";
+    if f.separate { roles = "separate"; }
+    print("// Endpoint roles " + roles + ", silent mask " + show(f.silent) +
+          ", distinct words " + show(literal.size) + " -> " + show(d.size));
+    each i in d.size {
+        print("// Word " + show(d.key[i]) + " gives " + show(d.value[i]));
+    }
+    // Screen the completed program on independent small prices, including
+    // symbol combinations that might never have won a perturbation trial.
+    seed[0u] = 60991;
+    each i in 180u {
+        let t = small(seed, i);
+        if execute(m, t) != price(t) {
+            print("// Rejected on small check " + show(i));
+            return 3;
+        }
+    }
+    print("// Passed 180 independent checks on 1 to 6 vertices.");
+    emit_machine("learned", m);
+    emit_machine("literal_words", compile_book(b, raw, literal));
+    return 0;
+}

@@ -1,0 +1,122 @@
+// Discover an alphabet quotient. Endpoint roles can be pooled or kept
+// separate, and any subset of the resulting letters can be silent.
+struct Map { separate: bool, silent: u32 }
+struct Words { key: [u32], value: [int], size: u32 }
+
+fn letter(f: Map, token: u32) -> u32 {
+    var a = token;
+    if !f.separate { a = a / 2u; }
+    if (f.silent & (1u << a)) != 0u { return 0u; }
+    return 1u + a;
+}
+
+fn project(f: Map, w: u32) -> u32 {
+    var result = 0u;
+    var place = 1u;
+    while w != 0u {
+        let d = letter(f, w % 16u - 1u);
+        if d != 0u { result = result + place * d; place = place * 16u; }
+        w = w / 16u;
+    }
+    return result;
+}
+
+fn locate(keys: [u32], size: u32, key: u32) -> u32 {
+    each i in size { if keys[i] == key { return i; } }
+    return size;
+}
+
+// Distinct observations that collapse onto one word must agree.
+fn collect(b: Book, f: Map) -> Words {
+    let keys = new u32[b.count[1u]];
+    let values = new int[len(keys)];
+    var size = 0u;
+    each i in len(keys) {
+        let w = project(f, b.words[i]);
+        let j = locate(keys, size, w);
+        if j == size {
+            keys[j] = w;
+            values[j] = b.label[i];
+            size = size + 1u;
+        } else if values[j] != b.label[i] { return Words(keys, values, 0u); }
+    }
+    return Words(keys, values, size);
+}
+
+fn infer(b: Book) -> Map {
+    var best = Map(true, 0u);
+    var cost = b.count[1u] + 1u;
+    each mode in 2u {
+        let n = b.count[0u] * (mode + 1u);
+        each mask in 1u << n {
+            let f = Map(mode != 0u, mask);
+            let table = collect(b, f);
+            if table.size > 0u && table.size < cost {
+                cost = table.size;
+                best = f;
+            }
+        }
+    }
+    return best;
+}
+
+// Choose the constant that leaves the fewest exceptional words.
+// A tie goes to the first observation. No extrapolated labels are queried.
+fn background(d: Words) -> int {
+    var most = 0u;
+    var value = 0;
+    each i in d.size {
+        var votes = 0u;
+        each j in d.size { if d.value[j] == d.value[i] { votes = votes + 1u; } }
+        if votes > most { most = votes; value = d.value[i]; }
+    }
+    return value;
+}
+
+// Retain only prefixes with a non-default continuation. All remaining
+// histories have the same possible future and share one absorbing state.
+fn compile_book(b: Book, f: Map, d: Words) -> Machine {
+    let base = background(d);
+    let prefix = new u32[1u + 5u * d.size];
+    let place = new u32[len(prefix)];
+    place[0u] = 1u;
+    var size = 1u;
+    each i in d.size {
+        if d.value[i] == base { continue; }
+        var w = d.key[i];
+        var key = 0u;
+        var scale = 1u;
+        while w != 0u {
+            key = key + scale * (w % 16u);
+            scale = scale * 16u;
+            if locate(prefix, size, key) == size {
+                prefix[size] = key;
+                place[size] = scale;
+                size = size + 1u;
+            }
+            w = w / 16u;
+        }
+    }
+    let m = machine(size + 1u, b.count[0u]);
+    each q in m.width {
+        m.pay[q] = base;
+        if q < size {
+            let row = locate(d.key, d.size, prefix[q]);
+            if row < d.size { m.pay[q] = d.value[row]; }
+        }
+        each a in len(m.rate) {
+            m.rate[a] = b.rate[a];
+            each end in 2u {
+                let digit = letter(f, 2u * a + end);
+                var target = q;
+                if digit != 0u && q < size {
+                    target = locate(prefix, size, prefix[q] + place[q] * digit);
+                }
+                let k = a * m.width + q;
+                if end == 0u { m.parent[k] = target; }
+                else { m.child[k] = target; }
+            }
+        }
+    }
+    return m;
+}

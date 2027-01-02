@@ -1,0 +1,22 @@
+// Each village can host a market for its site bid. Every market needs
+// a neighboring village without a market for parking. Parking can be shared.
+// A road earns its freight fee if neither end hosts a market. Maximize revenue.
+// On a path with bids 2, 6, 3 and fees 5, 1, the optimum is 8 (3 + 5).
+fn price(t: Net) -> int {
+    var best = 0;
+    each markets in (1u << t.n) {
+        var revenue = 0;
+        var parked = 0u;
+        each i in t.n {
+            let village = 1u << i;
+            if (markets & village) != 0u { revenue = revenue + t.site[i]; }
+            if i == 0u { continue; }
+            let road = village | (1u << t.up[i]);
+            let hosts = markets & road;
+            if hosts == 0u { revenue = revenue + t.fee[i]; }
+            else if hosts != road { parked = parked | hosts; }
+        }
+        if parked == markets && revenue > best { best = revenue; }
+    }
+    return best;
+}

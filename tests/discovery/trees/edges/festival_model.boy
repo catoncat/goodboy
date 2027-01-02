@@ -1,0 +1,98 @@
+// Accepted probes 299/300, local observations 1045
+// Endpoint roles pooled, silent mask 1, distinct words 28 -> 3
+// Word 0 gives 0
+// Word 34 gives 1
+// Word 2 gives 0
+// Passed 180 independent checks on 1 to 6 vertices.
+fn learned() -> Machine {
+    let m = machine(4u, 2u);
+    m.rate[0u] = 0;
+    m.rate[1u] = -1;
+    m.pay[0u] = 0;
+    m.pay[1u] = 0;
+    m.pay[2u] = 1;
+    m.pay[3u] = 0;
+    m.parent[0u] = 0u;
+    m.child[0u] = 0u;
+    m.parent[1u] = 1u;
+    m.child[1u] = 1u;
+    m.parent[2u] = 2u;
+    m.child[2u] = 2u;
+    m.parent[3u] = 3u;
+    m.child[3u] = 3u;
+    m.parent[4u] = 1u;
+    m.child[4u] = 1u;
+    m.parent[5u] = 2u;
+    m.child[5u] = 2u;
+    m.parent[6u] = 3u;
+    m.child[6u] = 3u;
+    m.parent[7u] = 3u;
+    m.child[7u] = 3u;
+    return m;
+}
+fn literal_words() -> Machine {
+    let m = machine(12u, 2u);
+    m.rate[0u] = 0;
+    m.rate[1u] = -1;
+    m.pay[0u] = 0;
+    m.pay[1u] = 0;
+    m.pay[2u] = 0;
+    m.pay[3u] = 0;
+    m.pay[4u] = 0;
+    m.pay[5u] = 0;
+    m.pay[6u] = 0;
+    m.pay[7u] = 0;
+    m.pay[8u] = 0;
+    m.pay[9u] = 0;
+    m.pay[10u] = 0;
+    m.pay[11u] = 1;
+    m.parent[0u] = 1u;
+    m.child[0u] = 1u;
+    m.parent[1u] = 3u;
+    m.child[1u] = 3u;
+    m.parent[2u] = 4u;
+    m.child[2u] = 4u;
+    m.parent[3u] = 5u;
+    m.child[3u] = 5u;
+    m.parent[4u] = 11u;
+    m.child[4u] = 11u;
+    m.parent[5u] = 6u;
+    m.child[5u] = 6u;
+    m.parent[6u] = 7u;
+    m.child[6u] = 7u;
+    m.parent[7u] = 11u;
+    m.child[7u] = 11u;
+    m.parent[8u] = 10u;
+    m.child[8u] = 10u;
+    m.parent[9u] = 11u;
+    m.child[9u] = 11u;
+    m.parent[10u] = 11u;
+    m.child[10u] = 11u;
+    m.parent[11u] = 11u;
+    m.child[11u] = 11u;
+    m.parent[12u] = 2u;
+    m.child[12u] = 2u;
+    m.parent[13u] = 8u;
+    m.child[13u] = 8u;
+    m.parent[14u] = 11u;
+    m.child[14u] = 11u;
+    m.parent[15u] = 9u;
+    m.child[15u] = 9u;
+    m.parent[16u] = 11u;
+    m.child[16u] = 11u;
+    m.parent[17u] = 11u;
+    m.child[17u] = 11u;
+    m.parent[18u] = 11u;
+    m.child[18u] = 11u;
+    m.parent[19u] = 11u;
+    m.child[19u] = 11u;
+    m.parent[20u] = 11u;
+    m.child[20u] = 11u;
+    m.parent[21u] = 11u;
+    m.child[21u] = 11u;
+    m.parent[22u] = 11u;
+    m.child[22u] = 11u;
+    m.parent[23u] = 11u;
+    m.child[23u] = 11u;
+    return m;
+}

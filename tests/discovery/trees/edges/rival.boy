@@ -1,0 +1,51 @@
+// Post hoc identifiability check. Change only the output at the default
+// state to another observed output. This never enters the learner.
+fn main() -> int {
+    let original = learned();
+    let other = learned();
+    let sink = other.width - 1u;
+    each i in sink {
+        if other.pay[i] != other.pay[sink] {
+            other.pay[sink] = other.pay[i];
+            break;
+        }
+    }
+    if original.pay[sink] == other.pay[sink] { return 0; }
+    let seed = new int[1u];
+    seed[0u] = 93721;
+    var hits = 0u;
+    each i in 480u {
+        if i == 300u { seed[0u] = 60991; }
+        let t = small(seed, i % 300u);
+        if execute(other, t) == price(t) { hits = hits + 1u; }
+    }
+    print("Changed default output, small receipts matched " + show(hits) + "/480");
+    if hits != 480u { return 0; }
+    // Search increasing sizes for disagreement before asking price.
+    // Mixed radix enumerates every parent-before-child list once.
+    var count = 1u;
+    each k in 7u {
+        if k > 0u { count = count * k; }
+        let t = empty_net(k + 1u);
+        each v in t.n { t.site[v] = 1; }
+        each index in count {
+            var code = index;
+            each j in k {
+                let v = j + 1u;
+                t.up[v] = code % v;
+                code = code / v;
+            }
+            let a = execute(original, t);
+            let b = execute(other, t);
+            if a != b {
+                var parents = "";
+                each j in k { parents = parents + " " + show(t.up[j + 1u]); }
+                print("Unit bids, free edges, parents" + parents +
+                      ". Learned " + show(a) + ", rival " + show(b) + ", price " + show(price(t)));
+                return 0;
+            }
+        }
+    }
+    print("No disagreement in the bounded unit-bid search.");
+    return 0;
+}

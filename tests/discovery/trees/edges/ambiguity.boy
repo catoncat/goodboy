@@ -1,0 +1,19 @@
+// Two vertices are enough to defeat a model in which fee responses
+// alone determine what happens at each endpoint.
+fn main() -> int {
+    let pair = empty_net(2u);
+    pair.fee[1u] = 1;
+    each k in 2u {
+        pair.site[k] = 6;
+        pair.site[1u - k] = 2;
+        let base = price(pair);
+        pair.fee[1u] = 2;
+        let fee = price(pair) - base;
+        pair.fee[1u] = 1;
+        pair.site[0u] = pair.site[0u] + 1;
+        let root = price(pair) - base;
+        print("price " + show(base) + ", change on fee " + show(fee) + ", change at root " + show(root));
+        if base != 6 || fee != 0 || root != 1 - int(k) { return 1; }
+    }
+    return 0;
+}

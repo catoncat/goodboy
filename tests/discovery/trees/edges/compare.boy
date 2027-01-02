@@ -1,0 +1,28 @@
+// Independent of discovery. Neither the probe generator nor the search
+// is linked into this executable. Both programs see the same unseen nets.
+fn main() -> int {
+    let m = learned();
+    let raw = literal_words();
+    let seed = new int[1u];
+    seed[0u] = 7331981;
+    var correct = 0u;
+    var baseline = 0u;
+    each i in 256u {
+        let t = unseen(seed, i);
+        let got = execute(m, t);
+        let control = execute(raw, t);
+        let want = price(t);
+        if got == want { correct = correct + 1u; }
+        else if correct == i {
+            print("First failure at trial " + show(i) + ", expected " + show(want) + ", got " + show(got));
+        }
+        if control == want { baseline = baseline + 1u; }
+        else if baseline == i {
+            print("First control failure at trial " + show(i) + ", expected " + show(want) + ", got " + show(control));
+        }
+    }
+    print("Learned " + show(m.width) + " states, " + show(correct) + "/256 exact");
+    print("No erasure " + show(raw.width) + " states, " + show(baseline) + "/256 exact");
+    if correct != 256u { return 1; }
+    return 0;
+}

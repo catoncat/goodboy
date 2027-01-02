@@ -364,6 +364,16 @@ printf '2\n3\n0\n7\n0\n0\n6\n10\n0\n4\n15\n' | build/trees
 
 Three independent authors then supplied [festival](tests/discovery/trees/festival.boy), [ferries](tests/discovery/trees/ferries.boy) and [trails](tests/discovery/trees/trails.boy). The last two express the same objective. Each chosen edge now costs a fee. A site pays only at a particular selected degree. The frozen learner fails to find a closed representation for all three specifications. The check keeps these failures distinct from emitting an incorrect program.
 
+### What can a change in price reveal?
+
+Run `sh tests/discovery/trees/edges/check.sh`. This second experiment uses those three failures as development cases. The [probe](tests/discovery/trees/edges/probe.boy) changes each bid and fee by one unit in both directions. It keeps observations where the two differences agree and the resulting linear expression reproduces the price. Each distinct fee response becomes a letter that acts at both ends of a link. Can the letters around a site predict its bid response?
+
+The [learner](tests/discovery/trees/edges/learn.boy) tests whether to distinguish the two ends and which letters it can erase. It chooses the smallest consistent set of words. The most frequent output among distinct words becomes the default. Prefixes of exceptions become states. The [generated program](tests/discovery/trees/edges/festival_model.boy) supplies the transitions and payouts. The measurement scheme, four-letter limit, default rule and [maximizing traversal](tests/discovery/trees/edges/fold.boy) are fixed by the experiment.
+
+After 300 probes and 180 checks on trees of up to six sites, each program matched all 256 larger prices on 7–14 sites. Disabling erasure gave 129, 224 and 224 correct prices respectively. The last two runs repeat one objective. A [rival](tests/discovery/trees/edges/rival.boy) with a different default also matches all 480 small festival prices. On a seven-site tree with unit bids, free links and parent list `0 1 1 3 2 0`, it predicts 4. Both the generated program and exhaustive enumeration give 3.
+
+Two new specifications, [parking](tests/discovery/trees/edges/parking.boy) and [studios](tests/discovery/trees/edges/studios.boy), both defeat the frozen learner. It rejects conflicting observations before emitting code. The [smallest pair](tests/discovery/trees/edges/ambiguity.boy) connects bids 6 and 2 with fee 1. Swapping the bids leaves the price and fee response unchanged. Raising the root bid by one increases only the first price. A local word containing only the fee response cannot identify which end won.
+
 ## Carry a conjecture into another program
 
 ```sh

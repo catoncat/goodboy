@@ -53,6 +53,7 @@ derive: kit
 	sh tests/discovery/equations/check.sh
 	sh tests/discovery/equations/address/check.sh
 	sh tests/discovery/trees/check.sh
+	sh tests/discovery/trees/edges/check.sh
 invent-extended: kit
 	sh tests/discovery/invention/extended.sh
 invent: kit

@@ -1,0 +1,36 @@
+// Studios bid to open for an art walk. Each open studio needs a closed
+// neighbor for storage. A closed studio can store supplies for any number
+// of neighbors. Each road between two open studios costs its fee once
+// for crowd control. Maximize open bids minus fees. All may stay closed.
+// On a path with bids 1, 7, 8, 1 and fees 3, 2, 3, the best is 13
+// from opening the two middle studios (7 + 8 - 2).
+fn price(t:Net) -> int {
+    let neighbors = new u32[t.n];
+    each i in t.n {
+        if i == 0u { continue; }
+        let p = t.up[i];
+        neighbors[i] = neighbors[i] | (1u << p);
+        neighbors[p] = neighbors[p] | (1u << i);
+    }
+    var best = 0;
+    each open in (1u << t.n) {
+        var left = open;
+        var value = 0;
+        var wraps = 0;
+        while left != 0u {
+            let i = trailing_zeros(left);
+            if (neighbors[i] & ~open) == 0u { break; }
+            var change = t.site[i];
+            if i != 0u && (open & (1u << t.up[i])) != 0u {
+                change = change - t.fee[i];
+            }
+            let next = value + change;
+            if change > 0 && next < value { wraps = wraps + 1; }
+            if change < 0 && next > value { wraps = wraps - 1; }
+            value = next;
+            left = left & (left - 1u);
+        }
+        if left == 0u && wraps == 0 && value > best { best = value; }
+    }
+    return best;
+}
