@@ -47,6 +47,7 @@ Use the [problem interface](design/ACTION.md#defining-a-problem) to declare poss
 | --- | --- |
 | `goodboy plan [--memory FILE] OUTPUT.boy SOURCE … [-- ARGS …]` | Solve with the given arguments and save a standalone program in Goodboy. |
 | `goodboy controller [--memory FILE] OUTPUT SOURCE …` | Compile a solver that takes the public arguments at startup and executes the policy. |
+| `goodboy emit --read-experience MEMORY` | Validate a saved planning policy and print its numeric representation. |
 | `goodboy practice [--size\|--behavior] [--report] OUTPUT SOURCE …` | Compile a program that measures alternative search methods. |
 | `goodboy remember < LESSONS > MEMORY` | Read practice results and write a search policy. |
 

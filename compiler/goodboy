@@ -14,7 +14,8 @@ source_kind() {
             --*) continue ;;
         esac
         [ -f "$src" ] || break
-        while read -r first rest || [ -n "$first" ]; do
+        sep=$(printf ' \t\r')
+        while IFS="$sep" read -r first rest || [ -n "$first" ]; do
             case "$first" in
                 ''|'#'*) continue ;;
                 early) kind=relation ;;
@@ -24,6 +25,16 @@ source_kind() {
         done < "$src"
         break
     done
+    # Keep private compiler operations out of source commands, including
+    # the in-memory native builder which takes its own output path.
+    if [ "$kind" = program ]; then
+        for arg do
+            case "$arg" in
+                --explain|--discovery=*|--history=*) ;;
+                --*) echo "unknown program option: $arg" >&2; return 2 ;;
+            esac
+        done
+    fi
 }
 
 translate() {
@@ -175,13 +186,16 @@ case "${1:-}" in
         exit 2 ;;
     study|infer|questions|reflect|induce|absorb|vocabulary|dream)
         cmd=$1; shift
-        exec "$dir/goodboy" emit "--$cmd" "$@" ;;
+        exec "$dir/goodboy-cc" "--$cmd" "$@" ;;
     discover|calibrate)
         cmd=$1; shift
         [ "$#" -eq 2 ] || { echo "expected two arguments" >&2; exit 2; }
-        exec "$dir/goodboy" emit "--$cmd" "$@" ;;
+        exec "$dir/goodboy-cc" "--$cmd" "$@" ;;
     emit|check|derive)
         command_name=$1; shift
+        if [ "$command_name" = emit ] && [ "$#" -eq 2 ] && [ "$1" = --read-experience ]; then
+            exec "$dir/goodboy-cc" --read-experience "$2"
+        fi
         source_kind "$@"
         translate "$command_name" "$@"
         exit ;;

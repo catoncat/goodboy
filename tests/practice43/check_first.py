@@ -39,7 +39,7 @@ def solver(tool, folder, model):
     if not (text.isascii() and text.isdigit() and len(text) == 30):
         raise AssertionError('bad memory')
     action = GB.with_name('action.boy')
-    shape = run(tool, 'emit', '--experience-shape', action, model)
+    shape = run(GB.with_name('goodboy-cc'), '--experience-shape', action, model)
     entry = folder/'entry.boy'
     entry.write_text(shape + 'fn main() -> int { return ap_guided(false,"' + text + '"); }\n')
     exe = folder/'solver'

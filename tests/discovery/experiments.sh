@@ -134,3 +134,18 @@ for mode in build release; do
     "$tmp/ballots" ABC ABC | grep -F 'No counterexample'
 done
 echo 'snapshot and shrink checks passed'
+
+# Driver dispatch must depend only on the command and the first declaration.
+printf '\r\n# heading\r\n' > "$tmp/line.boy"
+cat examples/rotations.boy >> "$tmp/line.boy"
+"$gb" check "$tmp/line.boy"
+printf '\r\n' > "$tmp/series.boy"
+cat examples/drift.boy >> "$tmp/series.boy"
+"$gb" check "$tmp/series.boy"
+for flag in --check --infer --native-build --action-shape; do
+    if "$gb" emit "$flag" "$tmp/ignored" "$tmp/smoke.boy" > "$tmp/out" 2>"$tmp/error"; then exit 1; fi
+    grep -q 'unknown program option' "$tmp/error"
+    test ! -e "$tmp/ignored"
+done
+here=$PWD
+(cd "$tmp"; cp series.boy grow; "$here/build/goodboy" vocabulary grow /dev/null > vocabulary.boy)
