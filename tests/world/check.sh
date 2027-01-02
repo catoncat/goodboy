@@ -44,3 +44,5 @@ for probe in ceiling filters ambiguity channels; do
 done
 "$py" -B "$d/barriers/pigments/check.py" "$g"
 "$py" -B "$d/barriers/pigments/scope.py" "$g"
+"$py" -B "$d/group/delivery_witness.py" "$g"
+"$py" -B "$d/group/delivery_questions.py" "$g"

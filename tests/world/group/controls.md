@@ -144,3 +144,7 @@ the joint test. These are disagreements with the analyzer. They need
 not all correspond to eventual skill acquisition. In particular, testing
 all switches at one place cannot expose every dependency between two
 different places. These predictions never substitute for a proof.
+
+The [delivery replay](delivery_witness.md) traces the 43 unsupported
+exclusions through 96 days under two schedules. It also checks the minimum
+number of switches needed to distinguish two sets of opening responses.

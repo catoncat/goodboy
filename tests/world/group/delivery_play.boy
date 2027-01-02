@@ -1,0 +1,50 @@
+// Replay one 40-person opening. No edits, training, or overrides after setup.
+fn main() {
+    if argc() != 41u { panic("policy and forty masks required"); }
+    let trace = arg(0u) == "trace";
+    let retry = arg(0u) != "advance";
+    let a = Delta(4000u,21000u,0u);
+    let w = a.world;
+    let t = turn_begin(turn_new(w,240u),0u,0u);
+    each i in 40u {
+        let m = u32(parse(arg(i+1u)));
+        if m > 63u { panic("invalid opening"); }
+        if (m & 1u) != 0u { turn_write(t,coin(i),2u); }
+        if (m & 2u) != 0u { turn_write(t,field(i),1u); }
+        if (m & 4u) != 0u { turn_write(t,oven(i),1u); }
+        if (m & 8u) != 0u { turn_write(t,grain(i),1u); }
+        if (m & 16u) != 0u { turn_write(t,loaf(i),2u); }
+        if (m & 32u) != 0u { turn_write(t,credit(i),1u); }
+    }
+    if turn_commit(t,0u) != 0u { panic("setup"); }
+    let b = barriers(a);
+    bytes status by i in 40u { yield 48u + u32(!stays_zero(b,skill(i))); }
+    print(status);
+    let first = new u32[40u];
+    var clips = 0u;
+    each d in 96u {
+        var n = 0u;
+        if retry { n = settle(a,d+1u); } else { n = advance(a,d+1u); }
+        let stats = agenda_stats(a);
+        if stats.error + stats.full != 0u { panic("capacity"); }
+        clips = clips + stats.clipped;
+        if trace {
+            each j in n {
+                let r = stats.base + j + 1u;
+                let i = world_actor(w,r);
+                let plan = a.turns[i].work[0u].search;
+                let action = step_name(world_cause(w,r));
+                if (i == 26u && plan.partner == 25u && action == "Order") ||
+                   (i == 25u && (action == "Deliver" || action == "Learn")) {
+                    print(show(d+1u) + " " + show(i) + " " + action + " " + show(plan.partner) +
+                          " " + show(world_now(w,shifts(25u))) + " " + show(world_now(w,skill(25u))));
+                }
+            }
+        }
+        each i in 40u {
+            if world_now(w,skill(i)) > 0u && first[i] == 0u { first[i] = d+1u; }
+        }
+    }
+    each i in 40u { write(show(first[i]) + " "); }
+    print(show(clips));
+}
