@@ -8,7 +8,9 @@ KIT := build/goodboy build/action.boy build/experience.boy build/remember.boy bu
 
 .PHONY: kit example test
 kit: $(KIT)
-.PHONY: dual-test practice-test
+.PHONY: dual-test practice-test docs-test
+docs-test: kit
+	$(PYTHON) -B tests/documentation.py
 practice-test: kit
 	sh tests/practice43/smoke.sh
 dual-test: kit

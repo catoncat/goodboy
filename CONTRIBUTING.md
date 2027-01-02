@@ -18,6 +18,7 @@ Run the targets that cover your change from the repository root.
 
 | Command | Coverage |
 | --- | --- |
+| `make docs-test` | Local links and runnable examples in the guide and reference |
 | `make test` | Compiler, runtime, standard library and benchmark regressions |
 | `make decide-test` | Action selection and questions under partial information |
 | `make dual-test` | Editable histories and conditional plans |

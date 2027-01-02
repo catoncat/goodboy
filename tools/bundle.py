@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'goodboy-0.4.3-dev'
-TESTS = ('checked.mk frontend.py order.c plain.c matrix3.c cache3.c calculator.py '
+TESTS = ('checked.mk documentation.py frontend.py order.c plain.c matrix3.c cache3.c calculator.py '
          'programs.py proven_rank.c rank.boy rank_test.py rc_fold.c recurrences.py '
          'regions.py semantics.py squeeze.c stencil.c stream_rank.c typed_rank.py '
          'emit4.py emit41.py incremental41.py big41.py v4_language.py lru42.c regex42.c lang42.py native42.py text42.py '

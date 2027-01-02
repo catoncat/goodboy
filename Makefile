@@ -10,7 +10,9 @@ HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 .PHONY: all kit test probe fusion ladder
 all: build/arena
 kit: build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
-.PHONY: dual-test practice-test
+.PHONY: dual-test practice-test docs-test
+docs-test: kit
+	$(PYTHON) -B tests/documentation.py
 practice-test: kit
 	sh tests/practice43/smoke.sh
 dual-test: kit

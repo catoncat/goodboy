@@ -23,4 +23,4 @@ Start with the [programming guide](../GUIDE.md) or consult the [language referen
 
 ## Tests
 
-Run `make test` for the core suite. Python-based tests require Python 3.11 or later. The [development repository](https://github.com/catoncat/goodboy) also contains the full research archive and benchmark harness.
+Run `make docs-test` to check the examples and `make test` for the core suite. Python-based tests require Python 3.11 or later. The [development repository](https://github.com/catoncat/goodboy) also contains the full research archive and benchmark harness.
