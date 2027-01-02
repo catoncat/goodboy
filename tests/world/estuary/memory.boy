@@ -1,0 +1,25 @@
+// Give the seller spare stock, then let the buyer repay an entire tab.
+// The next request arrives with less stock and no previous cash purchase.
+fn main() {
+    let a=setup(37u,0u,2u);
+    let p=a.p;
+    p[1u].place=3u; p[2u].place=3u;
+    p[1u].stock[2u]=4u; p[2u].stock[0u]=3u;
+    let total=money(a);
+    a.clock[0u].tick=1u;
+    settle_sale(a,2u,1u,2u,0u,true);
+    if a.loans[81u].amount!=2u || seen(a,1u,2u,12u).value!=2u { panic("missing debt"); }
+    a.clock[0u].tick=2u;
+    repay(a,2u,1u);
+    a.clock[0u].tick=3u;
+    let proof=seen(a,1u,2u,3u);
+    if proof.source!=3u || seen(a,1u,2u,12u).value!=0u || seen(a,2u,1u,2u).value!=0u ||
+       seen(a,3u,2u,3u).id!=0u || seen(a,2u,1u,3u).id!=0u { panic("perspective"); }
+    let b=snapshot(a);
+    b.p[1u].missed=proof.source;
+    settle_sale(a,2u,1u,2u,0u,true);
+    settle_sale(b,2u,1u,2u,0u,true);
+    if a.journal[a.clock[0u].count].act!="Borrow" || b.journal[b.clock[0u].count].act!="Refuse" ||
+       money(a)!=total || money(b)!=total || goods(a,2u,2u)!=goods(b,2u,2u)+1u { panic("causal test"); }
+    print("One private record affects a later transaction.");
+}

@@ -1,0 +1,44 @@
+// One notebook per owner. Copies share both the entries and their count.
+struct Note {
+    id: u32, who: u32, key: u32, value: u32,
+    since: u32, heard: u32, source: u32, report: bool
+}
+
+struct Notes {
+    subjects: u32, entries: [Note], used: [u32]
+}
+
+fn notes_new(subjects: u32, capacity: u32) -> Notes {
+    return Notes(subjects, new Note[capacity], new u32[1u]);
+}
+
+fn note_count(n: Notes) -> u32 {
+    return n.used[0u];
+}
+
+fn jot(n: Notes, who: u32, key: u32, value: u32, since: u32,
+       heard: u32, source: u32, report: bool) -> u32 {
+    let count = note_count(n);
+    if who >= n.subjects || source == 0u || count >= ::len(n.entries) {
+        return 0u;
+    }
+    if count > 0u && heard < n.entries[count - 1u].heard { return 0u; }
+
+    let id = count + 1u;
+    n.entries[count] = Note(id, who, key, value, since, heard, source, report);
+    n.used[0u] = id;
+    return id;
+}
+
+fn recall(n: Notes, who: u32, key: u32, at: u32, asof: u32, report: bool) -> Note {
+    var best = Note(0u, 0u, 0u, 0u, 0u, 0u, 0u, false);
+    each i in note_count(n) {
+        let item = n.entries[i];
+        if item.heard > asof { break; }
+        if item.who != who || item.key != key || item.report != report { continue; }
+
+        // Entries arrive in heard order, then ID order. On a tie the later one wins.
+        if item.since <= at && item.since >= best.since { best = item; }
+    }
+    return best;
+}

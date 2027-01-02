@@ -1,0 +1,54 @@
+// Two buyers follow one supplier's price in cents for the same part.
+fn add_quote(book: Notes, q: Note) {
+    let id = jot(book, q.who, q.key, q.value, q.since, q.heard, q.source, q.report);
+    if id != q.id { panic("wrong quote number"); }
+}
+
+fn check_quote(book: Notes, at: u32, asof: u32, want: Note) {
+    let q = recall(book, want.who, want.key, at, asof, want.report);
+    if q.id != want.id || q.who != want.who || q.key != want.key ||
+       q.value != want.value || q.since != want.since || q.heard != want.heard ||
+       q.source != want.source || q.report != want.report {
+        panic("wrong quote for day " + show(at) + " as known on day " + show(asof));
+    }
+}
+
+fn main() {
+    let buyers = new Notes[2u];
+    each i in len(buyers) { buyers[i] = notes_new(2u, 5u); }
+    let ada = buyers[0u];
+    let ben = buyers[1u];
+
+    // Ben hears about Ada's quote. Both keep the supplier's evidence number.
+    let first = Note(1u, 1u, 17u, 120u, 2u, 2u, 810u, false);
+    let relayed = Note(1u, 1u, 17u, 120u, 2u, 3u, 810u, true);
+    add_quote(ada, first);
+    add_quote(ben, relayed);
+    let sale = Note(2u, 1u, 17u, 105u, 6u, 7u, 620u, false);
+    let rumor = Note(3u, 1u, 17u, 99u, 8u, 8u, 910u, true);
+    let late = Note(4u, 1u, 17u, 115u, 4u, 9u, 712u, false);
+    let withdrawn = Note(5u, 1u, 17u, 0u, 10u, 11u, 815u, false);
+    add_quote(ada, sale);
+    add_quote(ada, rumor);
+    add_quote(ada, late);
+    add_quote(ada, withdrawn);
+
+    check_quote(ada, 5u, 8u, first);
+    check_quote(ada, 5u, 9u, late);
+    check_quote(ada, 6u, 11u, sale);
+    check_quote(ada, 10u, 10u, sale);
+    check_quote(ada, 10u, 11u, withdrawn);
+    check_quote(ada, 10u, 11u, rumor);
+    check_quote(ben, 10u, 11u, relayed);
+    if recall(ben, 1u, 17u, 10u, 11u, false).id != 0u { panic("Ben saw a private quote"); }
+    if recall(ada, 1u, 17u, 8u, 7u, true).id != 0u { panic("report appeared too early"); }
+    if recall(ada, 1u, 17u, 1u, 11u, false).id != 0u { panic("sale before the first quote"); }
+
+    // Ben receives next week's price in advance.
+    let announced = Note(2u, 1u, 17u, 130u, 14u, 12u, 816u, false);
+    add_quote(ben, announced);
+    if recall(ben, 1u, 17u, 13u, 12u, false).id != 0u { panic("new price applied early"); }
+    check_quote(ben, 14u, 12u, announced);
+    if note_count(buyers[0u]) != 5u || note_count(buyers[1u]) != 2u { panic("wrong buyer counts"); }
+    print("quotes passed");
+}

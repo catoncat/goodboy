@@ -48,7 +48,7 @@ def source_files():
         for src in sorted((ROOT/directory).rglob('*')):
             if src.suffix in ('.sh','.boy','.py','.md','.tsv','.txt','.sha256','.json','.html','.png'):
                 yield src.relative_to(ROOT).as_posix(), src
-    for folder in ('compiler/relations', 'stdlib/methods', 'tests/discovery'):
+    for folder in ('compiler/relations', 'stdlib/methods', 'tests/discovery', 'examples/estuary'):
         for src in sorted((ROOT/folder).rglob('*')):
             if src.suffix in ('.boy', '.py', '.h', '.c', '.csv', '.sh'):
                 yield src.relative_to(ROOT).as_posix(), src

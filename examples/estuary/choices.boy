@@ -1,0 +1,95 @@
+// The menu contains visible quotes, invitations and the actor's own
+// experiences. The seller and the prospective teacher can still decline.
+fn looking(w:Town,i:u32,j:u32,item:u32,value:int,old:Option) -> Option {
+    let q=terms(w,j,item);
+    if q==0u || cooldown(w,i,j,6u,3u) { return old; }
+    let cash=goods(w,i,0u);
+    let bid=lesser(cash,q);
+    if bid<q && (item!=2u || w.loans[40u*i+j].amount!=0u) { return old; }
+    let prior=recollect(w,i,j,1u);
+    let bidvalue=value-int(q)*2+2*int(u32(prior.value==item))-5*int(u32(bid<q));
+    return prefer(old,"Shop",j,item,1u,bid,prior.source,q,bidvalue);
+}
+fn market(w:Town,i:u32,old:Option) -> Option {
+    let p=w.p[i];
+    let s=p.stock;
+    let c=w.clock[0u];
+    var pick=old;
+    let lead=(face(c.seed,i)+c.tick)%40u;
+    each k in 40u {
+        let j=(lead+k)%40u;
+        if i==j { continue; }
+        let b=w.loans[i*40u+j];
+        if b.amount>0u && s[0u]>=b.amount {
+            pick=prefer(pick,"Repay",j,0u,b.amount,b.amount,b.receipt,0u,65+int(lesser(28u,c.tick-b.opened))*2);
+        }
+        if !neighbors(w,i,j) { continue; }
+        if s[2u]==0u && p.hunger>=3u {
+            pick=looking(w,i,j,2u,68+int(p.hunger)*3,pick);
+        }
+        if s[1u]+s[4u]==0u && p.trade==1u && s[2u]<4u {
+            pick=looking(w,i,j,1u,68,pick);
+            pick=looking(w,i,j,4u,68,pick);
+        }
+        if p.strain>=4u && s[5u]==0u && s[0u]>=2u {
+            pick=looking(w,i,j,5u,55,pick);
+        }
+        if s[6u]==0u && s[0u]>3u && p.trade<5u && p.trade!=1u {
+            pick=looking(w,i,j,6u,54,pick);
+        }
+        if w.offers[j]>0u && s[0u]<4u && p.strain<7u && !cooldown(w,i,j,6u,3u) {
+            pick=prefer(pick,"Apply",j,0u,1u,2u,w.offers[j],0u,68-int(s[0u])*4);
+        }
+    }
+    return pick;
+}
+fn meeting(w:Town,i:u32,old:Option) -> Option {
+    let p=w.p[i];
+    let c=w.clock[0u];
+    let cash=p.stock[0u];
+    let site=p.place;
+    var best=old;
+    if open_site(w,site) && product(site)>0u && workshop(p.trade)==site && cash>=4u &&
+       goods(w,i,product(site))<=2u && w.stock[site]>=2u && w.offers[i]==0u {
+        best=prefer(best,"Hire",i,product(site),2u,2u,0u,0u,56);
+    }
+    let lead=(c.seed+17u*i+c.tick)%40u;
+    each k in 40u {
+        let j=(lead+k)%40u;
+        if !neighbors(w,i,j) { continue; }
+        if !cooldown(w,i,j,7u,15u) && !cooldown(w,i,j,6u,2u) {
+            let rumor=recollect(w,i,j,5u);
+            let novelty=int(u32(recollect(w,i,j,7u).id==0u));
+            let recent=recollect(w,i,j,1u);
+            let value=26+novelty*8+int(u32(site==8u))*22+int(u32(recent.source!=0u))*5;
+            best=prefer(best,"Talk",j,0u,1u,0u,rumor.source,0u,value);
+        }
+        if p.craft==0u && w.p[j].craft>0u && cash>=1u &&
+           !cooldown(w,i,j,6u,4u) && (site==1u || recollect(w,i,j,7u).id>0u) {
+            best=prefer(best,"Study",j,0u,1u,1u,recollect(w,i,j,7u).source,0u,58);
+        }
+        let helped=recollect(w,i,j,5u);
+        if helped.id>0u && p.stock[2u]>1u && !cooldown(w,i,j,9u,32u) {
+            best=prefer(best,"Gift",j,2u,1u,0u,helped.source,0u,49);
+        }
+        if w.posts[j]!=0u && p.stock[2u]>1u && !cooldown(w,i,j,9u,16u) {
+            best=prefer(best,"Gift",j,2u,1u,0u,w.posts[j],1u,63);
+        }
+    }
+    if p.stock[2u]==0u && p.hunger>=6u && cash<2u && w.posts[i]==0u {
+        best=prefer(best,"Ask",i,2u,1u,0u,0u,0u,73);
+    }
+    return best;
+}
+fn choose(w:Town,i:u32) -> Option {
+    let p=w.p[i];
+    var best=Option("Rest",i,0u,0u,0u,0u,0u,5);
+    best=production(w,i,best);
+    best=market(w,i,best);
+    best=meeting(w,i,best);
+    if best.value<=10 {
+        let j=face(w.clock[0u].seed+w.clock[0u].day,i)%9u;
+        best=head_for(w,i,j,7u,0u,best,20);
+    }
+    return best;
+}

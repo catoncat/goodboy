@@ -1,0 +1,165 @@
+// Grid landmarks, origin north to south.
+// Fields, school, orchard. Ovens, stalls, workshop. Docks, hall, teahouse.
+fn open_site(w:Town,at:u32) -> bool { return w.bans[at]<=w.clock[0u].tick; }
+fn workshop(trade:u32) -> u32 {
+    if trade==0u { return 0u; }
+    if trade==1u { return 3u; }
+    if trade==2u { return 6u; }
+    if trade==3u { return 5u; }
+    if trade==4u { return 2u; }
+    if trade==5u { return 1u; }
+    if trade==6u { return 7u; }
+    return 4u;
+}
+fn walking(origin:u32,to:u32,vertical:bool) -> u32 {
+    if origin==to { return origin; }
+    if origin/3u!=to/3u && (vertical || origin%3u==to%3u) {
+        if origin<to { return origin+3u; } return origin-3u;
+    }
+    if origin%3u<to%3u { return origin+1u; }
+    return origin-1u;
+}
+fn fare(w:Town) -> u32 { return u32(w.clock[0u].route==0u); }
+fn cross(w:Town,i:u32,to:u32) -> bool {
+    let a=w.p[i].place;
+    if (a!=6u && a!=8u) || !open_site(w,6u) || !open_site(w,8u) { return false; }
+    if goods(w,i,0u)<fare(w) { return false; }
+    return dist(14u-a,to)+1u<dist(a,to);
+}
+fn head_for(w:Town,i:u32,to:u32,why:u32,source:u32,best:Option,value:int) -> Option {
+    let a=w.p[i].place;
+    if a==to { return best; }
+    let how=walking(a,to,(i+w.clock[0u].day)%2u==1u);
+    if cross(w,i,to) { return prefer(best,"Ferry",i,to,14u-a,fare(w),source,why,value); }
+    return prefer(best,"Walk",i,to,how,0u,source,why,value);
+}
+fn move(w:Town,i:u32,x:Option) {
+    let p=w.p;
+    let at=p[i].place;
+    if x.act=="Walk" {
+        if dist(at,x.qty)!=1u { panic("unconnected road"); }
+        p[i].strain=p[i].strain+1u;
+    } else {
+        if !cross(w,i,x.item) || at+x.qty!=14u || x.price!=fare(w) { panic("no ferry"); }
+        pass(w,i,40u,0u,x.price);
+    }
+    p[i].place=x.qty;
+    p[i].travel=p[i].travel+1u;
+    p[i].address=x.item;
+    p[i].aim=x.detail;
+    let id=post(w,x.act,i,i,at,x.item,x.qty,x.price,x.ref,x.detail);
+}
+fn dawn(w:Town) {
+    let c=w.clock[0u];
+    each site in 9u {
+        w.stock[site]=9u+mix32(c.seed+97u*site+c.day)%8u;
+    }
+}
+fn labor(w:Town,i:u32,item:u32,n:u32,used:u32) {
+    let at=w.p[i].place;
+    if w.stock[at]<n || !open_site(w,at) { panic("exhausted resource"); }
+    w.stock[at]=w.stock[at]-n;
+    give(w,i,item,n);
+    w.p[i].worked=w.p[i].worked+1u;
+    w.p[i].strain=w.p[i].strain+2u;
+    let r=post(w,"Gather",i,i,at,item,n,0u,0u,used);
+}
+fn product(at:u32) -> u32 {
+    if at==0u { return 1u; }
+    if at==6u { return 4u; }
+    if at==5u { return 3u; }
+    if at==2u { return 5u; }
+    return 0u;
+}
+fn production(w:Town,i:u32,best:Option) -> Option {
+    let p=w.p[i];
+    let x=p.stock;
+    let place=p.place;
+    let food=x[2u];
+    let baker=p.trade==1u;
+    let raw=x[1u]+x[4u];
+    let ingredient=1u+3u*u32(x[1u]==0u);
+    let day=w.clock[0u].day;
+    var pick=best;
+    if food>0u && p.hunger>=5u {
+        pick=prefer(pick,"Eat",i,2u,1u,0u,0u,0u,88+int(p.hunger)*4);
+    }
+    if raw>0u && (food==0u || (baker && food<6u)) {
+        let oven=place==3u && open_site(w,3u);
+        let portions=1u+u32(oven)*(2u+p.craft);
+        if oven || p.hunger>=7u {
+            pick=prefer(pick,"Cook",i,ingredient,portions,0u,0u,0u,65+int(p.hunger)*3);
+        } else if open_site(w,3u) && (baker || food==0u) {
+            pick=head_for(w,i,3u,1u,0u,pick,57+int(p.hunger));
+        }
+    }
+    if x[3u]>=2u && place==5u && open_site(w,5u) && x[6u]<3u {
+        pick=prefer(pick,"Carve",i,3u,1u,0u,0u,0u,60);
+    }
+    let local=product(place);
+    if local!=0u && open_site(w,place) && w.stock[place]!=0u {
+        let skilled=workshop(p.trade)==place;
+        let edible=local==1u || local==4u;
+        let tool=u32(x[6u]!=0u);
+        let amount=lesser(w.stock[place],1u+u32(skilled)+tool);
+        if x[local]<4u && (edible || skilled) {
+            let score=42+9*int(u32(skilled))+33*int(u32(edible && raw+food==0u && p.hunger>=5u))-3*int(x[local]);
+            pick=prefer(pick,"Gather",i,local,amount,0u,0u,tool,score);
+        }
+    }
+    if p.strain>=6u || w.clock[0u].hour==7u {
+        let tired=p.strain>=9u;
+        if p.place==p.home || tired {
+            pick=prefer(pick,"Rest",i,0u,0u,0u,0u,0u,69+27*int(u32(tired)));
+        } else {
+            pick=head_for(w,i,p.home,2u,0u,pick,56);
+        }
+    }
+    if x[5u]>0u && p.strain>=4u {
+        pick=prefer(pick,"Tea",i,5u,1u,0u,0u,0u,75);
+    }
+    if raw+food==0u && p.hunger>=3u {
+        var dest=3u;
+        if !open_site(w,dest) || x[0u]==0u || p.hunger>=8u {
+            dest=6u;
+            if !open_site(w,6u) || (open_site(w,0u) && dist(place,0u)<dist(place,6u)) { dest=0u; }
+            if place==dest && w.stock[place]==0u { dest=6u-place; }
+        }
+        pick=head_for(w,i,dest,3u,0u,pick,55+int(p.hunger));
+    }
+    if workshop(p.trade)!=place && open_site(w,workshop(p.trade)) &&
+       (w.clock[0u].hour<=2u || (p.craft>0u && x[0u]==0u)) {
+        pick=head_for(w,i,workshop(p.trade),4u,0u,pick,38);
+    }
+    if w.clock[0u].hour>=4u && w.clock[0u].hour<=6u && p.social<day*2u {
+        pick=head_for(w,i,8u,5u,0u,pick,37);
+    }
+    if food+raw+x[5u]+x[6u]>2u { pick=head_for(w,i,4u,6u,0u,pick,40); }
+    return pick;
+}
+fn physical(w:Town,i:u32,x:Option) -> bool {
+    let p=w.p;
+    let at=p[i].place;
+    if x.act=="Walk" || x.act=="Ferry" { move(w,i,x); return true; }
+    if x.act=="Gather" {
+        if x.detail>0u { take(w,i,6u,1u); }
+        labor(w,i,x.item,x.qty,x.detail); return true;
+    }
+    if x.act=="Eat" {
+        take(w,i,2u,1u);
+        p[i].hunger=minus(p[i].hunger,6u);
+        p[i].eaten=p[i].eaten+1u;
+    } else if x.act=="Rest" {
+        p[i].strain=minus(p[i].strain,6u+3u*u32(p[i].home==at));
+        p[i].sleep=p[i].sleep+1u;
+    } else if x.act=="Tea" {
+        take(w,i,5u,1u); p[i].strain=minus(p[i].strain,5u);
+    } else if x.act=="Cook" || x.act=="Carve" {
+        take(w,i,x.item,1u+u32(x.act=="Carve"));
+        give(w,i,2u+4u*u32(x.act=="Carve"),x.qty);
+        p[i].worked=p[i].worked+1u;
+        p[i].strain=p[i].strain+1u;
+    } else { return false; }
+    let id=post(w,x.act,i,i,at,x.item,x.qty,0u,x.ref,x.detail);
+    return true;
+}

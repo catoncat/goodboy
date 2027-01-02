@@ -1,0 +1,57 @@
+// Which calibration applied on days 0, 1 and 2, according to the log by a given day?
+fn check_days(n: Notes, asof: u32, day0: u32, day1: u32, day2: u32) {
+    if recall(n, 0u, 0u, 0u, asof, false).id != day0 ||
+       recall(n, 0u, 0u, 1u, asof, false).id != day1 ||
+       recall(n, 0u, 0u, 2u, asof, false).id != day2 {
+        panic("wrong calibration history as of day " + show(asof));
+    }
+}
+
+fn main() {
+    let max = 4294967295u;
+    let empty = notes_new(1u, 0u);
+    if jot(empty, 0u, 0u, 1u, 0u, 0u, 1u, false) != 0u ||
+       jot(notes_new(0u, 1u), 0u, 0u, 1u, 0u, 0u, 1u, false) != 0u {
+        panic("accepted an entry without room or a subject");
+    }
+    check_days(empty, max, 0u, 0u, 0u);
+
+    // A large range of serial numbers needs only seven slots.
+    let n = notes_new(max, 7u);
+    if jot(n, 0u, 0u, 8u, 0u, 0u, 50u, false) != 1u ||
+       jot(n, 0u, 0u, 10u, 2u, 2u, 51u, false) != 2u { panic("initial settings"); }
+    if jot(n, max, 0u, 1u, 2u, max, 52u, false) != 0u ||
+       jot(n, 0u, 0u, 1u, 2u, max, 0u, false) != 0u ||
+       jot(n, 1u, 1u, 1u, 1u, 1u, 53u, true) != 0u ||
+       note_count(n) != 2u { panic("invalid entry changed the log"); }
+
+    // A missing reading arrives, then a correction and withdrawal for day 2.
+    if jot(n, 0u, 0u, 9u, 1u, 3u, 54u, false) != 3u ||
+       jot(n, 0u, 0u, 11u, 2u, 4u, 55u, false) != 4u { panic("corrections"); }
+    let saved = snapshot(n);
+    if jot(n, 0u, 0u, 0u, 2u, 4u, 5u, false) != 5u { panic("withdrawal"); }
+    if jot(n, max - 1u, 0u, 3u, 2u, 4u, 56u, false) != 6u ||
+       jot(n, 0u, max, max, max, max, max, false) != 7u { panic("other settings"); }
+    if jot(n, 0u, 0u, 12u, 2u, max, 57u, false) != 0u ||
+       note_count(n) != 7u { panic("exceeded capacity"); }
+
+    check_days(n, 0u, 1u, 1u, 1u);
+    check_days(n, 1u, 1u, 1u, 1u);
+    check_days(n, 2u, 1u, 1u, 2u);
+    check_days(n, 3u, 1u, 3u, 2u);
+    check_days(n, 4u, 1u, 3u, 5u);
+    check_days(saved, 4u, 1u, 3u, 4u);
+    if note_count(saved) != 4u || recall(saved, 0u, max, max, max, false).id != 0u {
+        panic("snapshot changed");
+    }
+
+    // Give the copy a different fifth entry. The original must still be closed.
+    if jot(saved, 0u, 0u, 14u, 2u, 4u, 58u, false) != 5u ||
+       recall(saved, 0u, 0u, 2u, 4u, false).value != 14u { panic("copy write failed"); }
+    let closed = recall(n, 0u, 0u, max, max, false);
+    if closed.id != 5u || closed.value != 0u || closed.source != 5u ||
+       recall(n, max - 1u, 0u, max, max, false).id != 6u ||
+       recall(n, 0u, max, max, max, false).value != max ||
+       recall(n, max, 0u, max, max, false).id != 0u { panic("wrong setting"); }
+    print("instruments passed");
+}

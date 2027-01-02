@@ -10,6 +10,7 @@ py=${PYTHON:-python3}
 sh "$d/native.sh"
 "$g" run "$d/rotation.boy"
 sh "$d/consent/check.sh"
+sh "$d/estuary/check.sh"
 "$py" -B "$d/consent/matrix.py"
 "$g" release "$tmp/night" "$d/night_shift.boy"
 "$tmp/night" > "$tmp/night.trace"

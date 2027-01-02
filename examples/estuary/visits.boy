@@ -1,0 +1,92 @@
+fn words(w:Town,i:u32,x:Option) {
+    let p=w.p;
+    let j=x.peer;
+    let here=p[i].place;
+    if !neighbors(w,i,j) { panic("out of earshot"); }
+    let c=w.clock[0u];
+    // The listener's experience, not the speaker's estimate, decides.
+    if p[j].strain>=10u || p[j].hunger>=9u || cooldown(w,j,i,7u,4u) {
+        let id=post(w,"Busy",j,i,here,0u,0u,0u,0u,0u);
+        memo(w,i,j,6u,0u,id);
+        return;
+    }
+    let report=p[i].gossip;
+    let source=recollect(w,i,report,3u);
+    var r=0u;
+    if source.id>0u && report!=j && report!=i {
+        r=post(w,"News",i,j,here,0u,0u,0u,source.source,report);
+        if jot(p[j].book,report,3u,source.value,source.since,c.tick,r,true)==0u { panic("news log"); }
+    } else {
+        let topic=(p[i].trade+1u+3u*p[i].story)%9u;
+        r=post(w,"Talk",i,j,here,0u,0u,0u,x.ref,topic);
+    }
+    memo(w,i,j,7u,1u,r);
+    memo(w,j,i,7u,1u,r);
+    p[i].story=p[i].story+1u;
+    p[i].social=p[i].social+1u;
+    p[j].social=p[j].social+1u;
+    p[i].contact=j; p[j].contact=i;
+}
+fn visit(w:Town,i:u32,x:Option) {
+    let p=w.p; let j=x.peer; let at=p[i].place;
+    if x.act=="Talk" { words(w,i,x); return; }
+    if x.act=="Shop" {
+        let enough=x.price==x.detail;
+        settle_sale(w,i,j,x.item,x.price,!enough);
+        if goods(w,i,2u)>0u { w.posts[i]=0u; }
+        return;
+    }
+    if x.act=="Repay" { repay(w,i,j); p[j].gossip=i; return; }
+    if x.act=="Ask" {
+        let id=post(w,"Ask",i,i,at,2u,1u,0u,0u,0u);
+        w.posts[i]=id; p[i].raised=w.clock[0u].tick;
+        return;
+    }
+    if x.act=="Hire" {
+        let id=post(w,"Hire",i,i,at,x.item,x.qty,x.price,0u,0u);
+        w.offers[i]=id; p[i].shift=w.clock[0u].tick;
+        return;
+    }
+    if !neighbors(w,i,j) { panic("inaccessible meeting"); }
+    if x.act=="Apply" {
+        let item=product(at);
+        let former=recollect(w,j,i,4u);
+        if goods(w,j,0u)<2u || item==0u || !open_site(w,at) || w.stock[at]<2u ||
+           (former.id>recollect(w,j,i,3u).id && p[i].craft==0u) {
+            let r=post(w,"Decline",j,i,at,0u,0u,0u,x.ref,0u);
+            memo(w,i,j,6u,0u,r);
+            return;
+        }
+        let n=lesser(w.stock[at],2u+p[i].craft);
+        w.stock[at]=w.stock[at]-n;
+        give(w,j,item,n); pass(w,j,i,0u,2u);
+        p[i].strain=p[i].strain+2u;
+        p[i].worked=p[i].worked+1u;
+        p[i].patron=j;
+        w.offers[j]=0u;
+        let id=post(w,"Shift",i,j,at,item,n,2u,x.ref,0u);
+        memo(w,j,i,5u,n,id);
+        return;
+    }
+    if x.act=="Study" {
+        if p[j].strain>=8u || p[j].hunger>=8u || p[j].craft==0u {
+            let r=post(w,"Decline",j,i,at,0u,0u,0u,x.ref,1u);
+            memo(w,i,j,6u,0u,r); return;
+        }
+        pass(w,i,j,0u,1u);
+        p[i].craft=1u; p[i].mentor=j; p[j].strain=p[j].strain+1u;
+        let id=post(w,"Study",i,j,at,0u,1u,1u,x.ref,0u);
+        p[i].learned=id;
+        memo(w,i,j,8u,1u,id);
+        memo(w,j,i,8u,1u,id);
+        return;
+    }
+    if x.act=="Gift" {
+        pass(w,i,j,2u,1u);
+        let id=post(w,"Gift",i,j,at,2u,1u,0u,x.ref,x.detail);
+        w.posts[j]=0u;
+        memo(w,j,i,5u,1u,id); memo(w,i,j,9u,1u,id);
+        return;
+    }
+    panic("unknown choice");
+}

@@ -1,0 +1,100 @@
+// Only the owner can inspect their book. A closed account and a history of
+// repayment are different facts. A reported repayment settles no account.
+fn empty_note() -> Note { return Note(0u,0u,0u,0u,0u,0u,0u,false); }
+fn recollect(w:Town,i:u32,j:u32,k:u32) -> Note {
+    if (w.clock[0u].mode & 1u)!=0u { return empty_note(); }
+    let r=seen(w,i,j,k);
+    if r.source==w.p[i].missed { return empty_note(); }
+    return r;
+}
+fn cooldown(w:Town,i:u32,j:u32,k:u32,delay:u32) -> bool {
+    let n=recollect(w,i,j,k);
+    return n.id>0u && n.heard+delay>w.clock[0u].tick;
+}
+fn terms(w:Town,seller:u32,item:u32) -> u32 {
+    let n=goods(w,seller,item);
+    if n==0u { return 0u; }
+    if item==1u || item==4u { return 1u; }
+    if item==2u {
+        if n<2u && w.p[seller].trade!=1u { return 0u; }
+        return 1u+u32(n<5u)+u32(n==1u);
+    }
+    if item==3u || item==5u { return 1u; }
+    if item==6u { return 3u; }
+    return 0u;
+}
+// Acceptance depends on the seller's private observations. A buyer sees
+// a posted quote and the response, never the counterparty's notebook.
+fn collateral(w:Town,seller:u32,buyer:u32) -> u32 {
+    let paid=recollect(w,seller,buyer,3u);
+    let defaulted=recollect(w,seller,buyer,4u);
+    if defaulted.id>paid.id { return 0u; }
+    if paid.id>0u { return paid.source; }
+    let helped=recollect(w,seller,buyer,5u);
+    if helped.id>0u { return helped.source; }
+    return recollect(w,seller,buyer,1u).source;
+}
+fn settle_sale(w:Town,i:u32,j:u32,item:u32,bid:u32,allow_tab:bool) {
+    if !neighbors(w,i,j) { panic("sale at distance"); }
+    let q=terms(w,j,item);
+    if q==0u || bid>goods(w,i,0u) { panic("no such offer"); }
+    let t=w.clock[0u].tick;
+    let here=w.p[i].place;
+    var price=q;
+    var debt=0u;
+    var basis=0u;
+    var action="Buy";
+    if bid<q {
+        let a=post(w,"Bid",i,j,here,item,1u,bid,0u,q);
+        let evidence=collateral(w,j,i);
+        let tab=w.loans[i*40u+j];
+        let spare=goods(w,j,item)>3u;
+        if item==2u && allow_tab && tab.amount==0u &&
+           (evidence!=0u || spare || (bid>0u && goods(w,j,0u)>0u)) {
+            debt=q-bid;
+            basis=evidence;
+            action="Borrow";
+        } else if bid>0u && bid+1u==q && tab.amount==0u &&
+                  (evidence!=0u || goods(w,j,0u)<2u) {
+            price=bid;
+            basis=evidence;
+            action="Bargain";
+        } else {
+            let r=post(w,"Refuse",j,i,here,item,1u,bid,a,q);
+            memo(w,i,j,6u,item,r);
+            return;
+        }
+    }
+    pass(w,i,j,0u,price-debt);
+    pass(w,j,i,item,1u);
+    let id=post(w,action,i,j,here,item,1u,price-debt,basis,debt);
+    if debt>0u {
+        w.loans[i*40u+j]=Bond(debt,t,t+13u,id,false);
+        memo(w,i,j,2u,debt,id); memo(w,j,i,12u,debt,id);
+    }
+    if price>debt {
+        memo(w,i,j,1u,item,id); memo(w,j,i,1u,item,id);
+    }
+    w.clock[0u].volume=w.clock[0u].volume+price-debt;
+}
+fn repay(w:Town,i:u32,j:u32) {
+    let k=i*40u+j;
+    let b=w.loans[k];
+    if b.amount==0u { panic("no debt"); }
+    pass(w,i,j,0u,b.amount);
+    let id=post(w,"Repay",i,j,w.p[i].place,0u,b.amount,b.amount,b.receipt,u32(b.late));
+    memo(w,i,j,2u,0u,id); memo(w,j,i,12u,0u,id);
+    memo(w,i,j,13u,b.amount,id); memo(w,j,i,3u,b.amount,id);
+    w.loans[k]=Bond(0u,0u,0u,0u,false);
+}
+fn overdue(w:Town) {
+    let t=w.clock[0u].tick;
+    each k in len(w.loans) {
+        let b=w.loans[k];
+        if b.amount==0u || b.late || b.due>=t { continue; }
+        let i=k/40u; let j=k%40u;
+        let r=post(w,"Late",i,j,w.p[i].place,0u,b.amount,0u,b.receipt,b.due);
+        memo(w,i,j,14u,b.amount,r); memo(w,j,i,4u,b.amount,r);
+        w.loans[k].late=true;
+    }
+}

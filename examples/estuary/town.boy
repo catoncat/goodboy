@@ -1,0 +1,117 @@
+// Each person owns a purse, a body, a route and a separate notebook.
+// A municipal account (40) collects fares and funds shared improvements.
+// Stack slots are coins, grain, food, wood, fish, tea and tools.
+struct Person {
+    home:u32, place:u32, trade:u32, craft:u32, hunger:u32, strain:u32,
+    eaten:u32, worked:u32, social:u32, sleep:u32, bad:u32, travel:u32,
+    address:u32, aim:u32, since:u32, route:u32, turn:u32, gossip:u32,
+    shift:u32, patron:u32, missed:u32, raised:u32, learned:u32,
+    contact:u32, story:u32, mentor:u32, purpose:u32, plan:u32,
+    stock:[u32], book:Notes
+}
+struct Bond {
+    amount:u32, opened:u32, due:u32, receipt:u32, late:bool
+}
+struct Moment {
+    tick:u32, seed:u32, mode:u32, until:u32, closed:u32, rate:u32,
+    count:u32, volume:u32, money:u32, issue:u32, votes:u32, yes:u32,
+    route:u32, research:u32, effort:u32, last:u32, day:u32, hour:u32
+}
+struct Entry {
+    t:u32, act:str, who:u32, peer:u32, at:u32, item:u32, qty:u32, price:u32,
+    ref:u32, detail:u32
+}
+struct Town {
+    p:[Person], clock:[Moment], loans:[Bond], journal:[Entry],
+    bans:[u32], offers:[u32], council:[u32], posts:[u32], stock:[u32]
+}
+fn mix32(s:u32) -> u32 {
+    var x=s+1u; x=x^(x>>16u); x=x*2146121005u; x=x^(x>>15u);
+    x=x*2221713035u; return x^(x>>16u);
+}
+fn lesser(a:u32,b:u32) -> u32 { if a<b { return a; } return b; }
+fn larger(a:u32,b:u32) -> u32 { if a>b { return a; } return b; }
+fn minus(a:u32,b:u32) -> u32 { if a<b { return 0u; } return a-b; }
+fn gap(a:u32,b:u32) -> u32 { return larger(a,b)-lesser(a,b); }
+fn dist(a:u32,b:u32) -> u32 { return gap(a%3u,b%3u)+gap(a/3u,b/3u); }
+fn face(s:u32,i:u32) -> u32 { return mix32(s+i*521u); }
+fn goods(w:Town,a:u32,item:u32) -> u32 { return w.p[a].stock[item]; }
+fn take(w:Town,a:u32,item:u32,n:u32) {
+    let x=goods(w,a,item);
+    if x<n { panic("negative inventory"); }
+    w.p[a].stock[item]=x-n;
+}
+fn give(w:Town,a:u32,item:u32,n:u32) {
+    let x=goods(w,a,item);
+    if x+n<x { panic("inventory overflow"); }
+    w.p[a].stock[item]=x+n;
+}
+fn pass(w:Town,a:u32,b:u32,item:u32,n:u32) {
+    take(w,a,item,n); give(w,b,item,n);
+}
+// Observers receive the ledger only after the run. Choices never read it.
+fn post(w:Town,act:str,i:u32,j:u32,at:u32,item:u32,n:u32,price:u32,ref:u32,detail:u32) -> u32 {
+    let c=w.clock[0u];
+    let id=c.count+1u;
+    if id>=len(w.journal) || ref>=id { panic("receipt capacity or forward link"); }
+    w.journal[id]=Entry(c.tick,act,i,j,at,item,n,price,ref,detail);
+    w.clock[0u].count=id;
+    return id;
+}
+fn memo(w:Town,i:u32,j:u32,key:u32,v:u32,src:u32) {
+    let t=w.clock[0u].tick;
+    if jot(w.p[i].book,j,key,v,t,t,src,false)==0u { panic("cannot record receipt"); }
+}
+fn seen(w:Town,i:u32,j:u32,key:u32) -> Note {
+    let t=w.clock[0u].tick;
+    return recall(w.p[i].book,j,key,t,t,false);
+}
+fn neighbors(w:Town,i:u32,j:u32) -> bool {
+    return i!=j && w.p[i].place==w.p[j].place;
+}
+fn money(w:Town) -> u32 {
+    var m=0u;
+    each i in len(w.p) { m=m+goods(w,i,0u); }
+    return m;
+}
+fn setup(seed:u32,mode:u32,days:u32) -> Town {
+    let p=new Person[41u];
+    let w=Town(p,new Moment[1u],new Bond[1600u],new Entry[days*720u+500u],
+               new u32[9u],new u32[40u],new u32[40u],new u32[40u],new u32[9u]);
+    w.clock[0u].seed=seed;
+    w.clock[0u].mode=mode;
+    w.clock[0u].closed=9u;
+    each i in 41u {
+        p[i].stock=new u32[7u];
+        if i==40u { break; }
+        let x=face(seed,i);
+        let y=face(seed+35u,i);
+        p[i].trade=i%8u;
+        p[i].home=x%9u; p[i].place=p[i].home;
+        p[i].address=9u; p[i].gossip=40u; p[i].mentor=40u; p[i].patron=40u;
+        p[i].book=notes_new(41u,days*100u+128u);
+        p[i].hunger=y%5u;
+        p[i].strain=(y>>11u)%4u;
+        p[i].craft=u32(i%8u<5u);
+        give(w,i,0u,(y>>5u)%8u);
+        give(w,i,2u,(x>>10u)%3u);
+        if p[i].trade==0u { give(w,i,1u,2u); }
+        if p[i].trade==1u { give(w,i,2u,4u); give(w,i,1u,1u); }
+        if p[i].trade==2u { give(w,i,4u,2u); }
+        if p[i].trade==3u { give(w,i,3u,2u); }
+        if p[i].trade==4u { give(w,i,5u,3u); }
+    }
+    give(w,40u,0u,18u);
+    w.clock[0u].money=money(w);
+    return w;
+}
+
+// A private choice may cite the visible event that made it worthwhile.
+// Equal scores retain the earlier offer in the actor's own order.
+struct Option {
+    act:str, peer:u32, item:u32, qty:u32, price:u32, ref:u32, detail:u32, value:int
+}
+fn prefer(old:Option,act:str,peer:u32,item:u32,n:u32,price:u32,ref:u32,detail:u32,value:int) -> Option {
+    if value>old.value { return Option(act,peer,item,n,price,ref,detail,value); }
+    return old;
+}

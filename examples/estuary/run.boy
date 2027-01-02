@@ -1,0 +1,112 @@
+fn field_out(b:Buffer,v:u32) { append_byte(b,32u); append_number(b,v); }
+fn receipts(w:Town,begin:u32) {
+    let b=buffer(5000u);
+    each k in w.clock[0u].count-begin {
+        let id=begin+k+1u;
+        let e=w.journal[id];
+        append_text(b,"E"); field_out(b,id); field_out(b,e.t);
+        append_byte(b,32u); append_text(b,e.act);
+        field_out(b,e.who); field_out(b,e.peer); field_out(b,e.at); field_out(b,e.item);
+        field_out(b,e.qty); field_out(b,e.price); field_out(b,e.ref); field_out(b,e.detail);
+        append_byte(b,10u);
+    }
+    write(contents(b));
+}
+fn people(w:Town) {
+    let c=w.clock[0u];
+    let b=buffer(5600u);
+    append_text(b,"T"); field_out(b,c.tick); field_out(b,c.count); field_out(b,c.money);
+    field_out(b,goods(w,40u,0u)); field_out(b,c.route); field_out(b,c.yes); field_out(b,c.votes);
+    field_out(b,c.issue); field_out(b,c.mode);
+    each a in 9u { field_out(b,w.bans[a]); }
+    each a in 9u { field_out(b,w.stock[a]); }
+    append_byte(b,10u);
+    each i in 40u {
+        let p=w.p[i];
+        append_text(b,"P"); field_out(b,i); field_out(b,p.place); field_out(b,p.home);
+        field_out(b,p.trade); field_out(b,p.craft);
+        each k in 7u { field_out(b,p.stock[k]); }
+        field_out(b,p.hunger); field_out(b,p.strain); field_out(b,p.eaten);
+        field_out(b,p.worked); field_out(b,p.social); field_out(b,p.sleep);
+        field_out(b,p.bad); field_out(b,p.travel); field_out(b,note_count(p.book));
+        field_out(b,p.turn); field_out(b,w.posts[i]); field_out(b,w.offers[i]);
+        field_out(b,p.mentor); field_out(b,p.patron);
+        append_byte(b,10u);
+    }
+    write(contents(b));
+}
+fn external(w:Town,kind:u32,i:u32,x:u32) {
+    let t=w.clock[0u].tick;
+    if kind==0u {
+        if i>=9u || x>224u { panic("invalid closure"); }
+        w.bans[i]=t+x;
+        let r=post(w,"Change",40u,40u,i,0u,x,0u,0u,0u);
+    } else if kind==1u {
+        if i>=40u || x>w.clock[0u].count { panic("invalid evidence id"); }
+        w.p[i].missed=x;
+        let r=post(w,"Mask",i,i,w.p[i].place,0u,0u,0u,x,0u);
+    } else if kind==2u {
+        if i>=40u || x>=9u { panic("invalid destination"); }
+        w.p[i].route=x+1u;
+        let r=post(w,"Invite",40u,i,x,0u,0u,0u,0u,0u);
+    } else if kind==3u {
+        if i>=40u { panic("invalid requester"); }
+        let r=post(w,"Ask",i,i,w.p[i].place,2u,1u,0u,0u,1u);
+        w.posts[i]=r; w.p[i].raised=t;
+    } else { panic("unknown intervention"); }
+}
+fn step_town(w:Town,t:u32) {
+    let h=(t-1u)%8u;
+    let day=(t-1u)/8u+1u;
+    w.clock[0u].tick=t; w.clock[0u].day=day; w.clock[0u].hour=h;
+    if h==0u { dawn(w); }
+    each i in 40u {
+        let p=w.p;
+        p[i].hunger=lesser(16u,p[i].hunger+1u);
+        if p[i].hunger>=10u { p[i].bad=p[i].bad+1u; }
+        if p[i].raised+5u<=t || p[i].stock[2u]>0u { w.posts[i]=0u; }
+        if p[i].shift+4u<=t || workshop(p[i].trade)!=p[i].place { w.offers[i]=0u; }
+    }
+}
+fn play(w:Town) {
+    let c=w.clock[0u];
+    overdue(w);
+    each slot in 40u {
+        let i=(slot+c.tick-1u)%40u;
+        var option=choose(w,i);
+        if w.p[i].route!=0u {
+            let to=w.p[i].route-1u;
+            if to==w.p[i].place || w.p[i].hunger>=8u || w.p[i].strain>=10u { w.p[i].route=0u; }
+            else { option=head_for(w,i,to,8u,0u,option,98); }
+        }
+        if !physical(w,i,option) { visit(w,i,option); }
+        w.p[i].turn=w.clock[0u].count;
+        if w.offers[i]>0u && workshop(w.p[i].trade)!=w.p[i].place { w.offers[i]=0u; }
+    }
+    if money(w)!=c.money { panic("coins drifted"); }
+}
+fn param(k:u32) -> u32 {
+    let v=parse(arg(k)); if v<0 || v>4294967295 { panic("invalid integer"); } return u32(v);
+}
+fn main() {
+    if argc()<4u || (argc()-4u)%4u!=0u { panic("seed ticks mode detail [tick kind target value]..."); }
+    let ticks=param(1u);
+    let detail=param(3u);
+    if ticks==0u || ticks>736u || detail>2u { panic("invalid run length or output"); }
+    let w=setup(param(0u),param(2u),(ticks+7u)/8u);
+    var argi=4u;
+    if detail>0u { people(w); }
+    each k in ticks {
+        let t=k+1u;
+        let old=w.clock[0u].count;
+        step_town(w,t);
+        while argi<argc() && param(argi)==t {
+            external(w,param(argi+1u),param(argi+2u),param(argi+3u)); argi=argi+4u;
+        }
+        play(w);
+        if detail>0u { receipts(w,old); }
+        if detail==2u || (detail==1u && t%8u==0u) { people(w); }
+    }
+    if argi!=argc() { panic("edits must be ordered and within the run"); }
+    if detail==0u || (detail==1u && ticks%8u!=0u) { people(w); }
+}
