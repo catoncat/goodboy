@@ -1,6 +1,6 @@
 # Big integer operand shape and output
 
-The [checked job](../../fighters/goodboy/jobs/bigint.boy) still generates both factor sets and exact products, computes `a * (b + 1)`, emits all decimal digits and runs FNV-1a byte by byte. Only the [big integer library](../../stdlib/library.c) changed. Selection uses no task, seed, benchmark size or factor value.
+The [checked job](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/fighters/goodboy/jobs/bigint.boy) still generates both factor sets and exact products, computes `a * (b + 1)`, emits all decimal digits and runs FNV-1a byte by byte. Only the [big integer library](../../stdlib/library.c) changed. Selection uses no task, seed, benchmark size or factor value.
 
 ## Equal work estimates, different outcomes
 

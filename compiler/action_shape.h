@@ -7,7 +7,7 @@ static int action_shape(int live) {
     for(int i=1;i<nmodule;i++) {
         for(Word *w=modules[i].data;*w->s;w++) {
             const char *s=w->s;
-            if(!strncmp(s,"ap_",3) || equal(s,"main") || equal(s,"job") ||
+            if(!strncmp(s,"ap_",3) || equal(s,"main") ||
                equal(s,"print") || equal(s,"write") || equal(s,"read_line") ||
                equal(s,"cpu_us") || equal(s,"eof") || equal(s,"temp_file") || equal(s,"file_write") ||
                equal(s,"file_rewind") || equal(s,"file_read_line") ||

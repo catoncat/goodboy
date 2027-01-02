@@ -39,13 +39,6 @@ static inline size_t rc_index(size_t i, size_t n) {
     if (i >= n) fail("index out of bounds");
     return i;
 }
-typedef struct {
-    const char *name;
-    U arity;
-    U (*function)(U, U, U);
-} RcEntry;
-extern const RcEntry rc_entries[];
-int rc_run_jobs(int argc, char **argv);
 #include "order.h"
 #include "api.h"
 #endif

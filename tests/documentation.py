@@ -96,7 +96,10 @@ def examples():
     run(["examples/observatory.boy"], "?\n?locked\n?clear\n",
         "0 0 0 3 2\n0 0 0 3 3\n0 0 0 3 6\n")
     run(["--history=batch", "examples/parcels.boy"], "16\n4\n12\n", "132?-?1\n")
-    run(["examples/median.boy"], "00000015\n", "median 19 200 21\n")
+    for name in ('median', 'records'):
+        for line in (ROOT/'examples'/f'{name}.test').read_text().splitlines():
+            *args, expected = line.split()
+            run([f'examples/{name}.boy', '--', *args], expected + '\n')
     print("Documentation examples passed")
 
 

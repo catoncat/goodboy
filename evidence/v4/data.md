@@ -6,7 +6,7 @@ The [standard library](../../compiler/bind_data.h) supplies a short-key counter,
 
 ## Deriving versions from tree updates
 
-The [persistent tree](../../fighters/goodboy/jobs/snapshots.boy) only inserts keys. Each child changes from absent to present once. Number nodes in creation order and save the highest number per version. A higher child number means that link was absent in the queried version. Duplicate keys retain the previous bound. Deletion or rotation would require link history.
+The [persistent tree](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/fighters/goodboy/jobs/snapshots.boy) only inserts keys. Each child changes from absent to present once. Number nodes in creation order and save the highest number per version. A higher child number means that link was absent in the queried version. Duplicate keys retain the previous bound. Deletion or rotation would require link history.
 
 The 0.3 path-copying implementation reserved `20n+1` nodes of 12 bytes and n root indices of 4 bytes, growing as needed. The new one reserves `n+1` nodes, n version numbers and 12 query slots. For n = 10,000 initial payload fell 93.4%, from 2,440,012 to 160,060 bytes. This excludes allocator, alignment and other overhead. Measure process RSS separately.
 

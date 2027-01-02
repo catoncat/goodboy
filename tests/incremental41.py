@@ -8,8 +8,8 @@ import tempfile
 MASK = 0xffffffff
 
 
-def run(argv, cwd, data='', code=0, error='', output=None):
-    result = subprocess.run(argv, cwd=cwd, text=True, input=data, capture_output=True, timeout=40)
+def run(argv, cwd, code=0, error='', output=None):
+    result = subprocess.run(argv, cwd=cwd, text=True, input='', capture_output=True, timeout=40)
     failed = result.returncode <= 0 if code is None else result.returncode != code
     if (failed or (code is None and not result.stderr)
             or error not in result.stderr or (output is not None and result.stdout != output)):
@@ -44,8 +44,8 @@ def exercise(cc, root):
                 raise AssertionError('failed rebuild replaced the last executable')
             rejects += 1
 
-    def check(output, data='', args=(), code=0, error=''):
-        run([app, *args], root, data=data, output=output, code=code, error=error)
+    def check(output, args=(), code=0, error=''):
+        run([app, *args], root, output=output, code=code, error=error)
 
     # Same declarations, including a quoted sequence resembling generated C.
     # Equal-width edits, value swaps and an old value returning are intentional.
@@ -115,7 +115,7 @@ fn main() {{ print(show(test({divisor}u, {shift}u, {at}u))); }}
     # The inferred key range and producer constants must track edits together.
     for factor, delta, bits in [(3, 17, 29), (19, 5, 23), (29, 3, 31)]:
         build(f'''
-job ordered(x: u32, n: u32) -> u32 {{
+fn ordered(x: u32, n: u32) -> u32 {{
     rank keys, ids by i in n {{
         x = x * {factor}u + {delta}u;
         yield x >> {bits}u;
@@ -123,38 +123,42 @@ job ordered(x: u32, n: u32) -> u32 {{
     each i in n {{ x = x * 113u + keys[ids[i]] + ids[i]; }}
     return x;
 }}
+fn main() {{
+    each i in argc() {{ print(show(ordered(314159u, u32(parse(arg(i)))))); }}
+}}
 ''')
-        asks, answers = [], []
-        for n in [0, 3, 65, 3073]:
+        sizes = (0, 3, 65, 3073)
+        answers = []
+        for n in sizes:
             x, keys = 314159, []
-            asks.append(f'ordered {x} {n}\n')
             for _ in range(n):
                 x = (x * factor + delta) & MASK
                 keys.append(x >> bits)
             for i in sorted(range(n), key=keys.__getitem__):
                 x = (113*x + keys[i] + i) & MASK
-            answers.append(f'{x:08x}\n')
-        check(''.join(answers), ''.join(asks))
+            answers.append(f'{x}\n')
+        check(''.join(answers), args=map(str, sizes))
 
-    # Change a dispatcher name while keeping the function signature. A raw
-    # job or C helper must be rejected, even next to a valid checked module.
+    # Rename a function and update its caller in another file. Reject legacy
+    # declarations without disturbing the last working pair.
     for name, value in [('first', 8), ('other', 9)]:
-        typed = f'job {name}(x: u32) -> u32 {{ return x + {value}u; }}'
-        build(typed)
-        check(f'{value + 3:08x}\n', f'{name} 3\n')
+        caller = f'fn main() {{ print(show({name}(u32(parse(arg(0u)))))); }}'
+        helper = f'fn {name}(x: u32) -> u32 {{ return x + {value}u; }}'
+        build(caller, helper)
+        check(f'{value + 3}\n', args=('3',))
     for body, extra in [('job legacy(x) { return x + 5u; }', ''),
-                        (typed, 'static U legacy(U x) { return x + 5u; }')]:
-        build(body, extra, reject='')
+                        (caller, helper + '\nstatic U legacy(U x) { return x + 5u; }')]:
+        build(body, extra, reject="expected 'fn'")
         files = [main, lib] if extra else [main]
-        run([cc, 'check', *files], project, code=None)
-        check('0000000c\n', 'other 3\n')
+        run([cc, 'check', *files], project, code=None, error="expected 'fn'")
+        check('12\n', args=('3',))
 
     # Neither snapshot may depend on a project path or mutable shared constants.
     detached = root/'new application'
     shutil.copy2(app, detached)
     shutil.rmtree(project)
     run([saved], root, output=first)
-    run([detached], root, data='other 3\n', output='0000000c\n')
+    run([detached, '3'], root, output='12\n')
     print(f'{builds} rebuilds, {rejects} atomic rejections, 2 detached executables passed')
 
 

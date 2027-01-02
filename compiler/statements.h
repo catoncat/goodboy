@@ -285,10 +285,6 @@ static void emit_body(Decl *f,Code *body) {
         if(gd_dims[f->id][0])gd_specialize(f,body,sig);
     }
     f->allocates=summary.allocates; effect=NULL;
-    if (f->kind==D_JOB) {
-        gen("static U __ra_job_%s(U a,U b,U c){return gb_fn%d(%s);}\n",f->name.s,f->id,
-            f->nargs==1?"a":f->nargs==2?"a,b":"a,b,c");
-    }
 }
 
 static void checked_module(void) {
@@ -296,7 +292,6 @@ static void checked_module(void) {
     register_decls();
     hcollect();
     ws_collect();
-    if (entry && njobs) problem(entry->name,"main and job entry points cannot be mixed");
     gen("#include \"checked_runtime.h\"\n#include \"proven_rank.h\"\n#include \"rc_fold.h\"\n#include \"history_log.h\"\n");
     gen("#include \"shrink.h\"\n");
     gen("#include \"sift.h\"\n");

@@ -1,23 +1,3 @@
-.PHONY: bench-test probe fusion ladder
-JOBS = $(sort $(wildcard fighters/goodboy/jobs/*.boy))
-CHANGES = $(sort $(wildcard fighters/goodboy/changes/*.boy))
-CHANGED = $(foreach src,$(JOBS),$(if $(filter $(notdir $(src)),$(notdir $(CHANGES))),fighters/goodboy/changes/$(notdir $(src)),$(src)))
-
-build/arena: $(JOBS) build/goodboy-cc build/goodboy build/include/.ready $(LIB)
-	build/goodboy release $@ $(JOBS)
-build/changed: $(CHANGED) build/goodboy-cc build/goodboy build/include/.ready $(LIB)
-	build/goodboy build $@ $(CHANGED)
-bench-test: typed-jobs build/arena build/changed
-	./build/arena --test fighters/goodboy/tests/*.boy
-	$(PYTHON) tools/check.py $(NUMBERS)
-probe: build/probe
-	./build/probe > build/policy.csv
-	$(PYTHON) tools/probe.py < build/policy.csv
-fusion: build/fusion
-	./build/fusion > build/fusion.csv
-	$(PYTHON) tools/fusion.py $(NUMBERS) < build/fusion.csv
-ladder:
-	$(PYTHON) tools/ladder.py
 .PHONY: bundle
 bundle:
 	$(PYTHON) -B tools/bundle.py
@@ -25,11 +5,6 @@ bundle:
 .PHONY: research
 research: bundle
 	$(PYTHON) -B tools/research_kit.py
-
-.PHONY: typed-jobs
-typed-jobs: kit
-	CC=/no-c-backend build/goodboy check $(JOBS)
-	CC=/no-c-backend build/goodboy check $(CHANGED)
 
 # Optional offline research engine. The standard kit has no dependency on the experiments.
 .PHONY: cards

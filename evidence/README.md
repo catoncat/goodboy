@@ -2,6 +2,8 @@
 
 Each study records a question, a method, the inputs and the evidence for its conclusions. Start with the [research guide](../RESEARCH.md) for build commands or the [language reference](../LANGUAGE.md) for the behavior of a Goodboy program.
 
+For historical studies that use the removed `job` entry point, run their scripts from the [matching source tree](https://github.com/catoncat/goodboy/tree/07f006a5ec3f178271ab9cd0db7403ac6302aa25). Use the exact toolchain named in each report for published measurements.
+
 | Question | What to inspect |
 | --- | --- |
 | Which search can replace a definition? | [Candidate programs, counterexamples and verification](find43/README.md) |

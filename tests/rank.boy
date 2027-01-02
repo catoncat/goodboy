@@ -1,5 +1,5 @@
 // An independent consumer with a different generator and checksum.
-job names(seed: u32, n: u32) -> u32 {
+fn names(seed: u32, n: u32) -> u32 {
     rank word, pos by i in n {
         seed = seed + 73939u;
         yield seed * (i + 7u) & 255u;
@@ -8,7 +8,7 @@ job names(seed: u32, n: u32) -> u32 {
     each j in n { value = value * 137u + (j + 5u) * word[pos[j]] + pos[j]; }
     return value;
 }
-job buckets(seed: u32, n: u32) -> u32 {
+fn buckets(seed: u32, n: u32) -> u32 {
     rank k, order reverse by item in n {
         seed = seed + 1859910241u;
         yield seed >> 22u;
@@ -17,8 +17,20 @@ job buckets(seed: u32, n: u32) -> u32 {
     each i in n { result = result * 33u + k[order[i]] + order[i]; }
     return result;
 }
-job sparse(seed: u32, n: u32) -> u32 {
+fn sparse(seed: u32, n: u32) -> u32 {
     rank k, p by i in n { yield seed ^ (i * 65537u); }
     if n == 0u { return 0u; }
     return k[p[0u]];
+}
+
+fn main() {
+    while true {
+        let line = read_line();
+        if eof() { break; }
+        let seed = u32(parse(line));
+        let n = u32(parse(read_line()));
+        print(show(names(seed, n)));
+        print(show(buckets(seed, n)));
+        print(show(sparse(seed, n)));
+    }
 }

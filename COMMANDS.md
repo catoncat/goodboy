@@ -26,7 +26,6 @@ For ordinary programs a successful check is silent. Both runs print `42`. For a 
 | `goodboy build OUTPUT FILE.boy …` | Create a development build and replace OUTPUT atomically on success. |
 | `goodboy release OUTPUT FILE.boy …` | Create an optimized build with separate rounding of floating-point multiplication and addition. |
 | `goodboy wasm OUTPUT.wasm FILE.boy …` | Build a WebAssembly command for WASI Preview 1 with Zig. |
-| `OUTPUT --test FILE …` | For a [job program](LANGUAGE.md#job-programs), run each line against its expected result and exit with a nonzero status on the first error. |
 
 Place compiler options before the first source path. For `build` and `release`, put the output path before these options. Diagnostics and `--explain` output go to standard error.
 

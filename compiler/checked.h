@@ -25,7 +25,7 @@ typedef struct {
     Field *fields;
     Word *body;
 } Decl;
-enum { D_FN, D_JOB, D_STRUCT, D_DECIDE };
+enum { D_FN, D_STRUCT, D_DECIDE };
 typedef struct { const char *name, *c; int element, state; Decl *record; } Type;
 typedef struct {
     Field field;
@@ -177,7 +177,7 @@ static Word get(void) {
 static void expect(const char *s) { if (!eat(s)) problem(*at,"expected '%s', found '%s'",s,at->s); }
 static int word_id(const char *s) { return isalpha((unsigned char)*s) || *s=='_'; }
 static int reserved(const char *s) {
-    static const char *const keywords[]={"fn","struct","job","let","var","if","else","while","each",
+    static const char *const keywords[]={"fn","struct","let","var","if","else","while","each",
         "in","new","return","true","false","break","continue","rank","reverse","by","yield","fold","from","times",
         "int","u32","bool","str","f64","void",NULL};
     for (int i=0;keywords[i];++i) if (equal(s,keywords[i])) return 1;
@@ -246,10 +246,9 @@ static void register_decls(void) {
             if (marked && !on("fn")) problem(*at,"expected 'fn' after 'discover'");
             if (eat("struct")) kind=D_STRUCT;
             else if (eat("fn")) kind=D_FN;
-            else if (eat("job")) kind=D_JOB;
             else if (eat("decide")) kind=D_DECIDE;
             else if (on("use")) problem(*at,"place use before all declarations in this file");
-            else problem(*at,"expected 'fn', 'job', 'struct' or 'decide'");
+            else problem(*at,"expected 'fn', 'struct' or 'decide'");
             Word w=identifier();
             for (int t=TY_STR+1;t<TY_FIXED;++t)
                 if (equal(ty[t].name,w.s)) problem(w,"reserved library type '%s'",w.s);
@@ -315,15 +314,7 @@ static void register_decls(void) {
         else if (on("over")) problem(*at,"'over' requires 'discover fn'");
         if (!on("{")) problem(*at,"expected function body");
         f->body=at;
-        if (f->kind==D_JOB) {
-            if (!f->nargs || f->nargs>3) problem(f->name,"jobs take one to three u32 arguments");
-            for (int j=0;j<f->nargs;++j) require(f->fields[j].name,f->fields[j].type,TY_U32);
-            require(f->name,f->type,TY_U32);
-            if (njobs==MAX_NAMES) problem(f->name,"too many jobs");
-            for (int j=0;j<njobs;++j)
-                if (equal(jobs[j].name,f->name.s)) problem(f->name,"duplicate job");
-            Symbol *sym=&jobs[njobs++]; strcpy(sym->name,f->name.s); sym->n=f->nargs;
-        } else if (equal(f->name.s,"main")) {
+        if (equal(f->name.s,"main")) {
             if (f->nargs || (f->type!=TY_VOID && f->type!=TY_INT))
                 problem(f->name,"main takes no arguments and returns int or nothing");
             entry=f;

@@ -15,7 +15,7 @@ static int br_requested(WorldSyntax *s) {
                 depth+=equal(q->s,"{")-equal(q->s,"}");
                 if (!equal(q->s,id)) continue;
                 if (!depth && i && (equal(q[-1].s,"fn") || equal(q[-1].s,"struct") ||
-                                   equal(q[-1].s,"decide") || equal(q[-1].s,"job"))) declared=1;
+                                   equal(q[-1].s,"decide"))) declared=1;
                 if (depth && equal(q[1].s,"(")) used=1;
             }
         }

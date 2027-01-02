@@ -1,6 +1,6 @@
 # Five-body simulation in 0.3
 
-2027-01-01, Apple M4, single-threaded. Apple Clang 21 on macOS and GCC in an ARM64 Linux VM favored different variants. [Initial full-program timings](v3/first.log) were 710.3, 652.5 and 653.3 µs for original and the first and second fusions. Version 0.3 selected the simpler [first fusion](../fighters/goodboy/jobs/nbody.boy). In [three rounds](v3/four.json), 0.2 measured 711.35 µs and 0.3 measured 652.02 µs.
+2027-01-01, Apple M4, single-threaded. Apple Clang 21 on macOS and GCC in an ARM64 Linux VM favored different variants. [Initial full-program timings](v3/first.log) were 710.3, 652.5 and 653.3 µs for original and the first and second fusions. Version 0.3 selected the simpler [first fusion](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/fighters/goodboy/jobs/nbody.boy). In [three rounds](v3/four.json), 0.2 measured 711.35 µs and 0.3 measured 652.02 µs.
 
 ## Counterexample
 
@@ -36,7 +36,7 @@ The [15-way Linux GCC run](orbit3-linux.txt) used the same generated files and r
 
 On target GCC early updates won every round, reducing median time by 7.7% and saving 9 tokens. Skipping the empty row barely affected GCC. Records improved Clang slightly yet took 56% longer on GCC. Host-only selection would miss the target winner.
 
-The first full-program variant only fused loops. The [second](../tests/orbit3-fused-norm.boy) also extracted an inline three-axis squared sum and updated positions directly from velocity assignments. The fighter row of its [observation test](orbit3-alt2-mac.log) identifies this variant. Both passed bitwise checks. Their respective SHA-256 digests were `3d9df3ae9d3a3fb041a7bb903cf0787e9a710d8e11ff2064c0d718501e1aa8df` and `7bf564bf6b426bf01a5ae412dc912d2404d43ad3bae9c8036e1e5bd69cbe6ba8`.
+The first full-program variant only fused loops. The [second](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/tests/orbit3-fused-norm.boy) also extracted an inline three-axis squared sum and updated positions directly from velocity assignments. The fighter row of its [observation test](orbit3-alt2-mac.log) identifies this variant. Both passed bitwise checks. Their respective SHA-256 digests were `3d9df3ae9d3a3fb041a7bb903cf0787e9a710d8e11ff2064c0d718501e1aa8df` and `7bf564bf6b426bf01a5ae412dc912d2404d43ad3bae9c8036e1e5bd69cbe6ba8`.
 
 ## Two checks
 
@@ -47,7 +47,7 @@ A [rejected variant](orbit3-plane.log) exploited initial planarity z=x/16 and vz
 
 ## Reproduction
 
-Build the kit at repository root and run `python3 -B tools/orbit3.py`. The script compares states before timing uninstrumented versions of the [frozen original](../tests/orbit3-original.boy), [tensor variant](../tests/orbit3-tensor.boy) and current entry. Use `--candidate FILE.boy` to replace the fighter row without editing entry sources.
+Build the kit at repository root and run `python3 -B tools/orbit3.py`. The script compares states before timing uninstrumented versions of the [frozen original](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/tests/orbit3-original.boy), [tensor variant](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/tests/orbit3-tensor.boy) and current entry. Use `--candidate FILE.boy` to replace the fighter row without editing entry sources.
 
 For another machine, copy both C files from `python3 -B tools/orbit3.py --emit NEW_DIRECTORY` and run the commands inside it. Both tests use actual Goodboy frontend output. Apply the following target flags only on ARM64 GCC.
 

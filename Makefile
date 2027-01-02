@@ -2,12 +2,19 @@ CFLAGS ?= -std=c11 -O3 -Wall -Wextra -Werror
 PYTHON ?= python3
 LIBFLAGS ?= -ffp-contract=off
 LIB = $(patsubst stdlib/%.c,build/lib/%.o,$(wildcard stdlib/*.c)) build/lib/order.o
+# Both linkers consume a directory. Set aside products of removed units.
+UNITS = $(patsubst build/lib/%.o,build/wasi/%.c,$(LIB))
+STALE := $(filter-out $(LIB) $(UNITS),$(wildcard build/lib/*.o build/wasi/*.c))
 HEADERS = $(wildcard stdlib/*.h runtime/*.h)
 
 .PHONY: all kit test
 all: kit
 RELATIONS = $(wildcard compiler/relations/*.c)
 kit: build/modules/mail.boy build/modules/notes.boy build/modules/promise.boy build/wasi/.ready build/barrier.boy build/seek.boy build/world.boy build/relation.boy build/apply.boy build/goodboy-relations build/series.py build/emitter.py build/count.boy build/goodboy build/action.boy build/experience.boy build/remember.boy build/goodboy-cc build/goodboy-search build/include/.ready $(LIB)
+ifneq ($(STALE),)
+	mkdir -p build/retired
+	mv $(STALE) build/retired/
+endif
 .PHONY: dual-test practice-test docs-test
 docs-test: kit
 	$(PYTHON) -B tests/documentation.py
@@ -94,12 +101,8 @@ build:
 
 .PHONY: example
 example: kit
-	build/goodboy build build/records examples/records.boy
-	./build/records --test examples/records.test
-	build/goodboy build build/median examples/median.boy
-	./build/median --test examples/median.test
-
-
+	build/goodboy run examples/records.boy -- 0 9 4
+	build/goodboy run examples/median.boy -- 19 200 21 5
 
 .PHONY: rank-study
 rank-study: kit

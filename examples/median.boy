@@ -1,9 +1,11 @@
-// Reject a single outlier by taking the median of three readings.
-job median(a: u32, b: u32, c: u32) -> u32 {
-    let readings = new u32[3u];
-    readings[0u] = a;
-    readings[1u] = b;
-    readings[2u] = c;
-    rank value, order by i in len(readings) { yield readings[i]; }
-    return value[order[1u]];
+// The lower median is an actual observation, even for an even sample.
+fn main() {
+    let count = argc();
+    if count == 0u { panic("supply at least one reading"); }
+    rank readings, order by i in count {
+        let value = parse(arg(i));
+        if value < 0 || value > 4294967295 { panic("reading out of range"); }
+        yield u32(value);
+    }
+    print(show(readings[order[(count - 1u) / 2u]]));
 }

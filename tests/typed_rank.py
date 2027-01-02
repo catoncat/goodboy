@@ -22,12 +22,13 @@ fn note(tally: [u32], value: u32) -> u32 {
     tally[1u] = tally[1u] * 167u + value;
     return value;
 }
+fn read_u32() -> u32 { return u32(parse(read_line())); }
 """
 
 # Expose individual elements, final state and call effects separately. The
 # checksum includes both arrays in their own order and an indirect access.
 TEMPLATE = """
-job NAME(seed: u32, n: u32, query: u32) -> u32 {
+fn NAME(seed: u32, n: u32, query: u32) -> u32 {
     let tally = new u32[2u];
     let count = n;
     rank keys, ids TIES by i in length_once(tally, n) {
@@ -142,15 +143,14 @@ def expected(seed, count, reverse, advance):
     yield MASK, h
 
 
-def requests():
-    for name, rev, _, step in cases():
-        for count in (0, 1, 2, 3, 4, 17, 31, 32, 33, 255, 256, 257, 4099, 8209):
-            for seed in (0, 0x4BE18963, MASK):
-                for view, value in expected(seed, count, rev, step):
-                    yield f"{name} {seed} {count} {view}", f"{value:08x}"
-        if name in ("stream", "flip", "sparse"):
-            for view, value in expected(401, 65537, rev, step):
-                yield f"{name} 401 65537 {view}", f"{value:08x}"
+def requests(name, rev, step):
+    for count in (0, 1, 2, 3, 4, 17, 31, 32, 33, 255, 256, 257, 4099, 8209):
+        for seed in (0, 0x4BE18963, MASK):
+            for view, value in expected(seed, count, rev, step):
+                yield seed, count, view, value
+    if name in ("stream", "flip", "sparse"):
+        for view, value in expected(401, 65537, rev, step):
+            yield 401, 65537, view, value
 
 
 INVALID = [
@@ -183,34 +183,45 @@ def main():
         folder = Path(tmp)
         bad = folder / "bad.boy"
         for code, why in INVALID:
-            bad.write_text(f"job broken(seed: u32, n: u32) -> u32 {{ {code} return seed; }}\n")
+            bad.write_text(f"fn broken(seed: u32, n: u32) -> u32 {{ {code} return seed; }}\nfn main() {{}}\n")
             error = run(COMPILER, "check", bad, failure=why)
             if "bad.boy:1:" not in error:
                 raise AssertionError(f"missing source location: {error}")
         program = folder / "rank.boy"
         source = HELPERS
-        for name, rev, body, _ in cases():
+        calls, inputs, answers = [], [], []
+        for name, rev, body, step in cases():
             source += TEMPLATE.replace("NAME", name).replace("TIES", "reverse" if rev else "").replace("PRODUCE", body)
-        program.write_text(source)
+            batch = list(requests(name, rev, step))
+            calls.append(f"    each i in {len(batch)}u {{ print(show({name}(read_u32(), read_u32(), read_u32()))); }}")
+            for seed, count, view, value in batch:
+                inputs.append(f"{seed}\n{count}\n{view}\n")
+                answers.append(((name, seed, count, view), str(value)))
+        program.write_text(source + """
+fn main() {
+    if argc() != 0u {
+        print(show(stream(23u, 5011u, u32(parse(arg(0u))))));
+        return;
+    }
+""" + "\n".join(calls) + "\n}\n")
         run(COMPILER, "check", program)
         output = run(COMPILER, "emit", program)
         paths = re.findall(r"RC_PROVEN_(AFFINE|RANK_WITH)\(", output)
         wanted = ["AFFINE"] * len(AFFINE) + ["RANK_WITH"] * len(GENERAL)
         if paths != wanted:
             raise AssertionError(f"unexpected rank lowering {paths}, wanted {wanted}")
-        corpus, answers = zip(*requests())
-        data = "\n".join(corpus) + "\n"
+        data = "".join(inputs)
         app = folder / "rank"
         for mode in ("build", "release"):
             run(COMPILER, mode, app, program)
             got = run(app, data=data).splitlines()
             if len(got) != len(answers):
                 raise AssertionError(f"{mode}: {len(got)} answers, expected {len(answers)}")
-            for request, actual, expected_value in zip(corpus, got, answers):
+            for (request, expected_value), actual in zip(answers, got):
                 if actual != expected_value:
                     raise AssertionError(f"{mode}: {request} returned {actual}, expected {expected_value}")
             for query in (MASK - 1, MASK - 2):
-                run(app, data=f"stream 23 5011 {query}\n", failure="index out of bounds")
+                run(app, str(query), failure="index out of bounds")
         print(f"typed rank: {len(answers)} answers per build, {len(INVALID)} diagnostics, "
               f"{len(AFFINE)} affine and {len(GENERAL)} general producers")
 

@@ -20,7 +20,7 @@ On macOS ARM64 with Apple Clang 21 and `-O3`, the harness ran the complete task 
 | 0.4 stream to integer array | 992.8 | 929.5–1,201.6 |
 | 0.4 direct generation to integer array | 1,121.1 | 1,091.0–1,134.6 |
 
-[Direct generation and append](../../fighters/goodboy/jobs/squeeze.boy) saved 2n bytes but remained slower than 0.3. Integer arrays needed another 4n bytes and winners differed by execution order, so the API stayed unchanged. Host load varied short end-to-end times more than tenfold. These CPU measurements only screen alternatives.
+[Direct generation and append](https://github.com/catoncat/goodboy/blob/07f006a5ec3f178271ab9cd0db7403ac6302aa25/fighters/goodboy/jobs/squeeze.boy) saved 2n bytes but remained slower than 0.3. Integer arrays needed another 4n bytes and winners differed by execution order, so the API stayed unchanged. Host load varied short end-to-end times more than tenfold. These CPU measurements only screen alternatives.
 
 ## Verification
 

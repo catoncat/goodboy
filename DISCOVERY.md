@@ -4,7 +4,7 @@ Goodboy aims to let programmers describe a computation simply and use implementa
 
 **Preserve the programmer’s intent. Keep what the machine learns.** During development, a model can change the representation, the observations and the search procedure itself. A useful result includes an executable implementation, the conditions under which it works, evidence and counterexamples. If a deterministic rule still works after we remove the search that found it, we keep the rule. Future experiments can challenge it with new problems.
 
-The [experiment index](RESEARCH.md) lists reproduction commands, toolchain versions and historical benchmarks. The [language reference](LANGUAGE.md) specifies which features are available to ordinary programs.
+The [experiment index](RESEARCH.md) lists reproduction commands and toolchain versions. The [language reference](LANGUAGE.md) specifies which features are available to ordinary programs.
 
 ## Experiments you can replay
 
@@ -20,13 +20,13 @@ The [native experiments](evidence/native43/README.md) explore two kinds of evide
 4. **Explore beyond intuition.** Give models room to invent algorithms. State when each transformation preserves behavior and keep evidence that others can check.
 5. **Make discoveries last.** Put successful methods into the compiler, standard library, verification tools and reproducible experiments. The shipped toolchain and generated programs should work without a model, subscription or cloud service.
 6. **Let the language evolve.** Use failures to reconsider what the compiler observes, which algorithms it can choose and which abstractions the language offers.
-7. **Test against real applications.** CompilerBench was the first test. Web services, databases, graphical interfaces, games, scientific computing and the compiler itself should exercise different parts of the design.
+7. **Test against real applications.** Web services, databases, graphical interfaces, games, scientific computing and the compiler itself should exercise different parts of the design.
 
 ## Parallel research directions
 
 | Area | Goal | Reproducible starting point |
 |---|---|---|
-| Performance | Improve benchmark results and pursue microsecond execution times. Measure end-to-end latency, the edit–build–run cycle, memory and code size. | [Three-way comparison for 0.4.2](evidence/v42/README.md) |
+| Applications | Study what changes when people can act only on what they have seen. Compare individual decisions and their consequences over time. | [Estuary](examples/estuary/run.boy) and [its checks](tests/world/estuary/check.sh) |
 | Language | Extend the general-purpose language and explore generics, concurrency, self-hosting, web applications and graphical interfaces. | [Current syntax and limits](LANGUAGE.md) |
 | Discovery | Use counterexamples to develop new algorithms, strategies, representations and abstractions. Preserve results that ordinary programs can use offline. | [Scheduler for eight packaging lines](tests/dispatch42.boy) and [comparison tool](tools/dispatch42.py) |
 
@@ -51,7 +51,7 @@ The method draws on [Beating Neural Nets](https://trinkle23897.github.io/beating
 - [What the future can distinguish](evidence/v42/future.md) uses permitted operations and observations to determine when the program can forget information. It can exhibit a pair of histories that a later rule change makes impossible to distinguish from the retained state.
 - [Deriving memory from future differences](evidence/memory/README.md) documents a reversible integer transformation, tests that distinguish alternatives on separate branches and a six-cell recurrence. It includes blind tests and failures across several mathematical domains. Run [goodboy-solve](tools/goodboy-solve) to try the same procedure on a new local specification.
 
-These tools belong to the research distribution. The released compiler and competition entry run independently of them.
+These tools belong to the research distribution. Compiled applications run independently of them.
 
 ## The 101st problem
 

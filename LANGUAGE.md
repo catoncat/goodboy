@@ -4,7 +4,7 @@ The first declaration determines how a source file defines its result. An ordina
 
 The compiler resolves names, checks types and evaluation order in ordinary programs, and lowers all three forms to C11.
 
-[Programs](#write-a-program) · [Types](#types-and-control-flow) · [Operators](#operators-and-evaluation-order) · [Input and output](#input-output-and-data-processing) · [Testing assumptions](#testing-assumptions) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Jobs](#job-programs) · [Command reference](COMMANDS.md)
+[Programs](#write-a-program) · [Types](#types-and-control-flow) · [Operators](#operators-and-evaluation-order) · [Input and output](#input-output-and-data-processing) · [Testing assumptions](#testing-assumptions) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Command reference](COMMANDS.md)
 
 For a step-by-step introduction, see the [programming guide](GUIDE.md). The [command reference](COMMANDS.md) covers building, running, generating and inspecting programs.
 
@@ -29,7 +29,7 @@ printf 'dog\n\n' | build/goodboy run bytes.boy
 build/goodboy release build/bytes bytes.boy
 ```
 
-A program has either one ordinary entry point or a set of named jobs. The two forms cannot be mixed. An ordinary entry point declared as `fn main()` exits with status 0 on normal completion. With `fn main() -> int`, the return value becomes the exit status. Pass one entry file or list several files on the command line. The compiler registers all typed functions and records before checking them, so definitions in different files can refer to one another without forward declarations.
+An executable has one entry point. Libraries of functions and records can be checked without one. A program with `fn main()` exits with status 0 on normal completion. With `fn main() -> int`, the return value becomes the exit status. Pass one entry file or list several files on the command line. The compiler registers all typed functions and records before checking them, so definitions in different files can refer to one another without forward declarations.
 
 | Runnable example | Features |
 |---|---|
@@ -180,7 +180,7 @@ Arguments and operands evaluate from left to right. The right operand of `&&` ru
 
 ### Method calls and buffers
 
-A call such as `show(x)` resolves a program declaration first. Use `::show(x)` to select the standard operation explicitly, even if a program declares its own `show`. The same rule applies to job names and library operations. This lets a method define its own formatting helpers without changing how the compiler reads and writes proposals.
+A call such as `show(x)` resolves a program declaration first. Use `::show(x)` to select the standard operation explicitly, even if a program declares its own `show`. This lets a method define its own formatting helpers without changing how the compiler reads and writes proposals.
 
 `s.observe(x)` is equivalent to `observe(s, x)`. The receiver evaluates once, before the other arguments. The compiler checks the call using the ordinary function name and signature. Records still pass by value. In this example, `before` still contains just one byte after the buffer grows and more bytes are appended.
 
@@ -367,8 +367,10 @@ The block ends in a Boolean `yield`. Side effects follow the order above. With a
 
 ## Ranking and reduction
 
+[Median](examples/median.boy) reads any positive number of unsigned observations and prints the lower median. For example, `build/goodboy run examples/median.boy -- 19 200 21 5` prints `19`. A function can also keep the order local to a calculation.
+
 ```text
-job sample(x: u32, n: u32) -> u32 {
+fn sample(x: u32, n: u32) -> u32 {
     rank keys, ids by i in n {
         x = (x + 7u) * 15u - x - 2u;
         yield x >> 21u;
@@ -930,36 +932,10 @@ The optional `practice` command compiles a problem definition into a practice pr
 
 ## Memory and current limits
 
-Ordinary programs allocate from a process-local arena. Where the compiler proves temporary data cannot survive into the next iteration, it reuses storage in a loop, including temporary lines allocated by helper functions. In particular, when a loop starts with only numeric or Boolean bindings, a trial may pass local arrays and records through arbitrary functions and discard that storage on the next iteration. Live watches are excluded because they can own hidden logs. The compiler retains storage when a call may save a reference through an outer array or record, or write a string, array or record outside the local scope. Early returns preserve valid results. There is no tracing garbage collector. Long-lived data and loops where reuse cannot be proven safe may continue to consume memory. Job mode resets the arena after each request. Reclaiming a region automatically closes its temporary files. Call `file_close` explicitly for long-lived files.
+Ordinary programs allocate from a process-local arena. Where the compiler proves temporary data cannot survive into the next iteration, it reuses storage in a loop, including temporary lines allocated by helper functions. In particular, when a loop starts with only numeric or Boolean bindings, a trial may pass local arrays and records through arbitrary functions and discard that storage on the next iteration. Live watches are excluded because they can own hidden logs. The compiler retains storage when a call may save a reference through an outer array or record, or write a string, array or record outside the local scope. Early returns preserve valid results. There is no tracing garbage collector. Long-lived data and loops where reuse cannot be proven safe may continue to consume memory. Reclaiming a region automatically closes its temporary files. Call `file_close` explicitly for long-lived files.
 
 The same lifetime rule applies to trials in `shrink` and `sift` blocks.
 
 The compiler propagates allocation information through the call graph. Mutually recursive functions with no path to an allocation need no arena checkpoints. A buffer created with a fixed binding inside a loop can be reclaimed at the end of the iteration. If a reference is assigned to an outer variable or passed to a function that might retain it, the compiler preserves the storage.
 
 Ordinary type checking needs no C compiler. An explicit `--method` request builds and runs its method even during `check`. Native code generation still uses a C backend. Source imports share a global scope. There are no user-defined generics, private module namespaces or package manager. The compiler allows up to 1 MiB per source file, 1024 top-level definitions and 64 parameters per function. Expression and block nesting are also bounded. Compilation provides no isolation for untrusted code.
-
-## Job programs
-
-A `job` takes one to three `u32` arguments and returns a `u32`. One program can define several jobs. The following example takes the median of three readings. See [median.boy](examples/median.boy) for the full program.
-
-```text
-job median(a: u32, b: u32, c: u32) -> u32 {
-    let readings = new u32[3u];
-    readings[0u] = a;
-    readings[1u] = b;
-    readings[2u] = c;
-    rank value, order by i in len(readings) { yield readings[i]; }
-    return value[order[1u]];
-}
-```
-
-```sh
-make kit
-build/goodboy build build/sensor examples/median.boy
-printf 'median 19 200 21\n' | build/sensor
-build/sensor --test examples/median.test
-```
-
-The query prints `00000015`, or 21 in decimal. A successful test command exits silently.
-
-Job input consists of the entry name and decimal arguments separated by spaces, ending with a newline. Each answer is eight lowercase hexadecimal digits, flushed immediately. A test line adds an expected result after the arguments. Use decimal without a leading zero or hexadecimal with a `0x` prefix. A leading zero denotes octal. Test files must be nonempty. Keep each line within 511 bytes including the newline.

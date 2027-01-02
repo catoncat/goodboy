@@ -95,7 +95,7 @@ def main():
     with TemporaryDirectory() as folder:
         tmp = Path(folder)
         app, src, raw = (tmp/n for n in ('app', 'probes.boy','old.boy'))
-        raw.write_text('job classic(n) { return n; }')
+        raw.write_text('fn classic(n) { return n; }')
         def check(*paths, bad=''):
             r = run([cc, 'check', *paths], text=True, capture_output=True,
                     env=dict(os.environ, CC='/no-compiler-installed'))
@@ -103,6 +103,8 @@ def main():
         src.write_text(PURE)
         check(src)
         check(src,raw,bad="expected ':'")
+        raw.write_text('job classic(n: u32) -> u32 { return n; }')
+        check(src,raw,bad="expected 'fn'")
         for op,why in [('0.01u','invalid decimal'), ('1.2e4','invalid decimal'),
                        ('9'*400+'.0','out of range'), ('0.'+'0'*400+'1','out of range'),
                        ('1.5 + 2','expected f64'), ('1.5 % 0.1','invalid f64'),

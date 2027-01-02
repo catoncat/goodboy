@@ -7,13 +7,10 @@
 #include <string.h>
 #include <ctype.h>
 
-enum { MAX_SOURCE = 1<<20, MAX_TOKENS = 1<<18, MAX_NAMES = 1024 };
-typedef struct { char name[96]; int n; } Symbol;
+enum { MAX_SOURCE = 1<<20, MAX_TOKENS = 1<<18 };
 static char source[MAX_SOURCE + 2];
 static const char *file;
 static FILE *out;
-static int njobs;
-static Symbol jobs[MAX_NAMES];
 
 #include "checked.h"
 #include "action_shape.h"
@@ -176,12 +173,7 @@ int goodboy_translate(int argc, char **argv, FILE *destination) {
     }
     checked_module();
     if (check) return 0;
-    if (!njobs && !entry) { fputs("goodboy: no main or jobs\n",stderr); return 1; }
-    if (!entry) fputs("int main(int argc,char **argv){return rc_run_jobs(argc,argv);}\n",out);
-    fputs("const RcEntry rc_entries[] = {" "\n",out);
-    for (int i = 0; i < njobs; ++i)
-        fprintf(out,"{\"%s\",%d,__ra_job_%s},\n",jobs[i].name,jobs[i].n,jobs[i].name);
-    fputs("{0,0,0}};" "\n",out);
+    if (!entry) { fputs("goodboy: no main function\n",stderr); return 1; }
     return ferror(out) ? 1 : 0;
 }
 

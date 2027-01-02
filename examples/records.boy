@@ -1,5 +1,5 @@
 // Count new highs in a walk. A tie never breaks a record.
-job records(start: u32, steps: u32, period: u32) -> u32 {
+fn records(start: u32, steps: u32, period: u32) -> u32 {
     if period == 0u { panic("expected a positive period"); }
     var height = start;
     var best = start;
@@ -13,4 +13,15 @@ job records(start: u32, steps: u32, period: u32) -> u32 {
         }
     }
     return count;
+}
+
+fn main() {
+    if argc() != 3u { panic("expected start, steps and period"); }
+    let input = new u32[3u];
+    each i in len(input) {
+        let n = parse(arg(i));
+        if n < 0 || n > 4294967295 { panic("argument out of range"); }
+        input[i] = u32(n);
+    }
+    print(show(records(input[0u], input[1u], input[2u])));
 }

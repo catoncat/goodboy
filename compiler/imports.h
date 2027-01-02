@@ -27,8 +27,11 @@ static void read_unit(const char *path, Word origin) {
     size_t n=fread(source,1,MAX_SOURCE+1,f);
     int failed=ferror(f);
     fclose(f);
-    if (failed || n>MAX_SOURCE || memchr(source,0,n))
-        problem(origin,"invalid source or larger than 1 MiB in '%s'",path);
+    if (failed || n>MAX_SOURCE || memchr(source,0,n)) {
+        if (origin.line) problem(origin,"invalid source or larger than 1 MiB in '%s'",path);
+        fprintf(stderr,"%s: invalid source or larger than 1 MiB\n",path);
+        exit(1);
+    }
     file=path;
     source[n]=0;
     tokenize();

@@ -25,7 +25,6 @@ Run the targets that cover your change from the repository root.
 | `make discovery-test` | [Discovery methods](METHODS.md), independent oracles and hypothesis transfer |
 | `make docs-test` | Local links and runnable examples in the guide and reference |
 | `make test` | Compiler, runtime, standard library and discovery regressions |
-| `make bench-test` | Benchmark regressions in the development repository |
 | `make decide-test` | Action selection and questions under partial information |
 | `make dual-test` | Editable histories and conditional plans |
 | `make practice-test` | Learning from prior planning problems |
