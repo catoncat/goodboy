@@ -56,10 +56,10 @@ static void loop(Word w,int each) {
     if (cleanup) gen("rc_rewind(m%d);\n",mark);
     free(body.s);
 }
-enum { MAKE_ORDER, MAKE_SUM, MAKE_BYTES };
+enum { MAKE_ORDER, MAKE_SUM, MAKE_BYTES, MAKE_SHRINK };
 static void producer_statement(Word w,int kind) {
-    int fold=kind==MAKE_SUM, bytes=kind==MAKE_BYTES;
-    if (in_rank) problem(w,"nested rank, fold or bytes producers are not supported");
+    int fold=kind==MAKE_SUM, bytes=kind==MAKE_BYTES, shrink=kind==MAKE_SHRINK;
+    if (in_rank) problem(w,"nested rank, fold, bytes or shrink producers are not supported");
     Word key=identifier(), order={0}; int reverse=0;
     const char *initial="0u", *factor=NULL;
     if (fold) {
@@ -67,7 +67,7 @@ static void producer_statement(Word w,int kind) {
             Expr seed=expression(1); require(w,seed.type,TY_U32); initial=seed.value;
         }
     } else {
-        if (!bytes) { expect(","); order=identifier(); reverse=eat("reverse"); }
+        if (!bytes) { expect(","); order=identifier(); reverse=!shrink && eat("reverse"); }
         temporary_storage();
     }
     expect("by"); Word index=identifier(); expect("in");
@@ -79,6 +79,7 @@ static void producer_statement(Word w,int kind) {
     expect("{");
     int k=++serial, p=++serial, i=++serial;
     if (fold) gen("U v%d;\n",k);
+    else if (shrink) gen("GbShrink s%d=gb_shrink_start(%s);\n",k,len.value);
     else if (bytes) {
         // Allocate the final immutable string once, before any scratch marks.
         gen("U n%d=%s; char *b%d=rc_vector(n%d,1);\n",k,len.value,k,k);
@@ -89,14 +90,16 @@ static void producer_statement(Word w,int kind) {
     }
     int saved=nlocal, loops=loop_level;
     ++level; loop_level=0; in_rank=1;
-    bind_local((Field){index,TY_U32,i},0,UINT32_MAX);
-    Effect scope={effect,0,0}; effect=&scope;
+    int input=shrink?array_type(TY_U32):TY_U32;
+    bind_local((Field){index,input,i},0,UINT32_MAX);
+    // A shrink trial allocates its own sample even for a literal predicate.
+    Effect scope={effect,shrink,0}; effect=&scope;
     Code producer={0}, *outer=sink; step=(Producer){0}; sink=&producer;
     while (!eat("yield")) {
         if (on("}")) problem(*at,"a producer needs a final yield");
         statement();
     }
-    Expr e=expression(1); require(w,e.type,TY_U32); expect(";");
+    Expr e=expression(1); require(w,e.type,shrink?TY_BOOL:TY_U32); expect(";");
     expect("}");
     gen("gb_result=%s;\n",e.value);
     effect=scope.outer;
@@ -104,6 +107,15 @@ static void producer_statement(Word w,int kind) {
     if (cleanup) gen("rc_rewind(m%d);\n",i);
     sink=outer; --level; nlocal=saved; loop_level=loops; in_rank=0;
     if (cleanup) gen("RcMark m%d=rc_mark();\n",i);
+    if (shrink) {
+        gen("for (;;) {bool gb_result; GbArray v%d=gb_shrink_sample(&s%d);\n",i,k);
+        gen("%sif (!gb_shrink_next(&s%d,gb_result)) break;}\n",producer.s,k);
+        free(producer.s);
+        gen("GbArray v%d=s%d.kept; bool v%d=s%d.found;\n",k,k,p,k);
+        bind_local((Field){key,input,k},0,UINT32_MAX);
+        bind_local((Field){order,TY_BOOL,p},0,UINT32_MAX);
+        return;
+    }
     if (bytes) {
         gen("for(U v%d=0;v%d<n%d;++v%d){U gb_result;\n",i,i,k,i);
         gen("%s",producer.s);
@@ -166,6 +178,9 @@ static int statement(void) {
     else if (eat("each")) loop(w,1);
     else if (eat("rank")) producer_statement(w,MAKE_ORDER);
     else if (eat("fold")) producer_statement(w,MAKE_SUM);
+    else if (on("shrink") && word_id(at[1].s)) {
+        ds_forbid(w); get(); producer_statement(w,MAKE_SHRINK);
+    }
     else if (on("bytes") && word_id(at[1].s) && equal(at[2].s,"by")) {
         get(); producer_statement(w,MAKE_BYTES);
     }
@@ -222,6 +237,7 @@ static void checked_module(void) {
     ws_collect();
     if (entry && njobs) problem(entry->name,"main and job entry points cannot be mixed");
     gen("#include \"checked_runtime.h\"\n#include \"proven_rank.h\"\n#include \"rc_fold.h\"\n#include \"history_log.h\"\n");
+    gen("#include \"shrink.h\"\n");
     for (int t=TY_FIXED;t<ntypes;++t) record_type(t);
     for (int i=0;i<ndecl;++i) if (declarations[i].kind!=D_STRUCT) {
         signature(&declarations[i]); gen(";\n");
@@ -232,6 +248,7 @@ static void checked_module(void) {
             if (declarations[i].kind!=D_STRUCT && ws_kernel[declarations[i].id]==pass)
                 emit_body(&declarations[i],&bodies[i]);
     resolve_effects();
+    sink=&program; snapshot_visitors();
     fputs(program.s,out);
     program.n=0; program.s[0]=0;
     for (int i=0;i<ndecl;++i) {

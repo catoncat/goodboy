@@ -182,6 +182,7 @@ static const Builtin *builtin(const char *name) {
 static void arity(Word w,int actual,int count) {
     if (count!=actual) problem(w,"'%s' expects %d arguments, got %d",w.s,count,actual);
 }
+#include "snapshot.h"
 static Expr call(Word w,const Expr *self) {
     Expr args[GB_ARGS]; int n=0;
     if (self) { not_void(w,*self); args[n++]=*self; }
@@ -194,6 +195,18 @@ static Expr call(Word w,const Expr *self) {
     const char *name=w.s;
     Decl *d=find_decl(name);
     if (d && d->kind==D_JOB && builtin(name)) d=NULL;
+    if (!d && equal(name,"snapshot")) {
+        arity(w,n,1);
+        ds_forbid(w);
+        int t=args[0].type;
+        snapshot_type(w,t);
+        Expr result=materialize(t,args[0].value);
+        if (snapshot_types[t]) {
+            temporary_storage();
+            gen("gb_snapshot(&%s,gb_walk%d);\n",result.value,t);
+        }
+        return result;
+    }
     if (!d && (equal(name,"show") || equal(name,"len") || equal(name,"u32") || equal(name,"int") || equal(name,"f64"))) {
         arity(w,n,1);
         Expr x=args[0];

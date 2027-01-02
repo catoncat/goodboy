@@ -50,7 +50,7 @@ def source_files():
                 yield src.relative_to(ROOT).as_posix(), src
     for folder in ('compiler/relations', 'stdlib/methods', 'tests/discovery'):
         for src in sorted((ROOT/folder).rglob('*')):
-            if src.suffix in ('.boy', '.py', '.h', '.c', '.csv'):
+            if src.suffix in ('.boy', '.py', '.h', '.c', '.csv', '.sh'):
                 yield src.relative_to(ROOT).as_posix(), src
     for folder in ('compiler','runtime','stdlib','examples'):
         for src in sorted((ROOT/folder).iterdir()):

@@ -51,6 +51,7 @@ build/test-partition: compiler/relations/synth.c compiler/relations/synth.h test
 	$(CC) $(CFLAGS) -Icompiler/relations compiler/relations/synth.c tests/discovery/partition.c -o $@
 discovery-test: kit build/test-partition
 	./build/test-partition
+	sh tests/discovery/experiments.sh
 	$(PYTHON) -B tests/discovery/differential.py build/goodboy
 	$(PYTHON) -B tests/discovery/check.py build/goodboy
 	$(PYTHON) -B tests/discovery/series_cases.py build/goodboy

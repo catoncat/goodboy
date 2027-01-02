@@ -4,7 +4,7 @@ The first declaration determines how a source file defines its result. An ordina
 
 The compiler resolves names, checks types and evaluation order in ordinary programs, and lowers all three forms to C11.
 
-[Programs](#write-a-program) · [Types](#types-and-control-flow) · [Operators](#operators-and-evaluation-order) · [Input and output](#input-output-and-data-processing) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Jobs](#job-programs) · [Command reference](COMMANDS.md)
+[Programs](#write-a-program) · [Types](#types-and-control-flow) · [Operators](#operators-and-evaluation-order) · [Input and output](#input-output-and-data-processing) · [Testing assumptions](#testing-assumptions) · [Ranking](#ranking-and-reduction) · [Discovery](#compile-time-implementation-discovery) · [Incremental computation](#aggregates-and-watch) · [Decisions](#decisions-under-uncertainty) · [Planning](#planning-from-rules-and-a-goal) · [Limits](#memory-and-current-limits) · [Jobs](#job-programs) · [Command reference](COMMANDS.md)
 
 For a step-by-step introduction, see the [programming guide](GUIDE.md). The [command reference](COMMANDS.md) covers building, running, generating and inspecting programs.
 
@@ -176,6 +176,46 @@ fn reverse_bytes(s: str) -> str {
 ```
 
 The example reverses bytes, which works for binary data. [Another complete example](examples/upper.boy) converts only lowercase ASCII letters to uppercase, preserving every other byte. Use a `Buffer` when the result length is unknown.
+
+## Testing assumptions
+
+Two operations support experiments on ordinary program values. Use `snapshot` to start a separate trial and `shrink` to reduce an observed failure to a reproducible input.
+
+### Independent state
+
+Array assignment shares storage. `snapshot(value)` evaluates its argument once and returns the same type. It copies all reachable arrays, including arrays inside records. References to the same array in the original still refer to one array in the copy. Cycles are preserved. Numbers, booleans and immutable strings keep their values. The compiler rejects opaque resources such as buffers and files anywhere in the type. A snapshot covers the supplied value only. It cannot reverse external effects.
+
+```text
+struct State { stock: [int], display: [int] }
+fn main() {
+    let counts = new int[1u];
+    let today = State(counts, counts);
+    let trial = snapshot(today);
+    trial.stock[0u] = 7;
+    print(show(trial.display[0u]));  // 7
+    print(show(today.display[0u]));  // 0
+}
+```
+
+### Reducing a counterexample
+
+Suppose a program eliminates the candidate with the fewest first choices. Could that person still beat each other candidate in a head-to-head vote? In [ballots](examples/ballots.boy) the predicate `upset` detects this failure. The language controls the experiments.
+
+```text
+shrink minimal, found by sample in n {
+    yield upset(ballots, sample);
+}
+```
+
+The bound `n` is a `u32` evaluated once. Each trial receives a fresh ordered array of original indices. The first trial contains all indices. If the predicate returns false, the result is `found == false` and an empty array. Otherwise the reducer tries to omit contiguous chunks of the survivors from left to right, starting at half the length rounded up. Success restarts the scan and caps the width at half the new length rounded up. An unsuccessful pass halves the width, rounding down. The last pass tries single deletions. Empty inputs are valid.
+
+With a stable predicate, a true result guarantees the returned subset still fails and no single deletion preserves the failure. Smaller failures may exist. The number of trials can be quadratic. The block ends with a Boolean `yield`. It runs ordinary code and can have side effects. Use a fresh snapshot in each trial if the experiment mutates shared state.
+
+```sh
+build/goodboy run examples/ballots.boy -- ABC BAC BAC CAB CAB
+```
+
+A has one first choice but beats both B and C by three votes to two. An independent recount checks every single deletion.
 
 ## Ranking and reduction
 

@@ -35,6 +35,7 @@ The [complete example](examples/cartons.boy) prints `0`, `2`, `22` and `22`, one
 
 ## What else can you write?
 
+- [A voting experiment](LANGUAGE.md#testing-assumptions) reduces a failed assumption to a set of ballots that can be checked by hand.
 - [A split decision](METHODS.md#a-decision-split-across-two-places) finds what a sender has to communicate before a receiver learns the rest of the input.
 - [A command-line ledger](GUIDE.md#work-with-records-and-arrays) uses ordinary functions, records, arrays and integer arithmetic across two files.
 - [A running total](GUIDE.md#maintain-a-result-as-data-changes) starts as a batch calculation. The compiler derives the state needed to handle appends and undo.

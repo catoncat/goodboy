@@ -1,0 +1,80 @@
+// Is it safe to eliminate the candidate with the fewest first choices?
+// Pass one ranking per argument, best first. No arguments runs the demo.
+fn upset(ballots: [str], ids: [u32]) -> bool {
+    var a = 0u;
+    var b = 0u;
+    var c = 0u;
+    var bac = 0u;
+    var cab = 0u;
+    each i in len(ids) {
+        let v = ballots[ids[i]];
+        if v == "ABC" || v == "ACB" { a = a + 1u; }
+        else if v == "BAC" || v == "BCA" { b = b + 1u; }
+        else { c = c + 1u; }
+        if v == "BAC" { bac = bac + 1u; }
+        if v == "CAB" { cab = cab + 1u; }
+    }
+    let half = len(ids) / 2u;
+    return a < b && a < c && a + cab > half && a + bac > half;
+}
+
+// Independently compare rank positions, skipping one ballot by position.
+fn recount(ballots: [str], ids: [u32], skip: u32, report: bool) -> bool {
+    let first = new u32[3u];
+    let rankOf = new u32[3u];
+    var ab = 0;
+    var ac = 0;
+    each i in len(ids) {
+        if i == skip { continue; }
+        let v = ballots[ids[i]];
+        each j in 3u { rankOf[v[j] - 65u] = j; }
+        let top = v[0u] - 65u;
+        first[top] = first[top] + 1u;
+        if rankOf[0u] < rankOf[1u] { ab = ab + 1; } else { ab = ab - 1; }
+        if rankOf[0u] < rankOf[2u] { ac = ac + 1; } else { ac = ac - 1; }
+    }
+    if report {
+        print("First choices A/B/C = " + show(first[0u]) + "/" + show(first[1u]) + "/" + show(first[2u]));
+        print("A's winning margins over B/C = " + show(ab) + "/" + show(ac));
+    }
+    return first[0u] < first[1u] && first[0u] < first[2u] && ab > 0 && ac > 0;
+}
+
+fn main() -> int {
+    let demo = "BAC" + "CBA" + "ABC" + "CAB" + "BAC" + "CAB" + "ACB"
+             + "BCA" + "CAB" + "BAC" + "ABC" + "CAB" + "BAC";
+    var n = argc();
+    if n == 0u { n = len(demo) / 3u; }
+    let ballots = new str[n];
+    let full = new u32[n];
+    each i in n {
+        full[i] = i;
+        if argc() == 0u { ballots[i] = slice(demo, i * 3u, i * 3u + 3u); }
+        else { ballots[i] = arg(i); }
+        let v = ballots[i];
+        if v != "ABC" && v != "ACB" && v != "BAC" && v != "BCA" && v != "CAB" && v != "CBA" {
+            print("Each ranking must be a permutation of ABC.");
+            return 1;
+        }
+    }
+    shrink minimal, found by sample in n {
+        yield upset(ballots, sample);
+    }
+    if found != recount(ballots, full, n, false) { return 2; }
+    if !found {
+        if len(minimal) != 0u { return 3; }
+        print("No counterexample for A on the full ballot set.");
+        return 0;
+    }
+    each i in len(minimal) {
+        if minimal[i] >= n || (i > 0u && minimal[i - 1u] >= minimal[i]) { return 4; }
+    }
+    if !recount(ballots, minimal, n, true) { return 5; }
+    print("A is eliminated first despite beating both rivals head-to-head.");
+    each i in len(minimal) {
+        if recount(ballots, minimal, i, false) { return 6; }
+        print(show(minimal[i]) + " " + ballots[minimal[i]]);
+    }
+    print("Verified 1-minimal counterexample (" + show(n) + " ballots reduced to " + show(len(minimal)) + ").");
+    return 0;
+}
