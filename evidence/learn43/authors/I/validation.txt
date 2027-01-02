@@ -1,0 +1,10 @@
+split=1 rows=66 fixed_first=yes seeds_checked=68 ops={3: 7, 4: 9, 5: 24, 6: 14, 7: 9, 8: 3}
+split=2 rows=66 fixed_first=yes seeds_checked=68 ops={3: 3, 4: 7, 5: 16, 6: 20, 7: 14, 8: 4, 9: 2}
+families=132 maximum_program_length=17
+radius=12 grid_points=625 independent_families=132 max_abs_node=3444
+min_distinct=24 max_mode=0.2704 min_adjacent_change=0.3017 min_ablation_change=0.0880
+12_point_trials=1024 trials_with_any_cross_family_tie=4
+radius=28 grid_points=3249 independent_families=132 max_abs_node=43876
+min_distinct=56 max_mode=0.2588 min_adjacent_change=0.2722 min_ablation_change=0.1080
+PASS  cpu_seconds=0.817 peak_rss_mib=23.11
+bank.py: OK

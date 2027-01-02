@@ -1,0 +1,12 @@
+Python 3.14.7
+bank.py: OK
+Split 1 | items 88 | categories 11
+Operations {3: 1, 4: 7, 5: 35, 6: 28, 7: 14, 8: 2, 9: 1} | 5-9 operations 80
+Maximum length 17 | maximum absolute intermediate 22792
+Small grid | min distinct 7 | max mode 24 of 81
+Split 2 | items 88 | categories 11
+Operations {3: 1, 4: 9, 5: 29, 6: 30, 7: 15, 8: 2, 9: 2} | 5-9 operations 78
+Maximum length 17 | maximum absolute intermediate 615496
+Small grid | min distinct 7 | max mode 22 of 81
+Distinct signatures across splits | 9x9 176 | 12 probes 176
+PASS | exhaustive 57x57 intermediate bounds, syntax, diversity, seed and API checks

@@ -1,0 +1,118 @@
+group,arm,pass,wrong,none,attempts,cpu_ms,base,gained,lost,first,first_tries
+O1,signal-random,41,4,15,448349,,strong,,,pass,6991
+O2,signal-random,41,1,18,503314,,strong,,,pass,5702
+all,signal-random,82,5,33,951663,68.701,strong,,,pass,6991
+O1,signal-direct,41,4,15,448342,,strong,,,pass,7509
+O2,signal-direct,41,1,18,503309,,strong,,,pass,5702
+all,signal-direct,82,5,33,951651,67.807,strong,,,pass,7509
+O1,strong,41,4,15,444872,,cold,104 122 139 148,112 153,pass,7322
+O2,strong,41,1,18,504738,,cold,184 195,165 211,pass,5702
+all,strong,82,5,33,949610,50.461,cold,104 122 139 148 184 195,112 153 165 211,pass,7322
+O1,signal-shuffle,41,4,15,444852,,strong,,,pass,8045
+O2,signal-shuffle,41,1,18,503949,,strong,,,pass,5702
+all,signal-shuffle,82,5,33,948801,67.251,strong,,,pass,8045
+O1,rank-10,38,4,18,511247,,cold,,153,pass,7942
+O2,rank-10,41,2,17,514120,,cold,,,pass,5467
+all,rank-10,79,6,35,1025367,52.252,cold,,153,pass,7942
+O1,active,41,4,15,418074,,strong,,,pass,6695
+O2,active,41,1,18,479031,,strong,,,pass,5075
+all,active,82,5,33,897105,47.615,strong,,,pass,6695
+O1,random,41,4,15,423429,,strong,,,pass,6820
+O2,random,41,1,18,484156,,strong,,,pass,5200
+all,random,82,5,33,907585,48.804,strong,,,pass,6820
+O1,cold,39,3,18,512090,,cold,,,pass,7940
+O2,cold,41,2,17,515841,,cold,,,pass,5465
+all,cold,80,5,35,1027931,51.2,cold,,,pass,7940
+O1,rank-100,41,4,15,444872,,cold,104 122 139 148,112 153,pass,7322
+O2,rank-100,41,1,18,504738,,cold,184 195,165 211,pass,5702
+all,rank-100,82,5,33,949610,49.385,cold,104 122 139 148 184 195,112 153 165 211,pass,7322
+O1,small,45,3,12,438356,,empty,117 144,135,pass,10699
+O2,small,45,1,14,491311,,empty,185 187 218,197,pass,5648
+all,small,90,4,26,929667,47.662,empty,117 144 185 187 218,135 197,pass,10699
+O1,rank-50,37,4,19,553639,,cold,122,146 153 155,pass,6644
+O2,rank-50,39,3,18,514919,,cold,197,200 209 211,pass,5352
+all,rank-50,76,7,37,1068558,50.865,cold,122 197,146 153 155 200 209 211,pass,6644
+O1,merge-100,39,3,18,485810,,cold,,,pass,7283
+O2,merge-100,41,2,17,488247,,cold,,,pass,4808
+all,merge-100,80,5,35,974057,49.812,cold,,,pass,7283
+O1,signal-language,41,4,15,448722,,strong,,,pass,7322
+O2,signal-language,42,1,17,503506,,strong,197,,pass,5679
+all,signal-language,83,5,32,952228,67.902,strong,197,,pass,7322
+O1,full,47,3,10,436620,,empty,103 117 144,,pass,10699
+O2,full,46,1,13,491519,,empty,176 185 218,,pass,5648
+all,full,93,4,23,928139,68.062,empty,103 117 144 176 185 218,,pass,10699
+O1,empty,44,3,13,440065,,empty,,,pass,10699
+O2,empty,43,2,15,494893,,empty,,,pass,5648
+all,empty,87,5,28,934958,42.653,empty,,,pass,10699
+O1,shuffle-80364,43,3,14,441787,,empty,,135,pass,10699
+O2,shuffle-80364,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80364,85,4,31,938928,44.248,empty,,135 197,pass,10699
+O1,random-80364,44,3,13,440065,,empty,,,pass,10699
+O2,random-80364,43,2,15,494893,,empty,,,pass,5648
+all,random-80364,87,5,28,934958,39.842,empty,,,pass,10699
+O1,shuffle-80365,44,3,13,440140,,empty,,,pass,10699
+O2,shuffle-80365,43,2,15,495043,,empty,,,pass,5648
+all,shuffle-80365,87,5,28,935183,41.49,empty,,,pass,10699
+O1,random-80365,44,3,13,440111,,empty,,,pass,10699
+O2,random-80365,43,2,15,494985,,empty,,,pass,5648
+all,random-80365,87,5,28,935096,40.92,empty,,,pass,10699
+O1,shuffle-80366,43,3,14,441787,,empty,,135,pass,10699
+O2,shuffle-80366,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80366,85,4,31,938928,44.623,empty,,135 197,pass,10699
+O1,random-80366,44,3,13,440080,,empty,,,pass,10699
+O2,random-80366,43,2,15,494923,,empty,,,pass,5648
+all,random-80366,87,5,28,935003,41.16,empty,,,pass,10699
+O1,shuffle-80367,44,3,13,440125,,empty,,,pass,10699
+O2,shuffle-80367,43,2,15,495013,,empty,,,pass,5648
+all,shuffle-80367,87,5,28,935138,41.34,empty,,,pass,10699
+O1,random-80367,44,3,13,440125,,empty,,,pass,10699
+O2,random-80367,43,2,15,495013,,empty,,,pass,5648
+all,random-80367,87,5,28,935138,40.599,empty,,,pass,10699
+O1,shuffle-80368,44,3,13,440140,,empty,,,pass,10699
+O2,shuffle-80368,43,2,15,495043,,empty,,,pass,5648
+all,shuffle-80368,87,5,28,935183,40.661,empty,,,pass,10699
+O1,random-80368,44,3,13,440096,,empty,,,pass,10699
+O2,random-80368,43,2,15,494955,,empty,,,pass,5648
+all,random-80368,87,5,28,935051,41.24,empty,,,pass,10699
+O1,shuffle-80369,43,3,14,441787,,empty,,135,pass,10699
+O2,shuffle-80369,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80369,85,4,31,938928,44.532,empty,,135 197,pass,10699
+O1,random-80369,44,3,13,440065,,empty,,,pass,10699
+O2,random-80369,43,2,15,494893,,empty,,,pass,5648
+all,random-80369,87,5,28,934958,38.828,empty,,,pass,10699
+O1,shuffle-80370,44,3,13,441580,,empty,,,pass,10699
+O2,shuffle-80370,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80370,86,4,30,938721,42.956,empty,,197,pass,10699
+O1,random-80370,44,3,13,440080,,empty,,,pass,10699
+O2,random-80370,43,2,15,494926,,empty,,,pass,5648
+all,random-80370,87,5,28,935006,41.11,empty,,,pass,10699
+O1,shuffle-80371,43,3,14,441787,,empty,,135,pass,10699
+O2,shuffle-80371,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80371,85,4,31,938928,44.867,empty,,135 197,pass,10699
+O1,random-80371,44,3,13,440110,,empty,,,pass,10699
+O2,random-80371,43,2,15,494983,,empty,,,pass,5648
+all,random-80371,87,5,28,935093,40.889,empty,,,pass,10699
+O1,shuffle-80372,44,3,13,440140,,empty,,,pass,10699
+O2,shuffle-80372,43,2,15,495043,,empty,,,pass,5648
+all,shuffle-80372,87,5,28,935183,40.865,empty,,,pass,10699
+O1,random-80372,44,3,13,440065,,empty,,,pass,10699
+O2,random-80372,43,2,15,494893,,empty,,,pass,5648
+all,random-80372,87,5,28,934958,39.29,empty,,,pass,10699
+O1,shuffle-80373,43,3,14,441787,,empty,,135,pass,10699
+O2,shuffle-80373,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80373,85,4,31,938928,44.356,empty,,135 197,pass,10699
+O1,random-80373,44,3,13,440096,,empty,,,pass,10699
+O2,random-80373,43,2,15,494955,,empty,,,pass,5648
+all,random-80373,87,5,28,935051,40.965,empty,,,pass,10699
+O1,shuffle-80374,43,3,14,441787,,empty,,135,pass,10699
+O2,shuffle-80374,42,1,17,497141,,empty,,197,pass,5648
+all,shuffle-80374,85,4,31,938928,44.977,empty,,135 197,pass,10699
+O1,random-80374,44,3,13,440125,,empty,,,pass,10699
+O2,random-80374,43,2,15,495013,,empty,,,pass,5648
+all,random-80374,87,5,28,935138,40.699,empty,,,pass,10699
+O1,shuffle-80375,44,3,13,440110,,empty,,,pass,10699
+O2,shuffle-80375,43,2,15,494983,,empty,,,pass,5648
+all,shuffle-80375,87,5,28,935093,40.976,empty,,,pass,10699
+O1,random-80375,44,3,13,440141,,empty,,,pass,10699
+O2,random-80375,43,2,15,495045,,empty,,,pass,5648
+all,random-80375,87,5,28,935186,40.888,empty,,,pass,10699

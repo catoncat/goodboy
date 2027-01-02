@@ -1,0 +1,80 @@
+[
+ {
+  "ancestor": "e4188ececee2805fff4f7eca",
+  "gen1": "e4188ececee2805fff4fc4ca",
+  "gen4": "e4188e04cee2805fff4fc4ce",
+  "gen8": "e418c480cee2045fff4f8ece",
+  "inherit": "e419e0ce09ea045fff810ece",
+  "short": "7e",
+  "reset": "2fe4188ececee2805fff4f7eca",
+  "flat": "471b957828c7782dd66e4c",
+  "feedback": "e418ce5fe205ab86d4ce",
+  "feedback_off": "e418ce5fe205ab86d4ce",
+  "feedback_start": "e4188ececee2805fff4f7eca"
+ },
+ {
+  "ancestor": "fbdaf17dcfe81c428197e8f3",
+  "gen1": "fbdaf17dcfe81c428197e8f3",
+  "gen4": "3cfbdaf17dcfe81c428197e8f3",
+  "gen8": "3cfbdaf17dcfe81c8197e3",
+  "inherit": "35da7dabe81e8197e3",
+  "short": "97",
+  "reset": "fbdaf17dcfe81c428197e8f3",
+  "flat": "828483248b304e8980a216",
+  "feedback": "d5daf16db7e81802cf63",
+  "feedback_off": "d5daf16db7e81802cf63",
+  "feedback_start": "fbdaf17dcfe81c428197e8f3"
+ },
+ {
+  "ancestor": "9d3574b8859540526451a23f",
+  "gen1": "9d3574b8859561d26451a23f",
+  "gen4": "9d3574b8859561d26451a23f",
+  "gen8": "9d3574b8859561d264511f",
+  "inherit": "dd35e4b885d695619274511f",
+  "short": "85",
+  "reset": "9d3574b89540526451a23f",
+  "flat": "ac5caae43dc3a56cbe749d",
+  "feedback": "99b3764397f4d27459b27f",
+  "feedback_off": "99b3764397f4d27459b27f",
+  "feedback_start": "9d3574b8859540526451a23f"
+ },
+ {
+  "ancestor": "0ebd2a0239ad25f2a9fd9a3f",
+  "gen1": "0ebd2a39ad25f2a9fd9a3f",
+  "gen4": "0ebd2a39edf2a9fd9a3f",
+  "gen8": "37bd18edf2a9fd9a3f",
+  "inherit": "170ead6189fd9a41",
+  "short": "a9",
+  "reset": "0ebd2a0239ad250fa9fd9a3f",
+  "flat": "53e74e42b26e80a57cc7",
+  "feedback": "0ebd2b03792de2a9e49a1e1d",
+  "feedback_off": "0ebd2b03792de2a9e49a1e1d",
+  "feedback_start": "0ebd2a0239ad25f2a9fd9a3f"
+ },
+ {
+  "ancestor": "82f210741a3fec492c3fd7d9",
+  "gen1": "82f210741a00ec492c3fd7d9",
+  "gen4": "82f2101a7400ec492c3fd7ebd9",
+  "gen8": "82f231101a7400ec492c3fd7d1",
+  "inherit": "0072eb318c1a74824b243fd7d1",
+  "short": "10",
+  "reset": "82f2eb10741a3fec492c3fd7d9",
+  "flat": "815658320cb6da24503a50",
+  "feedback": "cc82291810743c3ff245d7e6",
+  "feedback_off": "cc82291810743c3ff245d7e6",
+  "feedback_start": "82f210741a3fec492c3fd7d9"
+ },
+ {
+  "ancestor": "2b2e5255bf7fbd8e8a2c741d",
+  "gen1": "2b082e5255bf7fbd8e8a2c741d",
+  "gen4": "2b082a5255bf7fbd8a3b741d",
+  "gen8": "2b08382a5255bf7f8abd3b7462",
+  "inherit": "6b18382a3b55bf7faabd3b2a74",
+  "short": "8a",
+  "reset": "2b2ecf55bf7fbd8e8a2c741d",
+  "flat": "301f1f9c36031e6d07d4",
+  "feedback": "bf2ecf25552b7f1a8e582662",
+  "feedback_off": "bf2ecf25552b7f1a8e582662",
+  "feedback_start": "2b2e5255bf7fbd8e8a2c741d"
+ }
+]

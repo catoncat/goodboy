@@ -1,0 +1,60 @@
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+plan 4 emit=myx inverse=y| eq*=1 zero*=0
+plan 5 emit=nyx inverse=y| eq*=1 zero*=0
+plan 6 emit=++xxy inverse=-y+xx| eq*=0 zero*=0
+plan 7 emit=-+xxy inverse=-+xxy| eq*=0 zero*=0
+plan 8 emit=+*yxx inverse=/-yxx| eq*=0 zero*=1
+plan 9 emit=*+xxy inverse=/y+xx| eq*=0 zero*=1
+plan 10 emit=+myxy inverse=-yx|/y+11 eq*=0 zero*=0
+plan 11 emit=+nyxy inverse=-yx|/y+11 eq*=0 zero*=0
+plan 12 emit=+axy inverse=-yax| eq*=0 zero*=0
+plan 13 emit=+ayx inverse=-yx|-xy eq*=0 zero*=0
+plan 14 emit=-y+xx inverse=++xxy| eq*=0 zero*=0
+plan 15 emit=-*yxx inverse=/+yxx| eq*=0 zero*=1
+plan 16 emit=-axy inverse=-axy| eq*=0 zero*=0
+plan 17 emit=-ayx inverse=+yx|-0+yx eq*=0 zero*=0
+plan 18 emit=*+yxx inverse=-/yxx| eq*=0 zero*=1
+plan 19 emit=*-xyx inverse=-x/yx| eq*=0 zero*=1
+plan 20 emit=*-yxx inverse=+/yxx| eq*=0 zero*=1
+plan 21 emit=**xxy inverse=/y*xx| eq*=0 zero*=1
+plan 22 emit=*axy inverse=/yax| eq*=0 zero*=1
+plan 23 emit=m+yxx inverse=-yx| eq*=1 zero*=0
+plan 24 emit=m+yxy inverse=n-yxy| eq*=0 zero*=0
+plan 25 emit=m-xyx inverse=-xy| eq*=1 zero*=0
+plan 26 emit=m-yxy inverse=n+yxy| eq*=0 zero*=0
+plan 27 emit=m*yxx inverse=/yx| eq*=1 zero*=0
+plan 28 emit=n+yxx inverse=-yx| eq*=1 zero*=0
+plan 29 emit=n+yxy inverse=m-yxy| eq*=0 zero*=0
+plan 30 emit=n-xyx inverse=-xy| eq*=1 zero*=0
+plan 31 emit=n-yxy inverse=m+yxy| eq*=0 zero*=0
+plan 32 emit=n*yxx inverse=/yx| eq*=1 zero*=0
+plan 33 emit=a+yx inverse=-yx|-axy eq*=0 zero*=0
+plan 34 emit=a-yx inverse=+yx|-xy eq*=0 zero*=0
+setup 24533
+frontier 3213 cost=12148
+frontier 3273 cost=12240
+frontier 3262 cost=12226
+frontier 3246 cost=12250
+frontier 3229 cost=12220
+frontier 3256 cost=12536
+frontier 3241 cost=12259
+frontier 3234 cost=12406
+frontier 3214 cost=12101
+frontier 3298 cost=12310
+frontier 3267 cost=12318
+frontier 3238 cost=12178
+frontier 3261 cost=12249
+frontier 3203 cost=12357
+frontier 3225 cost=12139
+frontier 3193 cost=12051
+proof outer=2(ax) inner=3(y) fill=a-a+yx1 => -*a-a+yx1yax @14418
+frontier 3248 cost=12198
+frontier 3229 cost=12159
+frontier 3283 cost=12381
+frontier 3228 cost=12671
+proof outer=15(nyx) inner=-1() fill=nmyxax => -*nmyxaxnyxnyx @14417
+frontier 3232 cost=12759
+proof outer=4(*yy) inner=2(x) fill=+-yx*yx => m-+-yx*yxx*yy @15152

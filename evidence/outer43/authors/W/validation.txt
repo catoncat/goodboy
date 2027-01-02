@@ -1,0 +1,7 @@
+Python 3.14.7 | standard library only
+worlds.py SHA-256 f330667f1bd5328eb9990f3ed1ee62c139d0c807eadc42b44bb1980048418504
+world(0) PASS  readings=35  buttons=8  checked=280  reachable_from_0=35/35
+world(1) PASS  readings=36  buttons=8  checked=288  reachable_from_0=36/36
+world(2) PASS  readings=24  buttons=9  checked=216  reachable_from_0=24/24
+PASS  shape, integer range, no self-loops, distinct buttons, repeatability, fresh rows, reachability
+Validator CPU 0.0246 s, peak RSS 18.17 MiB

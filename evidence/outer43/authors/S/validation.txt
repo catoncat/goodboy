@@ -1,0 +1,25 @@
+seed=270101, 117649 states x 5 actions x 3 worlds = 1764735 transitions
+Exhaustive type/range, repeatability, bijectivity and 15 regression vectors.
+Independent uniform starts and actions, stratified by generating length.
+world 0
+  exhaustive checks PASS, fixed points per action [1, 1, 1, 0, 1]
+  affine identity violations / 128 per action [0, 0, 0, 0, 0]
+  multiplicity violations / 128 per action [100, 95, 104, 93, 95]
+  targets reachable in 0..3 by length 5..10 (each / 256) [0, 0, 0, 0, 0, 0]
+  short 0/1536 = 0.00%, unchanged 0/1536
+  distinct first moves 1535/1536, mean radius-3 size 155.88/156
+world 1
+  exhaustive checks PASS, fixed points per action [343, 49, 0, 3, 1]
+  affine identity violations / 128 per action [127, 128, 128, 128, 124]
+  multiplicity violations / 128 per action [0, 0, 0, 0, 0]
+  targets reachable in 0..3 by length 5..10 (each / 256) [43, 14, 11, 8, 2, 6]
+  short 84/1536 = 5.47%, unchanged 1/1536
+  distinct first moves 1536/1536, mean radius-3 size 143.88/156
+world 2
+  exhaustive checks PASS, fixed points per action [1, 3, 1, 1, 2]
+  affine identity violations / 128 per action [124, 117, 119, 110, 123]
+  multiplicity violations / 128 per action [89, 96, 95, 85, 92]
+  targets reachable in 0..3 by length 5..10 (each / 256) [2, 0, 1, 1, 0, 0]
+  short 4/1536 = 0.26%, unchanged 0/1536
+  distinct first moves 1528/1536, mean radius-3 size 155.47/156
+PASS

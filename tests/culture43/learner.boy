@@ -1,0 +1,110 @@
+// A message controls experiments, never the forecast. The only replies
+// entering this process are 24 readings per instrument, in emitted order.
+fn digit(v: u32) -> u32 {
+    if v >= 48u && v <= 57u { return v - 48u; }
+    if v >= 97u && v <= 102u { return v - 87u; }
+    panic("bad hex digit");
+    return 0u;
+}
+fn bitCount(m: u32) -> u32 {
+    var x = m;
+    var n = 0u;
+    while x != 0u {
+        x = x & (x - 1u);
+        n = n + 1u;
+    }
+    return n;
+}
+fn discover(points: [u32], s: str, masks: [u32]) -> str {
+    if len(s) != 24u { panic("expected 24 readings"); }
+    let seen = new u32[256u];
+    let values = new u32[256u];
+    each i in 24u {
+        if s[i] < 48u || s[i] > 51u { panic("bad reading"); }
+    }
+    each j in len(masks) {
+        let m = masks[j];
+        var count = 0u;
+        var ok = true;
+        each i in 24u {
+            let x = m & points[i];
+            if seen[x] == j + 1u {
+                if values[x] != s[i] { ok = false; break; }
+            } else {
+                seen[x] = j + 1u;
+                values[x] = s[i];
+                count = count + 1u;
+            }
+        }
+        if ok && count == (1u << bitCount(m)) {
+            var rule = show(m) + " ";
+            each k in 256u {
+                if (k & m) == k { rule = rule + chr(values[k]); }
+            }
+            return rule;
+        }
+    }
+    return "?";
+}
+fn main() {
+    let reactive = argc() == 1u && arg(0u) == "feedback";
+    let masks = new u32[163u];
+    var n = 0u;
+    each order in 5u {
+        each i in 256u {
+            if bitCount(i) == order { masks[n] = i; n = n + 1u; }
+        }
+    }
+    while true {
+        let msg = read_line();
+        if eof() { break; }
+        if len(msg) < 2u || len(msg) > 32u || len(msg) % 2u != 0u { panic("expected 1..16 bytes"); }
+        let points = new u32[24u];
+        var x = 0u;
+        var line = "";
+        each i in 24u {
+            if i > 0u { line = line + " "; }
+            line = line + show(x);
+            points[i] = x;
+            let p = (2u * i) % len(msg);
+            x = x ^ (digit(msg[p]) * 16u + digit(msg[p+1u]));
+        }
+        if reactive { print("ready"); } else { print(line); }
+        while true {
+            let row = read_line();
+            if eof() { return; }
+            if row == "." { break; }
+            if !reactive {
+                print(discover(points, row, masks));
+                continue;
+            }
+            if row != "?" { panic("expected new instrument"); }
+            var first = "";
+            each j in 12u {
+                if j > 0u { first = first + " "; }
+                first = first + show(points[j]);
+            }
+            print(first);
+            let replies = read_line();
+            if len(replies) != 12u { panic("expected 12 initial readings"); }
+            let a = digit(msg[0u]) % 12u;
+            let b = digit(msg[1u]) % 12u;
+            var jump = 0u;
+            if replies[a] != replies[b] {
+                let i = 4u % len(msg);
+                jump = digit(msg[i]) * 16u + digit(msg[i+1u]);
+            }
+            let selected = new u32[24u];
+            var second = "";
+            each j in 12u {
+                selected[j] = points[j];
+                selected[12u+j] = points[12u+j] ^ jump;
+                if j > 0u { second = second + " "; }
+                second = second + show(selected[12u+j]);
+            }
+            print(second);
+            let last = read_line();
+            print(discover(selected, replies + last, masks));
+        }
+    }
+}

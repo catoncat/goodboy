@@ -1,0 +1,9 @@
+bank.py SHA-256 62ab53af85396b184c4938fd50c1e1e7ee7a7fdc4ff8acad109c2b07409488c3
+Form 1: 34 items, 10 categories, ops 3..9, 5..9 ops 23, max length 15, peak absolute intermediate 3136, highest small-grid mode 34.57%
+Form 2: 34 items, 9 categories, ops 3..8, 5..9 ops 25, max length 16, peak absolute intermediate 23520, highest small-grid mode 34.57%
+Distinct complete tables: 68 points per table: 3249
+Seed 1781: 12-point trials with all items distinct: 63 / 64 minimum distinct: 67
+Seed 94213: 12-point trials with all items distinct: 255 / 256 minimum distinct: 67
+PASS: interface, syntax, limits, full-domain uniqueness, definitions, both inputs, small-grid mode
+Python 3.14.7 CPU seconds 0.077 peak RSS MiB 24.67
+bank.py: OK

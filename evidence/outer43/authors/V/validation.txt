@@ -1,0 +1,44 @@
+states=117649  actions=5  seed=1196573233  samples/length=256
+world 0
+  checked transitions: 588245   fixed: 3   states with action collisions: 3087
+  image sizes by action: [117649, 117649, 117649, 117649, 117649]
+  affine identity failures / 128 by action: [126, 126, 126, 126, 126]
+  action pairs seen to disagree in opposite orders: 10 / 10
+  length   trials   same   within 0..3   mean changed coordinates
+       5      256      0             0      5.207
+       6      256      0             1      5.207
+       7      256      0             2      5.215
+       8      256      0             2      5.121
+       9      256      0             0      5.102
+      10      256      0             0      5.152
+  within 0..3: 5/1536 (0.33%)   same: 0/1536
+  distinct targets: 1528/1536   mean changed: 5.167
+world 1
+  checked transitions: 588245   fixed: 0   states with action collisions: 9457
+  image sizes by action: [16807, 16807, 16807, 16807, 16807]
+  affine identity failures / 128 by action: [97, 97, 85, 83, 79]
+  action pairs seen to disagree in opposite orders: 10 / 10
+  length   trials   same   within 0..3   mean changed coordinates
+       5      256      0             0      5.480
+       6      256      0             0      5.465
+       7      256      0             0      5.289
+       8      256      0             0      5.215
+       9      256      0             1      5.168
+      10      256      0             2      5.113
+  within 0..3: 3/1536 (0.20%)   same: 0/1536
+  distinct targets: 1468/1536   mean changed: 5.288
+world 2
+  checked transitions: 588245   fixed: 12005   states with action collisions: 637
+  image sizes by action: [117649, 117649, 117649, 117649, 117649]
+  affine identity failures / 128 by action: [65, 67, 58, 62, 62]
+  action pairs seen to disagree in opposite orders: 4 / 10
+  length   trials   same   within 0..3   mean changed coordinates
+       5      256      0            13      4.238
+       6      256      0             4      4.441
+       7      256      0             4      4.695
+       8      256      0             1      4.820
+       9      256      0             2      4.941
+      10      256      0             0      4.934
+  within 0..3: 24/1536 (1.56%)   same: 0/1536
+  distinct targets: 1529/1536   mean changed: 4.678
+PASS

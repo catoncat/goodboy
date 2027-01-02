@@ -1,0 +1,33 @@
+aliases [(192873, 4), (17, 0)]
+0 bfs 1 9196 4 0.0061
+0 empty 24 6283 4 0.0253
+0 learn 24 418 723 0.007
+models [[], [], [], [], []]
+1 bfs 0 9480 4 0.006
+1 empty 24 6300 4 0.0295
+1 learn 24 435 723 0.0118
+models [[], [], [], [], []]
+2 bfs 1 9141 4 0.0064
+2 empty 24 6264 4 0.0666
+2 learn 24 399 1302 0.0423
+models [['gate'], ['gate'], ['gate'], ['gate'], ['gate']]
+3 bfs 12 5895 4 0.0039
+3 empty 24 6227 4 0.0603
+3 learn 24 362 1790 0.0349
+models [['gate', 'gate'], ['gate', 'gate'], ['gate', 'gate'], ['gate', 'gate'], ['gate', 'gate']]
+4 bfs 6 8060 4 0.0055
+4 empty 24 7656 4 0.1539
+4 learn 24 1791 4879 0.0743
+models [['unknown'], ['unknown'], ['unknown'], ['unknown'], ['unknown']]
+5 bfs 5 8390 4 0.0059
+5 empty 24 6257 4 0.1388
+5 learn 24 392 1131 0.06
+models [['poly'], ['poly'], ['poly'], ['poly'], ['poly']]
+6 bfs 0 9480 4 0.0194
+6 empty 24 6282 4 0.0598
+6 learn 24 417 1191 0.0317
+models [[], [], [], [], []]
+7 bfs 6 8173 4 0.0059
+7 empty 14 8857 4 0.1085
+7 learn 22 4030 4879 0.0299
+models [['unknown'], ['unknown'], ['unknown'], ['unknown'], ['unknown']]

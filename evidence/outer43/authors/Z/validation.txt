@@ -1,0 +1,14 @@
+Python 3.14.7  single process, nice +10, -I -S -B
+Protocol 1 | exhaustive domain, output type, range and image checks
+  world 0 | 588245 transitions | 5/5 bijective | fixed counts [7, 1, 1, 1, 1] | PASS
+    fixed action sequences of lengths 5..10 | 600 exact replays | returns to initial state 0
+  world 1 | 588245 transitions | 5/5 bijective | fixed counts [0, 0, 0, 0, 0] | PASS
+    fixed action sequences of lengths 5..10 | 600 exact replays | returns to initial state 0
+  world 2 | 588245 transitions | 5/5 bijective | fixed counts [2401, 2401, 2401, 2401, 2401] | PASS
+    fixed action sequences of lengths 5..10 | 600 exact replays | returns to initial state 0
+Protocol 2 | shape, types, range, distinct buttons, fresh copies, closure from 0
+  world 0 | buttons 10 | readings 25 | reached 25 / 25 | PASS
+  world 1 | buttons 8 | readings 31 | reached 31 / 31 | PASS
+  world 2 | buttons 8 | readings 48 | reached 48 / 48 | PASS
+CPU 1.983 s | peak RSS 14.33 MiB
+PASS | 1,764,735 exhaustive step inputs and 882 table entries

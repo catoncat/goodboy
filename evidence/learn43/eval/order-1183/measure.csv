@@ -1,0 +1,4 @@
+snapshot,process_cpu_ms,wall_with_judge_ms,tries,query_cpu_us,saved_bytes
+train,31.026,237.602,306325,16682,42
+0,54.875,58.844,1005276,40952,0
+100,58.581,62.28,995760,42626,0

@@ -1,0 +1,16 @@
+// Re-expression of the independent author's L1 case 126 for an end-to-end check.
+fn energy(a: int, b: int) -> int {
+    var magnitude = b;
+    if b < 0 { magnitude = -b; }
+    let squareDifference = a * a - b * b;
+    return a * squareDifference + magnitude;
+}
+fn main() {
+    while true {
+        let a = read_line();
+        if eof() { break; }
+        let b = read_line();
+        if eof() { panic("missing second reading"); }
+        print(show(energy(parse(a), parse(b))));
+    }
+}

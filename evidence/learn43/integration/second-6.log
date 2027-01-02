@@ -1,0 +1,37 @@
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 0, -mayaxana+yxmyx, attempts 5801
+counterexample at (-1,0)
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 1, -ma-yxaxmayax, attempts 5726
+counterexample at (-1,0)
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 2, -ma-yxaymayax, attempts 5638
+counterexample at (-1,0)
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 3, -myxna+yxmyx, attempts 3381
+counterexample at (-1,0)
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 4, -axna+yxax, attempts 3366
+counterexample at (-1,0)
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 5, -a*yxna+yxa*yx, attempts 5537
+counterexample at (-1,0)
+no verified expression for this domain

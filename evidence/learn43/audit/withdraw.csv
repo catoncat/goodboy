@@ -1,0 +1,8 @@
+bank,id,removed,last_removed,earlier,status,expression,attempts
+4,120,0,,,pass,+*m0xm1yn-xy-yx,15763
+4,120,1,maxx,ax,pass,+*m0xm1yn-xy-yx,15764
+4,120,236,n+1yy,y,pass,+*m0xm1yn-xy-yx,15999
+4,120,237,-+1y0,+1y,pass,+*m0xm1yn-xy-yx,16000
+4,120,238,-0+1y,--xy+1x,none,?,16000
+4,120,239,-+1y1,y,none,?,16000
+4,120,627,mm1xmyx,mmyx1,none,?,16000

@@ -1,0 +1,98 @@
+plan mxy guard=1/0 V in (Z+0U+0)/(1+0U) (Z-1U+0)/(0+0U)
+plan nxy guard=0/1 V in (Z+0U+0)/(1+0U) (Z-1U+0)/(0+0U)
+plan *xy guard=0/0 V in (Z+0U+0)/(0+1U)
+plan -xy guard=0/0 V in (Z-1U+0)/(-1+0U)
+plan +xy guard=0/0 V in (Z-1U+0)/(1+0U)
+plan ax guard=0/0 V in (Z-1U+0)/(0+0U) (Z+1U+0)/(0+0U)
+plan mmxy0 guard=1/0 V in (Z+0U+0)/(1+0U) (Z-1U+0)/(0+0U) (Z+0U+0)/(0+0U)
+born from mxy -> mxy(.,0)
+plan nmxy0 guard=0/0 V in (Z+0U+0)/(0+0U) (Z-1U+0)/(0+0U) (Z+0U+0)/(1+0U)
+born from mxy -> nxy(.,0)
+plan 0 guard=0/0 V in (Z+0U+0)/(0+0U)
+born from mxy -> *xy(.,0)
+plan amxy guard=1/0 V in (Z+0U+0)/(1+0U) (Z-1U+0)/(0+0U) (Z+1U+0)/(0+0U) (Z+0U+0)/(-1+0U)
+born from mxy -> ax(.,0)
+plan mnxy0 guard=0/0 V in (Z+0U+0)/(0+0U) (Z-1U+0)/(0+0U) (Z+0U+0)/(1+0U)
+born from nxy -> mxy(.,0)
+plan nnxy0 guard=0/1 V in (Z+0U+0)/(1+0U) (Z-1U+0)/(0+0U) (Z+0U+0)/(0+0U)
+born from nxy -> nxy(.,0)
+plan anxy guard=0/0 V in (Z+0U+0)/(-1+0U) (Z+1U+0)/(0+0U) (Z-1U+0)/(0+0U) (Z+0U+0)/(1+0U)
+born from nxy -> ax(.,0)
+plan m*xy0 guard=0/0 V in (Z+0U+0)/(0+1U) (Z+0U+0)/(0+0U)
+born from *xy -> mxy(.,0)
+plan n*xy0 guard=0/0 V in (Z+0U+0)/(0+0U) (Z+0U+0)/(0+1U)
+born from *xy -> nxy(.,0)
+plan a*xy guard=0/0 V in (Z+0U+0)/(0+1U) (Z+0U+0)/(0-1U)
+born from *xy -> ax(.,0)
+plan m-xy0 guard=0/0 V in (Z+0U+0)/(0+0U) (Z-1U+0)/(-1+0U)
+born from -xy -> mxy(.,0)
+plan n-xy0 guard=0/0 V in (Z+0U+0)/(0+0U) (Z-1U+0)/(-1+0U)
+born from -xy -> nxy(.,0)
+plan a-xy guard=0/0 V in (Z+1U+0)/(1+0U) (Z-1U+0)/(-1+0U)
+born from -xy -> ax(.,0)
+plan m+xy0 guard=0/0 V in (Z-1U+0)/(1+0U) (Z+0U+0)/(0+0U)
+born from +xy -> mxy(.,0)
+plan n+xy0 guard=0/0 V in (Z+0U+0)/(0+0U) (Z-1U+0)/(1+0U)
+born from +xy -> nxy(.,0)
+plan a+xy guard=0/0 V in (Z-1U+0)/(1+0U) (Z+1U+0)/(-1+0U)
+born from +xy -> ax(.,0)
+bank 34 49 1863 2949 cost=5349
+bank 34 49 1854 2933 cost=5350
+bank 34 49 1853 2933 cost=5354
+bank 34 49 1874 2981 cost=5513
+bank 34 49 1863 2951 cost=5377
+bank 34 49 1855 2930 cost=5347
+bank 34 49 1871 2967 cost=5357
+bank 34 49 1856 2932 cost=5345
+bank 34 49 1859 2933 cost=5368
+bank 34 49 1854 2923 cost=5345
+bank 34 49 1857 2932 cost=5352
+bank 34 49 1860 2936 cost=5347
+bank 34 49 1867 2954 cost=5353
+bank 34 49 1863 2945 cost=5349
+bank 34 49 1849 2918 cost=5363
+bank 34 49 1849 2920 cost=5335
+bank 34 49 1864 2951 cost=5350
+bank 34 49 1858 2936 cost=5345
+bank 34 49 1847 2910 cost=5335
+bank 34 49 1864 2942 cost=5355
+bank 34 49 1864 2947 cost=5350
+bank 34 49 1862 2950 cost=5349
+bank 34 49 1861 2940 cost=5347
+bank 34 49 1860 2950 cost=5346
+bank 34 49 1858 2939 cost=5344
+bank 34 49 1869 2962 cost=5365
+bank 34 49 1840 2900 cost=5326
+bank 34 49 1864 2955 cost=5350
+hit mxy U=-+yxay V=-+1x-yx work=12891
+bank 34 49 1861 2947 cost=5375
+bank 34 49 1861 2945 cost=5347
+bank 34 49 1869 2961 cost=5355
+bank 34 49 1873 2969 cost=5361
+bank 34 49 1866 2953 cost=5352
+bank 34 49 1874 2976 cost=5360
+bank 34 49 1854 2923 cost=5341
+bank 34 49 1848 2906 cost=5361
+bank 34 49 1862 2946 cost=5348
+bank 34 49 1847 2907 cost=5335
+bank 34 49 1861 2943 cost=5357
+bank 34 49 1847 2915 cost=5333
+bank 34 49 1868 2958 cost=5354
+bank 34 49 1834 2890 cost=5335
+bank 34 49 1848 2911 cost=5334
+bank 34 49 1860 2947 cost=5349
+bank 34 49 1859 2945 cost=5345
+bank 34 49 1848 2916 cost=5334
+bank 34 49 1861 2942 cost=5347
+bank 34 49 1868 2952 cost=5354
+bank 34 49 1857 2945 cost=5398
+bank 34 49 1872 2965 cost=5358
+bank 34 49 1842 2898 cost=5406
+bank 34 49 1863 2951 cost=5354
+bank 34 49 1859 2943 cost=5345
+bank 34 49 1852 2919 cost=5338
+bank 34 49 1858 2939 cost=5344
+bank 34 49 1861 2939 cost=5347
+bank 34 49 1864 2943 cost=5350
+bank 34 49 1861 2950 cost=5347
+bank 34 49 1869 2965 cost=5357

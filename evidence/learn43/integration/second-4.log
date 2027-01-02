@@ -1,0 +1,6 @@
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+round 0, +*xx*yy, attempts 73
+checked 3249 points on [-28,28]^2

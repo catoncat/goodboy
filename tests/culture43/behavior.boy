@@ -1,0 +1,78 @@
+// A message controls experiments, never the forecast. The only replies
+// entering this process are 24 readings per instrument, in emitted order.
+fn digit(v: u32) -> u32 {
+    if v >= 48u && v <= 57u { return v - 48u; }
+    if v >= 97u && v <= 102u { return v - 87u; }
+    panic("bad hex digit");
+    return 0u;
+}
+fn bitCount(m: u32) -> u32 {
+    var x = m;
+    var n = 0u;
+    while x != 0u {
+        x = x & (x - 1u);
+        n = n + 1u;
+    }
+    return n;
+}
+fn discover(points: [u32], s: str, masks: [u32]) -> str {
+    if len(s) != 24u { panic("expected 24 readings"); }
+    let seen = new u32[256u];
+    let values = new u32[256u];
+    each i in 24u {
+        if s[i] < 48u || s[i] > 51u { panic("bad reading"); }
+    }
+    each j in len(masks) {
+        let m = masks[j];
+        var count = 0u;
+        var ok = true;
+        each i in 24u {
+            let x = m & points[i];
+            if seen[x] == j + 1u {
+                if values[x] != s[i] { ok = false; break; }
+            } else {
+                seen[x] = j + 1u;
+                values[x] = s[i];
+                count = count + 1u;
+            }
+        }
+        if ok && count == (1u << bitCount(m)) {
+            var rule = show(m) + " ";
+            each k in 256u {
+                if (k & m) == k { rule = rule + chr(values[k]); }
+            }
+            return rule;
+        }
+    }
+    return "?";
+}
+fn main() {
+    let masks = new u32[163u];
+    var n = 0u;
+    each order in 5u {
+        each i in 256u {
+            if bitCount(i) == order { masks[n] = i; n = n + 1u; }
+        }
+    }
+    while true {
+        let msg = read_line();
+        if eof() { break; }
+        if len(msg) != 48u { panic("expected a new 24 step experiment"); }
+        let settings = new u32[24u];
+        var x = 0u;
+        var trace = "";
+        each i in 24u {
+            x = x ^ (digit(msg[2u*i]) * 16u + digit(msg[2u*i+1u]));
+            settings[i] = x;
+            if i > 0u { trace = trace + " "; }
+            trace = trace + show(x);
+        }
+        print(trace);
+        while true {
+            let row = read_line();
+            if eof() { return; }
+            if row == "." { break; }
+            print(discover(settings, row, masks));
+        }
+    }
+}

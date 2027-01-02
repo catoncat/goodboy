@@ -1,0 +1,13 @@
+snapshot and budgets OK 0
+snapshot and budgets OK 1
+snapshot and budgets OK 2
+snapshot and budgets OK 3
+snapshot and budgets OK 4
+snapshot and budgets OK 5
+snapshot and budgets OK 6
+snapshot and budgets OK 7
+0 learn 13 4671 723 0.0578
+1 learn 16 3431 723 0.0543
+2 learn 20 2132 1302 0.0806
+3 learn 24 362 1790 0.0429
+6 learn 6 7199 1191 0.4224

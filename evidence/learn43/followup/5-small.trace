@@ -1,0 +1,52 @@
+plan 0 emit=+yx inverse=-yx| eq*=0 zero*=0
+plan 1 emit=-xy inverse=-xy| eq*=0 zero*=0
+plan 2 emit=-yx inverse=+yx| eq*=0 zero*=0
+plan 3 emit=*yx inverse=/yx| eq*=0 zero*=1
+setup 2227
+frontier 3223 cost=12140
+frontier 3231 cost=12215
+frontier 3254 cost=12387
+frontier 3276 cost=12267
+frontier 3231 cost=12410
+frontier 3244 cost=12167
+frontier 3275 cost=12250
+proof outer=0(ay) inner=3(x) fill=*-xy+yx => +**-xy+yxxay @13579
+frontier 3224 cost=12126
+proof outer=2(myx) inner=3(x) fill=+a+1x-1y => -*+a+1x-1yxmyx @13610
+frontier 3291 cost=12292
+proof outer=0(ay) inner=3(x) fill=a-a-yx1 => +*a-a-yx1xay @13615
+frontier 3225 cost=12136
+proof outer=2(y) inner=3(x) fill=-a+yxay => -*-a+yxayxy @13403
+frontier 3209 cost=12147
+frontier 3278 cost=12298
+frontier 3229 cost=12148
+frontier 3282 cost=12315
+frontier 3199 cost=12122
+frontier 3216 cost=12102
+frontier 3259 cost=12229
+proof outer=2(+yx) inner=3(ax) fill=m-y1x => -*m-y1xax+yx @14674
+frontier 3304 cost=13077
+frontier 3253 cost=12417
+frontier 3226 cost=12251
+frontier 3226 cost=12505
+frontier 3241 cost=12363
+frontier 3229 cost=12162
+frontier 3249 cost=12286
+frontier 3207 cost=12137
+frontier 3263 cost=12217
+frontier 3254 cost=12385
+frontier 3275 cost=12307
+frontier 3281 cost=12290
+proof outer=0(x) inner=3(y) fill=-a-yxax => +*-a-yxaxyx @13841
+frontier 3202 cost=12297
+proof outer=0(ax) inner=3(x) fill=*n1y-1y => +**n1y-1yxax @13612
+frontier 3204 cost=12142
+frontier 3214 cost=12100
+proof outer=0(-yx) inner=3(*yx) fill=+ayx => +*+ayx*yx-yx @15846
+frontier 3254 cost=12772
+frontier 3266 cost=12642
+frontier 3195 cost=12519
+frontier 3250 cost=12188
+proof outer=0(x) inner=3(y) fill=*a-1y+1x => +**a-1y+1xyx @13745
+frontier 3212 cost=12096
+frontier 3245 cost=12182

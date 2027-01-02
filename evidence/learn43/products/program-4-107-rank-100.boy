@@ -1,0 +1,15 @@
+fn gbMag(x: int) -> int { if x < 0 { return -x; } return x; }
+fn gbMax(x: int, y: int) -> int { if x > y { return x; } return y; }
+fn gbMin(x: int, y: int) -> int { if x < y { return x; } return y; }
+fn predict(x: int, y: int) -> int {
+    return (gbMag((gbMag((1 + y)) + x)) - gbMin(1 , x));
+}
+fn main() {
+    while true {
+        let a = read_line();
+        if eof() { break; }
+        let b = read_line();
+        if eof() { panic("missing second input"); }
+        print(show(predict(parse(a), parse(b))));
+    }
+}

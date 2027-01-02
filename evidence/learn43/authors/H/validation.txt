@@ -1,0 +1,13 @@
+Python 3.14.7 bank.py SHA256 5ac00413e4d2e8c2eddfa58506c66a30428ebbf4027beaf5a43bd90a87e8a96d
+seed=0 split=1 distinct=140 ops[3..9]=[12, 18, 31, 34, 31, 12, 2] max_len=19 max_abs_node=44688 min_outputs=7 max_mass=15/49 panel_unique=4480/4480
+seed=0 split=2 distinct=140 ops[3..9]=[5, 25, 15, 39, 30, 23, 3] max_len=18 max_abs_node=44688 min_outputs=7 max_mass=15/49 panel_unique=4464/4480
+seed=1947331 split=1 distinct=140 ops[3..9]=[6, 24, 29, 37, 34, 8, 2] max_len=19 max_abs_node=22792 min_outputs=7 max_mass=15/49 panel_unique=4478/4480
+seed=1947331 split=2 distinct=140 ops[3..9]=[5, 25, 15, 34, 36, 23, 2] max_len=18 max_abs_node=43960 min_outputs=7 max_mass=15/49 panel_unique=4468/4480
+seed=3618049379 split=1 distinct=140 ops[3..9]=[10, 20, 27, 34, 33, 13, 3] max_len=18 max_abs_node=44688 min_outputs=7 max_mass=14/49 panel_unique=4480/4480
+seed=3618049379 split=2 distinct=140 ops[3..9]=[7, 23, 16, 37, 28, 28, 1] max_len=18 max_abs_node=23520 min_outputs=7 max_mass=15/49 panel_unique=4450/4480
+seed=4294967295 split=1 distinct=140 ops[3..9]=[7, 23, 23, 36, 36, 12, 3] max_len=19 max_abs_node=23548 min_outputs=7 max_mass=14/49 panel_unique=4474/4480
+seed=4294967295 split=2 distinct=140 ops[3..9]=[5, 25, 14, 38, 35, 20, 3] max_len=18 max_abs_node=43960 min_outputs=7 max_mass=15/49 panel_unique=4472/4480
+PASS full grid 57x57, all nodes, 4 seeds x 2 splits x 140. Cross-split collisions=0 including different seeds.
+PASS additional 64 seeds per split, fixed first entries, distinct ordered banks, quotas and syntax.
+CPU seconds 2.560, peak RSS 24.38 MiB
+bank.py: OK

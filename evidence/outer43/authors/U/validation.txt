@@ -1,0 +1,30 @@
+states = 117649 actions = 5, sample seed = 730291
+world 0
+  exhaustive range + bijection PASS, fixed points: [1, 1, 1, 1, 1]
+  repeatability PASS, witnessed noncommuting pairs /10: 10
+  observed Hamming distances for neighboring inputs: [3, 4, 5]
+  actions with witnessed F7 affine violations: []
+  minimum length buckets [0,1,2,3,>=4]: [0, 0, 0, 1, 599]
+  <=3 by generating length 5..10 (each /100): [1, 0, 0, 0, 0, 0]
+  <=3 total: 1/600 (0.17%)
+  distinct length-5 endpoints /3125, 12 starts, min/mean/max: 3047 3078.0 3097
+world 1
+  exhaustive range + bijection PASS, fixed points: [343, 0, 0, 1, 0]
+  repeatability PASS, witnessed noncommuting pairs /10: 10
+  observed Hamming distances for neighboring inputs: [1]
+  actions with witnessed F7 affine violations: [0, 1, 2, 3, 4]
+  minimum length buckets [0,1,2,3,>=4]: [0, 1, 1, 16, 582]
+  <=3 by generating length 5..10 (each /100): [16, 1, 1, 0, 0, 0]
+  <=3 total: 18/600 (3.00%)
+  distinct length-5 endpoints /3125, 12 starts, min/mean/max: 2782 2791.2 2801
+world 2
+  exhaustive range + bijection PASS, fixed points: [0, 7203, 2401, 0, 4802]
+  repeatability PASS, witnessed noncommuting pairs /10: 6
+  observed Hamming distances for neighboring inputs: [1, 2, 3]
+  actions with witnessed F7 affine violations: [0, 1, 2, 3, 4]
+  minimum length buckets [0,1,2,3,>=4]: [0, 2, 3, 13, 582]
+  <=3 by generating length 5..10 (each /100): [10, 3, 2, 1, 2, 0]
+  <=3 total: 18/600 (3.00%)
+  distinct length-5 endpoints /3125, 12 starts, min/mean/max: 835 1170.1 1273
+PASS: 1764735 exhaustive transitions plus sample diagnostics
+CPU seconds: 1.555

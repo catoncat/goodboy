@@ -1,0 +1,12 @@
+bank.py SHA-256 829b857cacb7ee15322e4f4482b7ef3233399c9549c2872dfa9fde803180d5f1
+Split 1 size 97 categories 13 operations {3: 3, 4: 12, 5: 25, 6: 31, 7: 20, 8: 6} 5-9 82
+  Max length 17 max absolute intermediate 635824
+  7x7 min distinct 8 max modal cells 18 min varying rows and columns 5
+Split 2 size 97 categories 13 operations {3: 2, 4: 8, 5: 21, 6: 25, 7: 27, 8: 12, 9: 2} 5-9 87
+  Max length 18 max absolute intermediate 637420
+  7x7 min distinct 8 max modal cells 18 min varying rows and columns 4
+Unique full grid 194 unique 7x7 194
+64 panels of 12 distinct inputs in [-5,5]^2, repeated signatures 0
+Review flags 0 CPU seconds 0.133
+PASS
+bank.py: OK

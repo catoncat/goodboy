@@ -1,0 +1,39 @@
+evidence/culture43/plan.md: OK
+evidence/culture43/decision.md: OK
+tests/culture43/learner.boy: OK
+tests/culture43/run.py: OK
+tests/culture43/geometry.py: OK
+evidence/culture43/transfer.md: OK
+evidence/culture43/snapshots.json: OK
+evidence/culture43/held.txt: OK
+evidence/culture43/behavior.md: OK
+tests/culture43/behavior.boy: OK
+tests/culture43/behavior.py: OK
+tests/culture43/reconstruct.py: OK
+tests/culture43/run.py: OK
+ancestor [('all', 327), ('table', 189), ('pair', 132), ('mux', 1), ('weight', 5), ('dense', 0)]
+gen1 [('all', 388), ('table', 230), ('pair', 138), ('mux', 7), ('weight', 13), ('dense', 0)]
+gen4 [('all', 430), ('table', 261), ('pair', 144), ('mux', 14), ('weight', 11), ('dense', 0)]
+gen8 [('all', 405), ('table', 239), ('pair', 141), ('mux', 8), ('weight', 17), ('dense', 0)]
+inherit [('all', 402), ('table', 235), ('pair', 141), ('mux', 13), ('weight', 13), ('dense', 0)]
+short [('all', 0), ('table', 0), ('pair', 0), ('mux', 0), ('weight', 0), ('dense', 0)]
+reset [('all', 375), ('table', 216), ('pair', 136), ('mux', 12), ('weight', 11), ('dense', 0)]
+flat [('all', 394), ('table', 234), ('pair', 141), ('mux', 9), ('weight', 10), ('dense', 0)]
+shuffle [('all', 374), ('table', 224), ('pair', 138), ('mux', 5), ('weight', 7), ('dense', 0)]
+feedback_start [('all', 328), ('table', 185), ('pair', 133), ('mux', 5), ('weight', 5), ('dense', 0)]
+feedback [('all', 426), ('table', 251), ('pair', 144), ('mux', 12), ('weight', 19), ('dense', 0)]
+feedback_off [('all', 433), ('table', 260), ('pair', 144), ('mux', 8), ('weight', 21), ('dense', 0)]
+finished lineage 0
+finished lineage 1
+finished lineage 2
+finished lineage 3
+finished lineage 4
+finished lineage 5
+reset [(0, 343), (1, 358), (4, 397), (8, 400), (16, 376)]
+partial [(0, 343), (1, 385), (4, 348), (8, 384), (16, 381)]
+full [(0, 343), (1, 370), (4, 394), (8, 397), (16, 429)]
+shuffle [(0, 343), (1, 372), (4, 398), (8, 371), (16, 362)]
+no_values [(0, 343), (1, 392), (4, 399), (8, 371), (16, 399)]
+copy [(0, 343), (1, 351), (4, 361), (8, 356), (16, 374)]
+Verified 612 trajectories, 25920 final predictions, 48 handoff interventions
+Verified inherited programs, sparse observations, interventions and independently graded outcomes
