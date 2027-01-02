@@ -40,7 +40,8 @@ def source_files():
             # These diagnostics require the full development data archive.
             if folder == 'practice43' and src.name in ('clockaudit.py','ablate.py','permutation.py'):
                 continue
-            if src.suffix in ('.boy','.py','.sh','.c','.md','.in','.tsv','.sha256'):
+            if src.suffix in ('.boy','.py','.sh','.c','.md','.in','.tsv','.sha256') or (
+                    folder == 'world' and src.relative_to(ROOT).as_posix() == 'tests/world/estuary/forks.json'):
                 yield src.relative_to(ROOT).as_posix(), src
     # The harbor is entirely offline by default. Ship the small, synthetic
     # fixtures and validated receipts as well as the optional transport.

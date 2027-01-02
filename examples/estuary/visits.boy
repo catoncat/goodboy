@@ -29,6 +29,11 @@ fn words(w:Town,i:u32,x:Option) {
 }
 fn visit(w:Town,i:u32,x:Option) {
     let p=w.p; let j=x.peer; let at=p[i].place;
+    if x.act=="Wait" {
+        let r=post(w,"Wait",i,i,at,0u,0u,0u,0u,0u);
+        return;
+    }
+    if x.act=="Credit" { credit(w,i,j,x.qty); return; }
     if x.act=="Tender" { exchange_debt(w,i,x); return; }
     if x.act=="Talk" { words(w,i,x); return; }
     if x.act=="Shop" {

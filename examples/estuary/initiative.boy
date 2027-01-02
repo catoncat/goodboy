@@ -1,0 +1,93 @@
+// A choice is a proposal, never a request to write another person's state.
+// Listing and execution visit exactly the same offers at the actor's turn.
+struct Turn { code:u32, list:bool, chosen:[Option] }
+fn suggest(ui:Turn,op:u32,j:u32,v:u32,x:Option) {
+    let code=op*1000000u+j*10000u+v;
+    if ui.list {
+        print("M "+show(code)+" "+x.act+" "+show(x.peer)+" "+show(x.item)+" "+
+              show(x.qty)+" "+show(x.price)+" "+show(x.ref)+" "+show(x.detail));
+    }
+    if ui.code==code { ui.chosen[0u]=x; }
+}
+fn personal_menu(w:Town,i:u32,ui:Turn) {
+    let p=w.p[i]; let a=p.place; let s=p.stock;
+    let zero=Option("Rest",i,0u,0u,0u,0u,0u,0);
+    each k in 9u {
+        if a!=k {
+            let step=walking(a,k,(i+w.clock[0u].day)%2u==1u);
+            suggest(ui,1u,0u,k,Option("Walk",i,k,step,0u,0u,0u,1));
+        }
+    }
+    if s[2u]>0u { suggest(ui,2u,0u,0u,Option("Eat",i,2u,1u,0u,0u,0u,1)); }
+    let item=product(a);
+    if open_site(w,a) && item!=0u && w.stock[a]!=0u {
+        let tool=u32(s[6u]!=0u);
+        let n=lesser(w.stock[a],1u+u32(workshop(p.trade)==a)+tool);
+        suggest(ui,3u,0u,0u,Option("Gather",i,item,n,0u,0u,tool,1));
+    }
+    if s[1u]+s[4u]>0u {
+        let portions=1u+u32(a==3u && open_site(w,3u))*(2u+p.craft);
+        suggest(ui,4u,0u,0u,Option("Cook",i,1u+3u*u32(s[1u]==0u),portions,0u,0u,0u,1));
+    }
+    suggest(ui,10u,0u,0u,Option("Wait",i,0u,0u,0u,0u,0u,0));
+    suggest(ui,20u,0u,0u,zero);
+    if open_site(w,a) && a==workshop(p.trade) && w.offers[i]==0u && s[0u]>=2u {
+        if item>0u && w.stock[a]>=2u {
+            suggest(ui,13u,0u,0u,Option("Hire",i,item,2u,2u,0u,0u,1));
+        } else if a==3u && p.trade==1u && s[1u]+s[4u]>0u {
+            suggest(ui,13u,0u,0u,Option("BakeOrder",i,2u,3u,2u,0u,0u,1));
+        }
+    }
+    if a==5u && open_site(w,a) && s[3u]>=2u {
+        suggest(ui,14u,0u,0u,Option("Carve",i,3u,1u,0u,0u,0u,1));
+    }
+    if s[5u]>0u { suggest(ui,15u,0u,0u,Option("Tea",i,5u,1u,0u,0u,0u,1)); }
+    if w.posts[i]==0u { suggest(ui,16u,0u,0u,Option("Ask",i,2u,1u,0u,0u,0u,1)); }
+    if (a==6u || a==8u) && cross(w,i,14u-a) {
+        suggest(ui,18u,0u,0u,Option("Ferry",i,14u-a,14u-a,fare(w),0u,0u,1));
+    }
+    if (w.clock[0u].mode&4u)==0u && civic_open(w,i) {
+        suggest(ui,19u,0u,0u,civic_menu(w,i,zero));
+    }
+    each j in 40u {
+        if j==i { continue; }
+        let b=w.loans[i*40u+j];
+        if b.amount>0u && s[0u]>=b.amount {
+            suggest(ui,9u,j,0u,Option("Repay",j,0u,b.amount,b.amount,b.receipt,0u,1));
+        }
+        if !neighbors(w,i,j) { continue; }
+        if w.offers[j]!=0u {
+            suggest(ui,5u,j,0u,Option("Apply",j,0u,1u,2u,w.offers[j],0u,1));
+        }
+        each k in 6u {
+            let goods_id=k+1u;
+            let q=terms(w,j,goods_id);
+            if q==0u { continue; }
+            if s[0u]>=q {
+                suggest(ui,6u,j,goods_id*u32(goods_id!=2u),
+                        Option("Shop",j,goods_id,1u,q,0u,q,1));
+            }
+            if goods_id==2u && b.amount==0u {
+                each v in q {
+                    let owed=v+1u;
+                    if s[0u]>=q-owed {
+                        suggest(ui,21u,j,owed,Option("Shop",j,2u,1u,q-owed,0u,q,1));
+                    }
+                }
+            }
+        }
+        if b.amount==0u {
+            each v in 3u { suggest(ui,8u,j,v+1u,Option("Credit",j,0u,v+1u,0u,0u,0u,1)); }
+        }
+        if s[2u]>0u {
+            suggest(ui,7u,j,0u,Option("Gift",j,2u,1u,0u,w.posts[j],1u+u32(w.posts[j]==0u),1));
+        }
+        suggest(ui,11u,j,0u,Option("Talk",j,0u,1u,0u,recollect(w,i,j,5u).source,0u,1));
+        let known=recollect(w,i,j,7u);
+        if p.craft==0u && w.p[j].craft>0u && s[0u]>0u && (a==1u || known.id>0u) {
+            suggest(ui,12u,j,0u,Option("Study",j,0u,1u,1u,known.source,0u,1));
+        }
+        let goods_offer=tender(w,i,j,b,zero);
+        if goods_offer.act=="Tender" { suggest(ui,17u,j,0u,goods_offer); }
+    }
+}

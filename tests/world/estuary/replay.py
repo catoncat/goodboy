@@ -98,7 +98,7 @@ def audit(text):
                 assert positions[i] == at, e
             if a in ('Buy', 'Bid', 'Borrow', 'Bargain', 'Refuse', 'Talk', 'News',
                      'Shift', 'Gift', 'Study', 'Busy', 'Decline', 'Tender', 'Setoff',
-                     'TurnDown', 'BakeShift', 'BakeRefuse'):
+                     'TurnDown', 'BakeShift', 'BakeRefuse', 'AskLoan', 'LoanRefuse', 'Loan'):
                 assert i != j and positions[j] == at, e
             if a in ('Buy', 'Borrow', 'Bargain'):
                 if a != 'Buy':
@@ -113,6 +113,20 @@ def audit(text):
                 if a == 'Borrow':
                     assert (i, j) not in debt and extra > 0 and extra+cost == bid.detail
                     debt[i, j] = (extra, r)
+            elif a == 'AskLoan':
+                assert (i, j) not in debt and k == 0 and 1 <= n <= 3
+            elif a in ('LoanRefuse', 'Loan'):
+                req = events[r-1]
+                assert (req.tick, req.act, req.qty) == (t, 'AskLoan', n)
+                if a == 'LoanRefuse':
+                    assert (req.who, req.peer, ref) == (j, i, r-1)
+                else:
+                    assert (req.who, req.peer) == (i, j) and extra == n
+                    if ref:
+                        assert {events[ref].who, events[ref].peer} == {i, j} and missed.get(j) != ref
+                    assert stock[j][0] > n
+                    move(j, i, 0, n)
+                    debt[i, j] = (n, r)
             elif a == 'Tender':
                 assert debt[i, j] == (extra, ref) and 0 < cost <= extra
                 assert 1 <= k <= 6 and cost == n*(1+(k == 6)) and 0 < n <= stock[i][k]
@@ -220,7 +234,7 @@ def audit(text):
                 assert (basis.who, basis.peer) == (extra, i) and missed.get(i) != ref
             else:
                 assert a in ('Rest', 'Ask', 'Refuse', 'Bid', 'Change', 'Busy', 'Invite',
-                             'Talk', 'Hire', 'Decline'), e
+                             'Talk', 'Hire', 'Decline', 'Refused', 'Wait'), e
     assert len(actors) == 40 and max(frames) == last
     return events, frames, debt
 
@@ -282,4 +296,7 @@ if __name__ == '__main__':
     if not __debug__:
         sys.exit('enable assertions')
     with tempfile.TemporaryDirectory() as tmp:
-        test(build(sys.argv[1] if len(sys.argv) > 1 else ROOT/'build/goodboy', tmp))
+        import turns
+        exe = build(sys.argv[1] if len(sys.argv) > 1 else ROOT/'build/goodboy', tmp)
+        test(exe)
+        turns.test(exe)

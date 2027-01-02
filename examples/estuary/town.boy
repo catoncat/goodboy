@@ -8,7 +8,7 @@ struct Person {
     eaten:u32, worked:u32, social:u32, sleep:u32, bad:u32, travel:u32,
     address:u32, aim:u32, since:u32, route:u32, turn:u32, gossip:u32,
     shift:u32, patron:u32, missed:u32, raised:u32, learned:u32,
-    contact:u32, story:u32, mentor:u32, flip:u32, resume:u32,
+    contact:u32, story:u32, mentor:u32, flip:u32, resume:u32, command:u32, showing:bool,
     stock:[u32], book:Notes
 }
 struct Bond {

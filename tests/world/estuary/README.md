@@ -29,6 +29,41 @@ and extra travel to cook, respectively. Bit 32 raises the priority of
 settling debts. Bit 4 controls the public vote and cannot be changed
 for one person.
 
+## Making a choice
+
+Request a menu at the instant a resident acts. Each line starting with
+`M` contains a code, proposed action, peer, item, quantity, price, source
+and detail. Use the code in a separate run of the same prefix. Listing
+the menu does not commit an action or reveal the other party's answer.
+
+```sh
+build/estuary 7 1 0 0 1 6 39 0
+build/estuary 7 2 0 2 1 5 39 1000003
+```
+
+Kind 6 asks for the current menu. Kind 5 submits one code. On opening
+7, resident 39 normally eats. The second command takes one step toward
+the ovens instead. Earlier actors have already acted. Autonomy resumes at
+the next turn. A stale choice gives a `Refused` receipt without substituting
+a different action. A permitted proposal can still be declined by its
+recipient. Waiting spends a turn without the recovery that resting provides.
+
+Codes encode `operation * 1000000 + peer * 10000 + argument`. For example,
+operation 7 gives a meal, 8 asks for a cash loan, 9 pays an outstanding
+balance, and 21 asks for credit on a meal. An accepted loan transfers the
+lender's money and opens a tab with the same terms as a food debt. The
+borrower can repay from a distance or propose goods in person.
+
+The [25 independently specified forks](forks.json) exposed two mistakes
+in the first implementation. Two waits were treated as rest and a cash
+request was treated as a short bid on food. That first run satisfied 22
+cases. All 25 now serve as regression tests. The [checker](turns.py)
+also executes 82 listed choices across three turns and checks the order
+of receipts. In opening 27, hiding the lender's memory of a donated meal
+changes the decision on a two-coin loan but leaves the borrower's whole
+menu unchanged. Closing a field before a shift prevents both the offer
+and the application.
+
 ## One step to the oven
 
 Away from a working oven a fish yields one meal. At the oven it yields
